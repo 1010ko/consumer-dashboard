@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a1a2e"/>
+      <stop offset="50%" stop-color="#1b2d4e"/>
+      <stop offset="100%" stop-color="#051028"/>
+    </linearGradient>
+    <linearGradient id="crystalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="35%" stop-color="#22d3ee"/>
+      <stop offset="70%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+    <linearGradient id="crystalFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="50%" stop-color="#67e8f9"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="starGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="165" r="95" fill="url(#crystalGrad)" opacity="0.12" filter="url(#glow)"/>
+  <g filter="url(#glow)">
+    <polygon points="200,80 240,140 255,210 200,270 145,210 160,140" fill="url(#crystalGrad)" opacity="0.9"/>
+    <polygon points="200,80 220,130 230,170 200,225 170,175 180,135" fill="url(#crystalFace)" opacity="0.5"/>
+    <line x1="200" y1="80" x2="200" y2="270" stroke="#fff" stroke-width="1.5" opacity="0.25"/>
+    <polygon points="195,85 200,78 205,85 200,92" fill="#fff" opacity="0.6"/>
+    <polygon points="148,208 142,215 150,218" fill="#a5f3fc" opacity="0.4"/>
+    <polygon points="252,208 258,215 250,218" fill="#a5f3fc" opacity="0.4"/>
+  </g>
+  <g fill="#67e8f9" filter="url(#starGlow)">
+    <polygon points="115,105 118,112 125,112 120,117 122,124 115,120 108,124 110,117 105,112 112,112" transform="scale(0.6) translate(160,90)" opacity="0.7"/>
+    <polygon points="280,85 282,89 287,89 284,93 285,98 280,95 275,98 276,93 273,89 278,89" opacity="0.8"/>
+    <polygon points="100,200 102,204 107,204 104,208 105,213 100,210 95,213 96,208 93,204 98,204" opacity="0.6"/>
+    <polygon points="295,180 297,184 302,184 299,188 300,193 295,190 290,193 291,188 288,184 293,184" opacity="0.75"/>
+    <polygon points="130,260 132,264 137,264 134,268 135,273 130,270 125,273 126,268 123,264 128,264" opacity="0.55"/>
+    <polygon points="270,250 272,254 277,254 274,258 275,263 270,260 265,263 266,258 263,254 268,254" opacity="0.65"/>
+  </g>
+  <text x="200" y="320" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#ffd700">Genshin</text>
+  <text x="200" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#22d3ee" opacity="0.8">Genesis Crystals</text>
+</svg>

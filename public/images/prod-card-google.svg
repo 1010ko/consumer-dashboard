@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="50%" stop-color="#161b22"/>
+      <stop offset="100%" stop-color="#0a0e14"/>
+    </linearGradient>
+    <linearGradient id="rainbow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4285f4"/>
+      <stop offset="25%" stop-color="#34a853"/>
+      <stop offset="50%" stop-color="#fbbc05"/>
+      <stop offset="75%" stop-color="#ea4335"/>
+      <stop offset="100%" stop-color="#4285f4"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="playGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="165" r="95" fill="url(#rainbow)" opacity="0.08" filter="url(#glow)"/>
+  <g filter="url(#playGlow)">
+    <circle cx="200" cy="165" r="60" fill="none" stroke="url(#rainbow)" stroke-width="6"/>
+    <polygon points="182,135 182,195 235,165" fill="url(#rainbow)"/>
+  </g>
+  <g stroke-width="3" fill="none" opacity="0.35">
+    <path d="M110,115 Q130,105 150,115" stroke="#4285f4"/>
+    <path d="M250,115 Q270,105 290,115" stroke="#ea4335"/>
+    <path d="M95,175 Q115,168 135,178" stroke="#34a853"/>
+    <path d="M265,175 Q285,168 305,178" stroke="#fbbc05"/>
+    <path d="M120,240 Q140,232 160,242" stroke="#4285f4"/>
+    <path d="M240,240 Q260,232 280,242" stroke="#ea4335"/>
+  </g>
+  <circle cx="108" cy="120" r="3" fill="#4285f4" opacity="0.7"/>
+  <circle cx="292" cy="118" r="3.5" fill="#ea4335" opacity="0.65"/>
+  <circle cx="92" cy="180" r="2.5" fill="#34a853" opacity="0.55"/>
+  <circle cx="308" cy="178" r="3" fill="#fbbc05" opacity="0.6"/>
+  <circle cx="125" cy="245" r="2" fill="#4285f4" opacity="0.45"/>
+  <circle cx="275" cy="245" r="2.5" fill="#ea4335" opacity="0.5"/>
+  <text x="200" y="320" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#fff">Google Play</text>
+  <text x="200" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#4285f4" opacity="0.8">Gift Card</text>
+</svg>

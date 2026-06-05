@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0a05"/>
+      <stop offset="50%" stop-color="#3d1b0e"/>
+      <stop offset="100%" stop-color="#280a02"/>
+    </linearGradient>
+    <linearGradient id="fireGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="40%" stop-color="#ef4444"/>
+      <stop offset="70%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#fef08a"/>
+    </linearGradient>
+    <linearGradient id="diamondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="fireGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <g filter="url(#fireGlow)">
+    <path d="M200,90 Q215,120 210,150 Q205,180 200,220 Q195,180 190,150 Q185,120 200,90Z" fill="url(#fireGrad)" opacity="0.9"/>
+    <path d="M185,110 Q175,140 182,170 Q178,200 190,230" stroke="#fef08a" stroke-width="2" fill="none" opacity="0.5"/>
+    <path d="M215,110 Q225,140 218,170 Q222,200 210,230" stroke="#fef08a" stroke-width="2" fill="none" opacity="0.5"/>
+    <path d="M193,95 Q190,130 195,165" stroke="#fff" stroke-width="1" fill="none" opacity="0.4"/>
+    <path d="M207,95 Q210,130 205,165" stroke="#fff" stroke-width="1" fill="none" opacity="0.4"/>
+  </g>
+  <g filter="url(#glow)">
+    <polygon points="200,235 245,270 200,310 155,270" fill="url(#diamondGrad)"/>
+    <polygon points="200,235 245,270 200,285 155,270" fill="#fca5a5" opacity="0.4"/>
+  </g>
+  <circle cx="160" cy="125" r="2" fill="#fbbf24" opacity="0.7" filter="url(#fireGlow)"/>
+  <circle cx="240" cy="135" r="1.5" fill="#ef4444" opacity="0.7" filter="url(#fireGlow)"/>
+  <circle cx="145" cy="185" r="1.5" fill="#f97316" opacity="0.6" filter="url(#fireGlow)"/>
+  <circle cx="255" cy="195" r="2" fill="#fbbf24" opacity="0.7" filter="url(#fireGlow)"/>
+  <text x="200" y="340" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#ffd700">Free Fire</text>
+  <text x="200" y="365" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#f97316" opacity="0.8">Diamonds</text>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a140a"/>
+      <stop offset="50%" stop-color="#2d2414"/>
+      <stop offset="100%" stop-color="#141008"/>
+    </linearGradient>
+    <linearGradient id="giftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="35%" stop-color="#f59e0b"/>
+      <stop offset="70%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="160" r="80" fill="url(#giftGrad)" opacity="0.15" filter="url(#glow)"/>
+  <g filter="url(#glow)">
+    <rect x="130" y="130" width="140" height="95" rx="10" fill="none" stroke="url(#giftGrad)" stroke-width="4"/>
+    <line x1="200" y1="125" x2="200" y2="230" stroke="url(#giftGrad)" stroke-width="5"/>
+    <path d="M165,115 Q180,105 195,118 Q205,128 198,138 Q188,148 175,142 Q162,135 165,120Z" fill="url(#giftGrad)"/>
+    <path d="M235,115 Q220,105 205,118 Q195,128 202,138 Q212,148 225,142 Q238,135 235,120Z" fill="url(#giftGrad)"/>
+    <rect x="145" y="155" width="45" height="25" rx="5" fill="url(#giftGrad)" opacity="0.2"/>
+    <rect x="210" y="155" width="45" height="25" rx="5" fill="url(#giftGrad)" opacity="0.2"/>
+    <rect x="145" y="190" width="110" height="20" rx="5" fill="url(#giftGrad)" opacity="0.15"/>
+    <polygon points="185,108 192,98 196,110 204,102 208,112 214,104 218,114" fill="url(#giftGrad)" opacity="0.6"/>
+  </g>
+  <text x="200" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#ffd700">其他</text>
+  <text x="200" y="340" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#fbbf24" opacity="0.8">Gift Card / Other</text>
+</svg>

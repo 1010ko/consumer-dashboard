@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a1a1e"/>
+      <stop offset="50%" stop-color="#2d2d35"/>
+      <stop offset="100%" stop-color="#111114"/>
+    </linearGradient>
+    <linearGradient id="silverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e5e7eb"/>
+      <stop offset="30%" stop-color="#f3f4f6"/>
+      <stop offset="70%" stop-color="#d1d5db"/>
+      <stop offset="100%" stop-color="#9ca3af"/>
+    </linearGradient>
+    <linearGradient id="appleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="silverGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="165" r="90" fill="url(#silverGrad)" opacity="0.08" filter="url(#glow)"/>
+  <g filter="url(#silverGlow)">
+    <rect x="145" y="105" width="110" height="120" rx="16" fill="none" stroke="url(#silverGrad)" stroke-width="3"/>
+    <path d="M195,130 Q185,125 183,138 Q178,150 188,158 Q198,165 205,155 Q212,145 206,135 Q202,128 195,130Z" fill="url(#silverGrad)"/>
+    <path d="M186,142 Q182,148 187,154" stroke="#9ca3af" stroke-width="1.5" fill="none"/>
+    <ellipse cx="194" cy="127" rx="9" ry="7" fill="url(#silverGrad)"/>
+    <line x1="160" y1="190" x2="240" y2="190" stroke="url(#silverGrad)" stroke-width="2" opacity="0.4"/>
+    <circle cx="170" cy="210" r="5" fill="url(#appleGrad)"/>
+    <circle cx="192" cy="210" r="5" fill="url(#appleGrad)"/>
+    <circle cx="214" cy="210" r="5" fill="url(#appleGrad)"/>
+    <circle cx="236" cy="210" r="5" fill="url(#appleGrad)"/>
+  </g>
+  <g opacity="0.35">
+    <circle cx="115" cy="120" r="2" fill="#d1d5db"/>
+    <circle cx="285" cy="125" r="2.5" fill="#e5e7eb"/>
+    <circle cx="108" cy="190" r="2" fill="#9ca3af"/>
+    <circle cx="292" cy="195" r="2" fill="#d1d5db"/>
+    <circle cx="125" cy="255" r="1.5" fill="#e5e7eb"/>
+    <circle cx="275" cy="260" r="2" fill="#9ca3af"/>
+  </g>
+  <text x="200" y="320" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#fff">iTunes</text>
+  <text x="200" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#d1d5db" opacity="0.8">Apple Gift Card</text>
+</svg>

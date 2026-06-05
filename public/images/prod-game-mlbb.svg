@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0533"/>
+      <stop offset="50%" stop-color="#2d1b4e"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+    <linearGradient id="diamondGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="diamondFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="sparkleGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="170" r="90" fill="url(#diamondGrad)" opacity="0.15" filter="url(#glow)"/>
+  <g filter="url(#glow)">
+    <polygon points="200,95 260,155 200,250 140,155" fill="url(#diamondFace)"/>
+    <polygon points="200,95 260,155 200,175 140,155" fill="#e9d5ff" opacity="0.5"/>
+    <line x1="200" y1="95" x2="200" y2="250" stroke="#fff" stroke-width="1" opacity="0.3"/>
+    <line x1="140" y1="155" x2="260" y2="155" stroke="#fff" stroke-width="1" opacity="0.2"/>
+  </g>
+  <g fill="#fff" opacity="0.8">
+    <circle cx="120" cy="110" r="2" filter="url(#sparkleGlow)"/>
+    <circle cx="280" cy="130" r="1.5" filter="url(#sparkleGlow)"/>
+    <circle cx="100" cy="190" r="1.5" filter="url(#sparkleGlow)"/>
+    <circle cx="300" cy="200" r="2" filter="url(#sparkleGlow)"/>
+    <circle cx="150" cy="80" r="1" filter="url(#sparkleGlow)"/>
+    <circle cx="250" cy="270" r="1.5" filter="url(#sparkleGlow)"/>
+    <circle cx="290" cy="240" r="1" filter="url(#sparkleGlow)"/>
+    <circle cx="110" cy="240" r="1" filter="url(#sparkleGlow)"/>
+  </g>
+  <text x="200" y="320" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#ffd700">MLBB</text>
+  <text x="200" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#a78bfa" opacity="0.8">Diamonds</text>
+</svg>

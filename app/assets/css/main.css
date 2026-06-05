@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --color-gold-50: #fffbeb;
+  --color-gold-100: #fef3c7;
+  --color-gold-200: #fde68a;
+  --color-gold-300: #fcd34d;
+  --color-gold-400: #ffd700;
+  --color-gold-500: #e6c200;
+  --color-gold-600: #b39700;
+  --color-gold-700: #92400e;
+  --color-gold-800: #78350f;
+  --color-gold-900: #451a03;
+
+  --color-dark-50: #2a2a3a;
+  --color-dark-100: #222233;
+  --color-dark-200: #1e1e2e;
+  --color-dark-300: #1a1a2e;
+  --color-dark-400: #16213e;
+  --color-dark-500: #12121a;
+  --color-dark-600: #0f0f18;
+  --color-dark-700: #0d0d14;
+  --color-dark-800: #0a0a0f;
+  --color-dark-900: #060609;
+
+  --color-primary-50: #fffbeb;
+  --color-primary-100: #fef3c7;
+  --color-primary-200: #fde68a;
+  --color-primary-300: #fcd34d;
+  --color-primary-400: #ffd700;
+  --color-primary-500: #e6c200;
+  --color-primary-600: #b39700;
+  --color-primary-700: #92400e;
+  --color-primary-800: #78350f;
+  --color-primary-900: #451a03;
+
+  --ui-radius: 0.5rem;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --ui-primary: #FED700;
+  --ui-radius: 0.15rem;
+  --ui-bg: #0a0a0f;
+  --ui-bg-muted: #12121a;
+  --ui-bg-elevated: #1a1a2e;
+  --ui-bg-accented: #222233;
+  --ui-bg-inverted: #fff;
+  --ui-text: #e0e0e0;
+  --ui-text-muted: #a1a1aa;
+  --ui-text-dimmed: #666;
+  --ui-text-highlighted: #fff;
+  --ui-text-inverted: #0a0a0f;
+  --ui-border: rgba(255, 255, 255, 0.08);
+  --ui-border-muted: rgba(255, 255, 255, 0.05);
+  --ui-border-accented: rgba(255, 215, 0, 0.3);
+  --ui-border-inverted: #fff;
+  --ui-container: 80rem;
+}
+
+body {
+  background: #0a0a0f;
+  color: #e0e0e0;
+  font-family: var(--font-sans);
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+.page-enter-active, .page-leave-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.page-enter-from { opacity: 0; transform: translateY(10px); }
+.page-leave-to { opacity: 0; transform: translateY(-10px); }

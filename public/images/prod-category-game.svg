@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#130a2e"/>
+      <stop offset="50%" stop-color="#1e1747"/>
+      <stop offset="100%" stop-color="#0a0820"/>
+    </linearGradient>
+    <linearGradient id="gameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="35%" stop-color="#8b5cf6"/>
+      <stop offset="70%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="160" r="80" fill="url(#gameGrad)" opacity="0.15" filter="url(#glow)"/>
+  <g filter="url(#glow)">
+    <rect x="145" y="110" width="110" height="70" rx="14" fill="none" stroke="url(#gameGrad)" stroke-width="4"/>
+    <line x1="175" y1="125" x2="225" y2="165" stroke="url(#gameGrad)" stroke-width="6" stroke-linecap="round"/>
+    <line x1="225" y1="125" x2="175" y2="165" stroke="url(#gameGrad)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="155" cy="135" r="8" fill="url(#gameGrad)" opacity="0.25"/>
+    <circle cx="245" cy="135" r="8" fill="url(#gameGrad)" opacity="0.25"/>
+    <rect x="170" y="195" width="60" height="20" rx="10" fill="url(#gameGrad)" opacity="0.3"/>
+    <rect x="180" y="225" width="40" height="12" rx="6" fill="url(#gameGrad)" opacity="0.2"/>
+  </g>
+  <text x="200" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#ffd700">游戏</text>
+  <text x="200" y="340" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#a78bfa" opacity="0.8">Game</text>
+</svg>

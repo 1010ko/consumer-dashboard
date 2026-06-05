@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0a28"/>
+      <stop offset="50%" stop-color="#2d1547"/>
+      <stop offset="100%" stop-color="#140520"/>
+    </linearGradient>
+    <linearGradient id="musicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="35%" stop-color="#ec4899"/>
+      <stop offset="70%" stop-color="#db2777"/>
+      <stop offset="100%" stop-color="#be185d"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="#0a0a0f" rx="16"/>
+  <rect width="400" height="400" fill="url(#bg)" rx="16"/>
+  <circle cx="200" cy="160" r="80" fill="url(#musicGrad)" opacity="0.15" filter="url(#glow)"/>
+  <g filter="url(#glow)">
+    <circle cx="170" cy="175" r="22" fill="none" stroke="url(#musicGrad)" stroke-width="4"/>
+    <line x1="192" y1="175" x2="192" y2="115" stroke="url(#musicGrad)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M192,115 Q210,110 225,118 Q235,125 232,138 Q228,150 215,148 Q205,146 205,135 Q205,122 218,120" fill="none" stroke="url(#musicGrad)" stroke-width="3.5"/>
+    <line x1="148" y1="175" x2="192" y2="175" stroke="url(#musicGrad)" stroke-width="3" opacity="0.35"/>
+    <ellipse cx="155" cy="198" rx="10" ry="5" fill="url(#musicGrad)" opacity="0.25" transform="rotate(-15 155 198)"/>
+    <ellipse cx="180" cy="203" rx="8" ry="4" fill="url(#musicGrad)" opacity="0.18" transform="rotate(-10 180 203)"/>
+  </g>
+  <text x="200" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#ffd700">音乐</text>
+  <text x="200" y="340" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#f472b6" opacity="0.8">Music</text>
+</svg>
