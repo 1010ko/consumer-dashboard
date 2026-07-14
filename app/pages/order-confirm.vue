@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-[#0a0a0f] pb-25">
-    <PageHeader title="确认订单" back="/cart" />
+    <PageHeader title="确认订单" back="/products" />
 
     <div class="max-w-[720px] mx-auto p-5">
       <!-- Product Info -->
@@ -188,8 +188,11 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
-const { cartItems, coupons } = useMockData()
-const items = ref([...cartItems])
+const { products, coupons } = useMockData()
+const items = ref([
+  { productId: products[0]!.id, name: products[0]!.name, price: products[0]!.price, quantity: 2, image: products[0]!.image, game: products[0]!.desc, spec: products[0]!.specs.options[1]! },
+  { productId: products[2]!.id, name: products[2]!.name, price: products[2]!.price, quantity: 1, image: products[2]!.image, game: products[2]!.desc, spec: products[2]!.specs.options[0]! },
+])
 const gameAccount = ref('')
 const remark = ref('')
 const showCouponModal = ref(false)

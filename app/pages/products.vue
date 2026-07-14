@@ -59,14 +59,8 @@
             <div class="text-[11px] text-gray-500 mb-2.5 leading-[1.3]">{{ p.desc }}</div>
             <div class="flex justify-between items-center">
               <div>
-                <span class="text-lg font-black text-gold-400"><small class="text-[11px]">$</small>{{ p.price.toFixed(2) }}</span>
+                <span class="text-lg font-black text-red-400"><small class="text-[11px]">$</small>{{ p.price.toFixed(2) }}</span>
               </div>
-              <button
-                class="w-8 h-8 bg-gold-400/10 border border-gold-400/25 rounded-[10px] text-gold-400 text-lg font-bold flex items-center justify-center cursor-pointer transition-all duration-200 hover:bg-gold-400 hover:text-dark-800 hover:border-gold-400 hover:scale-110"
-                @click.stop
-              >
-                +
-              </button>
             </div>
           </div>
         </div>

@@ -20,7 +20,7 @@
                 class="w-full h-full object-cover"
               />
               <UBadge
-                label="🔥 热卖爆款"
+                label="热卖爆款"
                 class="absolute top-3 left-3 bg-gold-400 text-dark-800 rounded-full px-3.5 py-1.5 text-xs font-semibold"
               />
             </div>
@@ -121,7 +121,24 @@
                 }"
               />
               <div class="text-xs text-orange-400 mt-2">
-                ⚠️ 请确保账号输入正确，充值将发送至该账号
+                请确保账号输入正确，充值将发送至该账号
+              </div>
+            </div>
+
+             <!-- email Input -->
+            <div class="mb-4">
+              <div class="text-[13px] text-gray-400 font-medium mb-2.5">发送方式</div>
+              <UInput
+                v-model="gameAccount"
+                placeholder="请输入邮箱地址"
+                size="lg"
+                class="w-full"
+                :ui="{
+                  base: 'bg-white/5 border-white/15 text-white placeholder:text-gray-500 focus:border-gold-400 focus:ring-gold-400/20 rounded-[10px]',
+                }"
+              />
+              <div class="text-xs text-orange-400 mt-2">
+                选填，订单确认信息将发送到此邮箱
               </div>
             </div>
 
@@ -158,9 +175,9 @@
             <!-- Action Buttons -->
             <div class="flex gap-3 mt-5">
               <UButton
-                label="⚡ 立即购买"
+                label="立即购买"
                 size="xl"
-                class="flex-1 h-12.5 rounded-[14px] text-base font-semibold bg-linear-to-r from-gold-400 to-yellow-500 text-dark-800 hover:shadow-[0_6px_20px_rgba(255,215,0,0.35)] hover:-translate-y-0.5 transition-all"
+                class="flex-1 h-12.5 justify-center text-center rounded-[14px] text-base font-semibold bg-linear-to-r from-gold-400 to-yellow-500 text-dark-800 hover:shadow-[0_6px_20px_rgba(255,215,0,0.35)] hover:-translate-y-0.5 transition-all"
                 @click="navigateTo('/order-confirm')"
               />
               <button
@@ -172,11 +189,27 @@
             </div>
 
             <!-- Service Tags -->
-            <div class="flex gap-4 pt-4 mt-4 border-t border-white/6 text-xs text-gray-500">
-              <span>✅ 官方授权</span>
-              <span>⚡ 即时到账</span>
-              <span>🔒 安全充值</span>
-              <span>📞 24/7客服</span>
+            <div class="flex items-center gap-3 pt-4 mt-4 border-t border-white/6 text-xs text-gray-500">
+              <span class="flex items-center gap-1">
+                <img src="/img/Frame@2x.png" class="w-4 h-4 object-contain" alt="官方授权" />
+                官方授权
+              </span>
+              <span class="flex items-center gap-1">
+                <img src="/img/Frame@2x(1).png" class="w-4 h-4 object-contain" alt="即时到账" />
+                即时到账
+              </span>
+              <span class="flex items-center gap-1">
+                <img src="/img/Frame@2x(2).png" class="w-4 h-4 object-contain" alt="安全充值" />
+                安全充值
+              </span>
+              <span class="flex items-center gap-1">
+                <img src="/img/Frame@2x(3).png" class="w-4 h-4 object-contain" alt="充值优惠" />
+                充值优惠
+              </span>
+              <span class="flex items-center gap-1">
+                <img src="/img/Frame@2x(4).png" class="w-4 h-4 object-contain" alt="24/7客服" />
+                24/7客服
+              </span>
             </div>
           </div>
         </div>
@@ -187,7 +220,7 @@
         class="rounded-2xl p-5"
         style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06)"
       >
-        <div class="text-[17px] font-bold text-white mb-4">🔗 相关推荐</div>
+        <div class="text-[17px] font-bold text-white mb-4">相关推荐</div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div
             v-for="rp in relatedProducts"
@@ -201,7 +234,7 @@
             </div>
             <div class="p-3">
               <div class="text-[13px] font-medium text-white mb-1.5">{{ rp.name }}</div>
-              <div class="text-base font-bold text-gold-400">
+              <div class="text-base font-bold text-red-400">
                 <small class="text-[11px]">$</small>{{ rp.price.toFixed(2) }}
               </div>
             </div>

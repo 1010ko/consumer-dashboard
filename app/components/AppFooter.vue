@@ -16,7 +16,7 @@
               :key="f.title"
               class="flex items-center gap-3 p-4 bg-white/[0.03] rounded-xl hover:bg-gold-400/10 hover:-translate-y-0.5 transition-all duration-300"
             >
-              <div class="text-[32px] min-w-[40px]">{{ f.icon }}</div>
+              <img :src="f.icon" :alt="f.title" class="w-10 h-10 min-w-[40px] object-contain" />
               <div>
                 <div class="font-bold text-white text-sm mb-0.5">{{ f.title }}</div>
                 <div class="text-gray-500 text-xs">{{ f.desc }}</div>
@@ -98,10 +98,10 @@
 
 <script setup lang="ts">
 const features = [
-  { icon: '⚡', title: '简单快捷', desc: '只需几步，轻松完成充值' },
-  { icon: '💳', title: '便捷的支付方式', desc: '支持多种支付方式' },
-  { icon: '🚀', title: '即时送达', desc: '充值即时到账' },
-  { icon: '🎉', title: '精彩促销活动', desc: '优惠不断，惊喜连连' },
-  { icon: '👨‍💻', title: '客户支持', desc: '专业团队随时为您服务' },
+  { icon: '/img/Frame@2x(7).png', title: '简单快捷', desc: '只需几步，轻松完成充值' },
+  { icon: '/img/Frame@2x(8).png', title: '便捷的支付方式', desc: '支持多种支付方式' },
+  { icon: '/img/Frame@2x(9).png', title: '即时送达', desc: '充值即时到账' },
+  { icon: '/img/Frame@2x(10).png', title: '精彩促销活动', desc: '优惠不断，惊喜连连' },
+  { icon: '/img/Frame@2x(11).png', title: '客户支持', desc: '专业团队随时为您服务' },
 ]
 </script>

@@ -16,16 +16,6 @@ export interface Product {
   accountType: { label: string; options: string[] }
 }
 
-export interface CartItem {
-  productId: string
-  name: string
-  price: number
-  quantity: number
-  image: string
-  game?: string
-  spec?: string
-}
-
 export interface Order {
   id: string
   status: 'pending' | 'paid' | 'shipping' | 'completed' | 'cancelled' | 'dispute'
@@ -172,12 +162,6 @@ const COUPONS: Coupon[] = [
   { id: 'C008', value: 10, condition: '无门槛', name: '元旦特惠券', scope: '全品类', expiry: '2026-01-15', color: '#4facfe', expired: true },
 ]
 
-const CART_ITEMS: CartItem[] = [
-  { productId: 'P001', name: 'MLBB Diamonds 500', price: 9.99, quantity: 2, image: '/images/prod-game-mlbb.svg', game: 'Mobile Legends', spec: '500 Diamonds' },
-  { productId: 'P003', name: 'PUBG Mobile 60 UC', price: 7.99, quantity: 1, image: '/images/prod-game-pubg.svg', game: 'PUBG Mobile', spec: '60 UC' },
-  { productId: 'P007', name: 'Honkai SR 160 Jades', price: 4.99, quantity: 3, image: '/images/prod-game-honkai.svg', game: 'Honkai: Star Rail', spec: '160 Jades' },
-]
-
 export function useMockData() {
   return {
     products: PRODUCTS,
@@ -185,7 +169,6 @@ export function useMockData() {
     orders: ORDERS,
     getOrder: (id: string): Order => ORDERS.find(o => o.id === id) || ORDERS[0]!,
     coupons: COUPONS,
-    cartItems: CART_ITEMS,
     user: {
       name: '张三',
       avatar: '张',
