@@ -118,8 +118,8 @@ watch(isOpen, (val) => {
 const activeTab = ref('region')
 
 const tabs = [
-  { key: 'region', icon: '🌍', label: '国家/地区' },
-  { key: 'language', icon: '🌐', label: '语言' },
+  { key: 'region', icon: '', label: '国家/地区' },
+  { key: 'language', icon: '', label: '语言' },
 ]
 
 const selectedRegion = ref(props.currentRegion || 'HK')

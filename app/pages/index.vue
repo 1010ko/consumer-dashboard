@@ -2,255 +2,288 @@
   <div class="pb-24">
     <AppHeader />
     <div class="max-w-300 mx-auto px-5 pt-5">
-    <!-- Banner -->
-    <UCarousel
-      loop
-      arrows
-      dots
-      :autoplay="{ delay: 4200 }"
-      :items="heroSlides"
-      :prev="{ variant: 'solid' }"
-      :next="{ variant: 'solid' }"
-      :ui="{
-         prev: 'sm:start-8',
-         next: 'sm:end-8',
-         dots: 'sm:bottom-4',
-      }"
-      class="relative mb-7 rounded-[20px] overflow-hidden border border-gold-400/15"
-    >
-      <template #default="{ item }">
-        <section
-          class="min-h-65 bg-linear-to-br from-dark-300 via-dark-400 to-blue-900 p-7 relative overflow-hidden"
-          :class="item.wrapperClass"
-        >
-          <div
-            class="absolute -top-1/2 -right-1/2 w-[200%] h-[200%] bg-[radial-gradient(circle,rgba(255,215,0,0.08)_0%,transparent_60%)] animate-pulse"
-          />
-          <div class="relative z-1 flex h-full flex-col justify-between gap-6">
-            <div>
-              <div class="text-xs font-bold tracking-[3px] text-gold-400 mb-2 uppercase">
-                {{ item.kicker }}
+
+      <!-- ── Banner ──────────────────────────────────────────────────────── -->
+      <!-- Skeleton -->
+      <div
+        v-if="bannersLoading"
+        class="mb-7 rounded-[20px] overflow-hidden border border-gold-400/15 h-65 bg-white/3 animate-pulse"
+      />
+      <!-- Real banners -->
+      <UCarousel
+        v-else-if="banners.length"
+        loop
+        arrows
+        dots
+        :autoplay="{ delay: 4200 }"
+        :items="banners"
+        :prev="{ variant: 'solid' }"
+        :next="{ variant: 'solid' }"
+        :ui="{
+          prev: 'sm:start-8',
+          next: 'sm:end-8',
+          dots: 'sm:bottom-4',
+        }"
+        class="relative mb-7 rounded-[20px] overflow-hidden border border-gold-400/15"
+      >
+        <template #default="{ item }">
+          <section class="min-h-65 bg-linear-to-br from-dark-300 via-dark-400 to-blue-900 p-7 relative overflow-hidden">
+            <!-- Background image -->
+            <img
+              v-if="item.imageUrl"
+              :src="item.imageUrl"
+              :alt="item.title"
+              class="absolute inset-0 w-full h-full object-cover opacity-40"
+            />
+            <div
+              class="absolute -top-1/2 -right-1/2 w-[200%] h-[200%] bg-[radial-gradient(circle,rgba(255,215,0,0.08)_0%,transparent_60%)] animate-pulse"
+            />
+            <div class="relative z-1 flex h-full flex-col justify-between gap-6">
+              <div>
+                <div v-if="item.badgeText" class="text-xs font-bold tracking-[3px] text-gold-400 mb-2 uppercase">
+                  {{ item.badgeText }}
+                </div>
+                <div class="text-3xl font-black uppercase leading-tight mb-4">
+                  {{ item.title }}
+                </div>
               </div>
-              <div class="text-3xl font-black uppercase leading-tight mb-4" v-html="item.title" />
-              <p class="max-w-[18rem] text-sm leading-6 text-white/72">
-                {{ item.description }}
-              </p>
+              <div class="flex items-center gap-3">
+                <UButton
+                  v-if="item.ctaUrl"
+                  size="lg"
+                  class="bg-linear-to-br from-gold-400 to-gold-500 text-dark-100 font-extrabold uppercase tracking-wider rounded-[14px] px-8 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] transition-all"
+                  @click="() => { navigateTo(item.ctaUrl) }"
+                >
+                  立即查看
+                </UButton>
+              </div>
             </div>
-            <div class="flex items-center gap-3">
-              <UButton
-                size="lg"
-                class="bg-linear-to-br from-gold-400 to-gold-500 text-dark-100 font-extrabold uppercase tracking-wider rounded-[14px] px-8 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] transition-all"
-                @click="() => { void navigateTo(item.link) }"
-              >
-                {{ item.buttonText }}
-              </UButton>
-              <span class="hidden sm:inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[11px] font-bold tracking-[2px] text-white/70 uppercase">
-                {{ item.badge }}
-              </span>
+          </section>
+        </template>
+      </UCarousel>
+      <!-- Fallback: static slides when API unavailable -->
+      <UCarousel
+        v-else
+        loop
+        arrows
+        dots
+        :autoplay="{ delay: 4200 }"
+        :items="fallbackSlides"
+        :prev="{ variant: 'solid' }"
+        :next="{ variant: 'solid' }"
+        :ui="{
+          prev: 'sm:start-8',
+          next: 'sm:end-8',
+          dots: 'sm:bottom-4',
+        }"
+        class="relative mb-7 rounded-[20px] overflow-hidden border border-gold-400/15"
+      >
+        <template #default="{ item }">
+          <section
+            class="min-h-65 bg-linear-to-br from-dark-300 via-dark-400 to-blue-900 p-7 relative overflow-hidden"
+            :class="item.wrapperClass"
+          >
+            <div
+              class="absolute -top-1/2 -right-1/2 w-[200%] h-[200%] bg-[radial-gradient(circle,rgba(255,215,0,0.08)_0%,transparent_60%)] animate-pulse"
+            />
+            <div class="relative z-1 flex h-full flex-col justify-between gap-6">
+              <div>
+                <div class="text-xs font-bold tracking-[3px] text-gold-400 mb-2 uppercase">{{ item.kicker }}</div>
+                <div class="text-3xl font-black uppercase leading-tight mb-4" v-html="item.title" />
+                <p class="max-w-[18rem] text-sm leading-6 text-white/72">{{ item.description }}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <UButton
+                  size="lg"
+                  class="bg-linear-to-br from-gold-400 to-gold-500 text-dark-100 font-extrabold uppercase tracking-wider rounded-[14px] px-8 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] transition-all"
+                  @click="() => { navigateTo(item.link) }"
+                >
+                  {{ item.buttonText }}
+                </UButton>
+                <span class="hidden sm:inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[11px] font-bold tracking-[2px] text-white/70 uppercase">
+                  {{ item.badge }}
+                </span>
+              </div>
             </div>
+          </section>
+        </template>
+      </UCarousel>
+
+      <!-- ── Product Sections ──────────────────────────────────────────── -->
+
+      <!-- Skeleton sections while loading -->
+      <template v-if="sectionsLoading">
+        <section v-for="n in 2" :key="n" class="mb-8 animate-pulse">
+          <div class="h-6 bg-white/5 rounded w-32 mb-4" />
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52" />
           </div>
         </section>
       </template>
-    </UCarousel>
 
-    <!-- Section 1: New Arrivals (P001-P004) -->
-    <section class="mb-8">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span class="w-1 h-4.5 bg-gold-400 rounded-sm" />
-          新品上市
-        </h2>
-        <UBadge color="primary" variant="subtle" size="sm">NEW</UBadge>
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div
-          v-for="p in newArrivals"
-          :key="p.id"
-          class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
-          @click="navigateTo(`/product-detail/${p.id}`)"
+      <!-- Dynamic sections from API -->
+      <template v-else>
+        <section
+          v-for="section in productSections"
+          :key="section.sectionId"
+          class="mb-8"
         >
-          <div class="h-40 relative overflow-hidden flex items-center justify-center">
-            <img :src="p.image" :alt="p.name" class="w-full h-full object-cover" />
-            <UBadge
-              v-if="p.tag"
-              color="primary"
-              size="xs"
-              class="absolute top-2.5 left-2.5 uppercase font-bold"
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+              <span class="w-1 h-4.5 bg-gold-400 rounded-sm" />
+              {{ localeName(section.name) }}
+            </h2>
+            <span
+              class="text-xs text-gold-400 cursor-pointer hover:text-gold-300 transition-colors inline-flex items-center gap-0.5"
+              @click="() => { navigateTo('/products') }"
             >
-              {{ p.tag }}
-            </UBadge>
+              查看更多
+              <UIcon name="i-lucide-chevron-right" class="w-3.5 h-3.5" />
+            </span>
           </div>
-          <div class="p-3.5">
-            <div class="text-[13px] font-bold text-white leading-tight mb-1">
-              {{ p.name }}
-            </div>
-            <div class="text-[11px] text-gray-500 leading-tight mb-2.5">
-              {{ p.desc }}
-            </div>
-            <div class="flex justify-between items-center">
-              <div>
-                <span class="text-lg font-black text-red-400">
-                  <small class="text-[11px]">$</small>{{ p.price.toFixed(2) }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- Section 2: Game Top-Up (P005-P008) -->
-    <section class="mb-8">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span class="w-1 h-4.5 bg-gold-400 rounded-sm" />
-          游戏充值
-        </h2>
-        <UBadge color="primary" variant="subtle" size="sm">TOP-UP</UBadge>
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div
-          v-for="p in topUpProducts"
-          :key="p.id"
-          class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
-          @click="navigateTo(`/product-detail/${p.id}`)"
-        >
-          <div class="h-40 relative overflow-hidden flex items-center justify-center">
-            <img :src="p.image" :alt="p.name" class="w-full h-full object-cover" />
-            <UBadge
-              v-if="p.tag"
-              color="primary"
-              size="xs"
-              class="absolute top-2.5 left-2.5 uppercase font-bold"
+          <!-- Products for this section -->
+          <div v-if="sectionProducts[section.sectionId]" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div
+              v-for="p in sectionProducts[section.sectionId]"
+              :key="p.productId"
+              class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
+              @click="() => { navigateTo(`/product-detail/${p.productId}`) }"
             >
-              {{ p.tag }}
-            </UBadge>
-          </div>
-          <div class="p-3.5">
-            <div class="text-[13px] font-bold text-white leading-tight mb-1">
-              {{ p.name }}
-            </div>
-            <div class="text-[11px] text-gray-500 leading-tight mb-2.5">
-              {{ p.desc }}
-            </div>
-            <div class="flex justify-between items-center">
-              <div>
-                <span class="text-lg font-black text-red-400">
-                  <small class="text-[11px]">$</small>{{ p.price.toFixed(2) }}
-                </span>
+              <div class="h-40 relative overflow-hidden flex items-center justify-center bg-dark-600">
+                <img
+                  v-if="p.coverImageUrl"
+                  :src="p.coverImageUrl"
+                  :alt="localeName(p.name)"
+                  class="w-full h-full object-cover"
+                />
+                <div v-else class="text-4xl">🎮</div>
+                <UBadge
+                  v-if="p.tags?.length"
+                  color="primary"
+                  size="xs"
+                  class="absolute top-2.5 left-2.5 uppercase font-bold"
+                >
+                  {{ p.tags[0] }}
+                </UBadge>
+              </div>
+              <div class="p-3.5">
+                <div class="text-[13px] font-bold text-white leading-tight mb-1 truncate">
+                  {{ localeName(p.name) }}
+                </div>
+                <div class="text-[11px] text-gray-500 leading-tight mb-2.5">{{ p.category }}</div>
+                <div class="flex justify-between items-center">
+                  <span class="text-lg font-black text-red-400">
+                    <small class="text-[11px]">{{ p.priceCurrency }}</small>{{ p.priceAmount }}
+                  </span>
+                  <span v-if="p.soldOut" class="text-[10px] text-zinc-500">已售罄</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
+          <!-- Per-section skeleton while products load -->
+          <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-3 animate-pulse">
+            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52" />
+          </div>
+        </section>
+      </template>
 
-    <!-- Section 3: Popular Games (P009-P012) -->
-    <section class="mb-8">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span class="w-1 h-4.5 bg-gold-400 rounded-sm" />
-          热门游戏
-        </h2>
-        <UBadge color="primary" variant="subtle" size="sm">HOT</UBadge>
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div
-          v-for="p in popularProducts"
-          :key="p.id"
-          class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
-          @click="navigateTo(`/product-detail/${p.id}`)"
+      <!-- ── More Button ───────────────────────────────────────────────── -->
+      <div class="text-center mt-3 mb-6">
+        <UButton
+          variant="outline"
+          color="primary"
+          size="lg"
+          class="rounded-[10px] px-12 font-extrabold uppercase tracking-wider border-1 hover:bg-gold-400/15 hover:border-gold-400 hover:scale-105 transition-all"
+          @click="() => { navigateTo('/products') }"
         >
-          <div class="h-40 relative overflow-hidden flex items-center justify-center">
-            <img :src="p.image" :alt="p.name" class="w-full h-full object-cover" />
-            <UBadge
-              v-if="p.tag"
-              color="primary"
-              size="xs"
-              class="absolute top-2.5 left-2.5 uppercase font-bold"
-            >
-              {{ p.tag }}
-            </UBadge>
-          </div>
-          <div class="p-3.5">
-            <div class="text-[13px] font-bold text-white leading-tight mb-1">
-              {{ p.name }}
-            </div>
-            <div class="text-[11px] text-gray-500 leading-tight mb-2.5">
-              {{ p.desc }}
-            </div>
-            <div class="flex justify-between items-center">
-              <div>
-                <span class="text-lg font-black text-red-400">
-                  <small class="text-[11px]">$</small>{{ p.price.toFixed(2) }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+          查看更多
+        </UButton>
       </div>
-    </section>
-
-    <!-- Section 4: Gift Cards (P013-P016) -->
-    <section class="mb-8">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-          <span class="w-1 h-4.5 bg-gold-400 rounded-sm" />
-          充值卡
-        </h2>
-        <UBadge color="primary" variant="subtle" size="sm">CARDS</UBadge>
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div
-          v-for="p in giftCards"
-          :key="p.id"
-          class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
-          @click="navigateTo(`/product-detail/${p.id}`)"
-        >
-          <div class="h-40 relative overflow-hidden flex items-center justify-center">
-            <img :src="p.image" :alt="p.name" class="w-full h-full object-cover" />
-          </div>
-          <div class="p-3.5">
-            <div class="text-[13px] font-bold text-white leading-tight mb-1">
-              {{ p.name }}
-            </div>
-            <div class="text-[11px] text-gray-500 leading-tight mb-2.5">
-              {{ p.desc }}
-            </div>
-            <div class="flex justify-between items-center">
-              <div>
-                <span class="text-lg font-black text-red-400">
-                  <small class="text-[11px]">$</small>{{ p.price.toFixed(2) }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- More Button -->
-    <div class="text-center mt-3 mb-6">
-      <UButton
-        variant="outline"
-        color="primary"
-        size="lg"
-        class="rounded-[10px] px-12 font-extrabold uppercase tracking-wider border-1 hover:bg-gold-400/15 hover:border-gold-400 hover:scale-105 transition-all"
-        @click="() => { void navigateTo('/products') }"
-      >
-        查看更多
-      </UButton>
-    </div>
     </div>
     <AppFooter />
   </div>
 </template>
 
 <script setup lang="ts">
-const { products } = useMockData()
-const newArrivals = products.slice(0, 4)
-const topUpProducts = products.slice(4, 8)
-const heroSlides = [
+import type { HomeSectionItem, HomeProduct } from '~/generated/api/consumer_bff.pb'
+
+const homeApi = useHomeApi()
+const { locale } = useI18n()
+
+// ─── Banners ──────────────────────────────────────────────────────────────
+const banners = ref<{ id: string; imageUrl: string; title: string; ctaUrl: string; badgeText: string }[]>([])
+const bannersLoading = ref(true)
+
+// ─── Sections ─────────────────────────────────────────────────────────────
+const productSections = ref<HomeSectionItem[]>([])
+const sectionsLoading = ref(true)
+
+/** sectionId → products */
+const sectionProducts = ref<Record<string, HomeProduct[]>>({})
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+
+/** 从多语言 map 中取当前语言，回退到第一个可用值 */
+function localeName(nameMap: { [k: string]: string } | undefined): string {
+  if (!nameMap) return ''
+  return nameMap[locale.value] || nameMap['zh-CN'] || nameMap['en-US'] || Object.values(nameMap)[0] || ''
+}
+
+/** 根据 sectionType 返回 badge 文案 */
+function sectionBadge(type: string): string {
+  const map: Record<string, string> = {
+    new_arrival: 'NEW',
+    hot_game: 'HOT',
+    game: 'TOP-UP',
+    giftcard: 'CARDS',
+    voucher: 'VOUCHER',
+    phone: 'PHONE',
+  }
+  return map[type] || type.toUpperCase()
+}
+
+// ─── Data fetching ─────────────────────────────────────────────────────────
+
+async function loadBanners() {
+  bannersLoading.value = true
+  try {
+    const res = await homeApi.getBanners()
+    banners.value = res.banners ?? []
+  } catch {
+    banners.value = []
+  } finally {
+    bannersLoading.value = false
+  }
+}
+
+async function loadSections() {
+  sectionsLoading.value = true
+  try {
+    const res = await homeApi.getHomeSections()
+    productSections.value = (res.sections ?? []).sort((a, b) => a.sortOrder - b.sortOrder)
+    // 并行拉取各分区商品
+    await Promise.all(
+      productSections.value.map(s => loadSectionProducts(s.sectionId))
+    )
+  } catch {
+    productSections.value = []
+  } finally {
+    sectionsLoading.value = false
+  }
+}
+
+async function loadSectionProducts(sectionId: string) {
+  try {
+    const res = await homeApi.getHomeProducts({ sectionId, limit: 8, region: 'HK' })
+    sectionProducts.value[sectionId] = res.products ?? []
+  } catch {
+    sectionProducts.value[sectionId] = []
+  }
+}
+
+// ─── Fallback static slides ────────────────────────────────────────────────
+const fallbackSlides = [
   {
     kicker: '限时优惠',
     title: '限时<span class="text-gold-400">优惠</span><br />即时充值',
@@ -270,16 +303,10 @@ const heroSlides = [
     wrapperClass: 'sm:px-8',
   },
 ]
-const popularProducts = computed(() => [
-  { ...products[0]!, tag: '#1' },
-  { ...products[1]! },
-  { ...products[2]! },
-  { ...products[3]!, tag: 'New' },
-])
-const giftCards = [
-  { id: 'P013', name: 'Google Play $10', desc: 'Gift Card', price: 10.00, image: '/images/prod-card-google.svg', tag: '', category: 'other' },
-  { id: 'P014', name: 'Apple iTunes $10', desc: 'Gift Card', price: 10.00, image: '/images/prod-card-itunes.svg', tag: '', category: 'other' },
-  { id: 'P015', name: 'Steam Wallet $20', desc: 'PC Gaming', price: 20.00, image: '/images/prod-card-steam.svg', tag: '', category: 'other' },
-  { id: 'P016', name: 'PSN Card $25', desc: 'PlayStation Network', price: 25.00, image: '/images/prod-card-psn.svg', tag: '', category: 'other' },
-]
+
+// ─── Init ──────────────────────────────────────────────────────────────────
+onMounted(() => {
+  loadBanners()
+  loadSections()
+})
 </script>

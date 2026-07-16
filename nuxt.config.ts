@@ -25,7 +25,7 @@ export default defineNuxtConfig({
   ssr: true,
   compatibilityDate: "2025-07-15",
   devtools: { enabled: false },
-  modules: ["@nuxtjs/i18n", "@nuxt/ui"],
+  modules: ["@nuxtjs/i18n", "@nuxt/ui", "@pinia/nuxt"],
   ui: {
     colorMode: false,
     fonts: false,

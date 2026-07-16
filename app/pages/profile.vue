@@ -2,39 +2,60 @@
   <div class="pb-10">
     <PageHeader title="个人中心" back="/" />
 
-    <div class="max-w-300 mx-auto px-5 py-6">
+    <!-- Loading skeleton -->
+    <div v-if="loading" class="max-w-300 mx-auto px-5 py-6 animate-pulse">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Left Column: User Info & Balance -->
+        <div class="lg:col-span-1 space-y-6">
+          <div class="bg-white/3 border border-white/6 rounded-2xl p-6 h-52" />
+        </div>
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-white/3 border border-white/6 rounded-2xl p-6 h-52" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Error state -->
+    <div v-else-if="error" class="max-w-300 mx-auto px-5 py-12 text-center">
+      <div class="text-4xl mb-4">⚠️</div>
+      <div class="text-zinc-400 text-sm mb-4">{{ error }}</div>
+      <UButton color="primary" size="sm" @click="fetchProfile">重新加载</UButton>
+    </div>
+
+    <div v-else-if="profile" class="max-w-300 mx-auto px-5 py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column -->
         <div class="lg:col-span-1 space-y-6">
           <!-- User Profile Card -->
           <div class="bg-white/3 border border-white/6 rounded-2xl p-6">
             <div class="flex items-center gap-4 mb-4">
-              <UAvatar
-                :text="user.avatar"
-                size="xl"
-                class="w-20 h-20 text-3xl font-extrabold bg-linear-to-br from-[#ffd700] to-[#ffaa00] text-dark-800"
-              />
-              <div class="flex-1">
-                <div class="text-xl font-bold text-white mb-2">{{ user.name }}</div>
+              <div
+                class="w-16 h-16 rounded-full bg-gradient-to-br from-[#ffd700] to-[#ffaa00] flex items-center justify-center text-2xl font-extrabold text-dark-800 shrink-0"
+              >
+                {{ profile.avatarInitial || profile.nickname?.charAt(0) || '?' }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xl font-bold text-white mb-2 truncate">{{ profile.nickname }}</div>
                 <UBadge color="primary" variant="subtle" class="text-xs font-bold">
-                  👑 {{ user.level }}
+                  {{ profile.memberLevelIcon }} {{ profile.memberLevel }}
                 </UBadge>
               </div>
             </div>
+
             <div class="space-y-3 text-sm">
-              <div class="flex items-center gap-2 text-zinc-400">
-                <UIcon name="i-heroicons-envelope" class="w-4 h-4" />
-                <span>{{ user.email }}</span>
+              <div v-if="authStore.user?.email" class="flex items-center gap-2 text-zinc-400">
+                <UIcon name="i-heroicons-envelope" class="w-4 h-4 shrink-0" />
+                <span class="truncate">{{ authStore.user.email }}</span>
               </div>
-              <div class="flex items-center gap-2 text-zinc-400">
-                <UIcon name="i-heroicons-phone" class="w-4 h-4" />
-                <span>{{ user.phone }}</span>
+              <div v-if="authStore.user?.phone" class="flex items-center gap-2 text-zinc-400">
+                <UIcon name="i-heroicons-phone" class="w-4 h-4 shrink-0" />
+                <span>{{ authStore.user.phone }}</span>
               </div>
-              <div class="flex items-center gap-2 text-zinc-400">
-                <UIcon name="i-heroicons-calendar" class="w-4 h-4" />
-                <span>注册于 2024-01-15</span>
+              <div v-if="authStore.user?.registeredAt" class="flex items-center gap-2 text-zinc-400">
+                <UIcon name="i-heroicons-calendar" class="w-4 h-4 shrink-0" />
+                <span>注册于 {{ formatDate(authStore.user.registeredAt) }}</span>
               </div>
             </div>
+
             <div class="mt-4 pt-4 border-t border-white/6 flex gap-2">
               <UButton
                 icon="i-heroicons-cog-6-tooth"
@@ -57,37 +78,23 @@
             </div>
           </div>
 
-          <!-- Balance Card -->
-          <div
-            class="bg-linear-to-br from-dark-300 to-dark-400 border border-gold-400/15 rounded-2xl p-6 relative overflow-hidden"
-          >
-            <div
-              class="absolute -top-[30%] -right-[20%] w-50 h-50 bg-[radial-gradient(circle,rgba(255,215,0,0.08),transparent_70%)]"
-            />
-            <div class="relative">
-              <div class="text-xs text-zinc-400 mb-2">账户余额</div>
-              <div class="text-5xl font-extrabold text-gold-400 mb-6">
-                ¥{{ user.balance.toLocaleString() }}
+          <!-- Quick Stats Card -->
+          <div class="bg-white/3 border border-white/6 rounded-2xl p-6">
+            <div class="text-sm font-semibold text-zinc-400 mb-4">账户概览</div>
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-zinc-400">可用优惠券</span>
+                <span class="text-sm font-bold text-gold-400">{{ profile.couponCount }} 张</span>
               </div>
-              <div class="grid grid-cols-2 gap-3 mb-4">
-                <div class="bg-white/5 rounded-xl p-3">
-                  <div class="text-xs text-zinc-400 mb-1">累计充值</div>
-                  <div class="text-lg font-bold text-white">¥128,000</div>
-                </div>
-                <div class="bg-white/5 rounded-xl p-3">
-                  <div class="text-xs text-zinc-400 mb-1">累计消费</div>
-                  <div class="text-lg font-bold text-white">¥73,637</div>
-                </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-zinc-400">累计订单</span>
+                <span class="text-sm font-bold text-white">{{ profile.orderCount }} 笔</span>
               </div>
-              <UButton color="primary" block size="lg" class="rounded-xl font-bold">
-                <UIcon name="i-heroicons-plus-circle" class="w-5 h-5" />
-                立即充值
-              </UButton>
             </div>
           </div>
         </div>
 
-        <!-- Right Column: Orders & Features -->
+        <!-- Right Column -->
         <div class="lg:col-span-2 space-y-6">
           <!-- Order Stats -->
           <div class="bg-white/3 border border-white/6 rounded-2xl p-6">
@@ -97,128 +104,83 @@
                 查看全部 ›
               </NuxtLink>
             </div>
-            <div class="grid grid-cols-4 gap-4 mb-6">
+            <div class="grid grid-cols-3 gap-4">
               <div
-                class="text-center p-4 rounded-xl cursor-pointer transition-all relative hover:bg-gold-400/8 group"
-                @click="navigateTo('/orders')"
+                class="text-center p-4 rounded-xl cursor-pointer transition-all hover:bg-gold-400/8 group"
+                @click="navigateTo('/orders?tab=pending')"
               >
-                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">17</div>
-                <div class="text-sm text-zinc-400">全部订单</div>
-              </div>
-              <div
-                class="text-center p-4 rounded-xl cursor-pointer transition-all relative hover:bg-gold-400/8 group"
-                @click="navigateTo('/orders')"
-              >
-                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">2</div>
+                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">
+                  {{ profile.orderStats?.pendingPayment ?? '-' }}
+                </div>
                 <div class="text-sm text-zinc-400">待付款</div>
               </div>
               <div
                 class="text-center p-4 rounded-xl cursor-pointer transition-all relative hover:bg-gold-400/8 group"
-                @click="navigateTo('/orders')"
+                @click="navigateTo('/orders?tab=inprogress')"
               >
-                <span class="absolute top-3 right-3 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">3</div>
+                <span
+                  v-if="Number(profile.orderStats?.inProgress) > 0"
+                  class="absolute top-3 right-3 w-2 h-2 bg-red-500 rounded-full animate-pulse"
+                />
+                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">
+                  {{ profile.orderStats?.inProgress ?? '-' }}
+                </div>
                 <div class="text-sm text-zinc-400">进行中</div>
               </div>
               <div
-                class="text-center p-4 rounded-xl cursor-pointer transition-all relative hover:bg-gold-400/8 group"
-                @click="navigateTo('/orders')"
+                class="text-center p-4 rounded-xl cursor-pointer transition-all hover:bg-gold-400/8 group"
+                @click="navigateTo('/orders?tab=completed')"
               >
-                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">12</div>
+                <div class="text-3xl font-extrabold text-white mb-2 group-hover:text-gold-400 transition-colors">
+                  {{ profile.orderStats?.completed ?? '-' }}
+                </div>
                 <div class="text-sm text-zinc-400">已完成</div>
-              </div>
-            </div>
-
-            <!-- Recent Orders -->
-            <div class="space-y-3">
-              <div class="text-sm font-semibold text-zinc-400 mb-3">最近订单</div>
-              <div
-                v-for="order in recentOrders"
-                :key="order.id"
-                class="flex items-center gap-4 p-4 bg-white/[0.02] hover:bg-white/[0.04] rounded-xl cursor-pointer transition-all group"
-                @click="navigateTo(`/order-detail/${order.id}`)"
-              >
-                <div class="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-2xl shrink-0">
-                  {{ order.icon }}
-                </div>
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-white mb-1 truncate group-hover:text-gold-400 transition-colors">
-                    {{ order.title }}
-                  </div>
-                  <div class="text-xs text-zinc-500">{{ order.date }}</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-sm font-bold text-gold-400 mb-1">¥{{ order.amount }}</div>
-                  <UBadge :color="order.statusColor" variant="subtle" size="xs">
-                    {{ order.status }}
-                  </UBadge>
-                </div>
               </div>
             </div>
           </div>
 
           <!-- Quick Actions Grid -->
           <div class="grid grid-cols-2 gap-4">
-            <!-- Coupons -->
             <NuxtLink
               to="/coupons"
               class="bg-white/3 border border-white/6 rounded-2xl p-6 cursor-pointer transition-all no-underline hover:bg-white/[0.04] hover:border-gold-400/30 group"
             >
               <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-gold-400/10 flex items-center justify-center text-xl">
-                  🎫
-                </div>
-                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">
-                  我的优惠券
-                </div>
+                <div class="w-10 h-10 rounded-xl bg-gold-400/10 flex items-center justify-center text-xl">🎫</div>
+                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">我的优惠券</div>
               </div>
-              <div class="text-sm text-zinc-400">5 张可用</div>
+              <div class="text-sm text-zinc-400">{{ profile.couponCount }} 张可用</div>
             </NuxtLink>
 
-            <!-- Customer Service -->
             <NuxtLink
               to="/customer-service"
               class="bg-white/3 border border-white/6 rounded-2xl p-6 cursor-pointer transition-all no-underline hover:bg-white/[0.04] hover:border-gold-400/30 group"
             >
               <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-xl">
-                  💬
-                </div>
-                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">
-                  在线客服
-                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-xl">💬</div>
+                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">在线客服</div>
               </div>
               <div class="text-sm text-zinc-400">7×24 小时服务</div>
             </NuxtLink>
 
-            <!-- Favorites -->
             <div
               class="bg-white/3 border border-white/6 rounded-2xl p-6 cursor-pointer transition-all hover:bg-white/[0.04] hover:border-gold-400/30 group"
             >
               <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-pink-500/10 flex items-center justify-center text-xl">
-                  ❤️
-                </div>
-                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">
-                  我的收藏
-                </div>
+                <div class="w-10 h-10 rounded-xl bg-pink-500/10 flex items-center justify-center text-xl">❤️</div>
+                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">我的收藏</div>
               </div>
-              <div class="text-sm text-zinc-400">12 件商品</div>
+              <div class="text-sm text-zinc-400">查看已收藏商品</div>
             </div>
 
-            <!-- Address Book -->
             <div
               class="bg-white/3 border border-white/6 rounded-2xl p-6 cursor-pointer transition-all hover:bg-white/[0.04] hover:border-gold-400/30 group"
             >
               <div class="flex items-center gap-3 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center text-xl">
-                  📍
-                </div>
-                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">
-                  收货地址
-                </div>
+                <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-xl">🎁</div>
+                <div class="text-base font-semibold text-white group-hover:text-gold-400 transition-colors">推荐返利</div>
               </div>
-              <div class="text-sm text-zinc-400">3 个地址</div>
+              <div class="text-sm text-zinc-400">邀请好友赚佣金</div>
             </div>
           </div>
 
@@ -252,6 +214,7 @@
             block
             size="xl"
             class="rounded-2xl font-semibold"
+            @click="handleLogout"
           >
             <UIcon name="i-heroicons-arrow-right-on-rectangle" class="w-5 h-5" />
             退出登录
@@ -263,35 +226,45 @@
 </template>
 
 <script setup lang="ts">
-const { user } = useMockData()
+import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
 
-const recentOrders = [
-  {
-    id: '1',
-    icon: '🎮',
-    title: 'Steam 充值卡 $50',
-    date: '2025-06-05 14:30',
-    amount: '358.00',
-    status: '已完成',
-    statusColor: 'success'
-  },
-  {
-    id: '2',
-    icon: '📱',
-    title: 'iTunes Gift Card $25',
-    date: '2025-06-04 09:15',
-    amount: '179.00',
-    status: '已发货',
-    statusColor: 'primary'
-  },
-  {
-    id: '3',
-    icon: '🎵',
-    title: 'Spotify Premium 3个月',
-    date: '2025-06-03 16:42',
-    amount: '89.00',
-    status: '待付款',
-    statusColor: 'warning'
+definePageMeta({ middleware: 'auth' })
+
+const authStore = useAuthStore()
+const authApi = useAuthApi()
+const router = useRouter()
+
+const profile = ref<ProfileReply | null>(null)
+const loading = ref(true)
+const error = ref('')
+
+async function fetchProfile() {
+  loading.value = true
+  error.value = ''
+  try {
+    profile.value = await authApi.getProfile()
+  } catch (err: any) {
+    error.value = err.message || '加载失败，请稍后重试'
+  } finally {
+    loading.value = false
   }
-]
+}
+
+function formatDate(dateStr: string) {
+  if (!dateStr) return '-'
+  return dateStr.slice(0, 10)
+}
+
+function handleLogout() {
+  authStore.logout()
+  router.push('/login')
+}
+
+onMounted(() => {
+  fetchProfile()
+  // 同步刷新 me 信息到 store（供 Header 头像用）
+  if (authStore.token && !authStore.user) {
+    authApi.getMe().then(me => authStore.setUser(me)).catch(() => {})
+  }
+})
 </script>

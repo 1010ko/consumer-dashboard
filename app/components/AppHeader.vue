@@ -67,7 +67,7 @@
             to="/login"
             class="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-xl no-underline transition-all hover:bg-white/10 hover:scale-105"
           >
-            👤
+            <UIcon name="i-lucide-user" class="w-4.5 h-4.5" />
           </NuxtLink>
         </div>
       </div>
@@ -151,20 +151,52 @@
 </template>
 
 <script setup lang="ts">
+const authStore = useAuthStore()
+const authApi = useAuthApi()
+
+// ─── Auth state ───────────────────────────────────────────────────────────
+const isLoggedIn = computed(() => authStore.isLoggedIn)
+const userName = computed(() => authStore.user?.nickname || '')
+const userEmail = computed(() => authStore.user?.email || '')
+const userInitial = computed(() => userName.value.charAt(0) || '?')
+
 const searchOpen = ref(false)
 const searchQuery = ref('')
 const showSearchDropdown = ref(false)
-const showUserMenu = ref(false)
 const showRegionModal = ref(false)
 const searchInputRef = ref<HTMLInputElement>()
-const isLoggedIn = ref(true)
-const userName = ref('张三')
-const userInitial = computed(() => userName.value.charAt(0))
 const currentRegion = ref('HK')
 const currentFlag = ref('🇭🇰')
 const currentLang = ref('ZH')
 const searchHistory = ref<string[]>([])
-const hotSearches = ['Mobile Legends', 'PUBG UC', 'Netflix 会员', 'Genshin Impact', 'Steam 充值卡', 'Google Play', 'Spotify', 'Free Fire']
+const hotSearches = ref<string[]>([
+  'Mobile Legends', 'PUBG UC', 'Netflix 会员', 'Genshin Impact', 
+  'Steam 充値卡', 'Google Play', 'Spotify', 'Free Fire'
+])
+
+/** 尝试从服务端刷新用户信息并获取热门搜索 */
+onMounted(async () => {
+  if (authStore.token && !authStore.user) {
+    try {
+      const me = await authApi.getMe()
+      authStore.setUser(me)
+    } catch {
+      // token 失效，清除登录状态
+      authStore.logout()
+    }
+  }
+
+  // 获取热门搜索推荐
+  try {
+    const homeApi = useHomeApi()
+    const suggestions = await homeApi.getSearchSuggestions()
+    if (suggestions?.hotKeywords && suggestions.hotKeywords.length > 0) {
+      hotSearches.value = suggestions.hotKeywords
+    }
+  } catch {
+    // 忽略加载失败，保留默认推荐
+  }
+})
 
 const toggleSearch = () => {
   searchOpen.value = !searchOpen.value
@@ -188,9 +220,9 @@ const selectSuggestion = (text: string) => {
 
 const clearHistory = () => { searchHistory.value = [] }
 
+// ─── Logout ───────────────────────────────────────────────────────────
 const handleLogout = () => {
-  isLoggedIn.value = false
-  showUserMenu.value = false
+  authStore.logout()
   navigateTo('/login')
 }
 
@@ -206,7 +238,7 @@ const separator = { type: 'separator' } as const
 const userMenuItems = computed(() => [
   {
     label: userName.value,
-    description: 'user@example.com',
+    description: userEmail.value,
     disabled: true,
   },
   separator,
