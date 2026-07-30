@@ -40,7 +40,6 @@
           </div>
         </div>
         <div class="deco-card">
-          <!-- <div class="deco-card-icon">⚡</div> -->
           <div>
             <div class="deco-card-title">极速到账</div>
             <div class="deco-card-sub">平均到账时间 &lt; 30秒</div>
@@ -50,8 +49,8 @@
 
       <!-- Right auth card -->
       <div class="auth-card">
-        <!-- Tab switcher（flex，不用独立 indicator div，避免 grid 溢出问题） -->
-        <div class="tab-bar">
+        <!-- Tab switcher -->
+        <div v-if="activeTab !== 'forgot'" class="tab-bar">
           <button
             id="tab-login"
             class="tab-btn"
@@ -70,6 +69,22 @@
           </button>
         </div>
 
+        <div v-else class="forgot-header">
+          <button class="back-login-btn" @click="activeTab = 'login'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            返回登录
+          </button>
+          <h3 class="forgot-title">重置密码</h3>
+        </div>
+
+        <!-- Success alert -->
+        <Transition name="slide-down">
+          <div v-if="successMsg" class="success-alert">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {{ successMsg }}
+          </div>
+        </Transition>
+
         <!-- Error alert -->
         <Transition name="slide-down">
           <div v-if="errorMsg" class="error-alert">
@@ -80,7 +95,7 @@
 
         <!-- Forms -->
         <Transition name="fade-tab" mode="out-in">
-          <!-- Login Form -->
+          <!-- 1. Login Form -->
           <form v-if="activeTab === 'login'" id="form-login" key="login" @submit.prevent="handleLogin">
             <div class="field-group">
               <label class="field-label">手机号 / 邮箱</label>
@@ -120,7 +135,7 @@
                 <span class="check-box" />
                 <span>记住我</span>
               </label>
-              <span class="forgot-link">忘记密码？</span>
+              <span class="forgot-link" @click="activeTab = 'forgot'">忘记密码？</span>
             </div>
 
             <button id="btn-login-submit" type="submit" class="submit-btn" :disabled="loading">
@@ -134,11 +149,11 @@
             </p>
           </form>
 
-          <!-- Register Form -->
-          <form v-else id="form-register" key="register" @submit.prevent="handleRegister">
+          <!-- 2. Register Form (新接口：邮箱+密码注册，发激活链接邮件) -->
+          <form v-else-if="activeTab === 'register'" id="form-register" key="register" @submit.prevent="handleRegister">
             <!-- 邮箱 -->
             <div class="field-group">
-              <label class="field-label">邮箱</label>
+              <label class="field-label">邮箱地址</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                 <input
@@ -146,42 +161,14 @@
                   v-model="regForm.email"
                   type="email"
                   class="custom-input"
-                  placeholder="请输入邮箱地址"
+                  placeholder="请输入用于注册的邮箱"
                 />
-              </div>
-            </div>
-
-            <!-- 邮箱验证码 -->
-            <div class="field-group">
-              <label class="field-label">邮箱验证码</label>
-              <div class="sms-row">
-                <div class="input-wrapper" style="flex:1">
-                  <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                  <input
-                    id="input-reg-email-code"
-                    v-model="regForm.emailCode"
-                    type="text"
-                    class="custom-input"
-                    placeholder="请输入 6 位验证码"
-                    maxlength="6"
-                  />
-                </div>
-                <button
-                  id="btn-send-email-code"
-                  type="button"
-                  class="sms-btn"
-                  :disabled="emailCooldown > 0 || sendingEmail"
-                  @click="handleSendEmailCode"
-                >
-                  <span v-if="sendingEmail" class="btn-spinner small" />
-                  <span v-else>{{ emailCooldown > 0 ? `${emailCooldown}s 后重发` : '获取验证码' }}</span>
-                </button>
               </div>
             </div>
 
             <!-- 昵称 -->
             <div class="field-group">
-              <label class="field-label">昵称</label>
+              <label class="field-label">用户昵称</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <input
@@ -189,7 +176,7 @@
                   v-model="regForm.nickname"
                   type="text"
                   class="custom-input"
-                  placeholder="请输入昵称"
+                  placeholder="请输入您的昵称"
                 />
               </div>
             </div>
@@ -251,6 +238,93 @@
               <span class="switch-link" @click="activeTab = 'login'">立即登录</span>
             </p>
           </form>
+
+          <!-- 3. Forgot Password Form (新接口：forgot-code + reset-password) -->
+          <form v-else id="form-forgot" key="forgot" @submit.prevent="handleResetPassword">
+            <!-- 邮箱 -->
+            <div class="field-group">
+              <label class="field-label">账号邮箱</label>
+              <div class="input-wrapper">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input
+                  id="input-forgot-email"
+                  v-model="forgotForm.email"
+                  type="email"
+                  class="custom-input"
+                  placeholder="请输入您的账号邮箱"
+                />
+              </div>
+            </div>
+
+            <!-- 邮箱验证码 -->
+            <div class="field-group">
+              <label class="field-label">邮箱验证码</label>
+              <div class="sms-row">
+                <div class="input-wrapper" style="flex:1">
+                  <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <input
+                    id="input-forgot-code"
+                    v-model="forgotForm.code"
+                    type="text"
+                    class="custom-input"
+                    placeholder="请输入 6 位验证码"
+                    maxlength="6"
+                  />
+                </div>
+                <button
+                  id="btn-send-forgot-code"
+                  type="button"
+                  class="sms-btn"
+                  :disabled="forgotCooldown > 0 || sendingForgotEmail"
+                  @click="handleSendForgotCode"
+                >
+                  <span v-if="sendingForgotEmail" class="btn-spinner small" />
+                  <span v-else>{{ forgotCooldown > 0 ? `${forgotCooldown}s 后重发` : '获取验证码' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 新密码 -->
+            <div class="field-group">
+              <label class="field-label">新密码</label>
+              <div class="input-wrapper">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input
+                  id="input-forgot-new-password"
+                  v-model="forgotForm.newPassword"
+                  :type="showForgotPassword ? 'text' : 'password'"
+                  class="custom-input"
+                  placeholder="6-20 位新密码"
+                />
+                <button type="button" class="eye-btn" @click="showForgotPassword = !showForgotPassword">
+                  <svg v-if="!showForgotPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 确认新密码 -->
+            <div class="field-group">
+              <label class="field-label">确认新密码</label>
+              <div class="input-wrapper">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input
+                  id="input-forgot-confirm-password"
+                  v-model="forgotForm.confirmPassword"
+                  :type="showForgotPassword ? 'text' : 'password'"
+                  class="custom-input"
+                  :class="{ 'input-error': forgotForm.confirmPassword && forgotForm.confirmPassword !== forgotForm.newPassword }"
+                  placeholder="请再次输入新密码"
+                />
+              </div>
+              <p v-if="forgotForm.confirmPassword && forgotForm.confirmPassword !== forgotForm.newPassword" class="field-error-tip">两次输入的密码不一致</p>
+            </div>
+
+            <button id="btn-forgot-submit" type="submit" class="submit-btn" :disabled="loading">
+              <span v-if="loading" class="btn-spinner" />
+              <span v-else>重置密码</span>
+            </button>
+          </form>
         </Transition>
       </div>
     </main>
@@ -263,16 +337,21 @@ definePageMeta({ layout: 'blank' })
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 const router = useRouter()
+const route = useRoute()
 
-const activeTab = ref<'login' | 'register'>('login')
+const activeTab = ref<'login' | 'register' | 'forgot'>('login')
 const loading = ref(false)
-const sendingEmail = ref(false)
-const emailCooldown = ref(0)
+
+const sendingForgotEmail = ref(false)
+const forgotCooldown = ref(0)
+
 const errorMsg = ref('')
+const successMsg = ref('')
 const showPassword = ref(false)
 const showRegPassword = ref(false)
+const showForgotPassword = ref(false)
 
-// ─── Login ────────────────────────────────────────────────────────────────
+// ─── 1. Login ────────────────────────────────────────────────────────────────
 const loginForm = reactive({
   account: '',
   password: '',
@@ -281,6 +360,7 @@ const loginForm = reactive({
 
 async function handleLogin() {
   errorMsg.value = ''
+  successMsg.value = ''
   if (!loginForm.account || !loginForm.password) {
     errorMsg.value = '请填写账号和密码'
     return
@@ -291,15 +371,14 @@ async function handleLogin() {
       account: loginForm.account,
       password: loginForm.password,
     })
-    authStore.setToken(res.token)
+    if (res.token) {
+      authStore.setToken(res.token)
+    }
 
-    // 登录成功后立即拉取用户信息，并写入 store 持久化
     try {
       const me = await authApi.getMe()
       authStore.setUser(me)
-    } catch {
-      // 容错处理
-    }
+    } catch {}
 
     await router.push('/')
   } catch (err: any) {
@@ -309,55 +388,25 @@ async function handleLogin() {
   }
 }
 
-// ─── Register（邮箱注册） ──────────────────────────────────────────────────
+// ─── 2. Register（新接口：邮箱+密码注册，发激活链接邮件） ──────────────────
 const regForm = reactive({
   email: '',
-  emailCode: '',
   nickname: '',
   password: '',
   confirmPassword: '',
   agreementAccepted: false,
 })
 
-/** 发送邮箱验证码 */
-async function handleSendEmailCode() {
+async function handleRegister() {
   errorMsg.value = ''
-  if (!regForm.email) {
-    errorMsg.value = '请先输入邮箱地址'
+  successMsg.value = ''
+  if (!regForm.email || !regForm.nickname || !regForm.password) {
+    errorMsg.value = '请填写所有必填项'
     return
   }
   const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailReg.test(regForm.email)) {
     errorMsg.value = '邮箱格式不正确'
-    return
-  }
-  sendingEmail.value = true
-  try {
-    const res = await authApi.sendEmailCode({ email: regForm.email, scene: 'register' })
-    if (res.cooldown > 0) {
-      emailCooldown.value = res.cooldown
-      startEmailCooldownTimer()
-    }
-  } catch (err: any) {
-    errorMsg.value = err.message || '发送验证码失败，请稍后重试'
-  } finally {
-    sendingEmail.value = false
-  }
-}
-
-function startEmailCooldownTimer() {
-  const timer = setInterval(() => {
-    emailCooldown.value -= 1
-    if (emailCooldown.value <= 0) {
-      clearInterval(timer)
-    }
-  }, 1000)
-}
-
-async function handleRegister() {
-  errorMsg.value = ''
-  if (!regForm.email || !regForm.emailCode || !regForm.nickname || !regForm.password) {
-    errorMsg.value = '请填写所有必填项'
     return
   }
   if (regForm.password !== regForm.confirmPassword) {
@@ -372,22 +421,22 @@ async function handleRegister() {
   try {
     const res = await authApi.register({
       email: regForm.email,
-      emailCode: regForm.emailCode,
       password: regForm.password,
       nickname: regForm.nickname,
       agreementAccepted: regForm.agreementAccepted,
     })
-    authStore.setToken(res.token)
-
-    // 注册成功后立即拉取用户信息，并写入 store 持久化
-    try {
-      const me = await authApi.getMe()
-      authStore.setUser(me)
-    } catch {
-      // 容错处理
+    if (res.token) {
+      authStore.setToken(res.token)
+      try {
+        const me = await authApi.getMe()
+        authStore.setUser(me)
+      } catch {}
     }
 
-    await router.push('/')
+    successMsg.value = '注册成功！激活邮件已发送至您的邮箱，请去邮箱查收并完成验证。'
+    setTimeout(() => {
+      router.push('/')
+    }, 2000)
   } catch (err: any) {
     errorMsg.value = err.message || '注册失败，请稍后重试'
   } finally {
@@ -395,7 +444,111 @@ async function handleRegister() {
   }
 }
 
-watch(activeTab, () => { errorMsg.value = '' })
+// ─── 3. Forgot Password（新接口：forgot-code + reset-password） ─────────────
+const forgotForm = reactive({
+  email: '',
+  code: '',
+  newPassword: '',
+  confirmPassword: '',
+})
+
+async function handleSendForgotCode() {
+  errorMsg.value = ''
+  successMsg.value = ''
+  if (!forgotForm.email) {
+    errorMsg.value = '请先输入账号邮箱'
+    return
+  }
+  const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailReg.test(forgotForm.email)) {
+    errorMsg.value = '邮箱格式不正确'
+    return
+  }
+  sendingForgotEmail.value = true
+  try {
+    const res = await authApi.forgotPasswordCode({ email: forgotForm.email })
+    successMsg.value = '验证码已发送至您的邮箱，请注意查收'
+    if (res.cooldown > 0) {
+      forgotCooldown.value = res.cooldown
+      startForgotCooldownTimer()
+    } else {
+      forgotCooldown.value = 60
+      startForgotCooldownTimer()
+    }
+  } catch (err: any) {
+    errorMsg.value = err.message || '发送验证码失败，请稍后重试'
+  } finally {
+    sendingForgotEmail.value = false
+  }
+}
+
+function startForgotCooldownTimer() {
+  const timer = setInterval(() => {
+    forgotCooldown.value -= 1
+    if (forgotCooldown.value <= 0) {
+      clearInterval(timer)
+    }
+  }, 1000)
+}
+
+async function handleResetPassword() {
+  errorMsg.value = ''
+  successMsg.value = ''
+  if (!forgotForm.email || !forgotForm.code || !forgotForm.newPassword) {
+    errorMsg.value = '请填写所有必填项'
+    return
+  }
+  if (forgotForm.newPassword !== forgotForm.confirmPassword) {
+    errorMsg.value = '两次输入的密码不一致'
+    return
+  }
+  loading.value = true
+  try {
+    await authApi.resetPassword({
+      email: forgotForm.email,
+      code: forgotForm.code,
+      newPassword: forgotForm.newPassword,
+    })
+    successMsg.value = '密码重置成功！请使用新密码进行登录。'
+    forgotForm.email = ''
+    forgotForm.code = ''
+    forgotForm.newPassword = ''
+    forgotForm.confirmPassword = ''
+    setTimeout(() => {
+      activeTab.value = 'login'
+    }, 1500)
+  } catch (err: any) {
+    errorMsg.value = err.message || '密码重置失败，请检查验证码与填写的邮箱'
+  } finally {
+    loading.value = false
+  }
+}
+
+// ─── 4. Check Verify Email Token in URL ────────────────────────────────────
+async function checkVerifyEmailToken() {
+  const token = (route.query.token as string) || (route.query.verify_token as string)
+  if (token) {
+    try {
+      const res = await authApi.verifyEmail({ token })
+      if (res.verified) {
+        successMsg.value = '邮箱激活成功！您的账号已完成验证，请登录。'
+      } else {
+        errorMsg.value = '邮箱激活失败或链接已失效'
+      }
+    } catch (err: any) {
+      errorMsg.value = err.message || '邮箱激活链接处理失败'
+    }
+  }
+}
+
+watch(activeTab, () => {
+  errorMsg.value = ''
+  successMsg.value = ''
+})
+
+onMounted(() => {
+  checkVerifyEmailToken()
+})
 </script>
 
 <style scoped>
@@ -557,10 +710,6 @@ watch(activeTab, () => { errorMsg.value = '' })
   border: 1px solid rgba(255,215,0,0.15);
   border-radius: 14px;
 }
-.deco-card-icon {
-  font-size: 28px;
-  line-height: 1;
-}
 .deco-card-title {
   font-size: 14px;
   font-weight: 700;
@@ -584,14 +733,14 @@ watch(activeTab, () => { errorMsg.value = '' })
   box-shadow: 0 32px 64px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.04);
 }
 
-/* ── Tabs（flex，active 直接作用在按钮上，无 indicator 子元素） ─────────── */
+/* ── Tabs ───────────────────────────────────────────────────────── */
 .tab-bar {
   display: flex;
   background: rgba(255,255,255,0.04);
   border: 1px solid rgba(255,255,255,0.07);
   border-radius: 12px;
   padding: 4px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
   gap: 4px;
 }
 .tab-btn {
@@ -616,10 +765,34 @@ watch(activeTab, () => { errorMsg.value = '' })
   color: #aaa;
 }
 
-/* ── Error Alert ────────────────────────────────────────────────────────── */
-.error-alert {
+.forgot-header {
+  margin-bottom: 24px;
+}
+.back-login-btn {
+  background: transparent;
+  border: none;
+  color: #888;
+  font-size: 13px;
   display: flex;
   align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 10px;
+  transition: color 0.2s;
+}
+.back-login-btn:hover { color: #ffd700; }
+.forgot-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0;
+}
+
+/* ── Alerts ────────────────────────────────────────────────────────── */
+.error-alert {
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
   padding: 11px 14px;
   background: rgba(239,68,68,0.08);
@@ -628,6 +801,21 @@ watch(activeTab, () => { errorMsg.value = '' })
   color: #f87171;
   font-size: 13px;
   margin-bottom: 18px;
+  line-height: 1.4;
+}
+
+.success-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 14px;
+  background: rgba(34,197,94,0.08);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 10px;
+  color: #4ade80;
+  font-size: 13px;
+  margin-bottom: 18px;
+  line-height: 1.4;
 }
 
 /* ── Form Fields ────────────────────────────────────────────────────────── */

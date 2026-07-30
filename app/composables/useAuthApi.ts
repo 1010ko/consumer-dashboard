@@ -11,20 +11,60 @@ import type {
   MeReply,
   GetProfileRequest,
   ProfileReply,
+  LogoutRequest,
+  LogoutReply,
+  ChangePasswordRequest,
+  ChangePasswordReply,
+  ForgotPasswordCodeRequest,
+  ResetPasswordRequest,
+  ResetPasswordReply,
+  BindEmailRequest,
+  BindEmailReply,
+  BindPhoneRequest,
+  BindPhoneReply,
+  VerifyEmailRequest,
+  VerifyEmailReply,
+  ResendVerifyEmailRequest,
+  SetConsumerPaymentPasswordRequest,
+  ChangeConsumerPaymentPasswordRequest,
+  DeleteAccountRequest,
+  DeleteAccountReply,
+  UpdateSettingsRequest,
+  SettingsReply,
+  UpdateDeliveryInfoRequest,
+  DeliveryInfoReply,
+  ListReceivingAccountsReply,
+  ReceivingAccountItem,
+  CreateReceivingAccountRequest,
+  UpdateReceivingAccountRequest,
 } from '~/generated/api/consumer_bff.pb'
 
+export type Empty = Record<string, never>
+
 /**
- * 认证相关 API 封装
+ * 认证及用户账号 API 封装
  *
- * 对接接口：
- *   POST /v1/consumer/auth/login       (public)
- *   POST /v1/consumer/auth/register    (public)
- *   POST /v1/consumer/auth/sms-code    (public) - 支付场景短信码
- *   POST /v1/consumer/auth/email-code  (public) - 注册场景邮箱验证码
- *   GET  /v1/consumer/auth/me          (authenticated)
+ * 对退接口：
+ *   POST /v1/consumer/auth/login            (public)  账号密码登录
+ *   POST /v1/consumer/auth/register         (public)  邮箱注册（发激活邮件，无验证码）
+ *   POST /v1/consumer/auth/verify-email     (public)  点击激活链接后校验 token
+ *   POST /v1/consumer/auth/resend-verify-email (public) 重发激活邮件
+ *   POST /v1/consumer/auth/forgot-code      (public)  忘记密码第一步：发 forgot 邮件验证码
+ *   POST /v1/consumer/auth/reset-password   (public)  忘记密码第二步：校验验证码 + 新密码
+ *   POST /v1/consumer/auth/sms-code         (public)  发短信验证码
+ *   POST /v1/consumer/auth/email-code       (public)  发邮件验证码（bind_email 等场景）
+ *   GET  /v1/consumer/auth/me               (auth)    当前登录用户信息
+ *   POST /v1/consumer/auth/logout           (auth)    登出
+ *   PUT  /v1/consumer/auth/password         (auth)    登录态改密
+ *   PUT  /v1/consumer/auth/email            (auth)    绑定/换绑邮箱
+ *   PUT  /v1/consumer/auth/phone            (auth)    绑定/换绑手机
+ *   POST /v1/consumer/auth/payment-password (auth)    首次设置支付密码
+ *   PUT  /v1/consumer/auth/payment-password (auth)    修改支付密码
+ *   DELETE /v1/consumer/auth/account        (auth)    注销账号
+ *   GET  /v1/consumer/profile               (auth)    个人中心聚合
  */
 export function useAuthApi() {
-  const { post, get } = useApi()
+  const { post, get, put, del } = useApi()
 
   /**
    * 账号密码登录
@@ -35,7 +75,7 @@ export function useAuthApi() {
   }
 
   /**
-   * 邮箱注册
+   * 邮箱注册（注册后发激活链接邮件，激活前不可登录）
    * rpc Register (RegisterRequest) returns (RegisterReply)
    */
   function register(payload: RegisterRequest): Promise<RegisterReply> {
@@ -43,18 +83,48 @@ export function useAuthApi() {
   }
 
   /**
-   * 发送短信验证码（支付场景）
+   * 点击注册激活链接后校验 token（public）
+   * rpc VerifyEmail (VerifyEmailRequest) returns (VerifyEmailReply)
+   */
+  function verifyEmail(payload: VerifyEmailRequest): Promise<VerifyEmailReply> {
+    return post<VerifyEmailReply>('/v1/consumer/auth/verify-email', payload)
+  }
+
+  /**
+   * 重发注册激活邮件（public）
+   * rpc ResendVerifyEmail (ResendVerifyEmailRequest) returns (SendEmailCodeReply)
+   */
+  function resendVerifyEmail(payload: ResendVerifyEmailRequest): Promise<SendEmailCodeReply> {
+    return post<SendEmailCodeReply>('/v1/consumer/auth/resend-verify-email', payload)
+  }
+
+  /**
+   * 忘记密码第一步：发 forgot 场景邮件验证码（public）
+   * rpc ForgotPasswordCode (ForgotPasswordCodeRequest) returns (SendEmailCodeReply)
+   */
+  function forgotPasswordCode(payload: ForgotPasswordCodeRequest): Promise<SendEmailCodeReply> {
+    return post<SendEmailCodeReply>('/v1/consumer/auth/forgot-code', payload)
+  }
+
+  /**
+   * 忘记密码第二步：校验验证码 + 提交新密码（public）
+   * rpc ResetPassword (ResetPasswordRequest) returns (ResetPasswordReply)
+   */
+  function resetPassword(payload: ResetPasswordRequest): Promise<ResetPasswordReply> {
+    return post<ResetPasswordReply>('/v1/consumer/auth/reset-password', payload)
+  }
+
+  /**
+   * 发送短信验证码
    * rpc SendSmsCode (SendSmsCodeRequest) returns (SendSmsCodeReply)
-   * @param scene  'payment'
    */
   function sendSmsCode(payload: SendSmsCodeRequest): Promise<SendSmsCodeReply> {
     return post<SendSmsCodeReply>('/v1/consumer/auth/sms-code', payload)
   }
 
   /**
-   * 发送邮箱验证码（注册场景）
+   * 发送邮件验证码（场景走白名单：bind_email 等）
    * rpc SendEmailCode (SendEmailCodeRequest) returns (SendEmailCodeReply)
-   * @param scene  'register'
    */
   function sendEmailCode(payload: SendEmailCodeRequest): Promise<SendEmailCodeReply> {
     return post<SendEmailCodeReply>('/v1/consumer/auth/email-code', payload)
@@ -69,6 +139,118 @@ export function useAuthApi() {
   }
 
   /**
+   * 登出：令牌代次 +1，该用户此前签发的所有 JWT 立即失效
+   * rpc Logout (LogoutRequest) returns (LogoutReply)
+   */
+  function logout(payload?: LogoutRequest): Promise<LogoutReply> {
+    return post<LogoutReply>('/v1/consumer/auth/logout', payload ?? {})
+  }
+
+  /**
+   * 登录态改密（旧密码验新密码）
+   * rpc ChangePassword (ChangePasswordRequest) returns (ChangePasswordReply)
+   */
+  function changePassword(payload: ChangePasswordRequest): Promise<ChangePasswordReply> {
+    return put<ChangePasswordReply>('/v1/consumer/auth/password', payload)
+  }
+
+  /**
+   * 绑定 / 换绑邮箱（验新邮箱的验证码）
+   * rpc BindEmail (BindEmailRequest) returns (BindEmailReply)
+   */
+  function bindEmail(payload: BindEmailRequest): Promise<BindEmailReply> {
+    return put<BindEmailReply>('/v1/consumer/auth/email', payload)
+  }
+
+  /**
+   * 绑定 / 换绑手机（验新手机的验证码）
+   * rpc BindPhone (BindPhoneRequest) returns (BindPhoneReply)
+   */
+  function bindPhone(payload: BindPhoneRequest): Promise<BindPhoneReply> {
+    return put<BindPhoneReply>('/v1/consumer/auth/phone', payload)
+  }
+
+  /**
+   * 首次设置支付密码（6 位数字）
+   * rpc SetPaymentPassword (SetConsumerPaymentPasswordRequest) returns (Empty)
+   */
+  function setPaymentPassword(payload: SetConsumerPaymentPasswordRequest): Promise<Empty> {
+    return post<Empty>('/v1/consumer/auth/payment-password', payload)
+  }
+
+  /**
+   * 修改支付密码（旧密码验新密码）
+   * rpc ChangePaymentPassword (ChangeConsumerPaymentPasswordRequest) returns (Empty)
+   */
+  function changePaymentPassword(payload: ChangeConsumerPaymentPasswordRequest): Promise<Empty> {
+    return put<Empty>('/v1/consumer/auth/payment-password', payload)
+  }
+
+  /**
+   * 注销账号
+   * rpc DeleteAccount (DeleteAccountRequest) returns (DeleteAccountReply)
+   */
+  function deleteAccount(payload?: DeleteAccountRequest): Promise<DeleteAccountReply> {
+    return del<DeleteAccountReply>('/v1/consumer/auth/account')
+  }
+
+  /**
+   * 更新账号设置（语言、推送通知、短信通知、深色模式等）
+   * rpc UpdateSettings (UpdateSettingsRequest) returns (SettingsReply)
+   */
+  function updateSettings(payload: UpdateSettingsRequest): Promise<SettingsReply> {
+    return put<SettingsReply>('/v1/consumer/profile/settings', payload)
+  }
+
+  /**
+   * 更新默认接收信息（收卡密邮箱 / 手机）
+   * rpc UpdateDeliveryInfo (UpdateDeliveryInfoRequest) returns (DeliveryInfoReply)
+   */
+  function updateDeliveryInfo(payload: UpdateDeliveryInfoRequest): Promise<DeliveryInfoReply> {
+    return put<DeliveryInfoReply>('/v1/consumer/profile/delivery-info', payload)
+  }
+
+  /**
+   * 接收账号簿列表
+   * rpc ListReceivingAccounts (ListReceivingAccountsRequest) returns (ListReceivingAccountsReply)
+   */
+  function listReceivingAccounts(): Promise<ListReceivingAccountsReply> {
+    return get<ListReceivingAccountsReply>('/v1/consumer/account/receiving-accounts')
+  }
+
+  /**
+   * 新增接收账号（收卡密邮箱 / 短信手机）
+   * rpc CreateReceivingAccount (CreateReceivingAccountRequest) returns (ReceivingAccountItem)
+   */
+  function createReceivingAccount(payload: CreateReceivingAccountRequest): Promise<ReceivingAccountItem> {
+    return post<ReceivingAccountItem>('/v1/consumer/account/receiving-accounts', payload)
+  }
+
+  /**
+   * 修改接收账号
+   * rpc UpdateReceivingAccount (UpdateReceivingAccountRequest) returns (ReceivingAccountItem)
+   */
+  function updateReceivingAccount(id: string, payload: { label: string; content: string }): Promise<ReceivingAccountItem> {
+    return put<ReceivingAccountItem>(`/v1/consumer/account/receiving-accounts/${id}`, payload)
+  }
+
+  /**
+   * 删除接收账号
+   * rpc DeleteReceivingAccount (ReceivingAccountIdRequest) returns (Empty)
+   */
+  function deleteReceivingAccount(id: string): Promise<Empty> {
+    return del<Empty>(`/v1/consumer/account/receiving-accounts/${id}`)
+  }
+
+  /**
+   * 设为默认接收账号
+   * rpc SetDefaultReceivingAccount (ReceivingAccountIdRequest) returns (ReceivingAccountItem)
+   */
+  function setDefaultReceivingAccount(id: string): Promise<ReceivingAccountItem> {
+    return post<ReceivingAccountItem>(`/v1/consumer/account/receiving-accounts/${id}/default`, {})
+  }
+
+  /**
    * 获取个人中心聚合数据（需要 Token）
    * rpc GetProfile (GetProfileRequest) returns (ProfileReply)
    */
@@ -76,5 +258,30 @@ export function useAuthApi() {
     return get<ProfileReply>('/v1/consumer/profile')
   }
 
-  return { login, register, sendSmsCode, sendEmailCode, getMe, getProfile }
+  return {
+    login,
+    register,
+    verifyEmail,
+    resendVerifyEmail,
+    forgotPasswordCode,
+    resetPassword,
+    sendSmsCode,
+    sendEmailCode,
+    getMe,
+    logout,
+    changePassword,
+    bindEmail,
+    bindPhone,
+    setPaymentPassword,
+    changePaymentPassword,
+    deleteAccount,
+    updateSettings,
+    updateDeliveryInfo,
+    listReceivingAccounts,
+    createReceivingAccount,
+    updateReceivingAccount,
+    deleteReceivingAccount,
+    setDefaultReceivingAccount,
+    getProfile,
+  }
 }

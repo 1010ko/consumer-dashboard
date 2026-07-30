@@ -1,7 +1,7 @@
 <template>
   <div
     :class="[
-      'min-h-screen flex items-center justify-center p-5 relative overflow-hidden bg-gradient-to-b from-dark-800',
+      'min-h-screen flex items-center justify-center p-5 relative overflow-hidden bg-gradient-to-b from-[#0a0a0f]',
       success ? 'to-emerald-950/20' : 'to-red-950/20'
     ]"
   >
@@ -19,7 +19,7 @@
       <!-- ===== Success ===== -->
       <div v-if="success" class="text-center">
         <div
-          class="w-[140px] h-[140px] rounded-full bg-emerald-500/20 border-3 border-emerald-500/40 text-emerald-500 text-6xl font-black mx-auto mb-6 flex items-center justify-center"
+          class="w-[120px] h-[120px] rounded-full bg-emerald-500/20 border-3 border-emerald-500/40 text-emerald-500 text-6xl font-black mx-auto mb-6 flex items-center justify-center"
         >
           ✓
         </div>
@@ -27,69 +27,69 @@
         <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-500 to-emerald-400 mb-2">
           支付成功！🎉
         </h1>
-        <p class="text-[15px] text-gray-400 mb-5">您的订单已确认，感谢您的购买</p>
+        <p class="text-[15px] text-gray-400 mb-5">您的订单已成功确认，感谢您的购买</p>
 
         <div class="inline-block px-5 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-sm text-emerald-500 mb-6">
-          📦 电子商品即时交付，几分钟内自动发送
+          📦 电子商品即时处理中，请前往订单中心查收
         </div>
 
-        <!-- Order card -->
+        <!-- Real Order card -->
         <div class="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-5 text-left mb-6">
           <div class="flex justify-between items-center pb-4 border-b border-white/[0.06] mb-3 text-[15px] font-bold text-white">
             <span>📋 订单详情</span>
             <UBadge color="success" variant="subtle" class="rounded-full">✓ 已支付</UBadge>
           </div>
 
-          <div class="flex justify-between py-1.5 text-[13px] text-gray-500">
-            <span>订单号</span><span>ORD202604150088</span>
+          <div class="flex justify-between py-1.5 text-[13px] text-gray-400">
+            <span>订单编号</span>
+            <span class="text-white font-mono font-bold">{{ orderNo || 'ORD-NONE' }}</span>
           </div>
-          <div class="flex justify-between py-1.5 text-[13px] text-gray-500">
-            <span>支付时间</span><span>2026-04-15 14:30:45</span>
+          <div v-if="orderDetail?.accountInfo" class="flex justify-between py-1.5 text-[13px] text-gray-400">
+            <span>充值信息</span>
+            <span class="text-gold-400 font-bold">{{ orderDetail.accountInfo }}</span>
           </div>
-          <div class="flex justify-between py-1.5 text-[13px] text-gray-500">
-            <span>支付方式</span><span>支付宝</span>
-          </div>
-          <div class="flex justify-between py-1.5 text-[13px] text-gray-500">
-            <span>交易号</span><span class="text-emerald-500 font-mono">2026041522001430</span>
+          <div v-if="orderDetail?.paymentMethod" class="flex justify-between py-1.5 text-[13px] text-gray-400">
+            <span>支付方式</span>
+            <span class="text-white capitalize">{{ orderDetail.paymentMethod }}</span>
           </div>
 
-          <!-- Products -->
-          <div class="mt-3 pt-3 border-t border-white/[0.06]">
-            <div class="flex justify-between py-1.5 text-[13px] text-gray-300">
-              <span>🎮 MLBB Diamonds 500 × 2</span><span>$19.98</span>
-            </div>
-            <div class="flex justify-between py-1.5 text-[13px] text-gray-300">
-              <span>🎮 PUBG Mobile 60 UC × 1</span><span>$7.99</span>
+          <!-- Items list -->
+          <div v-if="orderDetail?.items && orderDetail.items.length > 0" class="mt-3 pt-3 border-t border-white/[0.06] space-y-1.5">
+            <div
+              v-for="item in orderDetail.items"
+              :key="item.itemId || item.productId"
+              class="flex justify-between text-[13px] text-gray-300"
+            >
+              <span class="truncate max-w-[240px]">{{ item.name || '商品' }} × {{ item.quantity || 1 }}</span>
+              <span class="font-semibold text-white">${{ (Number(item.priceAmount || 0) / 100).toFixed(2) }}</span>
             </div>
           </div>
 
           <!-- Total -->
-          <div class="flex justify-between items-center pt-3 mt-3 border-t border-gold-500/20 text-sm text-gray-500">
+          <div class="flex justify-between items-center pt-3 mt-3 border-t border-gold-500/20 text-sm text-gray-400">
             <span>实付金额</span>
-            <span class="text-xl font-extrabold text-gold-400">$42.94</span>
+            <span class="text-2xl font-extrabold text-gold-400">{{ payCurrencySymbol }} {{ payAmountFormatted }}</span>
           </div>
         </div>
 
         <!-- Actions -->
         <div class="flex flex-col gap-2.5 mb-5">
-          <UButton to="/order-detail/ORD202604150088" block color="warning" variant="solid" size="lg">
-            📋 查看订单详情
+          <UButton block color="warning" variant="solid" size="lg" class="rounded-xl cursor-pointer" @click="navigateTo('/orders')">
+            📋 查看我的订单
           </UButton>
-          <UButton to="/products" block color="neutral" variant="subtle" size="lg">
+          <UButton block color="neutral" variant="subtle" size="lg" class="rounded-xl cursor-pointer" @click="navigateTo('/products')">
             🛒 继续购物
           </UButton>
-          <UButton to="/" block color="neutral" variant="subtle" size="lg">
+          <UButton block color="neutral" variant="subtle" size="lg" class="rounded-xl cursor-pointer" @click="navigateTo('/')">
             🏠 返回首页
           </UButton>
         </div>
-
-        <p class="text-xs text-gray-600">已发送确认邮件至 zhang***@example.com</p>
       </div>
 
       <!-- ===== Failure ===== -->
       <div v-else class="text-center">
         <div
-          class="w-[140px] h-[140px] rounded-full bg-red-500/20 border-3 border-red-500/40 text-red-500 text-6xl font-black mx-auto mb-6 flex items-center justify-center"
+          class="w-[120px] h-[120px] rounded-full bg-red-500/20 border-3 border-red-500/40 text-red-500 text-6xl font-black mx-auto mb-6 flex items-center justify-center"
         >
           ✕
         </div>
@@ -97,48 +97,90 @@
         <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-red-500 to-red-400 mb-2">
           支付未完成
         </h1>
-        <p class="text-[15px] text-gray-400 mb-5">很抱歉，您的支付遇到问题</p>
+        <p class="text-[15px] text-gray-400 mb-5">很抱歉，您的支付未完成或已被取消</p>
 
         <div class="inline-block px-5 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-sm text-amber-500 mb-6">
-          ⏱️ 支付超时，请重新尝试
+          ⏱️ 支付超时或取消，请重新尝试
         </div>
 
         <!-- Solution notice -->
         <div class="bg-amber-500/[0.08] border border-amber-500/20 border-l-4 border-l-amber-500 rounded-xl p-5 mb-6 text-left">
           <div class="text-sm font-bold text-amber-500 mb-2">💡 解决方案</div>
-          <ol class="list-decimal pl-5 m-0">
-            <li class="py-1 text-[13px] text-gray-300">确认支付账户余额充足</li>
-            <li class="py-1 text-[13px] text-gray-300">检查网络连接是否正常</li>
-            <li class="py-1 text-[13px] text-gray-300">重新发起支付或更换支付方式</li>
+          <ol class="list-decimal pl-5 m-0 space-y-1">
+            <li class="text-[13px] text-gray-300">确认支付账户余额充足</li>
+            <li class="text-[13px] text-gray-300">检查网络连接是否正常</li>
+            <li class="text-[13px] text-gray-300">重新发起支付或更换其它支付渠道</li>
           </ol>
         </div>
 
         <!-- Actions -->
         <div class="flex flex-col gap-2.5 mb-5">
-          <UButton block color="warning" variant="solid" size="lg" @click="navigateTo('/payment-processing')">
+          <UButton block color="warning" variant="solid" size="lg" class="rounded-xl cursor-pointer" @click="handleRetryPay">
             🔄 重新支付
           </UButton>
-          <UButton block color="neutral" variant="subtle" size="lg" @click="navigateTo('/order-confirm')">
-            💳 更换支付方式
+          <UButton block color="neutral" variant="subtle" size="lg" class="rounded-xl cursor-pointer" @click="navigateTo('/orders')">
+            📋 前往订单列表
           </UButton>
-          <UButton block color="error" variant="subtle" size="lg" @click="navigateTo('/orders')">
-            🗑️ 取消订单
-          </UButton>
-        </div>
-
-        <div class="text-xs text-gray-600">
-          <p class="my-1">如需帮助: support@fulomax.com</p>
-          <p class="my-1">在线客服: 9:00-22:00</p>
         </div>
       </div>
 
-      <div class="text-center mt-8 text-xs text-gray-700">🔒 SSL加密传输 · 资金安全保障</div>
+      <div class="text-center mt-8 text-xs text-gray-600">🔒 SSL加密传输 · 资金安全保障</div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
+
 const route = useRoute()
-const success = computed(() => route.query.status !== 'fail')
+const router = useRouter()
+const orderApi = useOrderApi()
+
+const success = computed(() => route.query.status !== 'fail' && route.query.status !== 'failed')
+const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
+
+const orderDetail = ref<any>(null)
+
+const currencySymbolMap: Record<string, string> = {
+  PHP: '₱', MYR: 'RM', THB: '฿', VND: '₫', SGD: 'S$', CNY: '¥', HKD: 'HK$',
+  TWD: 'NT$', JPY: '¥', KRW: '₩', USD: '$', IDR: 'Rp', GBP: '£', EUR: '€',
+}
+
+const payAmountFormatted = computed(() => {
+  if (orderDetail.value?.payAmount) {
+    return (Number(orderDetail.value.payAmount) / 100).toFixed(2)
+  }
+  if (orderDetail.value?.brief?.totalAmount) {
+    return (Number(orderDetail.value.brief.totalAmount) / 100).toFixed(2)
+  }
+  return '0.00'
+})
+
+const payCurrencySymbol = computed(() => {
+  const curr = orderDetail.value?.payCurrency || orderDetail.value?.brief?.currency || 'USD'
+  return currencySymbolMap[curr] || curr
+})
+
+async function fetchOrderDetail() {
+  if (!orderNo.value) return
+  try {
+    const res = await orderApi.getOrderDetail(orderNo.value)
+    orderDetail.value = res
+  } catch {}
+}
+
+function handleRetryPay() {
+  if (orderNo.value) {
+    router.push(`/payment-processing?orderNo=${orderNo.value}`)
+  } else {
+    router.push('/products')
+  }
+}
+
+onMounted(() => {
+  fetchOrderDetail()
+})
 </script>
+
+<style scoped>
+</style>

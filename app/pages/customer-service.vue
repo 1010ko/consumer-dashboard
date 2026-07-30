@@ -10,7 +10,7 @@
           在线
         </UBadge>
       </div>
-      <div class="min-w-10" />
+      <div class="min-w-10"></div>
     </header>
 
     <!-- Main container -->
@@ -46,6 +46,7 @@
         <div class="mb-4">
           <div class="text-[13px] font-semibold text-gray-500 mb-2.5">常见问题</div>
           <div class="bg-white/3 border border-white/6 rounded-xl overflow-hidden">
+            <div v-if="faqsLoading" class="px-3.5 py-3 text-[13px] text-gray-500 animate-pulse">加载中...</div>
             <div
               v-for="(faq, idx) in faqs"
               :key="idx"
@@ -53,11 +54,11 @@
               @click="toggleFaq(idx)"
             >
               <div class="flex justify-between items-center px-3.5 py-3 text-[13px] text-gray-300">
-                <span>{{ faq.q }}</span>
+                <span>{{ faq.question }}</span>
                 <span class="text-base text-gray-500">{{ openFaq === idx ? '−' : '+' }}</span>
               </div>
               <div v-if="openFaq === idx" class="px-3.5 pb-3 text-[13px] text-gray-500 leading-relaxed">
-                {{ faq.a }}
+                {{ faq.answer }}
               </div>
             </div>
           </div>
@@ -149,7 +150,12 @@
 </template>
 
 <script setup lang="ts">
+import type { FaqItem } from '~/generated/api/consumer_bff.pb'
+
 definePageMeta({ layout: 'blank' })
+
+const ticketApi = useTicketApi()
+const toast = useToast()
 
 const inputText = ref('')
 const isTyping = ref(false)
@@ -158,18 +164,13 @@ const chatArea = ref<HTMLElement>()
 const textareaRef = ref<HTMLTextAreaElement>()
 
 const quickActions = ['订单查询', '支付问题', '卡密问题', '退款咨询', '账户问题', '🎧 转人工客服']
-const faqs = [
-  { q: '如何查看已购买的卡密？', a: '进入"我的订单"页面，找到对应订单点击"查看详情"即可查看卡密信息。' },
-  { q: '支付成功后多久可以收到卡密？', a: '大部分商品支付成功后1-5分钟内即可收到卡密，少数商品可能需要10-30分钟。' },
-  { q: '卡密无法使用怎么办？', a: '请先确认卡密是否对应当前商品，如仍无法使用请联系人工客服处理。' },
-  { q: '如何申请退款？', a: '未使用的卡密可在购买后24小时内申请退款，进入订单详情点击"申请售后"即可。' },
-]
+
+// FAQ 从接口拉取
+const faqs = ref<FaqItem[]>([])
+const faqsLoading = ref(true)
 
 const messages = ref<{ type: string; text: string; orderCard?: any }[]>([
   { type: 'bot', text: '请问您需要查询哪个订单？我可以帮您查看订单状态。' },
-  { type: 'user', text: '我想查一下最近的订单' },
-  { type: 'bot', text: '已为您找到最近的订单信息：', orderCard: { id: 'ORD202604150088', status: '✅ 已完成', amount: '$42.94' } },
-  { type: 'system', text: '如果您对订单有任何疑问，可以随时提问' },
 ])
 
 const toggleFaq = (idx: number) => { openFaq.value = openFaq.value === idx ? -1 : idx }
@@ -183,9 +184,9 @@ const sendMessage = () => {
   setTimeout(() => {
     isTyping.value = false
     if (query.includes('订单')) {
-      messages.value.push({ type: 'bot', text: '已为您查询到相关订单信息：', orderCard: { id: 'ORD202604150088', status: '✅ 已完成', amount: '$42.94' } })
+      messages.value.push({ type: 'bot', text: '您可以前往「我的订单」页面查看订单详情和状态，如需进一步帮助请继续说明问题。' })
     } else if (query.includes('退款')) {
-      messages.value.push({ type: 'bot', text: '退款政策：未使用的卡密可在购买后24小时内申请退款。请进入订单详情页面点击"申请售后"按钮。' })
+      messages.value.push({ type: 'bot', text: '退款政策：未使用的卡密可在购买后24小时内申请退款。请进入订单详情页面点击「申请售后」按钮。' })
     } else {
       messages.value.push({ type: 'bot', text: '感谢您的咨询！我已记录您的问题，如需更详细的帮助，建议转接人工客服。' })
     }
@@ -193,9 +194,27 @@ const sendMessage = () => {
   }, 1200)
 }
 
+/** 提交客服工单（转人工客服） */
+async function submitTicket(content: string) {
+  try {
+    await ticketApi.createTicket({
+      category: 'other',
+      subject: '人工客服咨询',
+      description: content,
+      priority: '',
+      orderNo: '',
+    })
+    messages.value.push({ type: 'system', text: '工单已提交，人工客服将尽快为您处理' })
+    toast.add({ title: '工单已提交', color: 'success', icon: 'i-heroicons-check-circle' })
+  } catch {
+    messages.value.push({ type: 'bot', text: '转接人工客服失败，请稍后重试。' })
+  }
+}
+
 const handleQuickAction = (action: string) => {
   if (action === '🎧 转人工客服') {
     messages.value.push({ type: 'system', text: '正在为您转接人工客服，请稍候...' })
+    submitTicket('用户请求转人工客服')
     return
   }
   inputText.value = action
@@ -211,6 +230,28 @@ const autoResize = () => {
     }
   })
 }
+
+async function fetchFaqs() {
+  faqsLoading.value = true
+  try {
+    const res = await ticketApi.getFaq()
+    faqs.value = res.items ?? []
+  } catch {
+    // 接口失败时保留默认 FAQ
+    faqs.value = [
+      { question: '如何查看已购买的卡密？', answer: '进入「我的订单」页面，找到对应订单点击「查看详情」即可查看卡密信息。', category: 'card' },
+      { question: '支付成功后多久可以收到卡密？', answer: '大部分商品支付成功后1-5分钟内即可收到卡密，少数商品可能需要10-30分钟。', category: 'payment' },
+      { question: '卡密无法使用怎么办？', answer: '请先确认卡密是否对应当前商品，如仍无法使用请联系人工客服处理。', category: 'card' },
+      { question: '如何申请退款？', answer: '未使用的卡密可在购买后24小时内申请退款，进入订单详情点击「申请售后」即可。', category: 'after-sale' },
+    ]
+  } finally {
+    faqsLoading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchFaqs()
+})
 </script>
 
 <style>

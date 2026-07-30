@@ -165,9 +165,10 @@ const searchQuery = ref('')
 const showSearchDropdown = ref(false)
 const showRegionModal = ref(false)
 const searchInputRef = ref<HTMLInputElement>()
-const currentRegion = ref('HK')
-const currentFlag = ref('🇭🇰')
-const currentLang = ref('ZH')
+const regionLangStore = useRegionLangStore()
+const currentRegion = computed(() => regionLangStore.region)
+const currentFlag = computed(() => regionLangStore.flag)
+const currentLang = computed(() => regionLangStore.lang)
 const searchHistory = ref<string[]>([])
 const hotSearches = ref<string[]>([
   'Mobile Legends', 'PUBG UC', 'Netflix 会员', 'Genshin Impact', 
@@ -227,9 +228,7 @@ const handleLogout = () => {
 }
 
 const onRegionConfirm = (data: { region: string; flag: string; lang: string }) => {
-  currentRegion.value = data.region
-  currentFlag.value = data.flag
-  currentLang.value = data.lang
+  regionLangStore.setRegionAndLang(data)
   showRegionModal.value = false
 }
 

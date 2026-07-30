@@ -24,28 +24,30 @@
       <div class="flex flex-col gap-3 mb-7">
         <div
           v-for="c in filteredCoupons"
-          :key="c.id"
+          :key="c.couponId"
           :class="[
             'flex rounded-2xl overflow-hidden border border-white/[0.06]',
-            { 'opacity-55 grayscale-[0.6]': c.used || c.expired }
+            { 'opacity-55 grayscale-[0.6]': c.status !== 'available' }
           ]"
         >
           <div
             class="w-[150px] flex-shrink-0 flex flex-col items-center justify-center p-5 relative before:content-[''] before:absolute before:w-5 before:h-5 before:bg-[#0a0a0f] before:rounded-full before:top-[-10px] before:left-1/2 before:-translate-x-1/2 after:content-[''] after:absolute after:w-5 after:h-5 after:bg-[#0a0a0f] after:rounded-full after:bottom-[-10px] after:left-1/2 after:-translate-x-1/2"
-            :style="{ background: `linear-gradient(135deg, ${c.color}, ${c.color}cc)` }"
+            :style="{ background: c.type === 'percentage' ? 'linear-gradient(135deg,#6366f1,#818cf8cc)' : 'linear-gradient(135deg,#ffd700,#ffaa00cc)' }"
           >
-            <div class="text-3xl font-black text-white">${{ c.value }}</div>
-            <div class="text-[11px] text-white/80 mt-1">{{ c.condition }}</div>
+            <div class="text-3xl font-black text-white">{{ formatValue(c.discountAmount, c.discountCurrency) }}</div>
+            <div class="text-[11px] text-white/80 mt-1">
+              {{ Number(c.minOrderAmount) > 0 ? `满${formatValue(c.minOrderAmount, c.discountCurrency)}可用` : '无门槛' }}
+            </div>
           </div>
           <div class="flex-1 p-4 bg-white/[0.03] flex flex-col gap-1">
             <div class="text-sm font-bold text-white">{{ c.name }}</div>
-            <UBadge color="neutral" variant="subtle" size="xs" class="w-fit">{{ c.scope }}</UBadge>
-            <div :class="['text-[11px] mt-1', !c.used && !c.expired ? 'text-amber-500' : 'text-[#666]']">
-              有效期至 {{ c.expiry }}
+            <UBadge color="neutral" variant="subtle" size="xs" class="w-fit">{{ c.type === 'discount' ? '满减券' : c.type === 'percentage' ? '折扣券' : '免费券' }}</UBadge>
+            <div :class="['text-[11px] mt-1', c.status === 'available' ? 'text-amber-500' : 'text-[#666]']">
+              有效期至 {{ formatExpiry(c.expiresAt) }}
             </div>
             <div class="mt-2">
-              <UButton v-if="!c.used && !c.expired" color="primary" size="xs">立即使用</UButton>
-              <span v-else-if="c.used" class="text-xs text-[#666] font-semibold">已使用</span>
+              <UButton v-if="c.status === 'available'" color="primary" size="xs">立即使用</UButton>
+              <span v-else-if="c.status === 'used'" class="text-xs text-[#666] font-semibold">已使用</span>
               <span v-else class="text-xs text-[#666] font-semibold">已过期</span>
             </div>
           </div>
@@ -57,20 +59,23 @@
         <h3 class="text-base font-bold text-white mb-4">🎫 领券中心</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div
-            v-for="item in claimable"
-            :key="item.id"
+            v-for="item in availableCoupons"
+            :key="item.couponId"
             class="border border-dashed border-gold-400/30 rounded-2xl p-5 text-center bg-white/[0.02] hover:border-gold-400 hover:bg-gold-400/[0.03] transition-all"
           >
-            <div class="text-[28px] font-black text-gold-400">${{ item.value }}</div>
-            <div class="text-[11px] text-[#888] my-1">{{ item.condition }}</div>
-            <div class="text-[13px] text-white font-semibold mb-3">{{ item.name }}</div>
+            <div class="text-[28px] font-black text-gold-400">{{ formatValue(item.discountAmount, item.discountCurrency) }}</div>
+            <div class="text-[11px] text-[#888] my-1">
+              {{ Number(item.minOrderAmount) > 0 ? `满${formatValue(item.minOrderAmount, item.discountCurrency)}可用` : '无门槛' }}
+            </div>
+            <div class="text-[13px] text-white font-semibold mb-3">{{ item.name || (item.type === 'discount' ? '满减券' : '折扣券') }}</div>
             <UButton
-              :color="item.claimed ? 'neutral' : 'primary'"
+              :loading="claimingId === item.couponId"
+              color="primary"
               size="xs"
-              :disabled="item.claimed"
               class="w-full"
+              @click="claimCoupon(item.couponId)"
             >
-              {{ item.claimed ? '已抢光' : '领取' }}
+              领取
             </UButton>
           </div>
         </div>
@@ -94,23 +99,81 @@
 </template>
 
 <script setup lang="ts">
-const { coupons } = useMockData()
+import type { CouponItem } from '~/generated/api/consumer_bff.pb'
+
+definePageMeta({ middleware: 'auth' })
+
+const couponApi = useCouponApi()
+const toast = useToast()
+
 const activeTab = ref('available')
+const myCoupons = ref<CouponItem[]>([])
+const availableCoupons = ref<CouponItem[]>([])
+const loading = ref(true)
+const claimingId = ref<string | null>(null)
+
+// 计数（用于 tab 徽标）
+const availableCount = computed(() => myCoupons.value.filter(c => c.status === 'available').length)
+const usedCount = computed(() => myCoupons.value.filter(c => c.status === 'used').length)
+const expiredCount = computed(() => myCoupons.value.filter(c => c.status === 'expired').length)
+
 const tabs = computed(() => [
-  { key: 'available', label: '可使用', count: coupons.filter(c => !c.used && !c.expired).length },
-  { key: 'used', label: '已使用', count: coupons.filter(c => c.used).length },
-  { key: 'expired', label: '已过期', count: coupons.filter(c => c.expired).length },
+  { key: 'available', label: '可使用', count: availableCount.value },
+  { key: 'used', label: '已使用', count: usedCount.value },
+  { key: 'expired', label: '已过期', count: expiredCount.value },
 ])
+
 const filteredCoupons = computed(() => {
-  if (activeTab.value === 'available') return coupons.filter(c => !c.used && !c.expired)
-  if (activeTab.value === 'used') return coupons.filter(c => c.used)
-  return coupons.filter(c => c.expired)
+  if (activeTab.value === 'available') return myCoupons.value.filter(c => c.status === 'available')
+  if (activeTab.value === 'used') return myCoupons.value.filter(c => c.status === 'used')
+  return myCoupons.value.filter(c => c.status === 'expired')
 })
-const claimable = [
-  { id: 'G001', value: 30, condition: '满300可用', name: '限时福利券', claimed: false },
-  { id: 'G002', value: 25, condition: '满200可用', name: '周末狂欢券', claimed: false },
-  { id: 'G003', value: 100, condition: '满1000可用', name: '超级神券', claimed: true },
-]
+
+/** 格式化券面值（最小货币单位整数 → 展示值） */
+function formatValue(amount: string, currency: string): string {
+  const num = Number(amount) / 100
+  return `${currency} ${num.toFixed(0)}`
+}
+
+/** 格式化过期时间 */
+function formatExpiry(dateStr: string): string {
+  if (!dateStr) return '-'
+  return dateStr.slice(0, 10)
+}
+
+/** 领取优惠券 */
+async function claimCoupon(couponId: string) {
+  if (claimingId.value) return
+  claimingId.value = couponId
+  try {
+    await couponApi.claimCoupon(couponId)
+    toast.add({ title: '领取成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    // 刷新列表
+    await fetchCoupons()
+  } catch (err: any) {
+    toast.add({ title: err.message || '领取失败，请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
+  } finally {
+    claimingId.value = null
+  }
+}
+
+async function fetchCoupons() {
+  loading.value = true
+  try {
+    const [myRes, availRes] = await Promise.all([
+      couponApi.listCoupons(), // 拉全部，前端按状态过滤
+      couponApi.listAvailableCoupons(),
+    ])
+    myCoupons.value = myRes.items ?? []
+    availableCoupons.value = availRes.items ?? []
+  } catch {
+    myCoupons.value = []
+    availableCoupons.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
 const rules = [
   '每张优惠券仅限使用一次，不可叠加使用',
   '优惠券需在有效期内使用，过期自动失效',
@@ -118,4 +181,8 @@ const rules = [
   '优惠券不可兑换现金或找零',
   '平台保留优惠券使用规则最终解释权',
 ]
+
+onMounted(() => {
+  fetchCoupons()
+})
 </script>

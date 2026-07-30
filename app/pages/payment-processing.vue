@@ -1,206 +1,104 @@
 <template>
   <div class="min-h-screen bg-[#0a0a0f] flex items-center justify-center p-5 relative overflow-hidden">
-    <!-- Decorative glow orbs (replaced ::before / ::after) -->
+    <!-- Decorative glow orbs -->
     <div class="absolute -top-[100px] -right-[100px] w-[400px] h-[400px] rounded-full bg-[radial-gradient(circle,rgba(255,215,0,0.06),transparent_70%)]" />
     <div class="absolute -bottom-[80px] -left-[80px] w-[300px] h-[300px] rounded-full bg-[radial-gradient(circle,rgba(255,215,0,0.06),transparent_70%)]" />
 
-    <div class="w-full max-w-[520px] relative z-[1]">
+    <div class="w-full max-w-[520px] relative z-[1] text-center">
       <!-- ── Step Indicator ── -->
       <div class="flex items-center justify-center mb-10">
-        <!-- Step 1 -->
         <div class="flex flex-col items-center gap-2">
-          <div
-            :class="[
-              'w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all',
-              step > 1
-                ? 'bg-emerald-500 border-emerald-500 text-white'
-                : step === 1
-                  ? 'bg-gold-400/20 border-gold-400 text-gold-400 shadow-[0_0_20px_rgba(255,215,0,0.3)]'
-                  : 'bg-white/8 border-white/15 text-white/50',
-            ]"
-          >
-            {{ step > 1 ? '✓' : '1' }}
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-emerald-500 border-emerald-500 text-white">
+            ✓
           </div>
-          <span :class="['text-xs', step === 1 ? 'text-gold-400' : 'text-white/50']">验证</span>
+          <span class="text-xs text-white/50">提交订单</span>
+        </div>
+
+        <div class="w-15 h-0.5 bg-gold-400 mx-2 mb-6" />
+
+        <div class="flex flex-col items-center gap-2">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-gold-400/20 border-gold-400 text-gold-400 shadow-[0_0_20px_rgba(255,215,0,0.3)]">
+            2
+          </div>
+          <span class="text-xs text-gold-400">等待支付确认</span>
         </div>
 
         <div class="w-15 h-0.5 bg-white/10 mx-2 mb-6" />
 
-        <!-- Step 2 -->
         <div class="flex flex-col items-center gap-2">
-          <div
-            :class="[
-              'w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all',
-              step > 2
-                ? 'bg-emerald-500 border-emerald-500 text-white'
-                : step === 2
-                  ? 'bg-gold-400/20 border-gold-400 text-gold-400 shadow-[0_0_20px_rgba(255,215,0,0.3)]'
-                  : 'bg-white/8 border-white/15 text-white/50',
-            ]"
-          >
-            {{ step > 2 ? '✓' : '2' }}
-          </div>
-          <span :class="['text-xs', step === 2 ? 'text-gold-400' : 'text-white/50']">处理</span>
-        </div>
-
-        <div class="w-15 h-0.5 bg-white/10 mx-2 mb-6" />
-
-        <!-- Step 3 -->
-        <div class="flex flex-col items-center gap-2">
-          <div
-            :class="[
-              'w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all',
-              step === 3
-                ? 'bg-gold-400/20 border-gold-400 text-gold-400 shadow-[0_0_20px_rgba(255,215,0,0.3)]'
-                : 'bg-white/8 border-white/15 text-white/50',
-            ]"
-          >
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-white/8 border-white/15 text-white/50">
             3
           </div>
-          <span :class="['text-xs', step === 3 ? 'text-gold-400' : 'text-white/50']">完成</span>
+          <span class="text-xs text-white/50">完成</span>
         </div>
       </div>
 
-      <!-- ── Step 1 · Verify ── -->
-      <div v-if="step === 1" class="text-center">
-        <!-- Logo -->
-        <div class="mb-8">
-          <span class="text-[28px] font-black text-gold-400 block mb-2">FuloMax</span>
-          <div class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-semibold">
-            🔒 安全支付 · SSL加密
-          </div>
+      <!-- Spinner -->
+      <div class="w-[120px] h-[120px] relative mx-auto mb-6">
+        <div class="absolute inset-0 rounded-full border-[3px] border-transparent border-t-gold-400 animate-[spin_1s_linear_infinite]" />
+        <div class="absolute inset-3 rounded-full border-[3px] border-transparent border-b-gold-400 animate-[spin_1.5s_linear_infinite_reverse]" />
+        <div class="absolute inset-6 rounded-full border-[3px] border-transparent border-l-gold-400 animate-[spin_2s_linear_infinite]" />
+        <div class="absolute inset-9 flex items-center justify-center text-xl font-black text-gold-400">
+          支付
         </div>
+      </div>
 
-        <!-- Amount display -->
-        <div class="bg-gold-400/12 border border-gold-400/20 rounded-2xl p-6 mb-8">
-          <div class="text-[13px] text-zinc-400 mb-2">支付金额</div>
-          <div class="text-[42px] font-black text-gold-400">
-            <small class="text-xl">$</small>42.94
-          </div>
+      <div class="text-xl font-bold text-white mb-2">正在进行支付确认...</div>
+      <div class="text-sm text-white/50 mb-6">请勿关闭页面，正在与支付网关进行状态同步</div>
+
+      <!-- Real Order Info -->
+      <div v-if="orderDetail" class="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4 text-left mb-6 space-y-2 text-xs">
+        <div class="flex justify-between text-zinc-400">
+          <span>订单编号:</span>
+          <span class="text-white font-mono font-bold">{{ orderNo }}</span>
         </div>
-
-        <!-- Password section -->
-        <div class="mb-6">
-          <div class="text-sm text-white/60 mb-4">请输入支付密码</div>
-
-          <div
-            class="flex gap-2.5 justify-center mb-4 cursor-text"
-            @click="($refs.pwdInput as HTMLInputElement)?.focus()"
-          >
-            <div
-              v-for="i in 6"
-              :key="i"
-              :class="[
-                'w-12 h-14 border rounded-xl flex items-center justify-center transition-all',
-                password.length === i - 1
-                  ? 'border-gold-400 bg-white/[0.03] shadow-[0_0_12px_rgba(255,215,0,0.2)]'
-                  : password.length >= i
-                    ? 'bg-gold-400/8 border-gold-400/30'
-                    : 'border-white/15 bg-white/[0.03]',
-              ]"
-            >
-              <span v-if="password.length >= i" class="w-3.5 h-3.5 rounded-full bg-gold-400" />
-            </div>
-          </div>
-
-          <input
-            ref="pwdInput"
-            v-model="password"
-            type="password"
-            maxlength="6"
-            class="absolute opacity-0 w-px h-px pointer-events-none"
-          />
-
-          <div class="flex justify-between px-5">
-            <a class="text-[13px] text-gold-400 cursor-pointer" @click="showPwd = !showPwd">
-              {{ showPwd ? '隐藏' : '显示' }}
-            </a>
-            <a class="text-[13px] text-gold-400 cursor-pointer">忘记密码？</a>
-          </div>
+        <div class="flex justify-between text-zinc-400">
+          <span>商品名称:</span>
+          <span class="text-white font-medium truncate max-w-[200px]">{{ productName }}</span>
         </div>
-
-        <!-- Security tip -->
-        <div class="bg-blue-500/8 border border-blue-500/20 rounded-xl p-3 text-sm text-blue-400 mb-6">
-          🔐 您的支付信息已通过SSL加密保护
+        <div class="flex justify-between text-zinc-400">
+          <span>支付金额:</span>
+          <span class="text-gold-400 font-extrabold text-sm">{{ payCurrencySymbol }} {{ payAmountFormatted }}</span>
         </div>
+        <div class="flex justify-between text-zinc-400">
+          <span>充值信息:</span>
+          <span class="text-white font-medium">{{ orderDetail.accountInfo || '无' }}</span>
+        </div>
+      </div>
 
-        <!-- Actions -->
+      <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs text-amber-400 mb-6">
+        ⚠️ 如您已完成扣款，请稍候片刻，后台处理完成后将自动跳转。
+      </div>
+
+      <!-- Actions -->
+      <div class="space-y-3">
         <UButton
           block
-          size="xl"
-          :disabled="password.length < 6"
-          class="bg-gradient-to-br from-gold-400 to-[#ffaa00] text-[#0a0a0f] font-extrabold rounded-xl mb-3 disabled:opacity-40"
-          @click="step = 2"
+          size="lg"
+          class="bg-gradient-to-br from-gold-400 to-[#ffaa00] text-[#0a0a0f] font-extrabold rounded-xl cursor-pointer shadow-lg"
+          @click="handleGoToCashier"
         >
-          ✓ 确认并支付
+          💳 直接前往三方收银台支付
         </UButton>
         <UButton
           block
           variant="outline"
           color="neutral"
           size="lg"
-          class="rounded-xl"
-          @click="navigateTo('/order-confirm')"
+          class="rounded-xl cursor-pointer text-white border-white/20"
+          @click="checkStatusManual(true)"
         >
-          ← 取消支付
+          🔄 刷新查询支付结果
         </UButton>
-      </div>
-
-      <!-- ── Step 2 · Processing ── -->
-      <div v-if="step === 2" class="text-center pt-5">
-        <!-- 3-ring spinner -->
-        <div class="w-[120px] h-[120px] relative mx-auto mb-6">
-          <div class="absolute inset-0 rounded-full border-[3px] border-transparent border-t-gold-400 animate-[spin_1s_linear_infinite]" />
-          <div class="absolute inset-3 rounded-full border-[3px] border-transparent border-b-gold-400 animate-[spin_1.5s_linear_infinite_reverse]" />
-          <div class="absolute inset-6 rounded-full border-[3px] border-transparent border-l-gold-400 animate-[spin_2s_linear_infinite]" />
-          <div class="absolute inset-9 flex items-center justify-center text-2xl font-black text-gold-400">
-            支
-          </div>
-        </div>
-
-        <div class="text-xl font-bold text-white mb-2">正在处理支付...</div>
-        <div class="text-sm text-white/50 mb-6">请勿关闭页面，正在与支付网关通信</div>
-
-        <UProgress :value="progress" size="sm" color="warning" class="mb-5" />
-
-        <div class="flex justify-between px-4 py-3 bg-white/[0.03] rounded-xl text-xs text-white/50 mb-6">
-          <span>订单号: ORD202604150088</span>
-          <span>支付宝</span>
-          <span>$42.94</span>
-        </div>
-
         <UButton
           block
-          variant="outline"
+          variant="subtle"
           color="neutral"
           size="lg"
-          class="rounded-xl"
-          @click="navigateTo('/order-confirm')"
+          class="rounded-xl cursor-pointer"
+          @click="handleCancelPay"
         >
-          取消支付
-        </UButton>
-      </div>
-
-      <!-- ── Step 3 · Waiting ── -->
-      <div v-if="step === 3" class="text-center pt-10">
-        <div class="text-[64px] mb-5 animate-pulse">⏳</div>
-        <div class="text-xl font-bold text-white mb-6">正在确认支付结果...</div>
-
-        <UProgress :value="waitProgress" size="sm" color="info" class="mb-2" />
-        <div class="text-sm text-blue-500 mb-4">{{ waitProgress }}%</div>
-
-        <div class="p-3 bg-orange-500/10 border border-orange-500/20 rounded-xl text-[13px] text-orange-400 mb-3">
-          ⚠️ 如已成功付款，请勿重复支付！
-        </div>
-        <div class="text-[13px] text-white/50 mb-6">预计等待: &lt; 30秒</div>
-
-        <UButton
-          block
-          size="xl"
-          class="bg-gradient-to-br from-gold-400 to-[#ffaa00] text-[#0a0a0f] font-extrabold rounded-xl"
-          @click="navigateTo('/orders')"
-        >
-          查看订单详情
+          ✕ 取消支付 / 返回订单
         </UButton>
       </div>
     </div>
@@ -210,29 +108,115 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
 
-const step = ref(1)
-const password = ref('')
-const showPwd = ref(false)
-const progress = ref(0)
-const waitProgress = ref(0)
+const route = useRoute()
+const router = useRouter()
+const orderApi = useOrderApi()
+const toast = useToast()
 
-watch(step, (val) => {
-  if (val === 2) {
-    const timer = setInterval(() => {
-      progress.value += 5
-      if (progress.value >= 100) {
-        clearInterval(timer)
-        step.value = 3
-      }
-    }, 200)
+const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
+const paymentNo = computed(() => (route.query.paymentNo as string) || '')
+
+const orderDetail = ref<any>(null)
+let pollTimer: any = null
+
+const currencySymbolMap: Record<string, string> = {
+  PHP: '₱', MYR: 'RM', THB: '฿', VND: '₫', SGD: 'S$', CNY: '¥', HKD: 'HK$',
+  TWD: 'NT$', JPY: '¥', KRW: '₩', USD: '$', IDR: 'Rp', GBP: '£', EUR: '€',
+}
+
+const productName = computed(() => {
+  if (orderDetail.value?.items && orderDetail.value.items.length > 0) {
+    return orderDetail.value.items[0].name || orderDetail.value.items[0].title || '充值商品'
   }
-  if (val === 3) {
-    const timer = setInterval(() => {
-      waitProgress.value += 3
-      if (waitProgress.value >= 100) {
-        clearInterval(timer)
-      }
-    }, 150)
+  return orderDetail.value?.brief?.name || '充值商品'
+})
+
+const payAmountFormatted = computed(() => {
+  if (orderDetail.value?.payAmount) {
+    return (Number(orderDetail.value.payAmount) / 100).toFixed(2)
   }
+  if (orderDetail.value?.brief?.totalAmount) {
+    return (Number(orderDetail.value.brief.totalAmount) / 100).toFixed(2)
+  }
+  return '0.00'
+})
+
+const payCurrencySymbol = computed(() => {
+  const curr = orderDetail.value?.payCurrency || orderDetail.value?.brief?.currency || 'USD'
+  return currencySymbolMap[curr] || curr
+})
+
+async function fetchOrderDetail() {
+  if (!orderNo.value) return
+  try {
+    const res = await orderApi.getOrderDetail(orderNo.value)
+    orderDetail.value = res
+  } catch {}
+}
+
+async function handleGoToCashier() {
+  if (!orderNo.value) return
+  try {
+    const payInit = await orderApi.initiatePayment(orderNo.value, {
+      orderNo: orderNo.value,
+      methodCode: 'stripe',
+      countryCode: 'US',
+      returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
+    })
+    if (payInit && payInit.clientActionType === 'redirect' && payInit.clientActionPayload) {
+      window.location.href = payInit.clientActionPayload
+    } else {
+      toast.add({ title: '无法获取收银台地址', color: 'error' })
+    }
+  } catch (err: any) {
+    toast.add({ title: '获取收银台地址失败: ' + (err.message || ''), color: 'error' })
+  }
+}
+
+async function checkStatusManual(isManualClick = false) {
+  if (!paymentNo.value && !orderNo.value) return
+  try {
+    let status = ''
+    let orderStatus = ''
+    if (paymentNo.value) {
+      const res = await orderApi.queryPaymentStatus(paymentNo.value)
+      status = (res.status || '').toUpperCase()
+      orderStatus = (res.orderStatus || '').toUpperCase()
+    } else {
+      await fetchOrderDetail()
+      orderStatus = (orderDetail.value?.brief?.status || (orderDetail.value as any)?.status || '').toUpperCase()
+    }
+
+    if (['SUCCEEDED', 'PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS'].includes(status) || ['PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS'].includes(orderStatus)) {
+      if (pollTimer) clearInterval(pollTimer)
+      router.push(`/payment-result?orderNo=${orderNo.value}&status=success`)
+    } else if (['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'].includes(status) || ['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'].includes(orderStatus)) {
+      if (pollTimer) clearInterval(pollTimer)
+      router.push(`/payment-result?orderNo=${orderNo.value}&status=fail`)
+    } else if (isManualClick) {
+      toast.add({ title: '订单确认中，请稍候...', color: 'info' })
+    }
+  } catch {}
+}
+
+async function handleCancelPay() {
+  if (orderNo.value) {
+    try {
+      await orderApi.cancelPayment(orderNo.value)
+    } catch {}
+  }
+  router.push('/orders')
+}
+
+onMounted(() => {
+  fetchOrderDetail()
+  pollTimer = setInterval(checkStatusManual, 3000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
 })
 </script>
+
+<style scoped>
+</style>

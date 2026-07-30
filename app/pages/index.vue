@@ -89,7 +89,7 @@
             <div class="relative z-1 flex h-full flex-col justify-between gap-6">
               <div>
                 <div class="text-xs font-bold tracking-[3px] text-gold-400 mb-2 uppercase">{{ item.kicker }}</div>
-                <div class="text-3xl font-black uppercase leading-tight mb-4" v-html="item.title" />
+                <div class="text-3xl font-black uppercase leading-tight mb-4" v-html="item.title"></div>
                 <p class="max-w-[18rem] text-sm leading-6 text-white/72">{{ item.description }}</p>
               </div>
               <div class="flex items-center gap-3">
@@ -114,9 +114,9 @@
       <!-- Skeleton sections while loading -->
       <template v-if="sectionsLoading">
         <section v-for="n in 2" :key="n" class="mb-8 animate-pulse">
-          <div class="h-6 bg-white/5 rounded w-32 mb-4" />
+          <div class="h-6 bg-white/5 rounded w-32 mb-4"></div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52" />
+            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52"></div>
           </div>
         </section>
       </template>
@@ -183,7 +183,7 @@
           </div>
           <!-- Per-section skeleton while products load -->
           <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-3 animate-pulse">
-            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52" />
+            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52"></div>
           </div>
         </section>
       </template>
@@ -206,7 +206,7 @@
 </template>
 
 <script setup lang="ts">
-import type { HomeSectionItem, HomeProduct } from '~/generated/api/consumer_bff.pb'
+import type { HomepageSection, HomeProduct } from '~/generated/api/consumer_bff.pb'
 
 const homeApi = useHomeApi()
 const { locale } = useI18n()
@@ -216,7 +216,7 @@ const banners = ref<{ id: string; imageUrl: string; title: string; ctaUrl: strin
 const bannersLoading = ref(true)
 
 // ─── Sections ─────────────────────────────────────────────────────────────
-const productSections = ref<HomeSectionItem[]>([])
+const productSections = ref<HomepageSection[]>([])
 const sectionsLoading = ref(true)
 
 /** sectionId → products */
@@ -224,10 +224,11 @@ const sectionProducts = ref<Record<string, HomeProduct[]>>({})
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-/** 从多语言 map 中取当前语言，回退到第一个可用值 */
-function localeName(nameMap: { [k: string]: string } | undefined): string {
-  if (!nameMap) return ''
-  return nameMap[locale.value] || nameMap['zh-CN'] || nameMap['en-US'] || Object.values(nameMap)[0] || ''
+/** 后端已按请求语言投影为单语言串，直接返回 */
+function localeName(name: string | { [k: string]: string } | undefined): string {
+  if (!name) return ''
+  if (typeof name === 'string') return name
+  return name[locale.value] || name['zh-CN'] || name['en-US'] || Object.values(name)[0] || ''
 }
 
 /** 根据 sectionType 返回 badge 文案 */
@@ -245,40 +246,37 @@ function sectionBadge(type: string): string {
 
 // ─── Data fetching ─────────────────────────────────────────────────────────
 
-async function loadBanners() {
+/**
+ * 单一聚合接口：一次返回 banner + 板块 + 板块内商品
+ * GET /v1/consumer/homepage
+ */
+async function loadHomepage() {
   bannersLoading.value = true
-  try {
-    const res = await homeApi.getBanners()
-    banners.value = res.banners ?? []
-  } catch {
-    banners.value = []
-  } finally {
-    bannersLoading.value = false
-  }
-}
-
-async function loadSections() {
   sectionsLoading.value = true
   try {
-    const res = await homeApi.getHomeSections()
-    productSections.value = (res.sections ?? []).sort((a, b) => a.sortOrder - b.sortOrder)
-    // 并行拉取各分区商品
-    await Promise.all(
-      productSections.value.map(s => loadSectionProducts(s.sectionId))
-    )
+    const res = await homeApi.getHomepage()
+
+    // 映射 BannerItem 字段（linkUrl → ctaUrl）
+    banners.value = (res.banners ?? []).map(b => ({
+      id: b.id,
+      imageUrl: b.imageUrl,
+      title: b.title,
+      ctaUrl: b.linkUrl,
+      badgeText: b.subtitle || b.ctaText || '',
+    }))
+
+    // sections 内已含 products（≤50 条），直接填入，无需二次请求
+    const sortedSections = (res.sections ?? []).sort((a, b) => a.sortOrder - b.sortOrder)
+    productSections.value = sortedSections
+    for (const section of sortedSections) {
+      sectionProducts.value[section.sectionId] = section.products ?? []
+    }
   } catch {
+    banners.value = []
     productSections.value = []
   } finally {
+    bannersLoading.value = false
     sectionsLoading.value = false
-  }
-}
-
-async function loadSectionProducts(sectionId: string) {
-  try {
-    const res = await homeApi.getHomeProducts({ sectionId, limit: 8, region: 'HK' })
-    sectionProducts.value[sectionId] = res.products ?? []
-  } catch {
-    sectionProducts.value[sectionId] = []
   }
 }
 
@@ -306,7 +304,6 @@ const fallbackSlides = [
 
 // ─── Init ──────────────────────────────────────────────────────────────────
 onMounted(() => {
-  loadBanners()
-  loadSections()
+  loadHomepage()
 })
 </script>
