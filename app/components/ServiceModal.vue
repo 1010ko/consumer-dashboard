@@ -1,17 +1,19 @@
 <template>
   <UModal
     v-model:open="isOpen"
-    :close="false"
     :ui="{
-      content: 'max-w-[400px] bg-[#0f0f19] border border-gold-400/20 shadow-[0_32px_64px_rgba(0,0,0,0.6),0_0_40px_rgba(255,215,0,0.08)]',
-      overlay: 'bg-black/75',
-      body: 'p-0',
-      footer: 'p-0',
+      content: 'max-w-sm',
     }"
   >
     <template #body>
       <!-- Header section -->
-      <div class="px-6 pt-6 pb-4 text-center border-b border-white/8 bg-linear-to-b from-gold-400/8 to-transparent">
+      <div class="relative px-6 pt-6 pb-4 text-center border-b border-white/8 bg-linear-to-b from-gold-400/8 to-transparent">
+        <button
+          class="absolute top-4 right-4 w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+          @click="isOpen = false"
+        >
+          <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+        </button>
         <div class="w-18 h-18 mx-auto mb-4 bg-linear-to-br from-gold-400/20 to-gold-500/10 border-2 border-gold-400/30 rounded-[22px] flex items-center justify-center text-4xl">
           💬
         </div>

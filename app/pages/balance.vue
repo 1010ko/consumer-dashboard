@@ -92,30 +92,24 @@
     </div>
 
     <!-- ==================== 充值 5 步 Modal ==================== -->
-    <UModal
-      v-model:open="showRechargeModal"
-      :close="false"
-      :ui="{
-        content: 'bg-[#0f0f19] border border-white/10 shadow-[0_25px_50px_rgba(0,0,0,0.7)] max-w-xl w-full text-white',
-        body: 'p-0 max-h-[85vh] overflow-y-auto',
-      }"
-    >
-      <template #body>
-        <!-- Modal Header -->
-        <div class="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/[0.02]">
+    <UModal v-model:open="showRechargeModal" :ui="{ content: 'max-w-xl' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-plus-circle" class="w-5 h-5 text-[#ffd700]" />
             账户充值
           </h3>
           <button
-            class="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
             @click="showRechargeModal = false"
           >
-            <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
         </div>
+      </template>
 
-        <div class="p-6 space-y-5">
+      <template #body>
+        <div class="space-y-5">
           <!-- 充值步骤指示器 -->
           <div class="flex items-center justify-between px-1 pb-2">
             <div
@@ -338,10 +332,10 @@
             </div>
 
             <!-- 充值协议勾选 -->
-            <label class="flex items-start gap-2 text-xs text-zinc-400 cursor-pointer pt-1">
-              <input v-model="agreeAgreement" type="checkbox" class="mt-0.5 accent-[#ffd700] rounded" />
+            <div class="flex items-start gap-2.5 text-xs text-zinc-400 pt-1">
+              <UCheckbox v-model="agreeAgreement" color="primary" class="mt-0.5" />
               <span>我已阅读并同意 <a class="text-[#ffd700] hover:underline" href="#" @click.prevent>《充值服务协议》</a> 与 <a class="text-[#ffd700] hover:underline" href="#" @click.prevent>《用户服务条款》</a></span>
-            </label>
+            </div>
 
             <div class="flex gap-3 pt-2">
               <button
@@ -499,25 +493,30 @@
     </UModal>
 
     <!-- ==================== 交易记录 Modal ==================== -->
-    <UModal v-model:open="showTxHistoryModal" :close="false" :ui="{ content: 'max-w-xl bg-[#12121a] border border-[#ffd700]/20 text-white', body: 'p-0' }">
-      <template #body>
-        <div class="p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
-              交易记录
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showTxHistoryModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
+    <UModal v-model:open="showTxHistoryModal" :ui="{ content: 'max-w-xl' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
+            交易记录
+          </h3>
+          <button
+            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+            @click="showTxHistoryModal = false"
+          >
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
 
+      <template #body>
+        <div class="space-y-4">
           <div class="flex gap-2">
             <button
               v-for="filter in ['all', 'recharge', 'expense']"
               :key="filter"
               class="px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer"
-              :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400'"
+              :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'"
               @click="switchTxFilter(filter)"
             >
               {{ filter === 'all' ? '全部明细' : filter === 'recharge' ? '充值记录' : '消费明细' }}
@@ -559,6 +558,7 @@ const balanceApi = useBalanceApi()
 const globalApi = useGlobalApi()
 const orderApi = useOrderApi()
 const regionLangStore = useRegionLangStore()
+const toast = useToast()
 
 const loading = ref(true)
 const error = ref('')
@@ -740,11 +740,11 @@ function openRechargeModal() {
 
 function goToStep(step: number) {
   if (step === 2 && finalAmount.value <= 0) {
-    alert('请输入正确的充值金额')
+    toast.add({ title: '请输入正确的充值金额', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   if (step === 4 && !agreeAgreement.value) {
-    alert('请阅读并勾选同意充值服务协议')
+    toast.add({ title: '请阅读并勾选同意充值服务协议', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   if (step === 4 && verifyType.value === 'sms' && smsCountdown.value === 0) {
@@ -769,12 +769,12 @@ function sendSms() {
 async function submitRecharge() {
   if (verifyType.value === 'sms') {
     if (!smsCode.value || smsCode.value.length !== 6) {
-      alert('请输入6位短信验证码')
+      toast.add({ title: '请输入6位短信验证码', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
       return
     }
   } else {
     if (!payPassword.value || payPassword.value.length !== 6) {
-      alert('请输入6位支付密码')
+      toast.add({ title: '请输入6位支付密码', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
       return
     }
   }
@@ -813,7 +813,7 @@ async function submitRecharge() {
       currentStep.value = 5
     }
   } catch (err: any) {
-    alert('充值建单失败：' + (err.message || '系统繁忙'))
+    toast.add({ title: '充值建单失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     submitting.value = false
   }

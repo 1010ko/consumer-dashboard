@@ -32,7 +32,7 @@
             :variant="currentSort === sort.key ? 'subtle' : 'ghost'"
             size="xs"
             :color="currentSort === sort.key ? 'primary' : 'neutral'"
-            @click="currentSort = sort.key"
+            @click="handleSelectSort(sort.key)"
           />
         </div>
       </div>
@@ -56,8 +56,9 @@
           class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
           @click="navigateTo(`/product-detail/${p.productId}`)"
         >
-          <div class="h-40 w-full relative overflow-hidden">
-            <img :src="p.coverImageUrl" :alt="p.name" class="w-full h-full object-cover" />
+          <div class="h-40 w-full relative overflow-hidden flex items-center justify-center bg-white/3">
+            <img v-if="p.coverImageUrl" :src="p.coverImageUrl" :alt="p.name" class="w-full h-full object-cover" />
+            <UIcon v-else name="i-heroicons-sparkles" class="w-8 h-8 text-gold-400/40" />
             <span
               v-if="p.tags && p.tags.length > 0"
               class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[10px] font-bold text-dark-800 bg-gold-400 uppercase"
@@ -80,9 +81,12 @@
         </div>
 
         <!-- Empty State -->
-        <div v-if="!loading && products.length === 0" class="col-span-full text-center py-20">
-          <div class="text-5xl mb-4 opacity-50">🔍</div>
-          <div class="text-gray-400">没有找到相关商品</div>
+        <div v-if="!loading && products.length === 0" class="col-span-full flex flex-col items-center justify-center py-16 px-4 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center">
+          <div class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-3.5 text-gold-400">
+            <UIcon name="i-heroicons-magnifying-glass" class="w-7 h-7" />
+          </div>
+          <div class="text-sm font-bold text-white mb-1">没有找到相关商品</div>
+          <div class="text-xs text-zinc-400">建议尝试其他关键词或清空筛选条件</div>
         </div>
       </div>
     </div>
@@ -106,6 +110,10 @@ const sortOptions = [
   { key: 'price_asc', label: '价格升序' },
   { key: 'price_desc', label: '价格降序' },
 ]
+
+function handleSelectSort(key: string) {
+  currentSort.value = key
+}
 
 // 搜索/排序变更后重新加载
 let searchTimer: ReturnType<typeof setTimeout>

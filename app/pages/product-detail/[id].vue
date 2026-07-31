@@ -99,7 +99,7 @@
                   :color="selectedSkuIndex === idx ? 'primary' : 'neutral'"
                   size="md"
                   class="rounded-lg"
-                  @click="selectedSkuIndex = idx"
+                  @click="selectSku(idx)"
                 />
               </div>
             </div>
@@ -114,19 +114,12 @@
 
                 <!-- SELECT Control -->
                 <div v-if="field.control === 'SELECT' || (elementOptionsMap[field.atomCode] && (elementOptionsMap[field.atomCode]?.length ?? 0) > 0)">
-                  <select
+                  <USelect
                     v-model="dynamicElementValues[field.atomCode]"
-                    class="w-full bg-[#181824] border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-gold-400"
-                  >
-                    <option v-if="!field.required" value="">请选择 (可选)</option>
-                    <option
-                      v-for="opt in (elementOptionsMap[field.atomCode] || [])"
-                      :key="opt.value"
-                      :value="opt.value"
-                    >
-                      {{ opt.nativeName || opt.value }}
-                    </option>
-                  </select>
+                    :items="getFieldOptions(field)"
+                    :placeholder="field.required ? '请选择' : '请选择 (可选)'"
+                    class="w-full"
+                  />
                 </div>
 
                 <!-- TEXTAREA Control -->
@@ -200,7 +193,7 @@
                   size="md"
                   class="w-11 h-11 rounded-lg"
                   :disabled="quantity <= 1"
-                  @click="quantity > 1 && quantity--"
+                  @click="decreaseQuantity"
                 />
                 <span class="text-lg font-semibold min-w-10 text-center text-white">
                   {{ quantity }}
@@ -211,7 +204,7 @@
                   icon="i-lucide-plus"
                   size="md"
                   class="w-11 h-11 rounded-lg"
-                  @click="quantity++"
+                  @click="increaseQuantity"
                 />
               </div>
               <span class="text-xs text-gray-400">
@@ -325,9 +318,38 @@ const descriptorFields = ref<DescriptorField[]>([])
 const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
 const dynamicElementValues = ref<Record<string, string>>({})
 
+function getFieldOptions(field: any) {
+  const opts = elementOptionsMap.value[field.atomCode] || []
+  if (opts.length > 0) {
+    return opts.map((opt: any) => ({ label: opt.nativeName || opt.value, value: opt.value }))
+  }
+  if (field.atomCode === 'SERVER' || field.atomCode === 'REGION') {
+    return [
+      { label: '亚服 (Asia)', value: '亚服' },
+      { label: '国服 (China)', value: '国服' },
+      { label: '美服 (America)', value: '美服' },
+      { label: '欧服 (Europe)', value: '欧服' },
+      { label: '港澳台服 (HK/TW/MO)', value: '港澳台服' },
+    ]
+  }
+  return []
+}
+
 // 静态兜底表单输入
 const gameAccount = ref('')
 const emailInput = ref('')
+
+function selectSku(idx: number) {
+  selectedSkuIndex.value = idx
+}
+
+function decreaseQuantity() {
+  if (quantity.value > 1) quantity.value--
+}
+
+function increaseQuantity() {
+  quantity.value++
+}
 
 const atomLabelMap: Record<string, string> = {
   ACCOUNT: '游戏充值账号',

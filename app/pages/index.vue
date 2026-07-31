@@ -143,9 +143,9 @@
           </div>
 
           <!-- Products for this section -->
-          <div v-if="sectionProducts[section.sectionId]" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div v-if="getSectionProducts(section.sectionId).length > 0" class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div
-              v-for="p in sectionProducts[section.sectionId]"
+              v-for="p in getSectionProducts(section.sectionId)"
               :key="p.productId"
               class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
               @click="() => { navigateTo(`/product-detail/${p.productId}`) }"
@@ -157,7 +157,7 @@
                   :alt="localeName(p.name)"
                   class="w-full h-full object-cover"
                 />
-                <div v-else class="text-4xl">🎮</div>
+                <UIcon v-else name="i-heroicons-sparkles" class="w-10 h-10 text-gold-400/50" />
                 <UBadge
                   v-if="p.tags?.length"
                   color="primary"
@@ -181,15 +181,35 @@
               </div>
             </div>
           </div>
-          <!-- Per-section skeleton while products load -->
-          <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-3 animate-pulse">
-            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52"></div>
+          <!-- Section Empty State -->
+          <div v-else class="py-10 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center flex flex-col items-center justify-center">
+            <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-2.5 text-gold-400">
+              <UIcon name="i-heroicons-shopping-bag" class="w-6 h-6" />
+            </div>
+            <div class="text-xs font-medium text-zinc-400">该板块暂无可用商品</div>
           </div>
         </section>
+
+        <!-- Empty state when no sections returned -->
+        <div v-if="productSections.length === 0" class="my-8 py-16 px-4 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center flex flex-col items-center justify-center">
+          <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-gold-400">
+            <UIcon name="i-heroicons-sparkles" class="w-8 h-8" />
+          </div>
+          <h3 class="text-base font-bold text-white mb-1.5">暂无推荐商品</h3>
+          <p class="text-xs text-zinc-400 max-w-sm mb-6">当前首页未配置活动板块，您可以前往全部商品页面浏览全量选购</p>
+          <UButton
+            to="/products"
+            color="primary"
+            size="md"
+            class="rounded-xl font-bold px-6"
+          >
+            浏览全部商品
+          </UButton>
+        </div>
       </template>
 
       <!-- ── More Button ───────────────────────────────────────────────── -->
-      <div class="text-center mt-3 mb-6">
+      <!-- <div class="text-center mt-3 mb-6">
         <UButton
           variant="outline"
           color="primary"
@@ -199,7 +219,7 @@
         >
           查看更多
         </UButton>
-      </div>
+      </div> -->
     </div>
     <AppFooter />
   </div>
@@ -222,7 +242,10 @@ const sectionsLoading = ref(true)
 /** sectionId → products */
 const sectionProducts = ref<Record<string, HomeProduct[]>>({})
 
-// ─── Helpers ──────────────────────────────────────────────────────────────
+/** 安全获取板块商品列表，防止 TS 对象未定义类型报错 */
+function getSectionProducts(sectionId: string): HomeProduct[] {
+  return sectionProducts.value[sectionId] || []
+}
 
 /** 后端已按请求语言投影为单语言串，直接返回 */
 function localeName(name: string | { [k: string]: string } | undefined): string {
@@ -270,6 +293,40 @@ async function loadHomepage() {
     productSections.value = sortedSections
     for (const section of sortedSections) {
       sectionProducts.value[section.sectionId] = section.products ?? []
+    }
+
+    // 如果接口未配置或未返回任何板块，兜底查询商品列表展示“热门推荐”
+    if (productSections.value.length === 0) {
+      try {
+        const productApi = useProductApi()
+        const prodRes = await productApi.listProducts({ page: 1, pageSize: 8 })
+        if (prodRes.items && prodRes.items.length > 0) {
+          const fallbackSectionId = 'fallback-hot-products'
+          const fallbackProducts: HomeProduct[] = prodRes.items.map(item => ({
+            productId: item.productId,
+            name: item.name,
+            category: item.category,
+            coverImageUrl: item.coverImageUrl,
+            priceAmount: (Number(item.priceAmount || 0) / 100).toFixed(2),
+            priceCurrency: item.priceCurrency || 'USD',
+            tags: item.tags || [],
+            soldOut: item.soldOut || false,
+          }))
+
+          const fallbackSection: HomepageSection = {
+            sectionId: fallbackSectionId,
+            name: '热门推荐',
+            sectionType: 'hot_game',
+            sortOrder: 1,
+            activityUrl: '',
+            customContent: '',
+            productCount: fallbackProducts.length,
+            products: fallbackProducts,
+          }
+          productSections.value = [fallbackSection]
+          sectionProducts.value[fallbackSectionId] = fallbackProducts
+        }
+      } catch {}
     }
   } catch {
     banners.value = []

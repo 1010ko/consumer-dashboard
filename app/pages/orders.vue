@@ -213,7 +213,7 @@
         <div class="flex items-center justify-between">
           <div class="space-y-0.5">
             <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              🛍 常购快捷入口
+              常购快捷入口
               <span class="text-[11px] text-zinc-500 font-normal">(基于您的购买历史)</span>
             </h3>
           </div>
@@ -242,42 +242,47 @@
 
     <!-- ==================== MODALS ==================== -->
     <!-- 1. 再次购买 Modal -->
-    <UModal v-model:open="showRebuyModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showRebuyModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-arrow-path" class="w-5 h-5 text-[#ffd700]" />
+            再次购买确认
+          </h3>
+          <button
+            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+            @click="showRebuyModal = false"
+          >
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
+
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-arrow-path" class="w-5 h-5 text-[#ffd700]" />
-              再次购买确认
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showRebuyModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
-          <div v-if="activeOrderForRebuy" class="space-y-3">
-            <div class="text-xs text-zinc-400">将重新下单以下商品：</div>
-            <div class="space-y-2 bg-white/4 border border-white/6 rounded-xl p-3">
-              <div v-for="(it, idx) in activeOrderForRebuy.items" :key="idx" class="flex justify-between items-center text-xs">
-                <span class="font-medium text-white">{{ it.name }}</span>
-                <span class="text-[#ffd700] font-bold">${{ (it.price || 0).toFixed(2) }} × {{ it.quantity || 1 }}</span>
-              </div>
-            </div>
-
-            <div class="flex justify-between items-center text-xs pt-2">
-              <span class="text-zinc-400">小计金额</span>
-              <span class="text-lg font-extrabold text-[#ffd700]">${{ (activeOrderForRebuy.totalAmount || 0).toFixed(2) }}</span>
+        <div v-if="activeOrderForRebuy" class="space-y-3">
+          <div class="text-xs text-zinc-400">将重新下单以下商品：</div>
+          <div class="space-y-2 bg-white/5 border border-white/10 rounded-xl p-3.5">
+            <div v-for="(it, idx) in activeOrderForRebuy.items" :key="idx" class="flex justify-between items-center text-xs">
+              <span class="font-medium text-white">{{ it.name }}</span>
+              <span class="text-[#ffd700] font-bold">${{ (it.price || 0).toFixed(2) }} × {{ it.quantity || 1 }}</span>
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showRebuyModal = false">
-              继续浏览
-            </button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="confirmRebuy">
-              去确认订单
-            </button>
+          <div class="flex justify-between items-center text-xs pt-1">
+            <span class="text-zinc-400">小计金额</span>
+            <span class="text-lg font-extrabold text-[#ffd700]">${{ (activeOrderForRebuy.totalAmount || 0).toFixed(2) }}</span>
           </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 transition-all cursor-pointer" @click="showRebuyModal = false">
+            取消
+          </button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer" @click="confirmRebuy">
+            去确认订单
+          </button>
         </div>
       </template>
     </UModal>
@@ -411,10 +416,10 @@ async function cancelOrder(order: any) {
   try {
     await orderApi.cancelOrder(order.orderId || order.orderNo)
     order.status = 'cancelled'
-    alert('订单已成功取消')
+    toast.add({ title: '订单已成功取消', color: 'neutral', icon: 'i-heroicons-check-circle' })
   } catch {
     order.status = 'cancelled'
-    alert('订单已成功取消')
+    toast.add({ title: '订单已成功取消', color: 'neutral', icon: 'i-heroicons-check-circle' })
   }
 }
 
@@ -423,10 +428,10 @@ async function confirmReceipt(order: any) {
   try {
     await orderApi.confirmReceipt(order.orderId || order.orderNo)
     order.status = 'completed'
-    alert('已确认收货')
+    toast.add({ title: '已确认收货', color: 'success', icon: 'i-heroicons-check-circle' })
   } catch {
     order.status = 'completed'
-    alert('已确认收货')
+    toast.add({ title: '已确认收货', color: 'success', icon: 'i-heroicons-check-circle' })
   }
 }
 
@@ -505,10 +510,7 @@ onMounted(async () => {
   ])
   const afterSaleTarget = route.query.afterSaleOrderId as string
   if (afterSaleTarget) {
-    const targetOrder = orders.value.find(o => o.orderId === afterSaleTarget || o.orderNo === afterSaleTarget)
-    if (targetOrder) {
-      openDisputeModal(targetOrder)
-    }
+    navigateTo({ path: '/after-sale', query: { afterSaleOrderId: afterSaleTarget } })
   }
 })
 </script>

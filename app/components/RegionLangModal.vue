@@ -1,13 +1,24 @@
 <template>
   <UModal
     v-model:open="isOpen"
-    :close="false"
     :ui="{
-      content: 'bg-[#0f0f19] border border-white/10 shadow-[0_25px_50px_rgba(0,0,0,0.6)] max-w-lg',
-      body: 'p-0 max-h-[520px] overflow-y-auto',
-      footer: 'p-4 px-5 border-t border-white/8',
+      content: 'max-w-lg',
     }"
   >
+    <template #header>
+      <div class="flex items-center justify-between w-full">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <UIcon name="i-heroicons-globe-alt" class="w-5 h-5 text-[#ffd700]" />
+          选择地区与语言
+        </h3>
+        <button
+          class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+          @click="isOpen = false"
+        >
+          <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+        </button>
+      </div>
+    </template>
     <!-- Body: Tab switcher + content -->
     <template #body>
       <!-- Tab switcher -->

@@ -239,19 +239,20 @@
 
     <!-- ==================== MODALS ==================== -->
     <!-- 1. 使用管理 Modal -->
-    <UModal v-model:open="showRedeemModal" :close="false" :ui="{ content: 'max-w-lg bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showRedeemModal" :ui="{ content: 'max-w-lg' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold flex items-center gap-2 text-[#ffd700]">
+            <UIcon name="i-heroicons-gift" class="w-5 h-5" />
+            使用管理
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showRedeemModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-5 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-4">
-            <h3 class="text-base font-bold flex items-center gap-2 text-[#ffd700]">
-              <UIcon name="i-heroicons-gift" class="w-5 h-5" />
-              使用管理
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showRedeemModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
+        <div class="space-y-4">
           <!-- 兑换码输入框 -->
           <div class="space-y-2">
             <div class="flex gap-2">
@@ -294,7 +295,7 @@
 
           <!-- Tab Content -->
           <div v-if="redeemTab === 'available'" class="space-y-3 max-h-72 overflow-y-auto pr-1">
-            <div v-for="item in redeemAvailableList" :key="item.id" class="flex items-center justify-between p-3.5 bg-white/4 border border-white/6 rounded-xl hover:bg-white/7 transition-all">
+            <div v-for="item in redeemAvailableList" :key="item.id" class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-[#ffd700]/10 flex items-center justify-center text-xl text-[#ffd700]">
                   {{ item.icon }}
@@ -347,26 +348,27 @@
       </template>
     </UModal>
 
-    <!-- 2. 直充使用弹窗 (`redeemUseModal`) -->
-    <UModal v-model:open="showDirectRechargeModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <!-- 2. 直充使用弹窗 -->
+    <UModal v-model:open="showDirectRechargeModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-bolt" class="w-5 h-5 text-green-400" />
+            立即使用 - {{ activeRechargeItem?.name }}
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showDirectRechargeModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-bolt" class="w-5 h-5 text-green-400" />
-              立即使用 - {{ activeRechargeItem?.name }}
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showDirectRechargeModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
+        <div class="space-y-4">
           <div class="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs text-zinc-300 flex items-start gap-2">
             <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
             <span>请仔细核对充值账号信息，直充商品一经充值不可撤回。请确保账号正确无误。</span>
           </div>
 
-          <div class="space-y-3 bg-white/3 border border-white/6 rounded-xl p-4">
+          <div class="space-y-3 bg-white/5 border border-white/10 rounded-xl p-4">
             <div class="space-y-1">
               <label class="text-xs text-zinc-400 font-medium">账号类型 <span class="text-red-400">*</span></label>
               <div class="flex gap-2">
@@ -399,50 +401,53 @@
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-400 font-medium">游戏大区 <span class="text-red-400">*</span></label>
-              <select
+              <USelect
                 v-model="rechargeForm.region"
-                class="w-full bg-[#181824] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
-              >
-                <option value="ios-qq">IOS · QQ区</option>
-                <option value="android-qq">安卓 · QQ区</option>
-                <option value="ios-wechat">IOS · 微信区</option>
-                <option value="android-wechat">安卓 · 微信区</option>
-              </select>
+                :items="[
+                  { label: 'IOS · QQ区', value: 'ios-qq' },
+                  { label: '安卓 · QQ区', value: 'android-qq' },
+                  { label: 'IOS · 微信区', value: 'ios-wechat' },
+                  { label: '安卓 · 微信区', value: 'android-wechat' }
+                ]"
+                class="w-full"
+              />
             </div>
           </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDirectRechargeModal = false">
-              取消
-            </button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitDirectRecharge">
-              确认充值
-            </button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDirectRechargeModal = false">
+            取消
+          </button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 active:scale-95 cursor-pointer" @click="submitDirectRecharge">
+            确认充值
+          </button>
         </div>
       </template>
     </UModal>
 
     <!-- 3. 交易记录 Modal -->
-    <UModal v-model:open="showTxHistoryModal" :close="false" :ui="{ content: 'max-w-xl bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showTxHistoryModal" :ui="{ content: 'max-w-xl' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
+            交易记录
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showTxHistoryModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
-              交易记录
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showTxHistoryModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
+        <div class="space-y-4">
           <div class="flex gap-2">
             <button
               v-for="filter in ['all', 'recharge', 'expense']"
               :key="filter"
               class="px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer"
-              :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400'"
+              :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'"
               @click="switchTxFilter(filter)"
             >
               {{ filter === 'all' ? '全部明细' : filter === 'recharge' ? '充值记录' : '消费明细' }}
@@ -476,26 +481,27 @@
     </UModal>
 
     <!-- 4. 收货管理（接收账号簿） Modal -->
-    <UModal v-model:open="showReceivingModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showReceivingModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-inbox-stack" class="w-5 h-5 text-[#ffd700]" />
+            收货管理（接收账号簿）
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showReceivingModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-inbox-stack" class="w-5 h-5 text-[#ffd700]" />
-              收货管理（接收账号簿）
-            </h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showReceivingModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
+        <div class="space-y-4">
           <div v-if="receivingAccountsLoading" class="text-center py-6 text-xs text-zinc-400">加载接收账号簿中...</div>
 
           <div v-else class="space-y-3 max-h-72 overflow-y-auto pr-1">
             <div
               v-for="acc in receivingAccountsList"
               :key="acc.id || acc.content"
-              class="p-3 bg-white/4 border border-white/6 rounded-xl flex items-center justify-between hover:bg-white/6 transition-all"
+              class="p-3.5 bg-white/5 border border-white/10 rounded-xl flex items-center justify-between hover:bg-white/10 transition-all"
             >
               <div class="space-y-0.5">
                 <div class="flex items-center gap-2">
@@ -529,76 +535,82 @@
               暂无保存的接收账号
             </div>
           </div>
-
-          <div class="pt-2 border-t border-white/10 flex justify-between items-center">
-            <button
-              class="w-full py-2 bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] font-bold text-xs rounded-xl hover:bg-[#ffd700]/25 cursor-pointer transition-all flex items-center justify-center gap-1.5"
-              @click="showAddReceivingModal = true"
-            >
-              <UIcon name="i-heroicons-plus" class="w-4 h-4" />
-              新增接收账号
-            </button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="w-full">
+          <button
+            class="w-full py-2.5 bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] font-bold text-xs rounded-xl hover:bg-[#ffd700]/25 cursor-pointer transition-all flex items-center justify-center gap-1.5"
+            @click="showAddReceivingModal = true"
+          >
+            <UIcon name="i-heroicons-plus" class="w-4 h-4" />
+            新增接收账号
+          </button>
         </div>
       </template>
     </UModal>
 
     <!-- 4.1 新增接收账号 Modal -->
-    <UModal v-model:open="showAddReceivingModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showAddReceivingModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white">新增接收账号</h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showAddReceivingModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white">新增接收账号</h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showAddReceivingModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">账号备注名</label>
+            <input v-model="addReceivingForm.label" type="text" placeholder="例：我的常用邮箱" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
 
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">账号备注名</label>
-              <input v-model="addReceivingForm.label" type="text" placeholder="例：我的常用邮箱" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">账号类型</label>
-              <select v-model="addReceivingForm.accountType" class="w-full bg-[#181824] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]">
-                <option value="email">邮箱地址（收卡密）</option>
-                <option value="phone">手机号码（收短信通知）</option>
-              </select>
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">账号内容</label>
-              <input v-model="addReceivingForm.content" type="text" :placeholder="addReceivingForm.accountType === 'email' ? '请输入邮箱地址' : '请输入手机号码'" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">账号类型</label>
+            <USelect
+              v-model="addReceivingForm.accountType"
+              :items="[
+                { label: '邮箱地址（收卡密）', value: 'email' },
+                { label: '手机号码（收短信通知）', value: 'phone' }
+              ]"
+              class="w-full"
+            />
           </div>
 
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showAddReceivingModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitAddReceivingAccount">提交保存</button>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">账号内容</label>
+            <input v-model="addReceivingForm.content" type="text" :placeholder="addReceivingForm.accountType === 'email' ? '请输入邮箱地址' : '请输入手机号码'" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showAddReceivingModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitAddReceivingAccount">提交保存</button>
         </div>
       </template>
     </UModal>
 
     <!-- 5. 我的收藏 Modal -->
-    <UModal v-model:open="showFavoritesModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showFavoritesModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-heart" class="w-5 h-5 text-red-500" />
+            我的收藏 ({{ favoritesList.length }})
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showFavoritesModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-heart" class="w-5 h-5 text-red-500" />
-              我的收藏 ({{ favoritesList.length }})
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showFavoritesModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
+        <div class="space-y-4">
           <div v-if="favLoading" class="text-center py-8 text-xs text-zinc-400">加载中...</div>
           <div v-else-if="favoritesList.length > 0" class="space-y-3 max-h-72 overflow-y-auto pr-1">
-            <div v-for="fav in favoritesList" :key="fav.id" class="flex items-center justify-between p-3 bg-white/4 border border-white/6 rounded-xl hover:bg-white/6 transition-all">
+            <div v-for="fav in favoritesList" :key="fav.id" class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl overflow-hidden">
                   <img v-if="fav.image" :src="fav.image" class="w-full h-full object-cover" />
@@ -609,7 +621,7 @@
                   <div class="text-xs text-[#ffd700] font-semibold mt-0.5">{{ fav.price }}</div>
                 </div>
               </div>
-              <button class="px-3 py-1 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] cursor-pointer" @click="navigateTo(`/product-detail/${fav.id}`)">
+              <button class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] cursor-pointer" @click="navigateTo(`/product-detail/${fav.id}`)">
                 去购买
               </button>
             </div>
@@ -619,361 +631,395 @@
       </template>
     </UModal>
 
-    <!-- 6. 账号安全 Modal (100% 对齐原型样式) -->
-    <UModal v-model:open="showSecurityModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <!-- 6. 账号安全 Modal -->
+    <UModal v-model:open="showSecurityModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-shield-check" class="w-5 h-5 text-[#ffd700]" />
+            账号安全
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSecurityModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-shield-check" class="w-5 h-5 text-[#ffd700]" />
-              账号安全
-            </h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showSecurityModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
+        <div class="space-y-3">
+          <!-- 1. 登录密码 -->
+          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
+                <UIcon name="i-heroicons-lock-closed" class="w-5 h-5" />
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">登录密码</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">建议定期更换密码</div>
+              </div>
+            </div>
+            <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showChangePwdModal = true">
+              修改
             </button>
           </div>
 
-          <div class="space-y-3">
-            <!-- 1. 登录密码 -->
-            <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700] text-lg">
-                  <UIcon name="i-heroicons-lock-closed" class="w-5 h-5" />
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-white">登录密码</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5">建议定期更换密码</div>
-                </div>
+          <!-- 2. 支付密码 -->
+          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
+                <UIcon name="i-heroicons-credit-card" class="w-5 h-5" />
               </div>
-              <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showChangePwdModal = true">
-                修改
-              </button>
-            </div>
-
-            <!-- 2. 支付密码 (原型要求补齐) -->
-            <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700] text-lg">
-                  <UIcon name="i-heroicons-credit-card" class="w-5 h-5" />
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-white">支付密码</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5">保障资金与余额交易安全</div>
-                </div>
+              <div>
+                <div class="text-xs font-bold text-white">支付密码</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">保障资金与余额交易安全</div>
               </div>
-              <button
-                class="px-3 py-1 rounded-lg text-xs cursor-pointer font-semibold transition-all"
-                :class="hasPaymentPassword ? 'bg-white/10 border border-white/15 text-white hover:bg-white/15' : 'bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
-                @click="hasPaymentPassword ? (showChangePayPwdModal = true) : (showSetPayPwdModal = true)"
-              >
-                {{ hasPaymentPassword ? '修改' : '设置' }}
-              </button>
             </div>
-
-            <!-- 3. 绑定手机 -->
-            <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700] text-lg">
-                  <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" />
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-white">绑定手机</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedPhone }}</div>
-                </div>
-              </div>
-              <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindPhoneModal = true">
-                {{ userPhone ? '更换' : '绑定' }}
-              </button>
-            </div>
-
-            <!-- 4. 绑定邮箱 -->
-            <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700] text-lg">
-                  <UIcon name="i-heroicons-envelope" class="w-5 h-5" />
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-white">绑定邮箱</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedEmail }}</div>
-                </div>
-              </div>
-              <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindEmailModal = true">
-                {{ userEmail ? '更换' : '绑定' }}
-              </button>
-            </div>
-
-            <!-- 5. 实名认证 -->
-            <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700] text-lg">
-                  <UIcon name="i-heroicons-user-check" class="w-5 h-5" />
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-white">实名认证</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5">个人身份信息认证</div>
-                </div>
-              </div>
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1">
-                <UIcon name="i-heroicons-check-circle" class="w-3.5 h-3.5" />
-                已认证
-              </span>
-            </div>
-          </div>
-
-          <!-- Bottom Delete Account Button -->
-          <div class="pt-2 border-t border-white/10">
             <button
-              class="w-full py-2.5 border border-red-500/40 bg-red-500/10 text-red-400 font-bold text-xs rounded-xl hover:bg-red-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
-              @click="showDeleteAccountModal = true"
+              class="px-3 py-1 rounded-lg text-xs cursor-pointer font-semibold transition-all"
+              :class="hasPaymentPassword ? 'bg-white/10 border border-white/15 text-white hover:bg-white/15' : 'bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
+              @click="hasPaymentPassword ? (showChangePayPwdModal = true) : (showSetPayPwdModal = true)"
             >
-              <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-              注销账号
+              {{ hasPaymentPassword ? '修改' : '设置' }}
             </button>
           </div>
+
+          <!-- 3. 绑定手机 -->
+          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
+                <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" />
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">绑定手机</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedPhone }}</div>
+              </div>
+            </div>
+            <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindPhoneModal = true">
+              {{ userPhone ? '更换' : '绑定' }}
+            </button>
+          </div>
+
+          <!-- 4. 绑定邮箱 -->
+          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
+                <UIcon name="i-heroicons-envelope" class="w-5 h-5" />
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">绑定邮箱</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedEmail }}</div>
+              </div>
+            </div>
+            <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindEmailModal = true">
+              {{ userEmail ? '更换' : '绑定' }}
+            </button>
+          </div>
+
+          <!-- 5. 实名认证 -->
+          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
+                <UIcon name="i-heroicons-user-check" class="w-5 h-5" />
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">实名认证</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">个人身份信息认证</div>
+              </div>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1">
+              <UIcon name="i-heroicons-check-circle" class="w-3.5 h-3.5" />
+              已认证
+            </span>
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="w-full">
+          <button
+            class="w-full py-2.5 border border-red-500/40 bg-red-500/10 text-red-400 font-bold text-xs rounded-xl hover:bg-red-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
+            @click="showDeleteAccountModal = true"
+          >
+            <UIcon name="i-heroicons-trash" class="w-4 h-4" />
+            注销账号
+          </button>
         </div>
       </template>
     </UModal>
 
     <!-- Sub-Modal A: 修改登录密码 -->
-    <UModal v-model:open="showChangePwdModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showChangePwdModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white">修改登录密码</h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showChangePwdModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white">修改登录密码</h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showChangePwdModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">原登录密码</label>
+            <input v-model="changePwdForm.oldPassword" type="password" placeholder="请输入原登录密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">原登录密码</label>
-              <input v-model="changePwdForm.oldPassword" type="password" placeholder="请输入原登录密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">新登录密码</label>
-              <input v-model="changePwdForm.newPassword" type="password" placeholder="请输入 6-20 位新密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">新登录密码</label>
+            <input v-model="changePwdForm.newPassword" type="password" placeholder="请输入 6-20 位新密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showChangePwdModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitChangePassword">提交修改</button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePwdModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitChangePassword">提交修改</button>
         </div>
       </template>
     </UModal>
 
     <!-- Sub-Modal B: 首次设置支付密码 -->
-    <UModal v-model:open="showSetPayPwdModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showSetPayPwdModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white">首次设置支付密码</h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSetPayPwdModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white">首次设置支付密码</h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showSetPayPwdModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">支付密码 (6 位数字)</label>
+            <input v-model="setPayPwdForm.password" type="password" maxlength="6" placeholder="请输入 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">支付密码 (6 位数字)</label>
-              <input v-model="setPayPwdForm.password" type="password" maxlength="6" placeholder="请输入 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">确认支付密码</label>
-              <input v-model="setPayPwdForm.confirmPassword" type="password" maxlength="6" placeholder="请再次输入 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">确认支付密码</label>
+            <input v-model="setPayPwdForm.confirmPassword" type="password" maxlength="6" placeholder="请再次输入 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showSetPayPwdModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitSetPayPassword">确认设置</button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSetPayPwdModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitSetPayPassword">确认设置</button>
         </div>
       </template>
     </UModal>
 
     <!-- Sub-Modal C: 修改支付密码 -->
-    <UModal v-model:open="showChangePayPwdModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showChangePayPwdModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white">修改支付密码</h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showChangePayPwdModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white">修改支付密码</h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showChangePayPwdModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">原支付密码</label>
+            <input v-model="changePayPwdForm.oldPassword" type="password" maxlength="6" placeholder="请输入原 6 位支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">原支付密码</label>
-              <input v-model="changePayPwdForm.oldPassword" type="password" maxlength="6" placeholder="请输入原 6 位支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">新支付密码</label>
-              <input v-model="changePayPwdForm.newPassword" type="password" maxlength="6" placeholder="请输入新 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">新支付密码</label>
+            <input v-model="changePayPwdForm.newPassword" type="password" maxlength="6" placeholder="请输入新 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showChangePayPwdModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitChangePayPassword">确认修改</button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePayPwdModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitChangePayPassword">确认修改</button>
         </div>
       </template>
     </UModal>
 
     <!-- Sub-Modal D: 绑定/换绑手机 -->
-    <UModal v-model:open="showBindPhoneModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showBindPhoneModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white">{{ userPhone ? '更换绑定手机' : '绑定手机' }}</h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showBindPhoneModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white">{{ userPhone ? '更换绑定手机' : '绑定手机' }}</h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showBindPhoneModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">新手机号码</label>
+            <input v-model="bindPhoneForm.phone" type="tel" placeholder="请输入手机号码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">新手机号码</label>
-              <input v-model="bindPhoneForm.phone" type="tel" placeholder="请输入手机号码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">短信验证码</label>
-              <div class="flex gap-2">
-                <input v-model="bindPhoneForm.code" type="text" placeholder="请输入验证码" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-                <button
-                  class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
-                  :class="phoneCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
-                  :disabled="phoneCodeCooldown > 0"
-                  @click="sendPhoneSmsCode"
-                >
-                  {{ phoneCodeCooldown > 0 ? `${phoneCodeCooldown}s 后重发` : '获取验证码' }}
-                </button>
-              </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">短信验证码</label>
+            <div class="flex gap-2">
+              <input v-model="bindPhoneForm.code" type="text" placeholder="请输入验证码" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+              <button
+                class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
+                :class="phoneCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
+                :disabled="phoneCodeCooldown > 0"
+                @click="sendPhoneSmsCode"
+              >
+                {{ phoneCodeCooldown > 0 ? `${phoneCodeCooldown}s 后重发` : '获取验证码' }}
+              </button>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showBindPhoneModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitBindPhone">确认绑定</button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindPhoneModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindPhone">确认绑定</button>
         </div>
       </template>
     </UModal>
 
     <!-- Sub-Modal E: 绑定/换绑邮箱 -->
-    <UModal v-model:open="showBindEmailModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showBindEmailModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white">{{ userEmail ? '更换绑定邮箱' : '绑定邮箱' }}</h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showBindEmailModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white">{{ userEmail ? '更换绑定邮箱' : '绑定邮箱' }}</h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showBindEmailModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">新邮箱地址</label>
+            <input v-model="bindEmailForm.email" type="email" placeholder="请输入邮箱地址" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
-          <div class="space-y-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">新邮箱地址</label>
-              <input v-model="bindEmailForm.email" type="email" placeholder="请输入邮箱地址" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400">邮箱验证码</label>
-              <div class="flex gap-2">
-                <input v-model="bindEmailForm.code" type="text" placeholder="请输入验证码" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-                <button
-                  class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
-                  :class="emailCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
-                  :disabled="emailCodeCooldown > 0"
-                  @click="sendEmailVerifyCode"
-                >
-                  {{ emailCodeCooldown > 0 ? `${emailCodeCooldown}s 后重发` : '获取验证码' }}
-                </button>
-              </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-400">邮箱验证码</label>
+            <div class="flex gap-2">
+              <input v-model="bindEmailForm.code" type="text" placeholder="请输入验证码" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+              <button
+                class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
+                :class="emailCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
+                :disabled="emailCodeCooldown > 0"
+                @click="sendEmailVerifyCode"
+              >
+                {{ emailCodeCooldown > 0 ? `${emailCodeCooldown}s 后重发` : '获取验证码' }}
+              </button>
             </div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showBindEmailModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitBindEmail">确认绑定</button>
-          </div>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindEmailModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindEmail">确认绑定</button>
         </div>
       </template>
     </UModal>
 
     <!-- Sub-Modal F: 注销账号 Confirm -->
-    <UModal v-model:open="showDeleteAccountModal" :close="false" :ui="{ content: 'max-w-sm bg-[#12121a] border border-red-500/40', body: 'p-0' }">
+    <UModal v-model:open="showDeleteAccountModal" :ui="{ content: 'max-w-sm border-red-500/40' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-red-400 flex items-center gap-2">
+            <UIcon name="i-heroicons-exclamation-triangle" class="w-5 h-5 text-red-500" />
+            确认注销账号
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showDeleteAccountModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white text-center">
-          <div class="text-4xl text-red-500">⚠️</div>
-          <div class="text-base font-bold text-red-400">确认注销当前账号？</div>
-          <div class="text-xs text-zinc-400 leading-relaxed">
-            注销后您的账号数据将永久清空且不可恢复。<br/>
-            如账号内存在余额资产或未终态订单，系统将自动安全拦截注销请求。
-          </div>
-          <div class="flex justify-center gap-3 pt-2">
-            <button class="px-5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDeleteAccountModal = false">
-              取消
-            </button>
-            <button class="px-5 py-2 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 cursor-pointer" @click="submitDeleteAccount">
-              确认注销
-            </button>
-          </div>
+        <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+          <p>注销后您的账号数据将<span class="text-red-400 font-bold">永久清空且不可恢复</span>。</p>
+          <p class="text-zinc-400">如账号内存在余额资产或未终态订单，系统将自动安全拦截注销请求。</p>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDeleteAccountModal = false">
+            取消
+          </button>
+          <button class="px-5 py-2 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 active:scale-95 transition-all cursor-pointer" @click="submitDeleteAccount">
+            确认注销
+          </button>
         </div>
       </template>
     </UModal>
 
-    <!-- 7. 系统设置 Modal (更新账号设置 PUT /v1/consumer/profile/settings) -->
-    <UModal v-model:open="showSettingsModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <!-- 7. 系统设置 Modal -->
+    <UModal v-model:open="showSettingsModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5 text-[#ffd700]" />
+            系统设置
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSettingsModal = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5 text-[#ffd700]" />
-              系统设置
-            </h3>
-            <button class="text-zinc-400 hover:text-white cursor-pointer" @click="showSettingsModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
+            <span class="text-xs font-medium text-white">语言设置</span>
+            <USelect
+              v-model="settingsForm.language"
+              :items="[
+                { label: '简体中文', value: 'zh-CN' },
+                { label: 'English', value: 'en-US' }
+              ]"
+              size="xs"
+              class="w-32"
+            />
           </div>
 
-          <div class="space-y-3">
-            <div class="flex items-center justify-between p-3 bg-white/4 rounded-xl">
-              <span class="text-sm font-medium">语言设置</span>
-              <select v-model="settingsForm.language" class="bg-[#181824] border border-white/10 rounded-lg text-xs px-2.5 py-1 text-white focus:outline-none focus:border-[#ffd700]">
-                <option value="zh-CN">简体中文</option>
-                <option value="en-US">English</option>
-              </select>
-            </div>
-
-            <div class="flex items-center justify-between p-3 bg-white/4 rounded-xl">
-              <span class="text-sm font-medium">订单到账推送通知</span>
-              <input v-model="settingsForm.pushNotification" type="checkbox" class="accent-[#ffd700] w-4 h-4 cursor-pointer" />
-            </div>
-
-            <div class="flex items-center justify-between p-3 bg-white/4 rounded-xl">
-              <span class="text-sm font-medium">短信通知</span>
-              <input v-model="settingsForm.smsNotification" type="checkbox" class="accent-[#ffd700] w-4 h-4 cursor-pointer" />
-            </div>
+          <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
+            <span class="text-xs font-medium text-white">订单到账推送通知</span>
+            <USwitch v-model="settingsForm.pushNotification" color="primary" />
           </div>
 
-          <div class="flex justify-end gap-2 pt-2">
-            <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 cursor-pointer" @click="showSettingsModal = false">取消</button>
-            <button class="px-5 py-2 rounded-xl bg-[#ffd700] text-[#0a0a0f] font-bold text-xs hover:bg-[#e6a800] cursor-pointer" @click="submitSaveSettings">保存设置</button>
+          <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
+            <span class="text-xs font-medium text-white">短信通知</span>
+            <USwitch v-model="settingsForm.smsNotification" color="primary" />
           </div>
         </div>
       </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSettingsModal = false">取消</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitSaveSettings">保存设置</button>
+        </div>
+      </template>
     </UModal>
-
 
     <!-- 9. 退出登录 Confirm Modal -->
-    <UModal v-model:open="showLogoutConfirm" :close="false" :ui="{ content: 'max-w-sm bg-[#12121a] border border-red-500/30', body: 'p-0' }">
+    <UModal v-model:open="showLogoutConfirm" :ui="{ content: 'max-w-sm border-red-500/30' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-arrow-left-on-rectangle" class="w-5 h-5 text-[#ffd700]" />
+            退出确认
+          </h3>
+          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showLogoutConfirm = false">
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
       <template #body>
-        <div class="p-6 space-y-4 text-white text-center">
-          <div class="text-3xl">⚠️</div>
-          <div class="text-base font-bold">确定要退出登录吗？</div>
-          <div class="text-xs text-zinc-400">退出后需重新登录才能查看个人数据</div>
-          <div class="flex justify-center gap-3 pt-2">
-            <button class="px-5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showLogoutConfirm = false">
-              取消
-            </button>
-            <button class="px-5 py-2 rounded-xl bg-red-500 text-white font-bold text-xs hover:bg-red-600 cursor-pointer" @click="handleLogout">
-              确认退出
-            </button>
-          </div>
+        <div class="space-y-2 text-xs text-zinc-300">
+          <p class="font-semibold text-white text-sm">确定要退出当前账号登录吗？</p>
+          <p class="text-zinc-400">退出后需重新登录才能查看您的订单与资产数据。</p>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showLogoutConfirm = false">
+            取消
+          </button>
+          <button class="px-5 py-2 rounded-xl bg-red-500 text-white font-bold text-xs hover:bg-red-600 active:scale-95 transition-all cursor-pointer" @click="handleLogout">
+            确认退出
+          </button>
         </div>
       </template>
     </UModal>
@@ -992,6 +1038,7 @@ const couponApi = useCouponApi()
 const orderApi = useOrderApi()
 const productApi = useProductApi()
 const router = useRouter()
+const toast = useToast()
 
 const profile = ref<ProfileReply | null>(null)
 const balanceAmount = ref<string | number>('5545400')
@@ -1227,13 +1274,14 @@ async function openFavoritesModal() {
 
 function submitRedeemCode() {
   if (!redeemCode.value) return
-  alert(`使用码 "${redeemCode.value}" 兑换成功！`)
+  toast.add({ title: '兑换成功！', description: `使用码 "${redeemCode.value}" 已成功兑换`, color: 'success', icon: 'i-heroicons-check-circle' })
   redeemCode.value = ''
 }
 
 function openDirectRecharge(item: any) {
   if (item.type === 'card') {
-    alert(`卡密发放成功：XXXX-XXXX-XXXX-${Math.floor(1000 + Math.random() * 9000)}`)
+    const code = `XXXX-XXXX-XXXX-${Math.floor(1000 + Math.random() * 9000)}`
+    toast.add({ title: '卡密发放成功', description: `卡密: ${code}`, color: 'success', icon: 'i-heroicons-key' })
     return
   }
   activeRechargeItem.value = item
@@ -1242,144 +1290,144 @@ function openDirectRecharge(item: any) {
 
 function submitDirectRecharge() {
   if (!rechargeForm.account) {
-    alert('请填写充值账号')
+    toast.add({ title: '请填写充值账号', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
-  alert(`充值申请提交成功，包含账号 ${rechargeForm.account}`)
+  toast.add({ title: '充值申请提交成功', description: `账号: ${rechargeForm.account}`, color: 'success', icon: 'i-heroicons-check-circle' })
   showDirectRechargeModal.value = false
 }
 
 async function submitChangePassword() {
   if (!changePwdForm.oldPassword || !changePwdForm.newPassword) {
-    alert('请填写原登录密码与新登录密码！')
+    toast.add({ title: '请填写原登录密码与新登录密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.changePassword({ oldPassword: changePwdForm.oldPassword, newPassword: changePwdForm.newPassword })
-    alert('登录密码修改成功！请记牢新密码。')
+    toast.add({ title: '登录密码修改成功！', description: '请记牢您的新密码', color: 'success', icon: 'i-heroicons-check-circle' })
     showChangePwdModal.value = false
     changePwdForm.oldPassword = ''
     changePwdForm.newPassword = ''
   } catch (err: any) {
-    alert('修改密码失败：' + (err.message || '原密码错误'))
+    toast.add({ title: '修改密码失败', description: err.message || '原密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitSetPayPassword() {
   if (!setPayPwdForm.password || setPayPwdForm.password.length !== 6) {
-    alert('请输入 6 位数字支付密码！')
+    toast.add({ title: '请输入 6 位数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   if (setPayPwdForm.password !== setPayPwdForm.confirmPassword) {
-    alert('两次输入的支付密码不一致！')
+    toast.add({ title: '两次输入的支付密码不一致！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.setPaymentPassword({ password: setPayPwdForm.password })
-    alert('支付密码设置成功！')
+    toast.add({ title: '支付密码设置成功！', color: 'success', icon: 'i-heroicons-check-circle' })
     hasPaymentPassword.value = true
     showSetPayPwdModal.value = false
     setPayPwdForm.password = ''
     setPayPwdForm.confirmPassword = ''
   } catch (err: any) {
-    alert('设置支付密码失败：' + (err.message || '请重试'))
+    toast.add({ title: '设置支付密码失败', description: err.message || '请重试', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitChangePayPassword() {
   if (!changePayPwdForm.oldPassword || !changePayPwdForm.newPassword) {
-    alert('请填写原支付密码与新支付密码！')
+    toast.add({ title: '请填写原支付密码与新支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.changePaymentPassword({ oldPassword: changePayPwdForm.oldPassword, newPassword: changePayPwdForm.newPassword })
-    alert('支付密码修改成功！')
+    toast.add({ title: '支付密码修改成功！', color: 'success', icon: 'i-heroicons-check-circle' })
     showChangePayPwdModal.value = false
     changePayPwdForm.oldPassword = ''
     changePayPwdForm.newPassword = ''
   } catch (err: any) {
-    alert('修改支付密码失败：' + (err.message || '原支付密码错误'))
+    toast.add({ title: '修改支付密码失败', description: err.message || '原支付密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function sendPhoneSmsCode() {
   if (!bindPhoneForm.phone) {
-    alert('请先输入手机号码！')
+    toast.add({ title: '请先输入手机号码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.sendSmsCode({ phone: bindPhoneForm.phone, scene: 'payment' })
-    alert('验证码已发送至手机！')
+    toast.add({ title: '验证码已发送至手机！', color: 'info', icon: 'i-heroicons-paper-airplane' })
     phoneCodeCooldown.value = 60
     phoneTimer = setInterval(() => {
       phoneCodeCooldown.value--
       if (phoneCodeCooldown.value <= 0) clearInterval(phoneTimer)
     }, 1000)
   } catch (err: any) {
-    alert('发送验证码失败：' + (err.message || '请稍后重试'))
+    toast.add({ title: '发送验证码失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitBindPhone() {
   if (!bindPhoneForm.phone || !bindPhoneForm.code) {
-    alert('请填写手机号码与验证码！')
+    toast.add({ title: '请填写手机号码与验证码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.bindPhone({ phone: bindPhoneForm.phone, code: bindPhoneForm.code })
-    alert('手机号码绑定成功！')
+    toast.add({ title: '手机号码绑定成功！', color: 'success', icon: 'i-heroicons-check-circle' })
     showBindPhoneModal.value = false
     bindPhoneForm.phone = ''
     bindPhoneForm.code = ''
     fetchData()
   } catch (err: any) {
-    alert('绑定手机失败：' + (err.message || '验证码无效'))
+    toast.add({ title: '绑定手机失败', description: err.message || '验证码无效', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function sendEmailVerifyCode() {
   if (!bindEmailForm.email) {
-    alert('请先输入邮箱地址！')
+    toast.add({ title: '请先输入邮箱地址！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.sendEmailCode({ email: bindEmailForm.email, scene: 'bind_email' })
-    alert('验证码已发送至邮箱！')
+    toast.add({ title: '验证码已发送至邮箱！', color: 'info', icon: 'i-heroicons-paper-airplane' })
     emailCodeCooldown.value = 60
     emailTimer = setInterval(() => {
       emailCodeCooldown.value--
       if (emailCodeCooldown.value <= 0) clearInterval(emailTimer)
     }, 1000)
   } catch (err: any) {
-    alert('发送验证码失败：' + (err.message || '请稍后重试'))
+    toast.add({ title: '发送验证码失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitBindEmail() {
   if (!bindEmailForm.email || !bindEmailForm.code) {
-    alert('请填写邮箱与验证码！')
+    toast.add({ title: '请填写邮箱与验证码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.bindEmail({ email: bindEmailForm.email, code: bindEmailForm.code })
-    alert('邮箱绑定成功！')
+    toast.add({ title: '邮箱绑定成功！', color: 'success', icon: 'i-heroicons-check-circle' })
     showBindEmailModal.value = false
     bindEmailForm.email = ''
     bindEmailForm.code = ''
     fetchData()
   } catch (err: any) {
-    alert('绑定邮箱失败：' + (err.message || '验证码无效'))
+    toast.add({ title: '绑定邮箱失败', description: err.message || '验证码无效', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitDeleteAccount() {
   try {
     await authApi.deleteAccount()
-    alert('账号已注销成功！数据已清空。')
+    toast.add({ title: '账号已注销成功！', description: '所有数据已安全清空', color: 'success', icon: 'i-heroicons-check-circle' })
     authStore.logout()
     router.push('/login')
   } catch (err: any) {
-    alert('注销失败：' + (err.message || '仍有账户余额或未完成订单'))
+    toast.add({ title: '注销失败', description: err.message || '仍有账户余额或未完成订单', color: 'error', icon: 'i-heroicons-x-circle' })
     showDeleteAccountModal.value = false
   }
 }
@@ -1392,10 +1440,10 @@ async function submitSaveSettings() {
       smsNotification: settingsForm.smsNotification,
       darkMode: settingsForm.darkMode,
     })
-    alert('系统设置修改成功！')
+    toast.add({ title: '系统设置修改成功！', color: 'success', icon: 'i-heroicons-check-circle' })
     showSettingsModal.value = false
   } catch (err: any) {
-    alert('保存失败：' + (err.message || '系统繁忙'))
+    toast.add({ title: '保存失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
@@ -1451,9 +1499,10 @@ async function handleSetDefaultReceivingAccount(id: string) {
   if (!id) return
   try {
     await authApi.setDefaultReceivingAccount(id)
+    toast.add({ title: '默认账号设置成功', color: 'success', icon: 'i-heroicons-check-circle' })
     fetchReceivingAccounts()
   } catch (err: any) {
-    alert('设置默认账号失败：' + (err.message || '系统繁忙'))
+    toast.add({ title: '设置默认账号失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
@@ -1462,15 +1511,16 @@ async function handleDeleteReceivingAccount(id: string) {
   if (!confirm('确定要删除该接收账号吗？')) return
   try {
     await authApi.deleteReceivingAccount(id)
+    toast.add({ title: '接收账号已删除', color: 'neutral', icon: 'i-heroicons-trash' })
     fetchReceivingAccounts()
   } catch (err: any) {
-    alert('删除接收账号失败：' + (err.message || '系统繁忙'))
+    toast.add({ title: '删除接收账号失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitAddReceivingAccount() {
   if (!addReceivingForm.content) {
-    alert('请填写接收账号内容（邮箱/手机）！')
+    toast.add({ title: '请填写接收账号内容（邮箱/手机）！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
@@ -1479,13 +1529,13 @@ async function submitAddReceivingAccount() {
       accountType: addReceivingForm.accountType,
       content: addReceivingForm.content,
     })
-    alert('接收账号添加成功！')
+    toast.add({ title: '接收账号添加成功！', color: 'success', icon: 'i-heroicons-check-circle' })
     showAddReceivingModal.value = false
     addReceivingForm.label = ''
     addReceivingForm.content = ''
     fetchReceivingAccounts()
   } catch (err: any) {
-    alert('添加接收账号失败：' + (err.message || '系统繁忙'))
+    toast.add({ title: '添加接收账号失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 

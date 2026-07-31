@@ -20,70 +20,97 @@
         </button>
       </div>
 
-      <!-- Coupon List -->
-      <div class="flex flex-col gap-3 mb-7">
-        <div
-          v-for="c in filteredCoupons"
-          :key="c.couponId"
-          :class="[
-            'flex rounded-2xl overflow-hidden border border-white/[0.06]',
-            { 'opacity-55 grayscale-[0.6]': c.status !== 'available' }
-          ]"
-        >
-          <div
-            class="w-[150px] flex-shrink-0 flex flex-col items-center justify-center p-5 relative before:content-[''] before:absolute before:w-5 before:h-5 before:bg-[#0a0a0f] before:rounded-full before:top-[-10px] before:left-1/2 before:-translate-x-1/2 after:content-[''] after:absolute after:w-5 after:h-5 after:bg-[#0a0a0f] after:rounded-full after:bottom-[-10px] after:left-1/2 after:-translate-x-1/2"
-            :style="{ background: c.type === 'percentage' ? 'linear-gradient(135deg,#6366f1,#818cf8cc)' : 'linear-gradient(135deg,#ffd700,#ffaa00cc)' }"
-          >
-            <div class="text-3xl font-black text-white">{{ formatValue(c.discountAmount, c.discountCurrency) }}</div>
-            <div class="text-[11px] text-white/80 mt-1">
-              {{ Number(c.minOrderAmount) > 0 ? `满${formatValue(c.minOrderAmount, c.discountCurrency)}可用` : '无门槛' }}
-            </div>
-          </div>
-          <div class="flex-1 p-4 bg-white/[0.03] flex flex-col gap-1">
-            <div class="text-sm font-bold text-white">{{ c.name }}</div>
-            <UBadge color="neutral" variant="subtle" size="xs" class="w-fit">{{ c.type === 'discount' ? '满减券' : c.type === 'percentage' ? '折扣券' : '免费券' }}</UBadge>
-            <div :class="['text-[11px] mt-1', c.status === 'available' ? 'text-amber-500' : 'text-[#666]']">
-              有效期至 {{ formatExpiry(c.expiresAt) }}
-            </div>
-            <div class="mt-2">
-              <UButton v-if="c.status === 'available'" color="primary" size="xs">立即使用</UButton>
-              <span v-else-if="c.status === 'used'" class="text-xs text-[#666] font-semibold">已使用</span>
-              <span v-else class="text-xs text-[#666] font-semibold">已过期</span>
-            </div>
-          </div>
-        </div>
+      <!-- Loading State -->
+      <div v-if="loading" class="flex flex-col items-center justify-center py-16 text-center">
+        <UIcon name="i-heroicons-arrow-path" class="w-8 h-8 text-gold-400 animate-spin mb-3" />
+        <div class="text-sm text-zinc-400">加载优惠券中...</div>
       </div>
 
-      <!-- Claim Center -->
-      <div class="mb-7">
-        <h3 class="text-base font-bold text-white mb-4">🎫 领券中心</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div
-            v-for="item in availableCoupons"
-            :key="item.couponId"
-            class="border border-dashed border-gold-400/30 rounded-2xl p-5 text-center bg-white/[0.02] hover:border-gold-400 hover:bg-gold-400/[0.03] transition-all"
-          >
-            <div class="text-[28px] font-black text-gold-400">{{ formatValue(item.discountAmount, item.discountCurrency) }}</div>
-            <div class="text-[11px] text-[#888] my-1">
-              {{ Number(item.minOrderAmount) > 0 ? `满${formatValue(item.minOrderAmount, item.discountCurrency)}可用` : '无门槛' }}
-            </div>
-            <div class="text-[13px] text-white font-semibold mb-3">{{ item.name || (item.type === 'discount' ? '满减券' : '折扣券') }}</div>
-            <UButton
-              :loading="claimingId === item.couponId"
-              color="primary"
-              size="xs"
-              class="w-full"
-              @click="claimCoupon(item.couponId)"
+      <template v-else>
+        <!-- Coupon List -->
+        <div class="mb-7">
+          <div v-if="filteredCoupons.length > 0" class="flex flex-col gap-3">
+            <div
+              v-for="c in filteredCoupons"
+              :key="c.couponId"
+              :class="[
+                'flex rounded-2xl overflow-hidden border border-white/[0.06]',
+                { 'opacity-55 grayscale-[0.6]': c.status !== 'available' }
+              ]"
             >
-              领取
-            </UButton>
+              <div
+                class="w-[150px] flex-shrink-0 flex flex-col items-center justify-center p-5 relative before:content-[''] before:absolute before:w-5 before:h-5 before:bg-[#0a0a0f] before:rounded-full before:top-[-10px] before:left-1/2 before:-translate-x-1/2 after:content-[''] after:absolute after:w-5 after:h-5 after:bg-[#0a0a0f] after:rounded-full after:bottom-[-10px] after:left-1/2 after:-translate-x-1/2"
+                :style="{ background: c.type === 'percentage' ? 'linear-gradient(135deg,#6366f1,#818cf8cc)' : 'linear-gradient(135deg,#ffd700,#ffaa00cc)' }"
+              >
+                <div class="text-3xl font-black text-white">{{ formatValue(c.discountAmount, c.discountCurrency) }}</div>
+                <div class="text-[11px] text-white/80 mt-1">
+                  {{ Number(c.minOrderAmount) > 0 ? `满${formatValue(c.minOrderAmount, c.discountCurrency)}可用` : '无门槛' }}
+                </div>
+              </div>
+              <div class="flex-1 p-4 bg-white/[0.03] flex flex-col gap-1">
+                <div class="text-sm font-bold text-white">{{ c.name }}</div>
+                <UBadge color="neutral" variant="subtle" size="xs" class="w-fit">{{ c.type === 'discount' ? '满减券' : c.type === 'percentage' ? '折扣券' : '免费券' }}</UBadge>
+                <div :class="['text-[11px] mt-1', c.status === 'available' ? 'text-amber-500' : 'text-[#666]']">
+                  有效期至 {{ formatExpiry(c.expiresAt) }}
+                </div>
+                <div class="mt-2">
+                  <UButton v-if="c.status === 'available'" color="primary" size="xs">立即使用</UButton>
+                  <span v-else-if="c.status === 'used'" class="text-xs text-[#666] font-semibold">已使用</span>
+                  <span v-else class="text-xs text-[#666] font-semibold">已过期</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State Placeholder for Coupon List -->
+          <div v-else class="flex flex-col items-center justify-center py-12 px-4 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center">
+            <div class="w-14 h-14 rounded-2xl bg-gold-400/10 border border-gold-400/20 flex items-center justify-center mb-3.5 text-gold-400">
+              <UIcon name="i-heroicons-ticket" class="w-7 h-7" />
+            </div>
+            <div class="text-sm font-bold text-white mb-1">
+              {{ activeTab === 'available' ? '暂无可用的优惠券' : activeTab === 'used' ? '暂无已使用的优惠券' : '暂无已过期的优惠券' }}
+            </div>
+            <div class="text-xs text-zinc-400 max-w-xs">
+              {{ activeTab === 'available' ? '可以在下方领券中心领取最新推出的优惠券' : '这里展示您的卡券历史记录' }}
+            </div>
           </div>
         </div>
-      </div>
+
+        <!-- Claim Center -->
+        <div class="mb-7">
+          <h3 class="text-base font-bold text-white mb-4">领券中心</h3>
+          <div v-if="availableCoupons.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div
+              v-for="item in availableCoupons"
+              :key="item.couponId"
+              class="border border-dashed border-gold-400/30 rounded-2xl p-5 text-center bg-white/[0.02] hover:border-gold-400 hover:bg-gold-400/[0.03] transition-all"
+            >
+              <div class="text-[28px] font-black text-gold-400">{{ formatValue(item.discountAmount, item.discountCurrency) }}</div>
+              <div class="text-[11px] text-[#888] my-1">
+                {{ Number(item.minOrderAmount) > 0 ? `满${formatValue(item.minOrderAmount, item.discountCurrency)}可用` : '无门槛' }}
+              </div>
+              <div class="text-[13px] text-white font-semibold mb-3">{{ item.name || (item.type === 'discount' ? '满减券' : '折扣券') }}</div>
+              <UButton
+                :loading="claimingId === item.couponId"
+                color="primary"
+                size="xs"
+                class="w-full"
+                @click="claimCoupon(item.couponId)"
+              >
+                领取
+              </UButton>
+            </div>
+          </div>
+          <div v-else class="flex flex-col items-center justify-center py-8 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center">
+            <UIcon name="i-heroicons-inbox" class="w-6 h-6 text-zinc-500 mb-1.5" />
+            <div class="text-xs text-zinc-500">暂无更多可领取的优惠券</div>
+          </div>
+        </div>
+      </template>
 
       <!-- Rules -->
       <div class="mb-5">
-        <h3 class="text-base font-bold text-white mb-3">📖 使用规则</h3>
+        <h3 class="text-base font-bold text-white mb-3">使用规则</h3>
         <ul class="list-none">
           <li
             v-for="(rule, i) in rules"

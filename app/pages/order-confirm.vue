@@ -63,28 +63,13 @@
 
             <!-- SELECT Control -->
             <div v-if="field.control === 'SELECT' || (elementOptionsMap[field.atomCode] && (elementOptionsMap[field.atomCode]?.length ?? 0) > 0)">
-              <select
-                :value="getFieldValue(field.atomCode)"
-                class="w-full bg-[#181824] border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#ffd700]"
-                @change="(e) => setFieldValue(field.atomCode, (e.target as HTMLSelectElement).value)"
-              >
-                <option v-if="!field.required" value="">请选择 (可选)</option>
-                <option
-                  v-for="opt in (elementOptionsMap[field.atomCode] || [])"
-                  :key="opt.value"
-                  :value="opt.value"
-                >
-                  {{ opt.nativeName || opt.value }}
-                </option>
-                <!-- Default options if elementOptionsMap is empty for SERVER -->
-                <template v-if="(!elementOptionsMap[field.atomCode] || elementOptionsMap[field.atomCode]?.length === 0) && (field.atomCode === 'SERVER' || field.atomCode === 'REGION')">
-                  <option value="亚服">亚服 (Asia)</option>
-                  <option value="国服">国服 (China)</option>
-                  <option value="美服">美服 (America)</option>
-                  <option value="欧服">欧服 (Europe)</option>
-                  <option value="港澳台服">港澳台服 (HK/TW/MO)</option>
-                </template>
-              </select>
+              <USelect
+                :model-value="getFieldValue(field.atomCode)"
+                :items="getFieldOptions(field)"
+                :placeholder="field.required ? '请选择' : '请选择 (可选)'"
+                class="w-full"
+                @update:model-value="(val) => setFieldValue(field.atomCode, val)"
+              />
             </div>
 
             <!-- TEXTAREA Control -->
@@ -337,51 +322,55 @@
     </div>
 
     <!-- Coupon Selection Modal -->
-    <UModal v-model:open="showCouponModal" :close="false" :ui="{ content: 'max-w-md bg-[#12121a] border border-[#ffd700]/20', body: 'p-0' }">
+    <UModal v-model:open="showCouponModal" :ui="{ content: 'max-w-md' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-ticket" class="w-5 h-5 text-[#ffd700]" />
+            选择优惠券
+          </h3>
+          <button
+            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+            @click="showCouponModal = false"
+          >
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
+
       <template #body>
-        <div class="p-6 space-y-4 text-white">
-          <div class="flex items-center justify-between border-b border-white/10 pb-3">
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-ticket" class="w-5 h-5 text-[#ffd700]" />
-              选择优惠券
-            </h3>
-            <button class="text-zinc-400 hover:text-white" @click="showCouponModal = false">
-              <UIcon name="i-heroicons-x-mark" class="w-5 h-5" />
-            </button>
+        <div v-if="availableCoupons.length > 0" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+          <!-- 不使用券选项 -->
+          <div
+            class="flex items-center justify-between p-3 border rounded-xl cursor-pointer transition-all"
+            :class="!selectedCoupon ? 'border-[#ffd700] bg-[#ffd700]/10 text-[#ffd700]' : 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'"
+            @click="selectCoupon(null)"
+          >
+            <span class="text-xs font-semibold">不使用优惠券</span>
+            <UIcon v-if="!selectedCoupon" name="i-heroicons-check" class="w-4 h-4 text-[#ffd700]" />
           </div>
 
-          <div v-if="availableCoupons.length > 0" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-            <!-- 不使用券选项 -->
-            <div
-              class="flex items-center justify-between p-3 border rounded-xl cursor-pointer transition-all"
-              :class="!selectedCoupon ? 'border-[#ffd700] bg-[#ffd700]/10' : 'border-white/10 bg-white/4'"
-              @click="selectCoupon(null)"
-            >
-              <span class="text-xs font-semibold text-zinc-300">不使用优惠券</span>
-              <UIcon v-if="!selectedCoupon" name="i-heroicons-check" class="w-4 h-4 text-[#ffd700]" />
+          <div
+            v-for="c in availableCoupons"
+            :key="c.id"
+            class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-all"
+            :class="selectedCoupon?.id === c.id ? 'border-[#ffd700] bg-[#ffd700]/10' : 'border-white/10 bg-white/5 hover:bg-white/10'"
+            @click="selectCoupon(c)"
+          >
+            <div class="w-16 h-12 rounded-lg bg-gradient-to-br from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] flex items-center justify-center font-extrabold text-base shrink-0">
+              ${{ c.value }}
             </div>
-
-            <div
-              v-for="c in availableCoupons"
-              :key="c.id"
-              class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-all"
-              :class="selectedCoupon?.id === c.id ? 'border-[#ffd700] bg-[#ffd700]/10' : 'border-white/10 bg-white/4 hover:bg-white/6'"
-              @click="selectCoupon(c)"
-            >
-              <div class="w-16 h-12 rounded-lg bg-gradient-to-br from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] flex items-center justify-center font-extrabold text-base shrink-0">
-                ${{ c.value }}
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-xs font-bold text-white truncate">{{ c.name }}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">{{ c.condition }}</div>
-              </div>
-              <UIcon v-if="selectedCoupon?.id === c.id" name="i-heroicons-check" class="w-5 h-5 text-[#ffd700] shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold text-white truncate">{{ c.name }}</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">{{ c.condition }}</div>
             </div>
+            <UIcon v-if="selectedCoupon?.id === c.id" name="i-heroicons-check" class="w-5 h-5 text-[#ffd700] shrink-0" />
           </div>
+        </div>
 
-          <div v-else class="text-center py-8 text-xs text-zinc-500">
-            暂无可用优惠券
-          </div>
+        <div v-else class="text-center py-6 text-xs text-zinc-400 flex flex-col items-center gap-2">
+          <UIcon name="i-heroicons-ticket" class="w-8 h-8 text-zinc-600" />
+          暂无可用优惠券
         </div>
       </template>
     </UModal>
@@ -400,6 +389,7 @@ const orderApi = useOrderApi()
 const balanceApi = useBalanceApi()
 const authStore = useAuthStore()
 const regionLangStore = useRegionLangStore()
+const toast = useToast()
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -534,6 +524,23 @@ const currencyNameMap: Record<string, string> = {
 function getCurrencyName(code?: string): string {
   if (!code) return ''
   return currencyNameMap[code] || code
+}
+
+function getFieldOptions(field: any) {
+  const opts = elementOptionsMap.value[field.atomCode] || []
+  if (opts.length > 0) {
+    return opts.map((opt: any) => ({ label: opt.nativeName || opt.value, value: opt.value }))
+  }
+  if (field.atomCode === 'SERVER' || field.atomCode === 'REGION') {
+    return [
+      { label: '亚服 (Asia)', value: '亚服' },
+      { label: '国服 (China)', value: '国服' },
+      { label: '美服 (America)', value: '美服' },
+      { label: '欧服 (Europe)', value: '欧服' },
+      { label: '港澳台服 (HK/TW/MO)', value: '港澳台服' },
+    ]
+  }
+  return []
 }
 
 const filteredCheckoutCountries = computed(() => {
@@ -808,7 +815,7 @@ async function loadData() {
 async function handleConfirmPay() {
   for (const field of activeFields.value) {
     if (field.required && !getFieldValue(field.atomCode)) {
-      alert(`请先填写 ${field.label}！`)
+      toast.add({ title: `请先填写 ${field.label}！`, color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
       return
     }
   }
@@ -853,7 +860,7 @@ async function handleConfirmPay() {
         await orderApi.payByBalance(orderNo, { orderNo, paymentPassword: '123456' })
         router.push(`/payment-result?orderNo=${orderNo}&status=success`)
       } catch (err: any) {
-        alert('余额支付失败：' + (err.message || '余额不足或支付密码错误'))
+        toast.add({ title: '余额支付失败', description: err.message || '余额不足或支付密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
       }
     } else {
       try {
@@ -873,11 +880,11 @@ async function handleConfirmPay() {
         const paymentNo = payInit?.paymentNo || ''
         router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${paymentNo}`)
       } catch (err: any) {
-        alert('发起支付失败：' + (err.message || '请稍后重试'))
+        toast.add({ title: '发起支付失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
       }
     }
   } catch (err: any) {
-    alert('提交订单失败：' + (err.message || '请稍后重试'))
+    toast.add({ title: '提交订单失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     submitting.value = false
   }

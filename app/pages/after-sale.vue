@@ -36,15 +36,12 @@
           <!-- Order selector if no pre-selected order -->
           <div v-if="!preSelectedOrderId || !selectedOrder" class="space-y-1">
             <label class="text-xs text-zinc-400">选择订单 <span class="text-[#ffd700]">*</span></label>
-            <select
+            <USelect
               v-model="form.orderId"
-              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#ffd700] focus:ring-1 focus:ring-[#ffd700]/20 transition-all appearance-none"
-            >
-              <option value="" disabled>请选择需要申请售后的订单</option>
-              <option v-for="o in eligibleOrders" :key="o.orderId" :value="o.orderId">
-                {{ o.orderNo }} — {{ getStatusText(o.status) }} — ${{ (o.totalAmount || 0).toFixed(2) }}
-              </option>
-            </select>
+              :items="eligibleOrderSelectItems"
+              placeholder="请选择需要申请售后的订单"
+              class="w-full"
+            />
           </div>
 
           <!-- Pre-selected order detail display -->
@@ -232,19 +229,26 @@ const form = reactive({
 })
 
 const afterSaleTypes = [
-  { key: 'refund', icon: '💸', label: '退款申请' },
-  { key: 'dispute', icon: '⚖️', label: '售后争议工单' },
+  { key: 'refund', icon: '', label: '退款申请' },
+  { key: 'dispute', icon: '', label: '售后争议工单' },
 ]
 
 const disputeReasons = [
-  { key: 'card_invalid', label: '🎴 卡密无效/未到账' },
-  { key: 'wrong_product', label: '❌ 商品发错' },
-  { key: 'amount_error', label: '💰 金额不符' },
-  { key: 'other', label: '📝 其他问题' },
+  { key: 'card_invalid', label: ' 卡密无效/未到账' },
+  { key: 'wrong_product', label: '商品发错' },
+  { key: 'amount_error', label: '金额不符' },
+  { key: 'other', label: '其他问题' },
 ]
 
 const eligibleOrders = computed(() =>
   allOrders.value.filter(o => ['completed', 'delivered', 'shipped', 'paid'].includes(o.status))
+)
+
+const eligibleOrderSelectItems = computed(() =>
+  eligibleOrders.value.map(o => ({
+    label: `${o.orderNo} — ${getStatusText(o.status)} — $${(o.totalAmount || 0).toFixed(2)}`,
+    value: o.orderId,
+  }))
 )
 
 const selectedOrder = computed(() => {

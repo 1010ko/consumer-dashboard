@@ -67,7 +67,7 @@
       </div>
 
       <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs text-amber-400 mb-6">
-        ⚠️ 如您已完成扣款，请稍候片刻，后台处理完成后将自动跳转。
+         如您已完成扣款，请稍候片刻，后台处理完成后将自动跳转。
       </div>
 
       <!-- Actions -->
@@ -78,7 +78,7 @@
           class="bg-gradient-to-br from-gold-400 to-[#ffaa00] text-[#0a0a0f] font-extrabold rounded-xl cursor-pointer shadow-lg"
           @click="handleGoToCashier"
         >
-          💳 直接前往三方收银台支付
+          直接前往三方收银台支付
         </UButton>
         <UButton
           block
@@ -88,7 +88,7 @@
           class="rounded-xl cursor-pointer text-white border-white/20"
           @click="checkStatusManual(true)"
         >
-          🔄 刷新查询支付结果
+          刷新查询支付结果
         </UButton>
         <UButton
           block

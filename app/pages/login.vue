@@ -351,6 +351,20 @@ const showPassword = ref(false)
 const showRegPassword = ref(false)
 const showForgotPassword = ref(false)
 
+const toast = useToast()
+
+watch(errorMsg, (val) => {
+  if (val) {
+    toast.add({ title: val, color: 'error', icon: 'i-heroicons-x-circle' })
+  }
+})
+
+watch(successMsg, (val) => {
+  if (val) {
+    toast.add({ title: val, color: 'success', icon: 'i-heroicons-check-circle' })
+  }
+})
+
 // ─── 1. Login ────────────────────────────────────────────────────────────────
 const loginForm = reactive({
   account: '',
