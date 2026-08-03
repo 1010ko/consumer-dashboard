@@ -21,16 +21,10 @@ import type {
   SwitchPayMethodRequest,
   PayByBalanceRequest,
   PayByBalanceReply,
-  ListAfterSalesRequest,
-  ListAfterSalesReply,
-  CreateAfterSaleRequest,
-  AfterSaleReply,
-  InitiateEvidenceUploadRequest,
-  InitiateEvidenceUploadReply,
 } from '~/generated/api/consumer_bff.pb'
 
 /**
- * 订单 & 支付 & 售后相关 API 封装
+ * 订单 & 支付相关 API 封装
  *
  * 对接接口（均需 Auth 除特别标注）：
  *   GET   /v1/consumer/orders                            我的订单列表
@@ -48,10 +42,6 @@ import type {
  *   POST  /v1/consumer/orders/{orderNo}/payments/cancel  取消支付
  *   POST  /v1/consumer/orders/{orderNo}/payments/switch  换支付方式
  *   POST  /v1/consumer/orders/{orderNo}/pay-balance      余额支付
- *   GET   /v1/consumer/after-sales                       我的售后列表
- *   POST  /v1/consumer/after-sales                       申请售后
- *   POST  /v1/consumer/after-sales/evidence:initiate     售后凭证上传
- *   GET   /v1/consumer/after-sales/{id}                  售后单详情
  */
 export function useOrderApi() {
   const { get, post } = useApi()
@@ -131,26 +121,6 @@ export function useOrderApi() {
     return post<PayByBalanceReply>(`/v1/consumer/orders/${orderNo}/pay-balance`, body)
   }
 
-  /** 我的售后列表 */
-  function listAfterSales(params?: Partial<ListAfterSalesRequest>): Promise<ListAfterSalesReply> {
-    return get<ListAfterSalesReply>('/v1/consumer/after-sales', params as Record<string, any>)
-  }
-
-  /** 申请售后 */
-  function createAfterSale(body: CreateAfterSaleRequest): Promise<AfterSaleReply> {
-    return post<AfterSaleReply>('/v1/consumer/after-sales', body)
-  }
-
-  /** 售后凭证上传（初始化预签名 URL） */
-  function initiateEvidenceUpload(body: InitiateEvidenceUploadRequest): Promise<InitiateEvidenceUploadReply> {
-    return post<InitiateEvidenceUploadReply>('/v1/consumer/after-sales/evidence:initiate', body)
-  }
-
-  /** 售后单详情 */
-  function getAfterSale(id: string): Promise<AfterSaleReply> {
-    return get<AfterSaleReply>(`/v1/consumer/after-sales/${id}`)
-  }
-
   return {
     listOrders,
     createOrder,
@@ -167,9 +137,5 @@ export function useOrderApi() {
     cancelPayment,
     switchPayMethod,
     payByBalance,
-    listAfterSales,
-    createAfterSale,
-    initiateEvidenceUpload,
-    getAfterSale,
   }
 }

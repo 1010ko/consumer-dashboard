@@ -58,8 +58,8 @@ export type Empty = Record<string, never>
  *   PUT  /v1/consumer/auth/password         (auth)    登录态改密
  *   PUT  /v1/consumer/auth/email            (auth)    绑定/换绑邮箱
  *   PUT  /v1/consumer/auth/phone            (auth)    绑定/换绑手机
- *   POST /v1/consumer/auth/payment-password (auth)    首次设置支付密码
- *   PUT  /v1/consumer/auth/payment-password (auth)    修改支付密码
+ *   POST /v1/consumer/profile/payment-password (auth)    首次设置支付密码
+ *   PUT  /v1/consumer/profile/payment-password (auth)    修改支付密码
  *   DELETE /v1/consumer/auth/account        (auth)    注销账号
  *   GET  /v1/consumer/profile               (auth)    个人中心聚合
  */
@@ -175,7 +175,7 @@ export function useAuthApi() {
    * rpc SetPaymentPassword (SetConsumerPaymentPasswordRequest) returns (Empty)
    */
   function setPaymentPassword(payload: SetConsumerPaymentPasswordRequest): Promise<Empty> {
-    return post<Empty>('/v1/consumer/auth/payment-password', payload)
+    return post<Empty>('/v1/consumer/profile/payment-password', payload)
   }
 
   /**
@@ -183,7 +183,7 @@ export function useAuthApi() {
    * rpc ChangePaymentPassword (ChangeConsumerPaymentPasswordRequest) returns (Empty)
    */
   function changePaymentPassword(payload: ChangeConsumerPaymentPasswordRequest): Promise<Empty> {
-    return put<Empty>('/v1/consumer/auth/payment-password', payload)
+    return put<Empty>('/v1/consumer/profile/payment-password', payload)
   }
 
   /**

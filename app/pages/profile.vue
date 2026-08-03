@@ -789,18 +789,43 @@
         <div class="space-y-3">
           <div class="space-y-1">
             <label class="text-xs text-zinc-400">支付密码 (6 位数字)</label>
-            <input v-model="setPayPwdForm.password" type="password" maxlength="6" placeholder="请输入 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <input
+              v-model="setPayPwdForm.password"
+              type="password"
+              maxlength="6"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="请输入 6 位数字支付密码"
+              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
+              @keyup.enter="submitSetPayPassword"
+            />
           </div>
           <div class="space-y-1">
             <label class="text-xs text-zinc-400">确认支付密码</label>
-            <input v-model="setPayPwdForm.confirmPassword" type="password" maxlength="6" placeholder="请再次输入 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <input
+              v-model="setPayPwdForm.confirmPassword"
+              type="password"
+              maxlength="6"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="请再次输入 6 位数字支付密码"
+              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
+              @keyup.enter="submitSetPayPassword"
+            />
           </div>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSetPayPwdModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitSetPayPassword">确认设置</button>
+          <button
+            class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+            :disabled="setPayPwdLoading"
+            @click="submitSetPayPassword"
+          >
+            <UIcon v-if="setPayPwdLoading" name="i-heroicons-arrow-path" class="w-3.5 h-3.5 animate-spin" />
+            <span>确认设置</span>
+          </button>
         </div>
       </template>
     </UModal>
@@ -819,18 +844,43 @@
         <div class="space-y-3">
           <div class="space-y-1">
             <label class="text-xs text-zinc-400">原支付密码</label>
-            <input v-model="changePayPwdForm.oldPassword" type="password" maxlength="6" placeholder="请输入原 6 位支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <input
+              v-model="changePayPwdForm.oldPassword"
+              type="password"
+              maxlength="6"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="请输入原 6 位支付密码"
+              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
+              @keyup.enter="submitChangePayPassword"
+            />
           </div>
           <div class="space-y-1">
             <label class="text-xs text-zinc-400">新支付密码</label>
-            <input v-model="changePayPwdForm.newPassword" type="password" maxlength="6" placeholder="请输入新 6 位数字支付密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <input
+              v-model="changePayPwdForm.newPassword"
+              type="password"
+              maxlength="6"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="请输入新 6 位数字支付密码"
+              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
+              @keyup.enter="submitChangePayPassword"
+            />
           </div>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePayPwdModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitChangePayPassword">确认修改</button>
+          <button
+            class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+            :disabled="changePayPwdLoading"
+            @click="submitChangePayPassword"
+          >
+            <UIcon v-if="changePayPwdLoading" name="i-heroicons-arrow-path" class="w-3.5 h-3.5 animate-spin" />
+            <span>确认修改</span>
+          </button>
         </div>
       </template>
     </UModal>
@@ -1081,6 +1131,22 @@ const showBindEmailModal = ref(false)
 const showDeleteAccountModal = ref(false)
 
 const hasPaymentPassword = ref(false)
+const setPayPwdLoading = ref(false)
+const changePayPwdLoading = ref(false)
+
+watch(showSetPayPwdModal, (val) => {
+  if (!val) {
+    setPayPwdForm.password = ''
+    setPayPwdForm.confirmPassword = ''
+  }
+})
+
+watch(showChangePayPwdModal, (val) => {
+  if (!val) {
+    changePayPwdForm.oldPassword = ''
+    changePayPwdForm.newPassword = ''
+  }
+})
 
 // Code Cooldowns
 const phoneCodeCooldown = ref(0)
@@ -1176,6 +1242,13 @@ async function fetchData() {
   try {
     const p = await authApi.getProfile()
     profile.value = p
+    if ((p as any).hasPaymentPassword !== undefined) {
+      hasPaymentPassword.value = Boolean((p as any).hasPaymentPassword)
+    } else if ((p as any).hasPayPassword !== undefined) {
+      hasPaymentPassword.value = Boolean((p as any).hasPayPassword)
+    } else if ((p as any).isSetPaymentPassword !== undefined) {
+      hasPaymentPassword.value = Boolean((p as any).isSetPaymentPassword)
+    }
     if (p.couponCount !== undefined) availableCouponsCount.value = Number(p.couponCount) || 0
     if (p.orderCount !== undefined) totalOrdersCount.value = Number(p.orderCount) || 0
     if (p.settings) {
@@ -1314,7 +1387,7 @@ async function submitChangePassword() {
 }
 
 async function submitSetPayPassword() {
-  if (!setPayPwdForm.password || setPayPwdForm.password.length !== 6) {
+  if (!setPayPwdForm.password || setPayPwdForm.password.length !== 6 || !/^\d{6}$/.test(setPayPwdForm.password)) {
     toast.add({ title: '请输入 6 位数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
@@ -1322,6 +1395,7 @@ async function submitSetPayPassword() {
     toast.add({ title: '两次输入的支付密码不一致！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
+  setPayPwdLoading.value = true
   try {
     await authApi.setPaymentPassword({ password: setPayPwdForm.password })
     toast.add({ title: '支付密码设置成功！', color: 'success', icon: 'i-heroicons-check-circle' })
@@ -1331,14 +1405,21 @@ async function submitSetPayPassword() {
     setPayPwdForm.confirmPassword = ''
   } catch (err: any) {
     toast.add({ title: '设置支付密码失败', description: err.message || '请重试', color: 'error', icon: 'i-heroicons-x-circle' })
+  } finally {
+    setPayPwdLoading.value = false
   }
 }
 
 async function submitChangePayPassword() {
-  if (!changePayPwdForm.oldPassword || !changePayPwdForm.newPassword) {
-    toast.add({ title: '请填写原支付密码与新支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+  if (!changePayPwdForm.oldPassword || changePayPwdForm.oldPassword.length !== 6 || !/^\d{6}$/.test(changePayPwdForm.oldPassword)) {
+    toast.add({ title: '请输入 6 位原数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
+  if (!changePayPwdForm.newPassword || changePayPwdForm.newPassword.length !== 6 || !/^\d{6}$/.test(changePayPwdForm.newPassword)) {
+    toast.add({ title: '请输入 6 位新数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    return
+  }
+  changePayPwdLoading.value = true
   try {
     await authApi.changePaymentPassword({ oldPassword: changePayPwdForm.oldPassword, newPassword: changePayPwdForm.newPassword })
     toast.add({ title: '支付密码修改成功！', color: 'success', icon: 'i-heroicons-check-circle' })
@@ -1347,6 +1428,8 @@ async function submitChangePayPassword() {
     changePayPwdForm.newPassword = ''
   } catch (err: any) {
     toast.add({ title: '修改支付密码失败', description: err.message || '原支付密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
+  } finally {
+    changePayPwdLoading.value = false
   }
 }
 

@@ -209,6 +209,7 @@ definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const toast = useToast()
 const orderApi = useOrderApi()
+const afterSaleApi = useAfterSaleApi()
 
 const preSelectedOrderId = computed(() => (route.query.orderId as string) || (route.query.afterSaleOrderId as string) || '')
 
@@ -278,7 +279,7 @@ async function handleFileUpload(e: Event) {
   try {
     for (let i = 0; i < files.length; i++) {
       const file = files[i]!
-      const initRes = await orderApi.initiateEvidenceUpload({
+      const initRes = await afterSaleApi.initiateEvidenceUpload({
         filename: file.name,
         size: String(file.size),
         contentType: file.type || 'image/png',
@@ -315,7 +316,7 @@ async function submitAfterSale() {
 
   submitting.value = true
   try {
-    await orderApi.createAfterSale({
+    await afterSaleApi.createAfterSale({
       orderId: form.orderId,
       orderItemId: '',
       type: form.type,
