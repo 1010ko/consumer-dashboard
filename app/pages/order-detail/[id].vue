@@ -404,13 +404,10 @@ async function handlePayNow() {
       }
     }
 
-    // 直接跳收银台 / 三方 SDK 支付地址
-    if (payInit && payInit.clientActionPayload) {
-      window.location.href = payInit.clientActionPayload
-      return
-    }
-
     const paymentNo = payInit?.paymentNo || ''
+    if (payInit && payInit.clientActionPayload) {
+      window.open(payInit.clientActionPayload, '_blank')
+    }
     navigateTo({
       path: '/payment-processing',
       query: { orderNo, paymentNo },

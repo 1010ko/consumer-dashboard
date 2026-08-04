@@ -871,13 +871,10 @@ async function handleConfirmPay() {
           returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo + '&status=success',
         })
 
-        // 跳过中间等待页，直接跳转三方收银台
-        if (payInit && payInit.clientActionType === 'redirect' && payInit.clientActionPayload) {
-          window.location.href = payInit.clientActionPayload
-          return
-        }
-
         const paymentNo = payInit?.paymentNo || ''
+        if (payInit && payInit.clientActionPayload) {
+          window.open(payInit.clientActionPayload, '_blank')
+        }
         router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${paymentNo}`)
       } catch (err: any) {
         toast.add({ title: '发起支付失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })

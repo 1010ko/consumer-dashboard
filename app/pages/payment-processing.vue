@@ -163,8 +163,8 @@ async function handleGoToCashier() {
       countryCode: 'US',
       returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
     })
-    if (payInit && payInit.clientActionType === 'redirect' && payInit.clientActionPayload) {
-      window.location.href = payInit.clientActionPayload
+    if (payInit && payInit.clientActionPayload) {
+      window.open(payInit.clientActionPayload, '_blank')
     } else {
       toast.add({ title: '无法获取收银台地址', color: 'error' })
     }
