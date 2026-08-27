@@ -1,7 +1,8 @@
 {
   "name": "consumer-dashboard",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.24.0",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
