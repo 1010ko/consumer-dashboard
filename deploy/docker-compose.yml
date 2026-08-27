@@ -1,0 +1,35 @@
+# 消费端容器编排。与 platform-front 那四个端分属不同 compose 项目，
+# 靠 external 网络连到后端栈（traefik / consumer-bff 都在里面）。
+#
+# 起停：cd deploy && docker compose up -d --build
+# 自动部署由 deploy/webhook/deploy.sh 驱动，正常不用手敲。
+
+name: fulomax-consumer
+
+services:
+  consumer:
+    container_name: fulomax-front-consumer
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: fulomax-front-consumer
+    restart: unless-stopped
+    networks: [fulomax]
+    # 5005：与前四端 5001-5004 连号，留作绕过网关的直连备用
+    ports: ["5005:80"]
+    environment:
+      # 【留空 = 同源相对路径】浏览器发 /v1/consumer/xxx，由 traefik 在同一主机名上
+      # 按 PathPrefix 转给 consumer-bff（见 backend/deploy/traefik/dynamic/routes.yml）。
+      #
+      # 【Nuxt 与 vite 的关键差别】runtimeConfig.public 是**运行时**读 env 的，
+      # 不像 vite 把值烘进产物——所以改这里不用重新构建，重启容器即可。
+      # 仓里 .env 写的 http://172.16.3.16:8005 是**开发机局域网地址**，只在本地 dev 有效，
+      # 这里必须覆盖掉，否则测试机上的浏览器会去连一个连不通的内网 IP。
+      NUXT_PUBLIC_API_BASE_URL: ""
+
+networks:
+  fulomax:
+    # 后端 compose（项目名 fulomax）建的默认网络。后端栈没起时会报 network not found——
+    # 这是对的：连不到 consumer-bff 的话页面能开但一取数就挂，早失败比晚失败好。
+    external: true
+    name: fulomax_default

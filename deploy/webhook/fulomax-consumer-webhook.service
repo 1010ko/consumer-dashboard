@@ -1,0 +1,24 @@
+[Unit]
+Description=fulomax consumer frontend deploy webhook receiver
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=FULOMAX_CONSUMER_REPO=/srv/consumer-dashboard
+EnvironmentFile=-/etc/default/fulomax-consumer-webhook
+Environment=FULOMAX_CONSUMER_NODE_HEAP=3072
+Environment=PATH=/usr/local/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+WorkingDirectory=/srv/consumer-dashboard
+ExecStart=/usr/local/bin/webhook -hooks /srv/consumer-dashboard/deploy/webhook/hooks.yaml -port 19002 -template -verbose
+Restart=always
+RestartSec=5
+
+# 【KillMode=process 是必须的】deploy.sh 用 setsid 把构建放进独立会话，
+# 而 systemd 默认 KillMode=control-group 仍会按 cgroup 连它一起杀——
+# 于是「重启 webhook 服务」会顺手杀掉正在跑的构建。
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
