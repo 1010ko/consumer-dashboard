@@ -76,7 +76,12 @@ ensure_deps() {
 		return 0
 	fi
 	mkdir -p "$LOG_DIR"
-	if ! pnpm install --frozen-lockfile >"$LOG_DIR/install.log" 2>&1; then
+	# 【CI=true 不能少】pnpm 在需要**删除/重建 node_modules** 时（换了 pnpm 版本、
+	# lockfile 变了、store 不匹配）会要交互确认，非 TTY 环境下直接中止：
+	#   ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY
+	#   Aborted removal of modules directory due to no TTY
+	# 自动部署天然没有 TTY，撞上就是必挂。CI=true 让 pnpm 按非交互语义直接重建。
+	if ! CI=true pnpm install --frozen-lockfile >"$LOG_DIR/install.log" 2>&1; then
 		log "❌ pnpm install 失败，中止（不前移 tag，下次重试）"
 		dump_tail "$LOG_DIR/install.log" 20
 		return 1
