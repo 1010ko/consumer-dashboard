@@ -36,11 +36,18 @@ push master
 前提：后端栈已在跑（容器要加入 `fulomax_default` 网络）。
 
 ```bash
-# 1. node + pnpm。⚠️ 必须先升 corepack：Node 自带的旧版内置 npm registry 签名公钥已过期，
+# 1. node 22 + pnpm。
+#
+# ⚠️ 【必须是 22，且要与 platform-front 的 20 并存】本仓 pnpm 要求 >= 22.13
+#    （原 Dockerfile 也是 node:22），而同机的 platform-front 固定 20.14.0。
+#    Node 20 下 pnpm 只 warn 不报错，装依赖时才炸——「看起来能跑」的坑。
+#    所以装到 /usr/local/node22，与 /usr/local/node（20）并存，各自 deploy.sh 各取所需。
+#
+# ⚠️ 【必须先升 corepack】Node 自带的旧版内置 npm registry 签名公钥已过期，
 #    装 pnpm 会报 `Cannot find matching keyid`，报错内容完全不提「密钥过期」。
-curl -fsSL https://nodejs.org/dist/v20.14.0/node-v20.14.0-linux-x64.tar.xz | tar -xJ -C /usr/local
-mv /usr/local/node-v20.14.0-linux-x64 /usr/local/node
-export PATH=/usr/local/node/bin:$PATH
+curl -fsSL https://nodejs.org/dist/v22.13.0/node-v22.13.0-linux-x64.tar.xz | tar -xJ -C /usr/local
+mv /usr/local/node-v22.13.0-linux-x64 /usr/local/node22
+export PATH=/usr/local/node22/bin:$PATH
 npm install -g corepack@latest && corepack enable
 
 # 2. 克隆

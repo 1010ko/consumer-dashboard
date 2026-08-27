@@ -8,7 +8,8 @@ Type=simple
 Environment=FULOMAX_CONSUMER_REPO=/srv/consumer-dashboard
 EnvironmentFile=-/etc/default/fulomax-consumer-webhook
 Environment=FULOMAX_CONSUMER_NODE_HEAP=3072
-Environment=PATH=/usr/local/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# node22 而不是 node：本仓 pnpm 要求 >= 22.13，platform-front 那套用的是 20。
+Environment=PATH=/usr/local/node22/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 WorkingDirectory=/srv/consumer-dashboard
 ExecStart=/usr/local/bin/webhook -hooks /srv/consumer-dashboard/deploy/webhook/hooks.yaml -port 19002 -template -verbose

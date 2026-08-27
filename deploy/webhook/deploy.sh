@@ -10,9 +10,15 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-# node/pnpm 装在 /usr/local/node（见 deploy/README.md）。systemd 与交互式 shell 的
-# 默认 PATH 都不含它——脚本自己补，免得「webhook 触发能跑、手动跑 command not found」。
-[ -d /usr/local/node/bin ] && PATH="/usr/local/node/bin:$PATH"
+# 【本仓要 Node 22，不能用 /usr/local/node（那是 20）】同一台机器上两个前端仓要求不同：
+#   platform-front  .node-version = 20.14.0
+#   本仓            pnpm 要求 >= 22.13（Dockerfile 原本也是 node:22）
+# Node 20 下 pnpm 只 warn 不报错，但装依赖时会炸——是那种「看起来能跑」的坑。
+# 所以两个版本并存：/usr/local/node（20，前端四端用）与 /usr/local/node22（本仓用），
+# 各自的 deploy.sh 把自己那个放进 PATH 最前面，互不干扰。
+# systemd 与交互式 shell 的默认 PATH 都不含它们——脚本自己补，
+# 免得「webhook 触发能跑、手动 ssh 进去跑 command not found」。
+[ -d /usr/local/node22/bin ] && PATH="/usr/local/node22/bin:$PATH"
 export PATH
 
 COMPOSE_FILE=deploy/docker-compose.yml
