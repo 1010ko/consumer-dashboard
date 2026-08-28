@@ -1,12 +1,12 @@
 <template>
   <div class="orders-page min-h-screen bg-[#0a0a0f] text-white pb-16">
-    <PageHeader title="我的订单" back="/profile" />
+    <PageHeader :title="$t('orders.title')" back="/profile" />
 
     <div class="max-w-4xl mx-auto px-4 py-5 space-y-4">
       <!-- Title Header -->
       <div class="flex items-center justify-between">
         <h1 class="text-xl font-bold flex items-center gap-2">
-          我的订单
+          {{ $t('orders.title') }}
         </h1>
       </div>
 
@@ -31,7 +31,7 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="搜索订单号 / 商品名称..."
+            :placeholder="$t('orders.searchPlaceholder')"
             class="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700] focus:ring-1 focus:ring-[#ffd700]/20 transition-all"
           />
         </div>
@@ -39,14 +39,14 @@
           class="px-4 py-2.5 bg-white/[0.03] border border-white/10 rounded-xl text-xs font-medium text-zinc-300 hover:text-[#ffd700] hover:border-[#ffd700]/30 transition-all flex items-center gap-1 cursor-pointer shrink-0"
           @click="sortAsc = !sortAsc"
         >
-          <span>排序</span>
+          <span>{{ $t('orders.sort') }}</span>
           <UIcon :name="sortAsc ? 'i-heroicons-bars-arrow-up' : 'i-heroicons-bars-arrow-down'" class="w-3.5 h-3.5 text-[#ffd700]" />
         </button>
       </div>
 
       <!-- Search Count Tip -->
       <div v-if="searchQuery" class="text-xs text-zinc-400">
-        搜索结果：共找到 <span class="text-[#ffd700] font-bold">{{ filteredOrders.length }}</span> 个匹配订单
+        {{ $t('orders.searchResultsCount', { count: filteredOrders.length }) }}
       </div>
 
       <!-- 3. Loading Skeleton -->
@@ -109,7 +109,7 @@
                 <div class="text-sm font-semibold text-white hover:text-[#ffd700] transition-colors truncate">
                   {{ item.name }}
                 </div>
-                <div class="text-xs text-zinc-400 mt-0.5">{{ item.spec || '标准版' }}</div>
+                <div class="text-xs text-zinc-400 mt-0.5">{{ item.spec || $t('common.standardSpec') }}</div>
               </div>
               <div class="text-right shrink-0">
                 <div class="text-sm font-bold text-[#ffd700]">${{ (item.price || 0).toFixed(2) }}</div>
@@ -121,7 +121,7 @@
           <!-- Order Footer Actions -->
           <div class="flex justify-between items-center px-5 py-3 bg-white/[0.02] border-t border-white/[0.05]">
             <div class="text-xs text-zinc-400">
-              合计: <span class="text-base font-extrabold text-[#ffd700]">${{ (order.totalAmount || 0).toFixed(2) }}</span>
+              {{ $t('orders.totalSummary') }} <span class="text-base font-extrabold text-[#ffd700]">${{ (order.totalAmount || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex gap-2">
@@ -131,13 +131,13 @@
                   class="action-btn text-zinc-300 border-white/15 hover:border-red-500/40 hover:text-red-400 cursor-pointer"
                   @click.stop="cancelOrder(order)"
                 >
-                  取消订单
+                  {{ $t('orders.btnCancelOrder') }}
                 </button>
                 <button
                   class="action-btn bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] font-bold hover:opacity-90 shadow-md shadow-[#ffd700]/20 border-none cursor-pointer"
                   @click.stop="navigateTo(`/order-detail/${order.orderId || order.orderNo}`)"
                 >
-                  去支付
+                  {{ $t('orders.btnPayNow') }}
                 </button>
               </template>
 
@@ -147,13 +147,13 @@
                   class="action-btn border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/10 cursor-pointer"
                   @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })"
                 >
-                  申请售后
+                  {{ $t('orders.btnApplyAfterSale') }}
                 </button>
                 <button
                   class="action-btn bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] font-bold hover:opacity-90 border-none cursor-pointer"
                   @click.stop="confirmReceipt(order)"
                 >
-                  确认到账
+                  {{ $t('orders.btnConfirmReceipt') }}
                 </button>
               </template>
 
@@ -163,13 +163,13 @@
                   class="action-btn border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/10 cursor-pointer"
                   @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })"
                 >
-                  申请售后
+                  {{ $t('orders.btnApplyAfterSale') }}
                 </button>
                 <button
                   class="action-btn bg-white/5 border border-[#ffd700]/30 text-[#ffd700] font-semibold hover:bg-[#ffd700]/10 cursor-pointer"
                   @click.stop="openRebuyModal(order)"
                 >
-                  再次购买
+                  {{ $t('orders.btnBuyAgain') }}
                 </button>
               </template>
 
@@ -179,7 +179,7 @@
                   class="action-btn border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/10 cursor-pointer"
                   @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })"
                 >
-                  查看售后
+                  {{ $t('orders.btnViewAfterSale') }}
                 </button>
               </template>
 
@@ -189,7 +189,7 @@
                 class="action-btn border-white/15 text-zinc-300 hover:border-white/30 cursor-pointer"
                 @click.stop="navigateTo('/customer-service')"
               >
-                联系客服
+                {{ $t('orders.btnContactService') }}
               </button>
             </div>
           </div>
@@ -199,11 +199,11 @@
       <!-- 5. Empty State -->
       <div v-else class="text-center py-16 px-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl">
         <div class="text-5xl mb-3 opacity-40">📦</div>
-        <div class="text-base font-semibold text-zinc-300 mb-1">暂无相关订单</div>
-        <div class="text-xs text-zinc-500 mb-5">快去选购心仪的商品吧</div>
+        <div class="text-base font-semibold text-zinc-300 mb-1">{{ $t('orders.emptyOrders') }}</div>
+        <div class="text-xs text-zinc-500 mb-5">{{ $t('orders.emptyOrdersDesc') }}</div>
         <NuxtLink to="/products">
           <button class="px-6 py-2.5 bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] font-bold text-xs rounded-xl shadow-lg hover:opacity-90 transition-all cursor-pointer">
-            去逛逛
+            {{ $t('orders.goShopping') }}
           </button>
         </NuxtLink>
       </div>
@@ -213,12 +213,12 @@
         <div class="flex items-center justify-between">
           <div class="space-y-0.5">
             <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              常购快捷入口
-              <span class="text-[11px] text-zinc-500 font-normal">(基于您的购买历史)</span>
+              {{ $t('orders.frequentBuyTitle') }}
+              <span class="text-[11px] text-zinc-500 font-normal">{{ $t('orders.frequentBuySub') }}</span>
             </h3>
           </div>
           <button class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] transition-colors cursor-pointer" @click="navigateTo('/products')">
-            立即购买
+            {{ $t('orders.buyNow') }}
           </button>
         </div>
 
@@ -247,7 +247,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-arrow-path" class="w-5 h-5 text-[#ffd700]" />
-            再次购买确认
+            {{ $t('orders.rebuyModalTitle') }}
           </h3>
           <button
             class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
@@ -260,7 +260,7 @@
 
       <template #body>
         <div v-if="activeOrderForRebuy" class="space-y-3">
-          <div class="text-xs text-zinc-400">将重新下单以下商品：</div>
+          <div class="text-xs text-zinc-400">{{ $t('orders.rebuyPrompt') }}</div>
           <div class="space-y-2 bg-white/5 border border-white/10 rounded-xl p-3.5">
             <div v-for="(it, idx) in activeOrderForRebuy.items" :key="idx" class="flex justify-between items-center text-xs">
               <span class="font-medium text-white">{{ it.name }}</span>
@@ -269,7 +269,7 @@
           </div>
 
           <div class="flex justify-between items-center text-xs pt-1">
-            <span class="text-zinc-400">小计金额</span>
+            <span class="text-zinc-400">{{ $t('orders.subtotal') }}</span>
             <span class="text-lg font-extrabold text-[#ffd700]">${{ (activeOrderForRebuy.totalAmount || 0).toFixed(2) }}</span>
           </div>
         </div>
@@ -278,10 +278,10 @@
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 transition-all cursor-pointer" @click="showRebuyModal = false">
-            取消
+            {{ $t('common.cancel') }}
           </button>
           <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer" @click="confirmRebuy">
-            去确认订单
+            {{ $t('orders.confirmRebuy') }}
           </button>
         </div>
       </template>
@@ -295,6 +295,7 @@ import type { ConsumerOrderBrief } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ middleware: 'auth' })
 
+const { t } = useI18n()
 const orderApi = useOrderApi()
 const productApi = useProductApi()
 const route = useRoute()
@@ -311,15 +312,13 @@ const showRebuyModal = ref(false)
 const activeOrderForRebuy = ref<any>(null)
 const toast = useToast()
 
-const tabs = [
-  { key: 'all', label: '全部订单' },
-  { key: 'pending_payment', label: '待付款' },
-  { key: 'paid', label: '已支付/待领取' },
-  { key: 'completed', label: '已完成' },
-  { key: 'cancelled', label: '已取消' },
-]
-
-
+const tabs = computed(() => [
+  { key: 'all', label: t('orders.tabAll') },
+  { key: 'pending_payment', label: t('orders.tabPending') },
+  { key: 'paid', label: t('orders.tabPaid') },
+  { key: 'completed', label: t('orders.tabCompleted') },
+  { key: 'cancelled', label: t('orders.tabCancelled') },
+])
 
 function switchTab(key: string) {
   activeTab.value = key
@@ -389,18 +388,18 @@ function getStatusText(status: string) {
   switch (status) {
     case 'pending_payment':
     case 'wait_pay':
-      return '待付款'
+      return t('orders.statusPendingPayment')
     case 'paid':
-      return '已支付'
+      return t('orders.statusPaid')
     case 'delivered':
     case 'shipped':
-      return '已发货/待确认'
+      return t('orders.statusDelivered')
     case 'completed':
-      return '已完成'
+      return t('orders.statusCompleted')
     case 'dispute':
-      return '争议中'
+      return t('orders.statusDispute')
     case 'cancelled':
-      return '已取消'
+      return t('orders.statusCancelled')
     default:
       return status
   }
@@ -412,26 +411,26 @@ function formatDate(dateStr: string): string {
 }
 
 async function cancelOrder(order: any) {
-  if (!confirm('确定要取消该订单吗？')) return
+  if (!confirm(t('orders.confirmCancelPrompt'))) return
   try {
     await orderApi.cancelOrder(order.orderId || order.orderNo)
     order.status = 'cancelled'
-    toast.add({ title: '订单已成功取消', color: 'neutral', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral', icon: 'i-heroicons-check-circle' })
   } catch {
     order.status = 'cancelled'
-    toast.add({ title: '订单已成功取消', color: 'neutral', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral', icon: 'i-heroicons-check-circle' })
   }
 }
 
 async function confirmReceipt(order: any) {
-  if (!confirm('确认已收到卡密/完成商品充值？')) return
+  if (!confirm(t('orders.confirmReceiptPrompt'))) return
   try {
     await orderApi.confirmReceipt(order.orderId || order.orderNo)
     order.status = 'completed'
-    toast.add({ title: '已确认收货', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.receiptConfirmedToast'), color: 'success', icon: 'i-heroicons-check-circle' })
   } catch {
     order.status = 'completed'
-    toast.add({ title: '已确认收货', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.receiptConfirmedToast'), color: 'success', icon: 'i-heroicons-check-circle' })
   }
 }
 
@@ -444,8 +443,6 @@ function confirmRebuy() {
   showRebuyModal.value = false
   navigateTo('/order-confirm')
 }
-
-
 
 async function fetchOrders() {
   loading.value = true
@@ -460,8 +457,8 @@ async function fetchOrders() {
         totalAmount: Number(o.totalAmount || 0) / 100,
         items: [
           {
-            name: o.productName || '卡密商品',
-            spec: o.skuSpec || '标准版',
+            name: o.productName || t('common.details'),
+            spec: o.skuSpec || t('common.standardSpec'),
             price: Number(o.totalAmount || 0) / 100,
             quantity: o.quantity || 1,
             image: o.productImage,
@@ -469,8 +466,8 @@ async function fetchOrders() {
           }
         ],
         timeline: [
-          { label: '创建订单', time: formatDate(o.createdAt) },
-          { label: getStatusText(o.status), time: '处理中', current: true }
+          { label: t('orders.timelineCreate'), time: formatDate(o.createdAt) },
+          { label: getStatusText(o.status), time: t('orders.timelineProcessing'), current: true }
         ]
       }))
     } else {

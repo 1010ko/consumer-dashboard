@@ -1,6 +1,6 @@
 <template>
   <div class="after-sale-page min-h-screen bg-[#0a0a0f] text-white pb-16">
-    <PageHeader title="申请售后" back="/orders" />
+    <PageHeader :title="$t('afterSale.title')" back="/orders" />
 
     <div class="max-w-xl mx-auto px-4 py-5 space-y-4">
 
@@ -9,13 +9,13 @@
         <div class="flex items-center gap-3 mb-2">
           <div class="w-10 h-10 rounded-xl bg-[#ffd700]/10 flex items-center justify-center text-xl">🛡️</div>
           <div>
-            <div class="font-bold text-white text-base">申请售后</div>
-            <div class="text-xs text-zinc-400">我们将在 1-3 个工作日内处理您的申请</div>
+            <div class="font-bold text-white text-base">{{ $t('afterSale.title') }}</div>
+            <div class="text-xs text-zinc-400">{{ $t('afterSale.subTitle') }}</div>
           </div>
         </div>
         <div class="text-xs text-zinc-400 space-y-0.5 pl-1 border-t border-white/5 pt-3">
-          <div class="flex items-center gap-1.5"><span class="text-[#ffd700]">•</span>请在订单完成后 48 小时内发起售后申请</div>
-          <div class="flex items-center gap-1.5"><span class="text-[#ffd700]">•</span>提交后请耐心等待，专属客服将尽快回复</div>
+          <div class="flex items-center gap-1.5"><span class="text-[#ffd700]">•</span>{{ $t('afterSale.notice1') }}</div>
+          <div class="flex items-center gap-1.5"><span class="text-[#ffd700]">•</span>{{ $t('afterSale.notice2') }}</div>
         </div>
       </div>
 
@@ -30,16 +30,16 @@
         <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 space-y-3">
           <div class="text-sm font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4 text-[#ffd700]" />
-            关联订单
+            {{ $t('afterSale.linkedOrder') }}
           </div>
 
           <!-- Order selector if no pre-selected order -->
           <div v-if="!preSelectedOrderId || !selectedOrder" class="space-y-1">
-            <label class="text-xs text-zinc-400">选择订单 <span class="text-[#ffd700]">*</span></label>
+            <label class="text-xs text-zinc-400">{{ $t('afterSale.selectOrder') }} <span class="text-[#ffd700]">*</span></label>
             <USelect
               v-model="form.orderId"
               :items="eligibleOrderSelectItems"
-              placeholder="请选择需要申请售后的订单"
+              :placeholder="$t('afterSale.selectOrderPlaceholder')"
               class="w-full"
             />
           </div>
@@ -51,7 +51,7 @@
               <span v-else>🎮</span>
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white truncate">{{ selectedOrder.items?.[0]?.name || '商品' }}</div>
+              <div class="text-sm font-semibold text-white truncate">{{ selectedOrder.items?.[0]?.name || $t('common.details') }}</div>
               <div class="text-xs text-zinc-400 font-mono mt-0.5">{{ selectedOrder.orderNo }}</div>
             </div>
             <div class="text-right shrink-0">
@@ -65,32 +65,32 @@
         <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 space-y-5">
           <div class="text-sm font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-pencil-square" class="w-4 h-4 text-[#ffd700]" />
-            售后信息
+            {{ $t('afterSale.afterSaleInfo') }}
           </div>
 
           <!-- 售后类型 -->
           <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">售后类型 <span class="text-[#ffd700]">*</span></label>
+            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.type') }} <span class="text-[#ffd700]">*</span></label>
             <div class="grid grid-cols-2 gap-2">
               <button
-                v-for="t in afterSaleTypes"
-                :key="t.key"
+                v-for="tItem in afterSaleTypes"
+                :key="tItem.key"
                 type="button"
                 class="py-4 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer text-center space-y-1"
-                :class="form.type === t.key
+                :class="form.type === tItem.key
                   ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700] shadow-[0_0_16px_rgba(255,215,0,0.12)]'
                   : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white hover:border-white/20'"
-                @click="form.type = t.key"
+                @click="form.type = tItem.key"
               >
-                <div class="text-xl">{{ t.icon }}</div>
-                <div>{{ t.label }}</div>
+                <div class="text-xl">{{ tItem.icon }}</div>
+                <div>{{ tItem.label }}</div>
               </button>
             </div>
           </div>
 
           <!-- 问题原因 -->
           <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">问题原因 <span class="text-[#ffd700]">*</span></label>
+            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.reason') }} <span class="text-[#ffd700]">*</span></label>
             <div class="grid grid-cols-2 gap-2">
               <button
                 v-for="r in disputeReasons"
@@ -109,11 +109,11 @@
 
           <!-- 问题描述 -->
           <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">问题详细描述 <span class="text-[#ffd700]">*</span></label>
+            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.desc') }} <span class="text-[#ffd700]">*</span></label>
             <textarea
               v-model="form.desc"
               rows="4"
-              placeholder="请详细描述您遇到的问题（如卡密无效提示内容、账号充值未到账截图时间等）..."
+              :placeholder="$t('afterSale.descPlaceholder')"
               class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700] focus:ring-1 focus:ring-[#ffd700]/20 transition-all resize-none leading-relaxed"
             />
             <div class="text-right text-xs" :class="form.desc.length > 500 ? 'text-red-400' : 'text-zinc-500'">
@@ -123,7 +123,7 @@
 
           <!-- 上传凭证 -->
           <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">上传截图凭证 <span class="text-zinc-500">（可选）</span></label>
+            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.uploadEvidence') }} <span class="text-zinc-500">（{{ $t('common.optional') }}）</span></label>
             <input
               ref="fileInputRef"
               type="file"
@@ -144,17 +144,17 @@
             >
               <div v-if="form.evidenceUploading" class="space-y-2">
                 <div class="w-7 h-7 border-2 border-[#ffd700]/50 border-t-[#ffd700] rounded-full animate-spin mx-auto" />
-                <div class="text-xs text-[#ffd700] font-bold animate-pulse">凭证图片上传中...</div>
+                <div class="text-xs text-[#ffd700] font-bold animate-pulse">{{ $t('afterSale.uploading') }}</div>
               </div>
               <div v-else-if="form.evidenceFileIds.length > 0" class="space-y-1">
                 <UIcon name="i-heroicons-check-circle" class="w-8 h-8 text-[#ffd700] mx-auto" />
-                <div class="text-xs text-[#ffd700] font-bold">已上传 {{ form.evidenceFileIds.length }} 张凭证</div>
-                <div class="text-xs text-zinc-400">点击继续添加图片</div>
+                <div class="text-xs text-[#ffd700] font-bold">{{ $t('afterSale.uploadedCount', { count: form.evidenceFileIds.length }) }}</div>
+                <div class="text-xs text-zinc-400">{{ $t('afterSale.clickToAddMore') }}</div>
               </div>
               <div v-else class="space-y-1">
                 <UIcon name="i-heroicons-arrow-up-tray" class="w-8 h-8 text-zinc-500 mx-auto" />
-                <div class="text-xs text-zinc-400">点击上传截图凭证（支持多张）</div>
-                <div class="text-xs text-zinc-600 mt-0.5">PNG · JPG · WebP，单张最大 10MB</div>
+                <div class="text-xs text-zinc-400">{{ $t('afterSale.clickToUpload') }}</div>
+                <div class="text-xs text-zinc-600 mt-0.5">{{ $t('afterSale.uploadTip') }}</div>
               </div>
             </div>
 
@@ -187,15 +187,15 @@
           >
             <span v-if="submitting" class="flex items-center justify-center gap-2">
               <div class="w-4 h-4 border-2 border-[#0a0a0f]/40 border-t-[#0a0a0f] rounded-full animate-spin" />
-              提交中...
+              {{ $t('afterSale.submitting') }}
             </span>
-            <span v-else>提交售后申请</span>
+            <span v-else>{{ $t('afterSale.submitBtn') }}</span>
           </button>
           <button
             class="w-full py-3 rounded-2xl text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
             @click="navigateTo('/orders')"
           >
-            取消，返回订单列表
+            {{ $t('afterSale.cancelBackOrders') }}
           </button>
         </div>
       </template>
@@ -206,6 +206,7 @@
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
 
+const { t } = useI18n()
 const route = useRoute()
 const toast = useToast()
 const orderApi = useOrderApi()
@@ -229,17 +230,17 @@ const form = reactive({
   evidenceUploading: false,
 })
 
-const afterSaleTypes = [
-  { key: 'refund', icon: '', label: '退款申请' },
-  { key: 'dispute', icon: '', label: '售后争议工单' },
-]
+const afterSaleTypes = computed(() => [
+  { key: 'refund', icon: '💰', label: t('afterSale.typeRefund') },
+  { key: 'dispute', icon: '⚖️', label: t('afterSale.typeDispute') },
+])
 
-const disputeReasons = [
-  { key: 'card_invalid', label: ' 卡密无效/未到账' },
-  { key: 'wrong_product', label: '商品发错' },
-  { key: 'amount_error', label: '金额不符' },
-  { key: 'other', label: '其他问题' },
-]
+const disputeReasons = computed(() => [
+  { key: 'card_invalid', label: t('afterSale.reasonCardInvalid') },
+  { key: 'wrong_product', label: t('afterSale.reasonWrongProduct') },
+  { key: 'amount_error', label: t('afterSale.reasonAmountError') },
+  { key: 'other', label: t('afterSale.reasonOther') },
+])
 
 const eligibleOrders = computed(() =>
   allOrders.value.filter(o => ['completed', 'delivered', 'shipped', 'paid'].includes(o.status))
@@ -263,9 +264,16 @@ const canSubmit = computed(() =>
 
 function getStatusText(status: string) {
   const map: Record<string, string> = {
-    pending_payment: '待付款', wait_pay: '待付款', paid: '已支付',
-    delivered: '已发货', shipped: '已发货', completed: '已完成',
-    dispute: '售后中', refunding: '退款中', refunded: '已退款', cancelled: '已取消',
+    pending_payment: t('afterSale.statusPendingPayment'),
+    wait_pay: t('afterSale.statusPendingPayment'),
+    paid: t('afterSale.statusPaid'),
+    delivered: t('afterSale.statusDelivered'),
+    shipped: t('afterSale.statusDelivered'),
+    completed: t('afterSale.statusCompleted'),
+    dispute: t('afterSale.statusDispute'),
+    refunding: t('afterSale.statusRefunding'),
+    refunded: t('afterSale.statusRefunded'),
+    cancelled: t('afterSale.statusCancelled'),
   }
   return map[status] || status
 }
@@ -297,9 +305,9 @@ async function handleFileUpload(e: Event) {
         uploadedFileNames.value.push(file.name)
       }
     }
-    toast.add({ title: `已成功上传 ${files.length} 张凭证`, color: 'success' })
+    toast.add({ title: t('afterSale.uploadSuccess', { count: files.length }), color: 'success' })
   } catch (err: any) {
-    toast.add({ title: err?.message || '凭证上传失败', color: 'error' })
+    toast.add({ title: err?.message || t('afterSale.uploadFailed'), color: 'error' })
   } finally {
     form.evidenceUploading = false
     if (target) target.value = ''
@@ -324,10 +332,10 @@ async function submitAfterSale() {
       desc: form.desc.trim(),
       evidence: form.evidenceFileIds,
     })
-    toast.add({ title: '售后申请已提交！专属客服将尽快处理', color: 'success' })
+    toast.add({ title: t('afterSale.submitSuccess'), color: 'success' })
     await navigateTo('/orders')
   } catch (err: any) {
-    toast.add({ title: err?.message || '提交失败，请稍后重试', color: 'error' })
+    toast.add({ title: err?.message || t('afterSale.submitFailed'), color: 'error' })
   } finally {
     submitting.value = false
   }
@@ -343,7 +351,7 @@ async function fetchOrders() {
         orderNo: o.orderNo,
         status: o.status,
         totalAmount: Number(o.totalAmount || 0) / 100,
-        items: [{ name: o.productName || '卡密商品', spec: o.skuSpec || '标准版', image: o.productImage }],
+        items: [{ name: o.productName || t('common.details'), spec: o.skuSpec || t('common.standardSpec'), image: o.productImage }],
       }))
     }
   } catch {

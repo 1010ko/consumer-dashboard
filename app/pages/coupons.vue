@@ -1,6 +1,6 @@
 <template>
   <div class="pb-10">
-    <PageHeader title="我的优惠券" back="/profile" />
+    <PageHeader :title="$t('coupons.title')" back="/profile" />
 
     <div class="max-w-[720px] mx-auto p-5">
       <!-- Tabs -->
@@ -23,7 +23,7 @@
       <!-- Loading State -->
       <div v-if="loading" class="flex flex-col items-center justify-center py-16 text-center">
         <UIcon name="i-heroicons-arrow-path" class="w-8 h-8 text-gold-400 animate-spin mb-3" />
-        <div class="text-sm text-zinc-400">加载优惠券中...</div>
+        <div class="text-sm text-zinc-400">{{ $t('coupons.loading') }}</div>
       </div>
 
       <template v-else>
@@ -44,19 +44,19 @@
               >
                 <div class="text-3xl font-black text-white">{{ formatValue(c.discountAmount, c.discountCurrency) }}</div>
                 <div class="text-[11px] text-white/80 mt-1">
-                  {{ Number(c.minOrderAmount) > 0 ? `满${formatValue(c.minOrderAmount, c.discountCurrency)}可用` : '无门槛' }}
+                  {{ Number(c.minOrderAmount) > 0 ? $t('coupons.minSpend', { amount: formatValue(c.minOrderAmount, c.discountCurrency) }) : $t('coupons.noThreshold') }}
                 </div>
               </div>
               <div class="flex-1 p-4 bg-white/[0.03] flex flex-col gap-1">
                 <div class="text-sm font-bold text-white">{{ c.name }}</div>
-                <UBadge color="neutral" variant="subtle" size="xs" class="w-fit">{{ c.type === 'discount' ? '满减券' : c.type === 'percentage' ? '折扣券' : '免费券' }}</UBadge>
+                <UBadge color="neutral" variant="subtle" size="xs" class="w-fit">{{ c.type === 'discount' ? $t('coupons.typeDiscount') : c.type === 'percentage' ? $t('coupons.typePercentage') : $t('coupons.typeFree') }}</UBadge>
                 <div :class="['text-[11px] mt-1', c.status === 'available' ? 'text-amber-500' : 'text-[#666]']">
-                  有效期至 {{ formatExpiry(c.expiresAt) }}
+                  {{ $t('coupons.validUntil') }} {{ formatExpiry(c.expiresAt) }}
                 </div>
                 <div class="mt-2">
-                  <UButton v-if="c.status === 'available'" color="primary" size="xs">立即使用</UButton>
-                  <span v-else-if="c.status === 'used'" class="text-xs text-[#666] font-semibold">已使用</span>
-                  <span v-else class="text-xs text-[#666] font-semibold">已过期</span>
+                  <UButton v-if="c.status === 'available'" color="primary" size="xs">{{ $t('coupons.useNow') }}</UButton>
+                  <span v-else-if="c.status === 'used'" class="text-xs text-[#666] font-semibold">{{ $t('coupons.statusUsed') }}</span>
+                  <span v-else class="text-xs text-[#666] font-semibold">{{ $t('coupons.statusExpired') }}</span>
                 </div>
               </div>
             </div>
@@ -68,17 +68,17 @@
               <UIcon name="i-heroicons-ticket" class="w-7 h-7" />
             </div>
             <div class="text-sm font-bold text-white mb-1">
-              {{ activeTab === 'available' ? '暂无可用的优惠券' : activeTab === 'used' ? '暂无已使用的优惠券' : '暂无已过期的优惠券' }}
+              {{ activeTab === 'available' ? $t('coupons.emptyAvailable') : activeTab === 'used' ? $t('coupons.emptyUsed') : $t('coupons.emptyExpired') }}
             </div>
             <div class="text-xs text-zinc-400 max-w-xs">
-              {{ activeTab === 'available' ? '可以在下方领券中心领取最新推出的优惠券' : '这里展示您的卡券历史记录' }}
+              {{ activeTab === 'available' ? $t('coupons.emptyAvailableDesc') : $t('coupons.emptyHistoryDesc') }}
             </div>
           </div>
         </div>
 
         <!-- Claim Center -->
         <div class="mb-7">
-          <h3 class="text-base font-bold text-white mb-4">领券中心</h3>
+          <h3 class="text-base font-bold text-white mb-4">{{ $t('coupons.claimCenter') }}</h3>
           <div v-if="availableCoupons.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div
               v-for="item in availableCoupons"
@@ -87,9 +87,9 @@
             >
               <div class="text-[28px] font-black text-gold-400">{{ formatValue(item.discountAmount, item.discountCurrency) }}</div>
               <div class="text-[11px] text-[#888] my-1">
-                {{ Number(item.minOrderAmount) > 0 ? `满${formatValue(item.minOrderAmount, item.discountCurrency)}可用` : '无门槛' }}
+                {{ Number(item.minOrderAmount) > 0 ? $t('coupons.minSpend', { amount: formatValue(item.minOrderAmount, item.discountCurrency) }) : $t('coupons.noThreshold') }}
               </div>
-              <div class="text-[13px] text-white font-semibold mb-3">{{ item.name || (item.type === 'discount' ? '满减券' : '折扣券') }}</div>
+              <div class="text-[13px] text-white font-semibold mb-3">{{ item.name || (item.type === 'discount' ? $t('coupons.typeDiscount') : $t('coupons.typePercentage')) }}</div>
               <UButton
                 :loading="claimingId === item.couponId"
                 color="primary"
@@ -97,20 +97,20 @@
                 class="w-full"
                 @click="claimCoupon(item.couponId)"
               >
-                领取
+                {{ $t('coupons.claim') }}
               </UButton>
             </div>
           </div>
           <div v-else class="flex flex-col items-center justify-center py-8 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center">
             <UIcon name="i-heroicons-inbox" class="w-6 h-6 text-zinc-500 mb-1.5" />
-            <div class="text-xs text-zinc-500">暂无更多可领取的优惠券</div>
+            <div class="text-xs text-zinc-500">{{ $t('coupons.noMoreClaimable') }}</div>
           </div>
         </div>
       </template>
 
       <!-- Rules -->
       <div class="mb-5">
-        <h3 class="text-base font-bold text-white mb-3">使用规则</h3>
+        <h3 class="text-base font-bold text-white mb-3">{{ $t('coupons.rulesTitle') }}</h3>
         <ul class="list-none">
           <li
             v-for="(rule, i) in rules"
@@ -130,6 +130,7 @@ import type { CouponItem } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ middleware: 'auth' })
 
+const { t } = useI18n()
 const couponApi = useCouponApi()
 const toast = useToast()
 
@@ -145,9 +146,9 @@ const usedCount = computed(() => myCoupons.value.filter(c => c.status === 'used'
 const expiredCount = computed(() => myCoupons.value.filter(c => c.status === 'expired').length)
 
 const tabs = computed(() => [
-  { key: 'available', label: '可使用', count: availableCount.value },
-  { key: 'used', label: '已使用', count: usedCount.value },
-  { key: 'expired', label: '已过期', count: expiredCount.value },
+  { key: 'available', label: t('coupons.tabAvailable'), count: availableCount.value },
+  { key: 'used', label: t('coupons.tabUsed'), count: usedCount.value },
+  { key: 'expired', label: t('coupons.tabExpired'), count: expiredCount.value },
 ])
 
 const filteredCoupons = computed(() => {
@@ -174,11 +175,11 @@ async function claimCoupon(couponId: string) {
   claimingId.value = couponId
   try {
     await couponApi.claimCoupon(couponId)
-    toast.add({ title: '领取成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('coupons.claimSuccess'), color: 'success', icon: 'i-heroicons-check-circle' })
     // 刷新列表
     await fetchCoupons()
   } catch (err: any) {
-    toast.add({ title: err.message || '领取失败，请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: err.message || t('coupons.claimFailed'), color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     claimingId.value = null
   }
@@ -188,7 +189,7 @@ async function fetchCoupons() {
   loading.value = true
   try {
     const [myRes, availRes] = await Promise.all([
-      couponApi.listCoupons(), // 拉全部，前端按状态过滤
+      couponApi.listCoupons(),
       couponApi.listAvailableCoupons(),
     ])
     myCoupons.value = myRes.items ?? []
@@ -201,13 +202,13 @@ async function fetchCoupons() {
   }
 }
 
-const rules = [
-  '每张优惠券仅限使用一次，不可叠加使用',
-  '优惠券需在有效期内使用，过期自动失效',
-  '满减券需订单金额满足门槛方可使用',
-  '优惠券不可兑换现金或找零',
-  '平台保留优惠券使用规则最终解释权',
-]
+const rules = computed(() => [
+  t('coupons.rule1'),
+  t('coupons.rule2'),
+  t('coupons.rule3'),
+  t('coupons.rule4'),
+  t('coupons.rule5'),
+])
 
 onMounted(() => {
   fetchCoupons()

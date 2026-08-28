@@ -25,12 +25,12 @@
         </div>
 
         <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-emerald-500 to-emerald-400 mb-2">
-          支付成功！
+          {{ $t('paymentResult.successTitle') }}
         </h1>
-        <p class="text-[15px] text-gray-400 mb-5">您的订单已成功确认，感谢您的购买</p>
+        <p class="text-[15px] text-gray-400 mb-5">{{ $t('paymentResult.successDesc') }}</p>
 
         <div class="inline-block px-5 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-sm text-emerald-500 mb-6">
-          电子商品即时处理中，请前往订单中心查收
+          {{ $t('paymentResult.instantProcessing') }}
         </div>
 
         <!-- Real Order card -->
@@ -38,24 +38,24 @@
           <div class="flex justify-between items-center pb-4 border-b border-white/[0.06] mb-3 text-[15px] font-bold text-white">
             <span class="flex items-center gap-2">
               <UIcon name="i-heroicons-document-text" class="w-4 h-4 text-[#ffd700]" />
-              订单详情
+              {{ $t('paymentResult.orderDetail') }}
             </span>
             <UBadge color="success" variant="subtle" class="rounded-full flex items-center gap-1">
               <UIcon name="i-heroicons-check-circle" class="w-3.5 h-3.5" />
-              已支付
+              {{ $t('paymentResult.paid') }}
             </UBadge>
           </div>
 
           <div class="flex justify-between py-1.5 text-[13px] text-gray-400">
-            <span>订单编号</span>
+            <span>{{ $t('paymentResult.orderNo') }}</span>
             <span class="text-white font-mono font-bold">{{ orderNo || 'ORD-NONE' }}</span>
           </div>
           <div v-if="orderDetail?.accountInfo" class="flex justify-between py-1.5 text-[13px] text-gray-400">
-            <span>充值信息</span>
+            <span>{{ $t('paymentResult.accountInfo') }}</span>
             <span class="text-gold-400 font-bold">{{ orderDetail.accountInfo }}</span>
           </div>
           <div v-if="orderDetail?.paymentMethod" class="flex justify-between py-1.5 text-[13px] text-gray-400">
-            <span>支付方式</span>
+            <span>{{ $t('paymentResult.payMethod') }}</span>
             <span class="text-white capitalize">{{ orderDetail.paymentMethod }}</span>
           </div>
 
@@ -66,14 +66,14 @@
               :key="item.itemId || item.productId"
               class="flex justify-between text-[13px] text-gray-300"
             >
-              <span class="truncate max-w-[240px]">{{ item.name || '商品' }} × {{ item.quantity || 1 }}</span>
+              <span class="truncate max-w-[240px]">{{ item.name || $t('common.details') }} × {{ item.quantity || 1 }}</span>
               <span class="font-semibold text-white">${{ (Number(item.priceAmount || 0) / 100).toFixed(2) }}</span>
             </div>
           </div>
 
           <!-- Total -->
           <div class="flex justify-between items-center pt-3 mt-3 border-t border-gold-500/20 text-sm text-gray-400">
-            <span>实付金额</span>
+            <span>{{ $t('paymentResult.actualPay') }}</span>
             <span class="text-2xl font-extrabold text-gold-400">{{ payCurrencySymbol }} {{ payAmountFormatted }}</span>
           </div>
         </div>
@@ -81,13 +81,13 @@
         <!-- Actions -->
         <div class="flex flex-col gap-2.5 mb-5">
           <UButton to="/orders" block color="warning" variant="solid" size="lg" class="rounded-xl cursor-pointer">
-            查看我的订单
+            {{ $t('paymentResult.viewMyOrders') }}
           </UButton>
           <UButton to="/products" block color="neutral" variant="subtle" size="lg" class="rounded-xl cursor-pointer">
-            继续购物
+            {{ $t('paymentResult.continueShopping') }}
           </UButton>
           <UButton to="/" block color="neutral" variant="subtle" size="lg" class="rounded-xl cursor-pointer">
-           返回首页
+            {{ $t('paymentResult.backHome') }}
           </UButton>
         </div>
       </div>
@@ -101,36 +101,36 @@
         </div>
 
         <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-red-500 to-red-400 mb-2">
-          支付未完成
+          {{ $t('paymentResult.failTitle') }}
         </h1>
-        <p class="text-[15px] text-gray-400 mb-5">很抱歉，您的支付未完成或已被取消</p>
+        <p class="text-[15px] text-gray-400 mb-5">{{ $t('paymentResult.failDesc') }}</p>
 
         <div class="inline-block px-5 py-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-sm text-amber-500 mb-6">
-          支付超时或取消，请重新尝试
+          {{ $t('paymentResult.failTip') }}
         </div>
 
         <!-- Solution notice -->
         <div class="bg-amber-500/[0.08] border border-amber-500/20 border-l-4 border-l-amber-500 rounded-xl p-5 mb-6 text-left">
-          <div class="text-sm font-bold text-amber-500 mb-2">解决方案</div>
+          <div class="text-sm font-bold text-amber-500 mb-2">{{ $t('paymentResult.solutionTitle') }}</div>
           <ol class="list-decimal pl-5 m-0 space-y-1">
-            <li class="text-[13px] text-gray-300">确认支付账户余额充足</li>
-            <li class="text-[13px] text-gray-300">检查网络连接是否正常</li>
-            <li class="text-[13px] text-gray-300">重新发起支付或更换其它支付渠道</li>
+            <li class="text-[13px] text-gray-300">{{ $t('paymentResult.solution1') }}</li>
+            <li class="text-[13px] text-gray-300">{{ $t('paymentResult.solution2') }}</li>
+            <li class="text-[13px] text-gray-300">{{ $t('paymentResult.solution3') }}</li>
           </ol>
         </div>
 
         <!-- Actions -->
         <div class="flex flex-col gap-2.5 mb-5">
           <UButton block color="warning" variant="solid" size="lg" class="rounded-xl cursor-pointer" @click="handleRetryPay">
-            重新支付
+            {{ $t('paymentResult.retryPay') }}
           </UButton>
           <UButton to="/orders" block color="neutral" variant="subtle" size="lg" class="rounded-xl cursor-pointer">
-            前往订单列表
+            {{ $t('paymentResult.gotoOrders') }}
           </UButton>
         </div>
       </div>
 
-      <div class="text-center mt-8 text-xs text-gray-600"> SSL加密传输 · 资金安全保障</div>
+      <div class="text-center mt-8 text-xs text-gray-600">{{ $t('paymentResult.securityGuarantee') }}</div>
     </div>
   </div>
 </template>

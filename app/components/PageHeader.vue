@@ -26,11 +26,15 @@ const props = defineProps<{
   back?: string
 }>()
 
+const router = useRouter()
+
 const handleBack = () => {
-  if (props.back) {
+  if (typeof window !== 'undefined' && window.history.state?.back) {
+    router.back()
+  } else if (props.back) {
     navigateTo(props.back)
   } else {
-    useRouter().back()
+    router.back()
   }
 }
 </script>

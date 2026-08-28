@@ -1,6 +1,6 @@
 <template>
   <div class="pb-10">
-    <PageHeader title="商品详情" back="/products" />
+    <PageHeader :title="$t('productDetail.title')" back="/products" />
 
     <!-- Loading Skeleton -->
     <div v-if="loading" class="max-w-275 mx-auto p-5 animate-pulse">
@@ -61,12 +61,12 @@
               {{ product.name }}
             </h1>
             <p class="text-sm text-gray-400 leading-relaxed mb-4">
-              {{ product.description || '官方充值，即时到账，支持多平台账号，安全便捷' }}
+              {{ product.description || ('productDetail.defaultDesc') }}
             </p>
 
             <!-- Price Box -->
             <div class="bg-gold-400/8 border border-gold-400/15 rounded-xl p-4 mb-4">
-              <div class="text-xs text-gray-400 mb-1.5">售价</div>
+              <div class="text-xs text-gray-400 mb-1.5">{{ $t('productDetail.price') }}</div>
               <div class="flex items-baseline gap-3">
                 <span class="text-4xl font-extrabold text-gold-400">
                   <small class="text-base">{{ currentSku?.priceCurrency || 'USD' }}</small>
@@ -74,21 +74,21 @@
                 </span>
                 <UBadge
                   v-if="currentSku?.soldOut"
-                  label="已售罄"
+                  :label="$t('productDetail.soldOut')"
                   color="error"
                   class="rounded-md px-2.5 py-1 text-xs font-semibold"
                 />
               </div>
               <div class="text-xs text-gray-400 mt-2">
-                分类: <span class="text-gold-400">{{ product.category }}</span> | 库存:
-                <span class="text-gold-400">{{ currentSku?.stock ?? '充足' }}</span>
+                {{ $t('productDetail.category') }}: <span class="text-gold-400">{{ product.category }}</span> | {{ $t('productDetail.stock') }}:
+                <span class="text-gold-400">{{ currentSku?.stock ?? ('productDetail.stockAmple') }}</span>
               </div>
             </div>
 
             <!-- SKU Spec Select -->
             <div v-if="product.skus && product.skus.length > 0" class="mb-4">
               <div class="text-[13px] text-gray-400 font-medium mb-2.5">
-                选择规格
+                {{ $t('productDetail.selectSpec') }}
               </div>
               <div class="flex flex-wrap gap-2.5">
                 <UButton
@@ -109,7 +109,7 @@
               <div v-for="field in descriptorFields" :key="field.atomCode">
                 <div class="text-[13px] text-gray-400 font-medium mb-2 flex items-center justify-between">
                   <span>{{ getFieldLabel(field) }} <span v-if="field.required" class="text-red-400">*</span></span>
-                  <span v-if="field.presence === 'PROVIDER'" class="text-[11px] text-zinc-500">服务商校验</span>
+                  <span v-if="field.presence === 'PROVIDER'" class="text-[11px] text-zinc-500">{{ $t('productDetail.providerVerification') }}</span>
                 </div>
 
                 <!-- SELECT Control -->
@@ -117,7 +117,7 @@
                   <USelect
                     v-model="dynamicElementValues[field.atomCode]"
                     :items="getFieldOptions(field)"
-                    :placeholder="field.required ? '请选择' : '请选择 (可选)'"
+                    :placeholder="field.required ? ('productDetail.selectPlaceholder') : ('productDetail.selectOptionalPlaceholder')"
                     class="w-full"
                   />
                 </div>
@@ -150,10 +150,10 @@
             <!-- Fallback Inputs when no descriptor fields returned -->
             <div v-else class="space-y-4 mb-4">
               <div>
-                <div class="text-[13px] text-gray-400 font-medium mb-2.5">游戏账号 <span class="text-red-400">*</span></div>
+                <div class="text-[13px] text-gray-400 font-medium mb-2.5">{{ $t('productDetail.gameAccount') }} <span class="text-red-400">*</span></div>
                 <UInput
                   v-model="gameAccount"
-                  placeholder="请输入您的游戏账号"
+                  :placeholder="$t('productDetail.accountPlaceholder')"
                   size="lg"
                   class="w-full"
                   :ui="{
@@ -161,15 +161,15 @@
                   }"
                 />
                 <div class="text-xs text-orange-400 mt-1.5">
-                  请确保账号输入正确，充值将发送至该账号
+                  {{ $t('productDetail.accountNotice') }}
                 </div>
               </div>
 
               <div>
-                <div class="text-[13px] text-gray-400 font-medium mb-2.5">接收邮箱</div>
+                <div class="text-[13px] text-gray-400 font-medium mb-2.5">{{ $t('productDetail.emailOptional') }}</div>
                 <UInput
                   v-model="emailInput"
-                  placeholder="请输入邮箱地址"
+                  :placeholder="$t('productDetail.emailPlaceholder')"
                   size="lg"
                   class="w-full"
                   :ui="{
@@ -177,14 +177,14 @@
                   }"
                 />
                 <div class="text-xs text-orange-400 mt-1.5">
-                  选填，订单确认与卡密信息将发送到此邮箱
+                  {{ $t('productDetail.emailNotice') }}
                 </div>
               </div>
             </div>
 
             <!-- Quantity Selector -->
             <div class="flex items-center gap-4 mb-5">
-              <span class="text-[13px] text-gray-400 font-medium shrink-0">购买数量</span>
+              <span class="text-[13px] text-gray-400 font-medium shrink-0">{{ $t('productDetail.quantity') }}</span>
               <div class="inline-flex items-center bg-white/[0.04] border border-white/10 rounded-xl p-1 shadow-inner">
                 <button
                   type="button"
@@ -212,14 +212,14 @@
               </div>
               <span class="inline-flex items-center gap-1 text-xs text-gold-400/90 font-medium bg-gold-400/10 border border-gold-400/20 px-2.5 py-1 rounded-lg">
                 <UIcon name="i-lucide-zap" class="w-3.5 h-3.5 text-gold-400" />
-                即时到账
+                {{ $t('productDetail.instantDelivery') }}
               </span>
             </div>
 
             <!-- Action Buttons -->
             <div class="flex gap-3 mt-5">
               <UButton
-                label="立即购买"
+                :label="$t('productDetail.buyNow')"
                 size="xl"
                 :disabled="currentSku?.soldOut"
                 class="flex-1 h-12.5 justify-center text-center rounded-[14px] text-base font-semibold bg-linear-to-r from-gold-400 to-yellow-500 text-dark-800 hover:shadow-[0_6px_20px_rgba(255,215,0,0.35)] hover:-translate-y-0.5 transition-all cursor-pointer"
@@ -232,7 +232,7 @@
                     ? 'bg-red-500/15 border-red-500/40 text-red-400'
                     : 'bg-white/5 border-white/10 text-white/50 hover:border-gold-400 hover:bg-gold-400/10 hover:text-gold-400'
                 ]"
-                title="加入收藏"
+                :title="$t('productDetail.addToFavorites')"
                 @click="toggleFavorite"
               >
                 <UIcon :name="isFavorited ? 'i-lucide-heart-handshake' : 'i-lucide-heart'" class="w-5 h-5" />
@@ -242,24 +242,24 @@
             <!-- Service Tags -->
             <div class="flex items-center gap-3 pt-4 mt-4 border-t border-white/6 text-xs text-gray-500">
               <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x.png" class="w-4 h-4 object-contain" alt="官方授权" />
-                官方授权
+                <img src="/img/Frame@2x.png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagOfficial')" />
+                {{ $t('productDetail.tagOfficial') }}
               </span>
               <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(1).png" class="w-4 h-4 object-contain" alt="即时到账" />
-                即时到账
+                <img src="/img/Frame@2x(1).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagInstant')" />
+                {{ $t('productDetail.tagInstant') }}
               </span>
               <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(2).png" class="w-4 h-4 object-contain" alt="安全充值" />
-                安全充值
+                <img src="/img/Frame@2x(2).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagSecure')" />
+                {{ $t('productDetail.tagSecure') }}
               </span>
               <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(3).png" class="w-4 h-4 object-contain" alt="充值优惠" />
-                充值优惠
+                <img src="/img/Frame@2x(3).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagPromo')" />
+                {{ $t('productDetail.tagPromo') }}
               </span>
               <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(4).png" class="w-4 h-4 object-contain" alt="24/7客服" />
-                24/7客服
+                <img src="/img/Frame@2x(4).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagSupport')" />
+                {{ $t('productDetail.tagSupport') }}
               </span>
             </div>
           </div>
@@ -272,7 +272,7 @@
         class="rounded-2xl p-5"
         style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06)"
       >
-        <div class="text-[17px] font-bold text-white mb-4">相关推荐</div>
+        <div class="text-[17px] font-bold text-white mb-4">{{ $t('productDetail.relatedProducts') }}</div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div
             v-for="rp in relatedProducts"
@@ -301,6 +301,7 @@
 <script setup lang="ts">
 import type { ConsumerProductDetailReply, DescriptorField, ElementOption, ProductCard, SkuInfo } from '~/generated/api/consumer_bff.pb'
 
+const { t } = useI18n()
 const route = useRoute()
 const productApi = useProductApi()
 const authStore = useAuthStore()
@@ -329,11 +330,11 @@ function getFieldOptions(field: any) {
   }
   if (field.atomCode === 'SERVER' || field.atomCode === 'REGION') {
     return [
-      { label: '亚服 (Asia)', value: '亚服' },
-      { label: '国服 (China)', value: '国服' },
-      { label: '美服 (America)', value: '美服' },
-      { label: '欧服 (Europe)', value: '欧服' },
-      { label: '港澳台服 (HK/TW/MO)', value: '港澳台服' },
+      { label: 'Asia (亚服)', value: '亚服' },
+      { label: 'China (国服)', value: '国服' },
+      { label: 'America (美服)', value: '美服' },
+      { label: 'Europe (欧服)', value: '欧服' },
+      { label: 'HK/TW/MO (港澳台服)', value: '港澳台服' },
     ]
   }
   return []
@@ -361,26 +362,30 @@ function validateQuantity() {
   }
 }
 
-const atomLabelMap: Record<string, string> = {
-  ACCOUNT: '游戏充值账号',
-  SERVER: '区服选择',
-  REGION: '大区选择',
-  EMAIL: '接收邮箱',
-  ROLE_ID: '角色ID',
-  CHARACTER_NAME: '角色名称',
-  PLAYER_TAG: '玩家Tag',
-}
-
 function getFieldLabel(field: DescriptorField): string {
-  return atomLabelMap[field.atomCode] || field.atomCode
+  const code = field.atomCode || ''
+  const atomLabelKeys: Record<string, string> = {
+    ACCOUNT: 'productDetail.accountAtomLabel',
+    SERVER: 'productDetail.serverAtomLabel',
+    REGION: 'productDetail.regionAtomLabel',
+    EMAIL: 'productDetail.emailAtomLabel',
+    ROLE_ID: 'productDetail.roleIdAtomLabel',
+    CHARACTER_NAME: 'productDetail.charNameAtomLabel',
+    PLAYER_TAG: 'productDetail.playerTagAtomLabel',
+  }
+  if (code && atomLabelKeys[code]) {
+    return t(atomLabelKeys[code])
+  }
+  return code
 }
 
 function getFieldPlaceholder(field: DescriptorField): string {
-  if (field.atomCode === 'ACCOUNT') return '请输入您的游戏账号 / QQ / 微信号'
-  if (field.atomCode === 'EMAIL') return '请输入接收卡密 / 订单通知的邮箱'
-  if (field.atomCode === 'SERVER') return '请选择游戏区服'
-  if (field.atomCode === 'ROLE_ID') return '请输入角色ID'
-  return `请输入${getFieldLabel(field)}`
+  const code = field.atomCode || ''
+  if (code === 'ACCOUNT') return t('productDetail.accountInputPlaceholder')
+  if (code === 'EMAIL') return t('productDetail.emailInputPlaceholder')
+  if (code === 'SERVER') return t('productDetail.serverSelectPlaceholder')
+  if (code === 'ROLE_ID') return t('productDetail.roleIdPlaceholder')
+  return t('productDetail.pleaseEnter', { label: getFieldLabel(field) })
 }
 
 const currentSku = computed<SkuInfo | undefined>(() => {
@@ -431,7 +436,7 @@ async function fetchDetail() {
       descriptorFields.value = []
     }
   } catch (err: any) {
-    toast.add({ title: err.message || '获取商品详情失败', color: 'error' })
+    toast.add({ title: err.message || t('productDetail.loadFailed'), color: 'error' })
   } finally {
     loading.value = false
   }
@@ -439,7 +444,7 @@ async function fetchDetail() {
 
 async function toggleFavorite() {
   if (!authStore.isLoggedIn) {
-    toast.add({ title: '请先登录后再进行收藏', color: 'warning' })
+    toast.add({ title: t('productDetail.loginFirstForFavorite'), color: 'warning' })
     navigateTo('/login')
     return
   }
@@ -450,18 +455,18 @@ async function toggleFavorite() {
     if (isFavorited.value) {
       await productApi.removeFavorite(productId.value)
       isFavorited.value = false
-      toast.add({ title: '已取消收藏', color: 'neutral' })
+      toast.add({ title: t('productDetail.unfavoritedToast'), color: 'neutral' })
     } else {
       await productApi.addFavorite(productId.value)
       isFavorited.value = true
-      toast.add({ title: '已加入收藏', color: 'success' })
+      toast.add({ title: t('productDetail.favoritedToast'), color: 'success' })
     }
   } catch (err: any) {
-    if (err.statusCode === 401 || (err.message && (err.message.includes('401') || err.message.includes('未登录')))) {
-      toast.add({ title: '请先登录后再进行收藏', color: 'warning' })
+    if (err.statusCode === 401 || (err.message && (err.message.includes('401') || err.message.includes('未登录') || err.message.toLowerCase().includes('unauthorized')))) {
+      toast.add({ title: t('productDetail.loginFirstForFavorite'), color: 'warning' })
       navigateTo('/login')
     } else {
-      toast.add({ title: err.message || '操作失败', color: 'error' })
+      toast.add({ title: err.message || t('productDetail.operationFailed'), color: 'error' })
     }
   } finally {
     favLoading.value = false

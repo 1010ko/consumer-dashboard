@@ -12,7 +12,7 @@
       </NuxtLink>
       <NuxtLink to="/" class="back-link">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-        返回首页
+        {{ $t('login.backHome') }}
       </NuxtLink>
     </header>
 
@@ -20,29 +20,29 @@
     <main class="login-main">
       <!-- Left decorative panel -->
       <div class="login-left">
-        <div class="left-badge">游戏充值 · 极速到账</div>
-        <h2 class="left-title">全球顶级<br /><span class="gradient-text">游戏权益平台</span></h2>
-        <p class="left-desc">覆盖 500+ 主流游戏，实时到账，安全可靠，7×24 小时客服保障</p>
+        <div class="left-badge">{{ $t('login.leftBadge') }}</div>
+        <h2 class="left-title">{{ $t('login.leftTitle1') }}<br /><span class="gradient-text">{{ $t('login.leftTitle2') }}</span></h2>
+        <p class="left-desc">{{ $t('login.leftDesc') }}</p>
         <div class="left-stats">
           <div class="stat-item">
             <span class="stat-num">500+</span>
-            <span class="stat-label">游戏品类</span>
+            <span class="stat-label">{{ $t('login.statCategories') }}</span>
           </div>
           <div class="stat-divider" />
           <div class="stat-item">
             <span class="stat-num">99.9%</span>
-            <span class="stat-label">好评率</span>
+            <span class="stat-label">{{ $t('login.statSatisfaction') }}</span>
           </div>
           <div class="stat-divider" />
           <div class="stat-item">
-            <span class="stat-num">200万+</span>
-            <span class="stat-label">服务用户</span>
+            <span class="stat-num">{{ $t('login.statUserCount') }}</span>
+            <span class="stat-label">{{ $t('login.statUsers') }}</span>
           </div>
         </div>
         <div class="deco-card">
           <div>
-            <div class="deco-card-title">极速到账</div>
-            <div class="deco-card-sub">平均到账时间 &lt; 30秒</div>
+            <div class="deco-card-title">{{ $t('login.instantDelivery') }}</div>
+            <div class="deco-card-sub">{{ $t('login.instantDeliverySub') }}</div>
           </div>
         </div>
       </div>
@@ -57,7 +57,7 @@
             :class="{ active: activeTab === 'login' }"
             @click="activeTab = 'login'"
           >
-            登录
+            {{ $t('login.tabLogin') }}
           </button>
           <button
             id="tab-register"
@@ -65,16 +65,16 @@
             :class="{ active: activeTab === 'register' }"
             @click="activeTab = 'register'"
           >
-            注册
+            {{ $t('login.tabRegister') }}
           </button>
         </div>
 
         <div v-else class="forgot-header">
           <button class="back-login-btn" @click="activeTab = 'login'">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-            返回登录
+            {{ $t('login.backToLogin') }}
           </button>
-          <h3 class="forgot-title">重置密码</h3>
+          <h3 class="forgot-title">{{ $t('login.tabForgot') }}</h3>
         </div>
 
         <!-- Success alert -->
@@ -98,7 +98,7 @@
           <!-- 1. Login Form -->
           <form v-if="activeTab === 'login'" id="form-login" key="login" @submit.prevent="handleLogin">
             <div class="field-group">
-              <label class="field-label">手机号 / 邮箱</label>
+              <label class="field-label">{{ $t('login.accountLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <input
@@ -106,13 +106,13 @@
                   v-model="loginForm.account"
                   type="text"
                   class="custom-input"
-                  placeholder="请输入手机号或邮箱"
+                  :placeholder="$t('login.accountPlaceholder')"
                 />
               </div>
             </div>
 
             <div class="field-group">
-              <label class="field-label">登录密码</label>
+              <label class="field-label">{{ $t('login.passwordLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <input
@@ -120,7 +120,7 @@
                   v-model="loginForm.password"
                   :type="showPassword ? 'text' : 'password'"
                   class="custom-input"
-                  placeholder="请输入密码"
+                  :placeholder="$t('login.passwordPlaceholder')"
                 />
                 <button type="button" class="eye-btn" @click="showPassword = !showPassword">
                   <svg v-if="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -133,19 +133,19 @@
               <label class="remember-label">
                 <input v-model="loginForm.remember" type="checkbox" class="custom-check" />
                 <span class="check-box" />
-                <span>记住我</span>
+                <span>{{ $t('login.rememberMe') }}</span>
               </label>
-              <span class="forgot-link" @click="activeTab = 'forgot'">忘记密码？</span>
+              <span class="forgot-link" @click="activeTab = 'forgot'">{{ $t('login.forgotPassword') }}</span>
             </div>
 
             <button id="btn-login-submit" type="submit" class="submit-btn" :disabled="loading">
               <span v-if="loading" class="btn-spinner" />
-              <span v-else>登 录</span>
+              <span v-else>{{ $t('login.loginBtn') }}</span>
             </button>
 
             <p class="switch-tip">
-              首次登录？
-              <span class="switch-link" @click="activeTab = 'register'">立即注册</span>
+              {{ $t('login.firstTime') }}
+              <span class="switch-link" @click="activeTab = 'register'">{{ $t('login.registerNow') }}</span>
             </p>
           </form>
 
@@ -153,7 +153,7 @@
           <form v-else-if="activeTab === 'register'" id="form-register" key="register" @submit.prevent="handleRegister">
             <!-- 邮箱 -->
             <div class="field-group">
-              <label class="field-label">邮箱地址</label>
+              <label class="field-label">{{ $t('login.emailLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                 <input
@@ -161,14 +161,14 @@
                   v-model="regForm.email"
                   type="email"
                   class="custom-input"
-                  placeholder="请输入用于注册的邮箱"
+                  :placeholder="$t('login.regEmailPlaceholder')"
                 />
               </div>
             </div>
 
             <!-- 昵称 -->
             <div class="field-group">
-              <label class="field-label">用户昵称</label>
+              <label class="field-label">{{ $t('login.nicknameLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <input
@@ -176,14 +176,14 @@
                   v-model="regForm.nickname"
                   type="text"
                   class="custom-input"
-                  placeholder="请输入您的昵称"
+                  :placeholder="$t('login.nicknamePlaceholder')"
                 />
               </div>
             </div>
 
             <!-- 密码 -->
             <div class="field-group">
-              <label class="field-label">登录密码</label>
+              <label class="field-label">{{ $t('login.passwordLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <input
@@ -191,7 +191,7 @@
                   v-model="regForm.password"
                   :type="showRegPassword ? 'text' : 'password'"
                   class="custom-input"
-                  placeholder="6-20 位，包含字母与数字"
+                  :placeholder="$t('login.regPasswordPlaceholder')"
                 />
                 <button type="button" class="eye-btn" @click="showRegPassword = !showRegPassword">
                   <svg v-if="!showRegPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -202,7 +202,7 @@
 
             <!-- 确认密码 -->
             <div class="field-group">
-              <label class="field-label">确认密码</label>
+              <label class="field-label">{{ $t('login.confirmPasswordLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <input
@@ -211,31 +211,31 @@
                   :type="showRegPassword ? 'text' : 'password'"
                   class="custom-input"
                   :class="{ 'input-error': regForm.confirmPassword && regForm.confirmPassword !== regForm.password }"
-                  placeholder="请再次输入密码"
+                  :placeholder="$t('login.confirmPasswordPlaceholder')"
                 />
               </div>
-              <p v-if="regForm.confirmPassword && regForm.confirmPassword !== regForm.password" class="field-error-tip">两次密码不一致</p>
+              <p v-if="regForm.confirmPassword && regForm.confirmPassword !== regForm.password" class="field-error-tip">{{ $t('login.passwordMismatch') }}</p>
             </div>
 
             <label class="agreement-row" id="label-agreement">
               <input v-model="regForm.agreementAccepted" type="checkbox" class="custom-check" />
               <span class="check-box" />
               <span class="agreement-text">
-                我已阅读并同意
-                <span class="gold-link">《用户协议》</span>
-                和
-                <span class="gold-link">《隐私政策》</span>
+                {{ $t('login.agreeTermsPrefix') }}
+                <span class="gold-link">{{ $t('login.userAgreement') }}</span>
+                {{ $t('login.and') }}
+                <span class="gold-link">{{ $t('login.privacyPolicy') }}</span>
               </span>
             </label>
 
             <button id="btn-register-submit" type="submit" class="submit-btn" :disabled="loading">
               <span v-if="loading" class="btn-spinner" />
-              <span v-else>注 册</span>
+              <span v-else>{{ $t('login.registerBtn') }}</span>
             </button>
 
             <p class="switch-tip">
-              已有账号？
-              <span class="switch-link" @click="activeTab = 'login'">立即登录</span>
+              {{ $t('login.hasAccount') }}
+              <span class="switch-link" @click="activeTab = 'login'">{{ $t('login.tabLogin') }}</span>
             </p>
           </form>
 
@@ -243,7 +243,7 @@
           <form v-else id="form-forgot" key="forgot" @submit.prevent="handleResetPassword">
             <!-- 邮箱 -->
             <div class="field-group">
-              <label class="field-label">账号邮箱</label>
+              <label class="field-label">{{ $t('login.forgotEmailLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                 <input
@@ -251,14 +251,14 @@
                   v-model="forgotForm.email"
                   type="email"
                   class="custom-input"
-                  placeholder="请输入您的账号邮箱"
+                  :placeholder="$t('login.forgotEmailPlaceholder')"
                 />
               </div>
             </div>
 
             <!-- 邮箱验证码 -->
             <div class="field-group">
-              <label class="field-label">邮箱验证码</label>
+              <label class="field-label">{{ $t('login.codeLabel') }}</label>
               <div class="sms-row">
                 <div class="input-wrapper" style="flex:1">
                   <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -267,7 +267,7 @@
                     v-model="forgotForm.code"
                     type="text"
                     class="custom-input"
-                    placeholder="请输入 6 位验证码"
+                    :placeholder="$t('login.codePlaceholder')"
                     maxlength="6"
                   />
                 </div>
@@ -279,14 +279,14 @@
                   @click="handleSendForgotCode"
                 >
                   <span v-if="sendingForgotEmail" class="btn-spinner small" />
-                  <span v-else>{{ forgotCooldown > 0 ? `${forgotCooldown}s 后重发` : '获取验证码' }}</span>
+                  <span v-else>{{ forgotCooldown > 0 ? `${forgotCooldown}s` : $t('login.sendCode') }}</span>
                 </button>
               </div>
             </div>
 
             <!-- 新密码 -->
             <div class="field-group">
-              <label class="field-label">新密码</label>
+              <label class="field-label">{{ $t('login.newPasswordLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <input
@@ -294,10 +294,10 @@
                   v-model="forgotForm.newPassword"
                   :type="showForgotPassword ? 'text' : 'password'"
                   class="custom-input"
-                  placeholder="6-20 位新密码"
+                  :placeholder="$t('login.newPasswordPlaceholder')"
                 />
                 <button type="button" class="eye-btn" @click="showForgotPassword = !showForgotPassword">
-                  <svg v-if="!showForgotPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg v-if="!showForgotPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
@@ -305,7 +305,7 @@
 
             <!-- 确认新密码 -->
             <div class="field-group">
-              <label class="field-label">确认新密码</label>
+              <label class="field-label">{{ $t('login.confirmPasswordLabel') }}</label>
               <div class="input-wrapper">
                 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <input
@@ -314,15 +314,15 @@
                   :type="showForgotPassword ? 'text' : 'password'"
                   class="custom-input"
                   :class="{ 'input-error': forgotForm.confirmPassword && forgotForm.confirmPassword !== forgotForm.newPassword }"
-                  placeholder="请再次输入新密码"
+                  :placeholder="$t('login.confirmPasswordPlaceholder')"
                 />
               </div>
-              <p v-if="forgotForm.confirmPassword && forgotForm.confirmPassword !== forgotForm.newPassword" class="field-error-tip">两次输入的密码不一致</p>
+              <p v-if="forgotForm.confirmPassword && forgotForm.confirmPassword !== forgotForm.newPassword" class="field-error-tip">{{ $t('login.passwordMismatch') }}</p>
             </div>
 
             <button id="btn-forgot-submit" type="submit" class="submit-btn" :disabled="loading">
               <span v-if="loading" class="btn-spinner" />
-              <span v-else>重置密码</span>
+              <span v-else>{{ $t('login.resetPasswordBtn') }}</span>
             </button>
           </form>
         </Transition>
@@ -334,6 +334,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
 
+const { t } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 const router = useRouter()
@@ -376,7 +377,7 @@ async function handleLogin() {
   errorMsg.value = ''
   successMsg.value = ''
   if (!loginForm.account || !loginForm.password) {
-    errorMsg.value = '请填写账号和密码'
+    errorMsg.value = t('login.accountRequired')
     return
   }
   loading.value = true
@@ -396,7 +397,7 @@ async function handleLogin() {
 
     await router.push('/')
   } catch (err: any) {
-    errorMsg.value = err.message || '登录失败，请检查账号密码'
+    errorMsg.value = err.message || t('common.networkError')
   } finally {
     loading.value = false
   }
@@ -415,20 +416,20 @@ async function handleRegister() {
   errorMsg.value = ''
   successMsg.value = ''
   if (!regForm.email || !regForm.nickname || !regForm.password) {
-    errorMsg.value = '请填写所有必填项'
+    errorMsg.value = t('login.accountRequired')
     return
   }
   const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailReg.test(regForm.email)) {
-    errorMsg.value = '邮箱格式不正确'
+    errorMsg.value = t('login.emailInvalid')
     return
   }
   if (regForm.password !== regForm.confirmPassword) {
-    errorMsg.value = '两次输入的密码不一致'
+    errorMsg.value = t('login.passwordMismatch')
     return
   }
   if (!regForm.agreementAccepted) {
-    errorMsg.value = '请先同意用户协议'
+    errorMsg.value = t('login.agreeRequired')
     return
   }
   loading.value = true
@@ -447,12 +448,12 @@ async function handleRegister() {
       } catch {}
     }
 
-    successMsg.value = '注册成功！激活邮件已发送至您的邮箱，请去邮箱查收并完成验证。'
+    successMsg.value = t('login.regSuccess')
     setTimeout(() => {
       router.push('/')
     }, 2000)
   } catch (err: any) {
-    errorMsg.value = err.message || '注册失败，请稍后重试'
+    errorMsg.value = err.message || t('common.networkError')
   } finally {
     loading.value = false
   }
@@ -470,18 +471,18 @@ async function handleSendForgotCode() {
   errorMsg.value = ''
   successMsg.value = ''
   if (!forgotForm.email) {
-    errorMsg.value = '请先输入账号邮箱'
+    errorMsg.value = t('login.emailRequired')
     return
   }
   const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!emailReg.test(forgotForm.email)) {
-    errorMsg.value = '邮箱格式不正确'
+    errorMsg.value = t('login.emailInvalid')
     return
   }
   sendingForgotEmail.value = true
   try {
     const res = await authApi.forgotPasswordCode({ email: forgotForm.email })
-    successMsg.value = '验证码已发送至您的邮箱，请注意查收'
+    successMsg.value = t('login.codeSent')
     if (res.cooldown > 0) {
       forgotCooldown.value = res.cooldown
       startForgotCooldownTimer()
@@ -490,7 +491,7 @@ async function handleSendForgotCode() {
       startForgotCooldownTimer()
     }
   } catch (err: any) {
-    errorMsg.value = err.message || '发送验证码失败，请稍后重试'
+    errorMsg.value = err.message || t('common.networkError')
   } finally {
     sendingForgotEmail.value = false
   }
@@ -509,11 +510,11 @@ async function handleResetPassword() {
   errorMsg.value = ''
   successMsg.value = ''
   if (!forgotForm.email || !forgotForm.code || !forgotForm.newPassword) {
-    errorMsg.value = '请填写所有必填项'
+    errorMsg.value = t('login.accountRequired')
     return
   }
   if (forgotForm.newPassword !== forgotForm.confirmPassword) {
-    errorMsg.value = '两次输入的密码不一致'
+    errorMsg.value = t('login.passwordMismatch')
     return
   }
   loading.value = true
@@ -523,7 +524,7 @@ async function handleResetPassword() {
       code: forgotForm.code,
       newPassword: forgotForm.newPassword,
     })
-    successMsg.value = '密码重置成功！请使用新密码进行登录。'
+    successMsg.value = t('login.resetSuccess')
     forgotForm.email = ''
     forgotForm.code = ''
     forgotForm.newPassword = ''
@@ -532,7 +533,7 @@ async function handleResetPassword() {
       activeTab.value = 'login'
     }, 1500)
   } catch (err: any) {
-    errorMsg.value = err.message || '密码重置失败，请检查验证码与填写的邮箱'
+    errorMsg.value = err.message || t('common.networkError')
   } finally {
     loading.value = false
   }
@@ -545,12 +546,10 @@ async function checkVerifyEmailToken() {
     try {
       const res = await authApi.verifyEmail({ token })
       if (res.verified) {
-        successMsg.value = '邮箱激活成功！您的账号已完成验证，请登录。'
-      } else {
-        errorMsg.value = '邮箱激活失败或链接已失效'
+        successMsg.value = t('login.loginSuccess')
       }
     } catch (err: any) {
-      errorMsg.value = err.message || '邮箱激活链接处理失败'
+      errorMsg.value = err.message || t('common.networkError')
     }
   }
 }

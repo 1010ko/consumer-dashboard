@@ -1,6 +1,6 @@
 <template>
   <div class="pb-[100px]">
-    <PageHeader title="订单详情" back="/orders">
+    <PageHeader :title="$t('orderDetail.title')" back="/orders">
       <template #right>
         <NuxtLink
           to="/orders"
@@ -87,7 +87,7 @@
 
       <!-- Product Info -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">📦 商品信息</div>
+        <div class="text-[15px] font-bold text-white mb-4">📦 {{ $t('orderDetail.productInfoTitle') }}</div>
         <div
           v-for="(item, idx) in (orderDetail.items && orderDetail.items.length > 0 ? orderDetail.items : [{ itemId: '', productName: orderDetail.brief.productName, skuName: orderDetail.brief.skuSpec, qty: orderDetail.brief.quantity, unitPrice: orderDetail.brief.totalAmount, currency: orderDetail.brief.totalCurrency, cardSecretViewStatus: '' }])"
           :key="item.itemId || idx"
@@ -110,8 +110,8 @@
           <!-- 卡密展示区块 -->
           <div v-if="item.cardSecretViewStatus" class="bg-gold-400/10 border border-gold-400/20 rounded-xl p-3 flex justify-between items-center">
             <div class="text-xs text-gray-300">
-              <span class="text-gray-400">卡密信息: </span>
-              <strong class="text-gold-400 font-mono">{{ cardSecrets[item.itemId] || (item.cardSecretViewStatus === 'unviewed' ? '点击可一次性显示' : '已查看过(已掩码)') }}</strong>
+              <span class="text-gray-400">{{ $t('orderDetail.cardSecretLabel') }} </span>
+              <strong class="text-gold-400 font-mono">{{ cardSecrets[item.itemId] || (item.cardSecretViewStatus === 'unviewed' ? $t('orderDetail.cardSecretClickToView') : $t('orderDetail.cardSecretViewed')) }}</strong>
             </div>
             <UButton
               v-if="item.cardSecretViewStatus === 'unviewed' && !cardSecrets[item.itemId]"
@@ -120,7 +120,7 @@
               :loading="cardLoading[item.itemId]"
               @click="viewCardSecret(item.itemId)"
             >
-              查看卡密
+              {{ $t('orderDetail.viewCardSecret') }}
             </UButton>
           </div>
         </div>
@@ -128,37 +128,37 @@
 
       <!-- Order Info -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">📋 订单信息</div>
+        <div class="text-[15px] font-bold text-white mb-4">📋 {{ $t('orderDetail.orderInfoTitle') }}</div>
         <div class="grid grid-cols-[120px_1fr] gap-3 text-[13px]">
-          <div class="text-gray-500">订单编号</div>
+          <div class="text-gray-500">{{ $t('orderDetail.orderNo') }}</div>
           <div class="text-white font-mono">{{ orderDetail.brief.orderNo }}</div>
 
-          <div class="text-gray-500">下单时间</div>
+          <div class="text-gray-500">{{ $t('orderDetail.orderTime') }}</div>
           <div class="text-white">{{ formatDate(orderDetail.brief.createdAt) }}</div>
 
-          <div class="text-gray-500">接收账号</div>
+          <div class="text-gray-500">{{ $t('orderDetail.receiverAccount') }}</div>
           <div class="text-white">{{ orderDetail.accountInfo || '-' }}</div>
 
-          <div class="text-gray-500">支付方式</div>
-          <div class="text-white">{{ orderDetail.paymentMethod || '未支付' }}</div>
+          <div class="text-gray-500">{{ $t('orderDetail.payMethod') }}</div>
+          <div class="text-white">{{ orderDetail.paymentMethod || $t('orderDetail.unpaid') }}</div>
         </div>
       </div>
 
       <!-- Price Detail -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">💰 费用明细</div>
+        <div class="text-[15px] font-bold text-white mb-4">💰 {{ $t('orderDetail.priceDetailTitle') }}</div>
 
         <div class="flex justify-between py-2 text-sm text-gray-500">
-          <span>商品总额</span>
+          <span>{{ $t('orderDetail.productTotal') }}</span>
           <span>{{ formatAmount(orderDetail.brief.totalAmount, orderDetail.brief.totalCurrency) }}</span>
         </div>
         <div v-if="Number(orderDetail.couponDiscountAmount) > 0" class="flex justify-between py-2 text-sm text-amber-400">
-          <span>优惠券抵扣</span>
+          <span>{{ $t('orderDetail.couponDiscount') }}</span>
           <span>-{{ formatAmount(orderDetail.couponDiscountAmount, orderDetail.brief.totalCurrency) }}</span>
         </div>
 
         <div class="flex justify-between pt-4 mt-2 text-sm border-t-2 border-gold-400/20">
-          <span class="text-gray-500">实付金额</span>
+          <span class="text-gray-500">{{ $t('orderDetail.payableAmount') }}</span>
           <span class="text-[22px] font-extrabold text-gold-400">
             {{ formatAmount(orderDetail.payAmount || orderDetail.brief.totalAmount, orderDetail.payCurrency || orderDetail.brief.totalCurrency) }}
           </span>
@@ -179,7 +179,7 @@
         class="bg-gold-400 text-dark-800 font-bold"
         @click="handlePayNow"
       >
-        去支付
+        {{ $t('orders.btnPayNow') }}
       </UButton>
       <UButton
         v-if="isWaitPay"
@@ -188,7 +188,7 @@
         size="md"
         @click="handleCancelOrder"
       >
-        取消订单
+        {{ $t('orders.btnCancelOrder') }}
       </UButton>
       <UButton
         v-if="isCompleted"
@@ -196,7 +196,7 @@
         size="md"
         @click="handleBuyAgain"
       >
-        再次购买
+        {{ $t('orders.btnBuyAgain') }}
       </UButton>
       <UButton
         v-if="isCompleted"
@@ -205,7 +205,7 @@
         size="md"
         @click="handleApplyAfterSale"
       >
-        申请售后
+        {{ $t('orders.btnApplyAfterSale') }}
       </UButton>
       <UButton
         variant="outline"
@@ -213,17 +213,18 @@
         size="md"
         @click="handleContactCS"
       >
-        联系客服
+        {{ $t('orders.btnContactService') }}
       </UButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { OrderDetailReply, CardSecretReply } from '~/generated/api/consumer_bff.pb'
+import type { OrderDetailReply } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ middleware: 'auth' })
 
+const { t } = useI18n()
 const route = useRoute()
 const orderApi = useOrderApi()
 const toast = useToast()
@@ -241,24 +242,24 @@ const statusDesc = computed(() => {
   if (!orderDetail.value?.brief) return ''
   const s = orderDetail.value.brief.status
   const map: Record<string, string> = {
-    wait_pay: '请尽快完成支付，超时订单将自动取消',
-    paid: '商家正在处理您的订单，请耐心等待',
-    completed: '交易已完成，感谢您的购买',
-    cancelled: '订单已取消',
-    refunding: '退款申请处理中',
-    refunded: '退款成功',
+    wait_pay: t('orderDetail.waitPayDesc'),
+    paid: t('orderDetail.paidDesc'),
+    completed: t('orderDetail.completedDesc'),
+    cancelled: t('orderDetail.cancelledDesc'),
+    refunding: t('orderDetail.refundingDesc'),
+    refunded: t('orderDetail.refundedDesc'),
   }
-  return map[s] || '订单处理中'
+  return map[s] || t('orderDetail.processingDesc')
 })
 
-const statusTextMap: Record<string, string> = {
-  wait_pay: '待付款',
-  paid: '已付款',
-  completed: '已完成',
-  cancelled: '已取消',
-  refunding: '退款中',
-  refunded: '已退款',
-}
+const statusTextMap = computed<Record<string, string>>(() => ({
+  wait_pay: t('orders.statusPendingPayment'),
+  paid: t('orders.statusPaid'),
+  completed: t('orders.statusCompleted'),
+  cancelled: t('orders.statusCancelled'),
+  refunding: t('afterSale.statusRefunding'),
+  refunded: t('afterSale.statusRefunded'),
+}))
 
 const statusBannerClass = computed(() => {
   if (!orderDetail.value?.brief) return ''
@@ -293,10 +294,10 @@ const timelineSteps = computed(() => {
   const brief = orderDetail.value.brief
   const s = brief.status
   return [
-    { label: '提交订单', time: formatDate(brief.createdAt), state: 'completed' },
-    { label: '支付确认', time: orderDetail.value.payExpireAt ? formatDate(orderDetail.value.payExpireAt) : '', state: s === 'wait_pay' ? 'active' : 'completed' },
-    { label: '履约处理', time: '', state: ['paid', 'completed'].includes(s) ? (s === 'completed' ? 'completed' : 'active') : '' },
-    { label: '交易完成', time: '', state: s === 'completed' ? 'completed' : '' },
+    { label: t('orderDetail.stepSubmit'), time: formatDate(brief.createdAt), state: 'completed' },
+    { label: t('orderDetail.stepPayConfirm'), time: orderDetail.value.payExpireAt ? formatDate(orderDetail.value.payExpireAt) : '', state: s === 'wait_pay' ? 'active' : 'completed' },
+    { label: t('orderDetail.stepFulfillment'), time: '', state: ['paid', 'completed'].includes(s) ? (s === 'completed' ? 'completed' : 'active') : '' },
+    { label: t('orderDetail.stepCompleted'), time: '', state: s === 'completed' ? 'completed' : '' },
   ]
 })
 
@@ -306,7 +307,7 @@ async function fetchOrderDetail() {
     const res = await orderApi.getOrderDetail(orderId.value)
     orderDetail.value = res
   } catch (err: any) {
-    toast.add({ title: err.message || '获取订单详情失败', color: 'error' })
+    toast.add({ title: err.message || t('orderDetail.fetchDetailFailed'), color: 'error' })
   } finally {
     loading.value = false
   }
@@ -319,7 +320,7 @@ async function viewCardSecret(itemId: string) {
     const res = await orderApi.getCardSecret(orderId.value, itemId)
     cardSecrets.value[itemId] = res.cardSecret || '******'
   } catch (err: any) {
-    toast.add({ title: err.message || '获取卡密失败', color: 'error' })
+    toast.add({ title: err.message || t('orderDetail.getCardFailed'), color: 'error' })
   } finally {
     cardLoading.value[itemId] = false
   }
@@ -329,10 +330,10 @@ async function handleCancelOrder() {
   if (!orderDetail.value?.brief) return
   try {
     await orderApi.cancelOrder(orderDetail.value.brief.orderId)
-    toast.add({ title: '订单已取消', color: 'neutral' })
+    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral' })
     await fetchOrderDetail()
   } catch (err: any) {
-    toast.add({ title: err.message || '取消订单失败', color: 'error' })
+    toast.add({ title: err.message || t('orderDetail.cancelOrderFailed'), color: 'error' })
   }
 }
 
@@ -368,7 +369,6 @@ async function handlePayNow() {
   try {
     let payInit: any = null
 
-    // 对已存在的待支付订单，优先调用换支付方式 / 重试 API (POST /v1/consumer/orders/{orderNo}/payments/switch)
     try {
       payInit = await orderApi.switchPayMethod(orderNo, {
         orderNo,
@@ -377,7 +377,6 @@ async function handlePayNow() {
         returnUrl,
       })
     } catch {
-      // 容错降级：若 switch 不可用则尝试 initiatePayment
       try {
         payInit = await orderApi.initiatePayment(orderNo, {
           orderNo,
@@ -386,7 +385,6 @@ async function handlePayNow() {
           returnUrl,
         })
       } catch (err: any) {
-        // 自动拉取该国家可用渠道重试
         const res = await orderApi.listPayMethods(countryCode)
         const methods = res?.items || []
         const fallbackCode = methods[0]?.methodCode || ''
@@ -413,7 +411,7 @@ async function handlePayNow() {
       query: { orderNo, paymentNo },
     })
   } catch (err: any) {
-    toast.add({ title: err.message || '发起支付失败', color: 'error' })
+    toast.add({ title: err.message || t('orderDetail.payInitFailed'), color: 'error' })
   }
 }
 

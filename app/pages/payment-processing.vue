@@ -11,7 +11,7 @@
           <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-emerald-500 border-emerald-500 text-white">
             ✓
           </div>
-          <span class="text-xs text-white/50">提交订单</span>
+          <span class="text-xs text-white/50">{{ $t('paymentProcessing.stepSubmit') }}</span>
         </div>
 
         <div class="w-15 h-0.5 bg-gold-400 mx-2 mb-6" />
@@ -20,7 +20,7 @@
           <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-gold-400/20 border-gold-400 text-gold-400 shadow-[0_0_20px_rgba(255,215,0,0.3)]">
             2
           </div>
-          <span class="text-xs text-gold-400">等待支付确认</span>
+          <span class="text-xs text-gold-400">{{ $t('paymentProcessing.stepWaiting') }}</span>
         </div>
 
         <div class="w-15 h-0.5 bg-white/10 mx-2 mb-6" />
@@ -29,7 +29,7 @@
           <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-white/8 border-white/15 text-white/50">
             3
           </div>
-          <span class="text-xs text-white/50">完成</span>
+          <span class="text-xs text-white/50">{{ $t('paymentProcessing.stepDone') }}</span>
         </div>
       </div>
 
@@ -39,35 +39,35 @@
         <div class="absolute inset-3 rounded-full border-[3px] border-transparent border-b-gold-400 animate-[spin_1.5s_linear_infinite_reverse]" />
         <div class="absolute inset-6 rounded-full border-[3px] border-transparent border-l-gold-400 animate-[spin_2s_linear_infinite]" />
         <div class="absolute inset-9 flex items-center justify-center text-xl font-black text-gold-400">
-          支付
+          <UIcon name="i-heroicons-credit-card" class="w-8 h-8 text-gold-400" />
         </div>
       </div>
 
-      <div class="text-xl font-bold text-white mb-2">正在进行支付确认...</div>
-      <div class="text-sm text-white/50 mb-6">请勿关闭页面，正在与支付网关进行状态同步</div>
+      <div class="text-xl font-bold text-white mb-2">{{ $t('paymentProcessing.title') }}</div>
+      <div class="text-sm text-white/50 mb-6">{{ $t('paymentProcessing.subTitle') }}</div>
 
       <!-- Real Order Info -->
       <div v-if="orderDetail" class="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4 text-left mb-6 space-y-2 text-xs">
         <div class="flex justify-between text-zinc-400">
-          <span>订单编号:</span>
+          <span>{{ $t('paymentProcessing.orderNo') }}</span>
           <span class="text-white font-mono font-bold">{{ orderNo }}</span>
         </div>
         <div class="flex justify-between text-zinc-400">
-          <span>商品名称:</span>
+          <span>{{ $t('paymentProcessing.productName') }}</span>
           <span class="text-white font-medium truncate max-w-[200px]">{{ productName }}</span>
         </div>
         <div class="flex justify-between text-zinc-400">
-          <span>支付金额:</span>
+          <span>{{ $t('paymentProcessing.payAmount') }}</span>
           <span class="text-gold-400 font-extrabold text-sm">{{ payCurrencySymbol }} {{ payAmountFormatted }}</span>
         </div>
         <div class="flex justify-between text-zinc-400">
-          <span>充值信息:</span>
-          <span class="text-white font-medium">{{ orderDetail.accountInfo || '无' }}</span>
+          <span>{{ $t('paymentProcessing.accountInfo') }}</span>
+          <span class="text-white font-medium">{{ orderDetail.accountInfo || $t('paymentProcessing.none') }}</span>
         </div>
       </div>
 
       <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs text-amber-400 mb-6">
-         如您已完成扣款，请稍候片刻，后台处理完成后将自动跳转。
+        {{ $t('paymentProcessing.paidTip') }}
       </div>
 
       <!-- Actions -->
@@ -78,7 +78,7 @@
           class="bg-gradient-to-br from-gold-400 to-[#ffaa00] text-[#0a0a0f] font-extrabold rounded-xl cursor-pointer shadow-lg"
           @click="handleGoToCashier"
         >
-          直接前往三方收银台支付
+          {{ $t('paymentProcessing.goToCashier') }}
         </UButton>
         <UButton
           block
@@ -88,7 +88,7 @@
           class="rounded-xl cursor-pointer text-white border-white/20"
           @click="checkStatusManual(true)"
         >
-          刷新查询支付结果
+          {{ $t('paymentProcessing.refreshStatus') }}
         </UButton>
         <UButton
           block
@@ -98,7 +98,7 @@
           class="rounded-xl cursor-pointer"
           @click="handleCancelPay"
         >
-          ✕ 取消支付 / 返回订单
+          {{ $t('paymentProcessing.cancelPay') }}
         </UButton>
       </div>
     </div>
@@ -108,6 +108,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const orderApi = useOrderApi()
@@ -126,9 +127,9 @@ const currencySymbolMap: Record<string, string> = {
 
 const productName = computed(() => {
   if (orderDetail.value?.items && orderDetail.value.items.length > 0) {
-    return orderDetail.value.items[0].name || orderDetail.value.items[0].title || '充值商品'
+    return orderDetail.value.items[0].name || orderDetail.value.items[0].title || t('common.details')
   }
-  return orderDetail.value?.brief?.name || '充值商品'
+  return orderDetail.value?.brief?.name || t('common.details')
 })
 
 const payAmountFormatted = computed(() => {
@@ -166,10 +167,10 @@ async function handleGoToCashier() {
     if (payInit && payInit.clientActionPayload) {
       window.open(payInit.clientActionPayload, '_blank')
     } else {
-      toast.add({ title: '无法获取收银台地址', color: 'error' })
+      toast.add({ title: t('paymentProcessing.getCashierFailed'), color: 'error' })
     }
   } catch (err: any) {
-    toast.add({ title: '获取收银台地址失败: ' + (err.message || ''), color: 'error' })
+    toast.add({ title: t('paymentProcessing.getCashierError') + (err.message || ''), color: 'error' })
   }
 }
 
@@ -194,7 +195,7 @@ async function checkStatusManual(isManualClick = false) {
       if (pollTimer) clearInterval(pollTimer)
       router.push(`/payment-result?orderNo=${orderNo.value}&status=fail`)
     } else if (isManualClick) {
-      toast.add({ title: '订单确认中，请稍候...', color: 'info' })
+      toast.add({ title: t('paymentProcessing.confirmingToast'), color: 'info' })
     }
   } catch {}
 }

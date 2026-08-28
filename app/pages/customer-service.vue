@@ -4,10 +4,10 @@
     <header class="flex items-center gap-3 px-5 py-3 bg-linear-to-b from-dark-700 to-dark-500 border-b border-white/5 shrink-0">
       <button class="text-white text-lg cursor-pointer bg-transparent border-none" @click="navigateTo('/profile')">←</button>
       <div class="flex-1 text-center">
-        <span class="text-base font-bold text-white block">在线客服</span>
+        <span class="text-base font-bold text-white block">{{ $t('customerService.title') }}</span>
         <UBadge color="success" variant="subtle" size="xs" class="inline-flex items-center gap-1 mt-0.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          在线
+          {{ $t('customerService.online') }}
         </UBadge>
       </div>
       <div class="min-w-10"></div>
@@ -20,33 +20,33 @@
         <!-- Bot avatar -->
         <div class="w-14 h-14 rounded-full bg-linear-to-br from-gold-400/20 to-gold-500/10 border-2 border-gold-400/30 flex items-center justify-center text-[28px] mx-auto mb-3">🤖</div>
 
-        <p class="text-center text-sm text-gray-400 mb-4">您好！我是FuloMax智能客服，请问有什么可以帮您？</p>
+        <p class="text-center text-sm text-gray-400 mb-4">{{ $t('customerService.botGreeting') }}</p>
 
         <!-- Quick action buttons -->
         <div class="flex flex-wrap gap-2 justify-center mb-4">
           <UButton
             v-for="action in quickActions"
-            :key="action"
+            :key="action.key"
             variant="outline"
             color="neutral"
             size="xs"
             :class="[
               'rounded-full text-[13px]',
-              action === '🎧 转人工客服'
+              action.key === 'transfer'
                 ? 'bg-gold-400/10 border border-gold-400/30 text-gold-400 font-semibold'
                 : 'bg-white/5 border border-white/10 text-gray-400'
             ]"
             @click="handleQuickAction(action)"
           >
-            {{ action }}
+            {{ action.label }}
           </UButton>
         </div>
 
         <!-- FAQ section -->
         <div class="mb-4">
-          <div class="text-[13px] font-semibold text-gray-500 mb-2.5">常见问题</div>
+          <div class="text-[13px] font-semibold text-gray-500 mb-2.5">{{ $t('customerService.faqTitle') }}</div>
           <div class="bg-white/3 border border-white/6 rounded-xl overflow-hidden">
-            <div v-if="faqsLoading" class="px-3.5 py-3 text-[13px] text-gray-500 animate-pulse">加载中...</div>
+            <div v-if="faqsLoading" class="px-3.5 py-3 text-[13px] text-gray-500 animate-pulse">{{ $t('common.loading') }}</div>
             <div
               v-for="(faq, idx) in faqs"
               :key="idx"
@@ -65,7 +65,7 @@
         </div>
 
         <!-- Time divider -->
-        <div class="text-center text-[11px] text-gray-600 py-2">今天 14:30</div>
+        <div class="text-center text-[11px] text-gray-600 py-2">{{ $t('customerService.today') }} 14:30</div>
       </div>
 
       <!-- Chat messages area -->
@@ -105,7 +105,9 @@
           </div>
 
           <!-- User avatar -->
-          <div v-if="msg.type === 'user'" class="w-9 h-9 rounded-full bg-gold-400 text-dark-800 text-sm font-extrabold flex items-center justify-center shrink-0">张</div>
+          <div v-if="msg.type === 'user'" class="w-9 h-9 rounded-full bg-gold-400 text-dark-800 text-sm font-extrabold flex items-center justify-center shrink-0">
+            <UIcon name="i-heroicons-user" class="w-5 h-5" />
+          </div>
         </div>
 
         <!-- Typing indicator -->
@@ -127,7 +129,7 @@
             ref="textareaRef"
             v-model="inputText"
             class="flex-1 px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-[20px] text-sm text-white placeholder-gray-600 outline-none resize-none max-h-26 leading-snug focus:border-gold-400/30"
-            placeholder="输入消息..."
+            :placeholder="$t('customerService.inputPlaceholder')"
             rows="1"
             @keydown.enter.prevent="sendMessage"
             @input="autoResize"
@@ -140,10 +142,10 @@
             class="rounded-full font-bold shrink-0"
             @click="sendMessage"
           >
-            发送
+            {{ $t('customerService.send') }}
           </UButton>
         </div>
-        <p class="text-[11px] text-gray-700 text-center mt-2">对话内容可能被用于服务质量改进</p>
+        <p class="text-[11px] text-gray-700 text-center mt-2">{{ $t('customerService.privacyTip') }}</p>
       </div>
     </div>
   </div>
@@ -154,6 +156,7 @@ import type { FaqItem } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ layout: 'blank' })
 
+const { t } = useI18n()
 const ticketApi = useTicketApi()
 const toast = useToast()
 
@@ -163,15 +166,20 @@ const openFaq = ref(-1)
 const chatArea = ref<HTMLElement>()
 const textareaRef = ref<HTMLTextAreaElement>()
 
-const quickActions = ['订单查询', '支付问题', '卡密问题', '退款咨询', '账户问题', '🎧 转人工客服']
+const quickActions = computed(() => [
+  { key: 'order', label: t('customerService.quickOrderQuery') },
+  { key: 'payment', label: t('customerService.quickPaymentProblem') },
+  { key: 'card', label: t('customerService.quickCardProblem') },
+  { key: 'refund', label: t('customerService.quickRefundQuery') },
+  { key: 'account', label: t('customerService.quickAccountProblem') },
+  { key: 'transfer', label: t('customerService.transferToHuman') },
+])
 
 // FAQ 从接口拉取
 const faqs = ref<FaqItem[]>([])
 const faqsLoading = ref(true)
 
-const messages = ref<{ type: string; text: string; orderCard?: any }[]>([
-  { type: 'bot', text: '请问您需要查询哪个订单？我可以帮您查看订单状态。' },
-])
+const messages = ref<{ type: string; text: string; orderCard?: any }[]>([])
 
 const toggleFaq = (idx: number) => { openFaq.value = openFaq.value === idx ? -1 : idx }
 
@@ -183,12 +191,12 @@ const sendMessage = () => {
   isTyping.value = true
   setTimeout(() => {
     isTyping.value = false
-    if (query.includes('订单')) {
-      messages.value.push({ type: 'bot', text: '您可以前往「我的订单」页面查看订单详情和状态，如需进一步帮助请继续说明问题。' })
-    } else if (query.includes('退款')) {
-      messages.value.push({ type: 'bot', text: '退款政策：未使用的卡密可在购买后24小时内申请退款。请进入订单详情页面点击「申请售后」按钮。' })
+    if (query.includes('订单') || query.toLowerCase().includes('order')) {
+      messages.value.push({ type: 'bot', text: t('customerService.botOrderReply') })
+    } else if (query.includes('退款') || query.toLowerCase().includes('refund')) {
+      messages.value.push({ type: 'bot', text: t('customerService.botRefundReply') })
     } else {
-      messages.value.push({ type: 'bot', text: '感谢您的咨询！我已记录您的问题，如需更详细的帮助，建议转接人工客服。' })
+      messages.value.push({ type: 'bot', text: t('customerService.botDefaultReply') })
     }
     nextTick(() => { chatArea.value?.scrollTo({ top: chatArea.value.scrollHeight, behavior: 'smooth' }) })
   }, 1200)
@@ -199,25 +207,25 @@ async function submitTicket(content: string) {
   try {
     await ticketApi.createTicket({
       category: 'other',
-      subject: '人工客服咨询',
+      subject: t('customerService.transferToHuman'),
       description: content,
       priority: '',
       orderNo: '',
     })
-    messages.value.push({ type: 'system', text: '工单已提交，人工客服将尽快为您处理' })
-    toast.add({ title: '工单已提交', color: 'success', icon: 'i-heroicons-check-circle' })
+    messages.value.push({ type: 'system', text: t('customerService.ticketSubmitted') })
+    toast.add({ title: t('customerService.ticketSuccessToast'), color: 'success', icon: 'i-heroicons-check-circle' })
   } catch {
-    messages.value.push({ type: 'bot', text: '转接人工客服失败，请稍后重试。' })
+    messages.value.push({ type: 'bot', text: t('customerService.transferFailed') })
   }
 }
 
-const handleQuickAction = (action: string) => {
-  if (action === '🎧 转人工客服') {
-    messages.value.push({ type: 'system', text: '正在为您转接人工客服，请稍候...' })
-    submitTicket('用户请求转人工客服')
+const handleQuickAction = (action: { key: string; label: string }) => {
+  if (action.key === 'transfer') {
+    messages.value.push({ type: 'system', text: t('customerService.transferring') })
+    submitTicket(t('customerService.userRequestTransfer'))
     return
   }
-  inputText.value = action
+  inputText.value = action.label
   sendMessage()
 }
 
@@ -239,10 +247,10 @@ async function fetchFaqs() {
   } catch {
     // 接口失败时保留默认 FAQ
     faqs.value = [
-      { question: '如何查看已购买的卡密？', answer: '进入「我的订单」页面，找到对应订单点击「查看详情」即可查看卡密信息。', category: 'card' },
-      { question: '支付成功后多久可以收到卡密？', answer: '大部分商品支付成功后1-5分钟内即可收到卡密，少数商品可能需要10-30分钟。', category: 'payment' },
-      { question: '卡密无法使用怎么办？', answer: '请先确认卡密是否对应当前商品，如仍无法使用请联系人工客服处理。', category: 'card' },
-      { question: '如何申请退款？', answer: '未使用的卡密可在购买后24小时内申请退款，进入订单详情点击「申请售后」即可。', category: 'after-sale' },
+      { question: t('customerService.faq1Q'), answer: t('customerService.faq1A'), category: 'card' },
+      { question: t('customerService.faq2Q'), answer: t('customerService.faq2A'), category: 'payment' },
+      { question: t('customerService.faq3Q'), answer: t('customerService.faq3A'), category: 'card' },
+      { question: t('customerService.faq4Q'), answer: t('customerService.faq4A'), category: 'after-sale' },
     ]
   } finally {
     faqsLoading.value = false
@@ -250,6 +258,9 @@ async function fetchFaqs() {
 }
 
 onMounted(() => {
+  messages.value = [
+    { type: 'bot', text: t('customerService.initialBotMsg') },
+  ]
   fetchFaqs()
 })
 </script>

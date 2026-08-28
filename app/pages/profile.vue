@@ -1,6 +1,6 @@
 <template>
   <div class="profile-page min-h-screen bg-[#0a0a0f] text-white pb-16">
-    <PageHeader title="个人中心" back="/" />
+    <PageHeader :title="$t('profile.title')" back="/" />
 
     <!-- Loading skeleton -->
     <div v-if="loading" class="max-w-4xl mx-auto px-4 py-6 animate-pulse space-y-6">
@@ -14,7 +14,7 @@
       <div class="text-4xl mb-4">⚠️</div>
       <div class="text-zinc-400 text-sm mb-4">{{ error }}</div>
       <UButton color="primary" size="sm" class="bg-[#ffd700] text-black font-semibold hover:bg-[#e6a800]" @click="fetchData">
-        重新加载
+        {{ $t('profile.reload') }}
       </UButton>
     </div>
 
@@ -30,7 +30,7 @@
 
           <div class="space-y-1">
             <div class="flex items-center gap-2">
-              <span class="text-xl font-bold tracking-tight text-white">{{ profile?.nickname || authStore.user?.nickname || '用户' }}</span>
+              <span class="text-xl font-bold tracking-tight text-white">{{ profile?.nickname || authStore.user?.nickname || ('profile.user') }}</span>
               <!-- VIP Level Badge -->
               <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border bg-gradient-to-r from-[#ffd700]/15 to-[#ffaa00]/10 border-[#ffd700]/30 text-[#ffd700]">
                 <UIcon name="i-heroicons-sparkles" class="w-3 h-3" />
@@ -48,7 +48,7 @@
         <!-- Settings Gear Button -->
         <button
           class="w-10 h-10 rounded-full bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-zinc-300 hover:text-[#ffd700] hover:bg-[#ffd700]/10 hover:border-[#ffd700]/30 transition-all cursor-pointer"
-          title="系统设置"
+          :title="$t('profile.systemSettings')"
           @click="showSettingsModal = true"
         >
           <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5" />
@@ -60,10 +60,10 @@
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-clipboard-document-list" class="w-5 h-5 text-[#ffd700]" />
-            我的订单
+            {{ $t('profile.myOrders') }}
           </h2>
           <NuxtLink to="/orders?tab=all" class="text-xs text-zinc-400 hover:text-[#ffd700] flex items-center gap-0.5 transition-colors">
-            全部订单
+            {{ $t('profile.allOrders') }}
             <UIcon name="i-heroicons-chevron-right" class="w-3.5 h-3.5" />
           </NuxtLink>
         </div>
@@ -74,7 +74,7 @@
             @click="navigateTo('/orders?tab=all')"
           >
             <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ totalOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">全部</span>
+            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statAll') }}</span>
           </button>
 
           <button
@@ -82,7 +82,7 @@
             @click="navigateTo('/orders?tab=pending_payment')"
           >
             <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ pendingOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">待付款</span>
+            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statPending') }}</span>
           </button>
 
           <button
@@ -93,7 +93,7 @@
             <span v-if="processingOrdersCount > 0" class="absolute top-2 right-4 w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
             <span v-if="processingOrdersCount > 0" class="absolute top-2 right-4 w-2 h-2 rounded-full bg-red-500"></span>
             <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ processingOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">进行中</span>
+            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statProcessing') }}</span>
           </button>
 
           <button
@@ -101,7 +101,7 @@
             @click="navigateTo('/orders?tab=completed')"
           >
             <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ completedOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">已完成</span>
+            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statCompleted') }}</span>
           </button>
         </div>
       </div>
@@ -110,7 +110,7 @@
       <!-- Section 1: 交易与服务 -->
       <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">
-          交易与服务
+          {{ $t('profile.groupTrading') }}
         </div>
         <div class="divide-y divide-white/[0.05]">
           <!-- 我的余额 -->
@@ -119,8 +119,8 @@
               <UIcon name="i-heroicons-wallet" class="w-5 h-5 text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">我的余额</div>
-              <div class="text-xs text-zinc-400">约 {{ displayBalance }}</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.myBalance') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.approx') }} {{ displayBalance }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </NuxtLink>
@@ -131,8 +131,8 @@
               <UIcon name="i-heroicons-ticket" class="w-5 h-5 text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">我的优惠券</div>
-              <div class="text-xs text-zinc-400">{{ availableCouponsCount }} 张可用</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.myCoupons') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.couponsAvailable', { count: availableCouponsCount }) }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </NuxtLink>
@@ -143,8 +143,8 @@
               <UIcon name="i-heroicons-clock" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">交易记录</div>
-              <div class="text-xs text-zinc-400">收支明细 · 充值记录</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.txHistory') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.txHistorySub') }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
@@ -154,7 +154,7 @@
       <!-- Section 2: 个人中心 -->
       <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">
-          个人中心
+          {{ $t('profile.groupPersonal') }}
         </div>
         <div class="divide-y divide-white/[0.05]">
           <!-- 使用管理 -->
@@ -163,8 +163,8 @@
               <UIcon name="i-heroicons-gift" class="w-5 h-5 text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">使用管理</div>
-              <div class="text-xs text-zinc-400">企业发放商品使用</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.redeemManagement') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.redeemManagementSub') }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
@@ -175,8 +175,8 @@
               <UIcon name="i-heroicons-envelope" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">收货管理</div>
-              <div class="text-xs text-zinc-400">管理收货邮箱和手机号</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.receivingManagement') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.receivingManagementSub') }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
@@ -187,8 +187,8 @@
               <UIcon name="i-heroicons-heart" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">我的收藏</div>
-              <div class="text-xs text-zinc-400">已收藏 {{ favoritesList.length }} 件商品</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.myFavorites') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.favoritesCount', { count: favoritesList.length }) }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
@@ -198,7 +198,7 @@
       <!-- Section 3: 账户与帮助 -->
       <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">
-          账户与帮助
+          {{ $t('profile.groupAccount') }}
         </div>
         <div class="divide-y divide-white/[0.05]">
           <!-- 账号安全 -->
@@ -207,8 +207,8 @@
               <UIcon name="i-heroicons-shield-check" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">账号安全</div>
-              <div class="text-xs text-zinc-400">密码 · 手机 · 验证</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.accountSecurity') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.accountSecuritySub') }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
@@ -219,8 +219,8 @@
               <UIcon name="i-heroicons-question-mark-circle" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">帮助中心</div>
-              <div class="text-xs text-zinc-400">常见问题 · 在线客服</div>
+              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.helpCenter') }}</div>
+              <div class="text-xs text-zinc-400">{{ $t('profile.helpCenterSub') }}</div>
             </div>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </NuxtLink>
@@ -233,7 +233,7 @@
         @click="showLogoutConfirm = true"
       >
         <UIcon name="i-heroicons-arrow-right-on-rectangle" class="w-5 h-5" />
-        退出登录
+        {{ $t('profile.logout') }}
       </button>
     </div>
 
@@ -244,7 +244,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold flex items-center gap-2 text-[#ffd700]">
             <UIcon name="i-heroicons-gift" class="w-5 h-5" />
-            使用管理
+            {{ $t('profile.redeemModalTitle') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showRedeemModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -259,19 +259,19 @@
               <input
                 v-model="redeemCode"
                 type="text"
-                placeholder="请输入使用码"
+                :placeholder="$t('profile.redeemPlaceholder')"
                 class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               />
               <button
                 class="px-5 py-2.5 bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-sm rounded-xl hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                 @click="submitRedeemCode"
               >
-                立即使用
+                {{ $t('profile.redeemBtn') }}
               </button>
             </div>
             <div class="text-xs text-zinc-400 flex items-center gap-1">
               <UIcon name="i-heroicons-information-circle" class="w-4 h-4 text-[#ffd700]" />
-              使用码由企业用户发放，可用于使用指定商品
+              {{ $t('profile.redeemDesc') }}
             </div>
           </div>
 
@@ -282,14 +282,14 @@
               :class="redeemTab === 'available' ? 'bg-[#ffd700]/15 text-[#ffd700]' : 'text-zinc-400 hover:text-white'"
               @click="redeemTab = 'available'"
             >
-              可使用 ({{ redeemAvailableList.length }})
+              {{ $t('profile.redeemAvailableTab', { count: redeemAvailableList.length }) }}
             </button>
             <button
               class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer"
               :class="redeemTab === 'history' ? 'bg-[#ffd700]/15 text-[#ffd700]' : 'text-zinc-400 hover:text-white'"
               @click="redeemTab = 'history'"
             >
-              使用记录
+              {{ $t('profile.redeemHistoryTab') }}
             </button>
           </div>
 
@@ -307,7 +307,7 @@
                       class="text-[10px] px-2 py-0.5 rounded font-medium"
                       :class="item.type === 'direct' ? 'bg-green-500/15 text-green-400' : 'bg-[#ffd700]/15 text-[#ffd700]'"
                     >
-                      {{ item.type === 'direct' ? '直充' : '卡密' }}
+                      {{ item.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
                     </span>
                   </div>
                   <div class="text-xs text-zinc-400 mt-0.5">{{ item.desc }}</div>
@@ -317,7 +317,7 @@
                 class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] transition-colors cursor-pointer"
                 @click="openDirectRecharge(item)"
               >
-                去使用
+                {{ $t('profile.useNow') }}
               </button>
             </div>
           </div>
@@ -326,10 +326,10 @@
             <table class="w-full text-xs text-left">
               <thead class="text-zinc-400 border-b border-white/10">
                 <tr>
-                  <th class="py-2">使用时间</th>
-                  <th class="py-2">商品</th>
-                  <th class="py-2">类型</th>
-                  <th class="py-2 text-right">状态</th>
+                  <th class="py-2">{{ $t('profile.redeemTime') }}</th>
+                  <th class="py-2">{{ $t('profile.redeemProduct') }}</th>
+                  <th class="py-2">{{ $t('profile.redeemType') }}</th>
+                  <th class="py-2 text-right">{{ $t('profile.redeemStatus') }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/5">
@@ -337,9 +337,9 @@
                   <td class="py-2.5">{{ h.time }}</td>
                   <td class="py-2.5 font-medium text-white">{{ h.name }}</td>
                   <td class="py-2.5">
-                    <span :class="h.type === '直充' ? 'text-green-400' : 'text-[#ffd700]'">{{ h.type }}</span>
+                    <span :class="h.type === 'direct' ? 'text-green-400' : 'text-[#ffd700]'">{{ h.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}</span>
                   </td>
-                  <td class="py-2.5 text-right font-semibold" :class="h.status === '已使用' ? 'text-green-400' : 'text-red-400'">{{ h.status }}</td>
+                  <td class="py-2.5 text-right font-semibold" :class="h.status === 'used' ? 'text-green-400' : 'text-red-400'">{{ h.status === 'used' ? $t('profile.statusUsed') : $t('profile.statusExpired') }}</td>
                 </tr>
               </tbody>
             </table>
@@ -354,7 +354,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-bolt" class="w-5 h-5 text-green-400" />
-            立即使用 - {{ activeRechargeItem?.name }}
+            {{ $t('profile.useNowTitle', { name: activeRechargeItem?.name }) }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showDirectRechargeModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -365,49 +365,50 @@
         <div class="space-y-4">
           <div class="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs text-zinc-300 flex items-start gap-2">
             <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
-            <span>请仔细核对充值账号信息，直充商品一经充值不可撤回。请确保账号正确无误。</span>
+            <span>{{ $t('profile.directWarning') }}</span>
           </div>
 
           <div class="space-y-3 bg-white/5 border border-white/10 rounded-xl p-4">
             <div class="space-y-1">
-              <label class="text-xs text-zinc-400 font-medium">账号类型 <span class="text-red-400">*</span></label>
+              <label class="text-xs text-zinc-400 font-medium">{{ $t('profile.accountType') }} <span class="text-red-400">*</span></label>
               <div class="flex gap-2">
                 <button
                   class="flex-1 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
                   :class="rechargeForm.accountType === 'qq' ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400'"
                   @click="rechargeForm.accountType = 'qq'"
                 >
-                  QQ账号
+                  {{ $t('profile.accountTypeQQ') }}
                 </button>
                 <button
                   class="flex-1 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
                   :class="rechargeForm.accountType === 'wechat' ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400'"
                   @click="rechargeForm.accountType = 'wechat'"
                 >
-                  微信账号
+                  {{ $t('profile.accountTypeWechat') }}
                 </button>
               </div>
             </div>
 
             <div class="space-y-1">
-              <label class="text-xs text-zinc-400 font-medium">充值账号 <span class="text-red-400">*</span></label>
+              <label class="text-xs text-zinc-400 font-medium">{{ $t('profile.directAccountLabel') }} <span class="text-red-400">*</span></label>
               <input
                 v-model="rechargeForm.account"
                 type="text"
-                placeholder="请输入QQ号或微信号/手机号"
+                :placeholder="$t('profile.rechargePlaceholder')"
                 class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               />
             </div>
 
             <div class="space-y-1">
-              <label class="text-xs text-zinc-400 font-medium">游戏大区 <span class="text-red-400">*</span></label>
+              <label class="text-xs text-zinc-400 font-medium">{{ $t('profile.gameRegion') }} <span class="text-red-400">*</span></label>
               <USelect
                 v-model="rechargeForm.region"
+                value-key="value"
                 :items="[
-                  { label: 'IOS · QQ区', value: 'ios-qq' },
-                  { label: '安卓 · QQ区', value: 'android-qq' },
-                  { label: 'IOS · 微信区', value: 'ios-wechat' },
-                  { label: '安卓 · 微信区', value: 'android-wechat' }
+                  { label: $t('profile.qqIos'), value: 'ios-qq' },
+                  { label: $t('profile.qqAndroid'), value: 'android-qq' },
+                  { label: $t('profile.wechatIos'), value: 'ios-wechat' },
+                  { label: $t('profile.wechatAndroid'), value: 'android-wechat' }
                 ]"
                 class="w-full"
               />
@@ -418,10 +419,10 @@
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDirectRechargeModal = false">
-            取消
+            {{ $t('profile.cancel') }}
           </button>
           <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 active:scale-95 cursor-pointer" @click="submitDirectRecharge">
-            确认充值
+            {{ $t('profile.confirmRecharge') }}
           </button>
         </div>
       </template>
@@ -433,7 +434,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
-            交易记录
+            {{ $t('profile.txHistory') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showTxHistoryModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -450,19 +451,19 @@
               :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'"
               @click="switchTxFilter(filter)"
             >
-              {{ filter === 'all' ? '全部明细' : filter === 'recharge' ? '充值记录' : '消费明细' }}
+              {{ filter === 'all' ? ('profile.txStatementAll') : filter === 'recharge' ? ('profile.txStatementRecharge') : ('profile.txStatementExpense') }}
             </button>
           </div>
 
           <div class="max-h-80 overflow-y-auto pr-1">
-            <div v-if="txLoading" class="text-center py-8 text-xs text-zinc-400">加载中...</div>
+            <div v-if="txLoading" class="text-center py-8 text-xs text-zinc-400">{{ $t('common.loading') }}</div>
             <table v-else-if="txList.length > 0" class="w-full text-xs text-left">
               <thead class="text-zinc-400 border-b border-white/10">
                 <tr>
-                  <th class="py-2">时间</th>
-                  <th class="py-2">类型</th>
-                  <th class="py-2">金额</th>
-                  <th class="py-2 text-right">状态</th>
+                  <th class="py-2">{{ $t('profile.txTime') }}</th>
+                  <th class="py-2">{{ $t('profile.txType') }}</th>
+                  <th class="py-2">{{ $t('profile.txAmount') }}</th>
+                  <th class="py-2 text-right">{{ $t('profile.txStatus') }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/5">
@@ -470,11 +471,11 @@
                   <td class="py-2.5">{{ tx.time }}</td>
                   <td class="py-2.5 font-medium text-white">{{ tx.title }}</td>
                   <td class="py-2.5 font-bold" :class="tx.amount.startsWith('+') ? 'text-green-400' : 'text-zinc-200'">{{ tx.amount }}</td>
-                  <td class="py-2.5 text-right font-semibold text-green-400">已完成</td>
+                  <td class="py-2.5 text-right font-semibold text-green-400">{{ $t('profile.txCompleted') }}</td>
                 </tr>
               </tbody>
             </table>
-            <div v-else class="text-center py-8 text-xs text-zinc-400">暂无交易记录</div>
+            <div v-else class="text-center py-8 text-xs text-zinc-400">{{ $t('profile.noTxHistory') }}</div>
           </div>
         </div>
       </template>
@@ -486,7 +487,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-inbox-stack" class="w-5 h-5 text-[#ffd700]" />
-            收货管理（接收账号簿）
+            {{ $t('profile.receivingManagementHeader') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showReceivingModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -495,7 +496,7 @@
       </template>
       <template #body>
         <div class="space-y-4">
-          <div v-if="receivingAccountsLoading" class="text-center py-6 text-xs text-zinc-400">加载接收账号簿中...</div>
+          <div v-if="receivingAccountsLoading" class="text-center py-6 text-xs text-zinc-400">{{ $t('profile.loadingReceiving') }}</div>
 
           <div v-else class="space-y-3 max-h-72 overflow-y-auto pr-1">
             <div
@@ -505,9 +506,9 @@
             >
               <div class="space-y-0.5">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-white">{{ acc.label || (acc.accountType === 'email' ? '接收邮箱' : '接收手机') }}</span>
+                  <span class="text-xs font-bold text-white">{{ acc.label || (acc.accountType === 'email' ? ('profile.receivingEmailLabel') : ('profile.receivingPhoneLabel')) }}</span>
                   <span v-if="acc.isDefault" class="text-[10px] px-2 py-0.5 rounded-full bg-[#ffd700]/15 text-[#ffd700] border border-[#ffd700]/30 font-semibold">
-                    默认
+                    {{ $t('profile.defaultBadge') }}
                   </span>
                 </div>
                 <div class="text-xs font-mono text-zinc-400">{{ acc.content }}</div>
@@ -519,20 +520,20 @@
                   class="text-xs text-zinc-400 hover:text-[#ffd700] cursor-pointer"
                   @click="handleSetDefaultReceivingAccount(acc.id)"
                 >
-                  设为默认
+                  {{ $t('profile.setDefault') }}
                 </button>
                 <button
                   v-if="!acc.readOnly && acc.id"
                   class="text-xs text-red-400 hover:underline cursor-pointer"
                   @click="handleDeleteReceivingAccount(acc.id)"
                 >
-                  删除
+                  {{ $t('profile.delete') }}
                 </button>
               </div>
             </div>
 
             <div v-if="receivingAccountsList.length === 0" class="text-center py-6 text-xs text-zinc-400">
-              暂无保存的接收账号
+              {{ $t('profile.noReceiving') }}
             </div>
           </div>
         </div>
@@ -544,7 +545,7 @@
             @click="showAddReceivingModal = true"
           >
             <UIcon name="i-heroicons-plus" class="w-4 h-4" />
-            新增接收账号
+            {{ $t('profile.addNewReceiving') }}
           </button>
         </div>
       </template>
@@ -554,7 +555,7 @@
     <UModal v-model:open="showAddReceivingModal" :ui="{ content: 'max-w-md' }">
       <template #header>
         <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">新增接收账号</h3>
+          <h3 class="text-base font-bold text-white">{{ $t('profile.addReceivingModalTitle') }}</h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showAddReceivingModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
@@ -563,32 +564,33 @@
       <template #body>
         <div class="space-y-3">
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">账号备注名</label>
-            <input v-model="addReceivingForm.label" type="text" placeholder="例：我的常用邮箱" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <label class="text-xs text-zinc-400">{{ $t('profile.accountLabelTitle') }}</label>
+            <input v-model="addReceivingForm.label" type="text" :placeholder="$t('profile.accountLabelPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
 
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">账号类型</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.accountTypeTitle') }}</label>
             <USelect
               v-model="addReceivingForm.accountType"
+              value-key="value"
               :items="[
-                { label: '邮箱地址（收卡密）', value: 'email' },
-                { label: '手机号码（收短信通知）', value: 'phone' }
+                { label: $t('profile.accountTypeEmailOpt'), value: 'email' },
+                { label: $t('profile.accountTypePhoneOpt'), value: 'phone' }
               ]"
               class="w-full"
             />
           </div>
 
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">账号内容</label>
-            <input v-model="addReceivingForm.content" type="text" :placeholder="addReceivingForm.accountType === 'email' ? '请输入邮箱地址' : '请输入手机号码'" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <label class="text-xs text-zinc-400">{{ $t('profile.accountContentTitle') }}</label>
+            <input v-model="addReceivingForm.content" type="text" :placeholder="addReceivingForm.accountType === 'email' ? $t('profile.accountEmailPlaceholder') : $t('profile.accountPhonePlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showAddReceivingModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitAddReceivingAccount">提交保存</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showAddReceivingModal = false">{{ $t('profile.cancel') }}</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitAddReceivingAccount">{{ $t('profile.submitSave') }}</button>
         </div>
       </template>
     </UModal>
@@ -599,7 +601,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-heart" class="w-5 h-5 text-red-500" />
-            我的收藏 ({{ favoritesList.length }})
+            {{ $t('profile.favoritesModalTitle') }} ({{ favoritesList.length }})
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showFavoritesModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -608,7 +610,7 @@
       </template>
       <template #body>
         <div class="space-y-4">
-          <div v-if="favLoading" class="text-center py-8 text-xs text-zinc-400">加载中...</div>
+          <div v-if="favLoading" class="text-center py-8 text-xs text-zinc-400">{{ $t('common.loading') }}</div>
           <div v-else-if="favoritesList.length > 0" class="space-y-3 max-h-72 overflow-y-auto pr-1">
             <div v-for="fav in favoritesList" :key="fav.id" class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">
               <div class="flex items-center gap-3">
@@ -622,11 +624,11 @@
                 </div>
               </div>
               <button class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] cursor-pointer" @click="navigateTo(`/product-detail/${fav.id}`)">
-                去购买
+                {{ $t('profile.goToBuy') }}
               </button>
             </div>
           </div>
-          <div v-else class="text-center py-8 text-xs text-zinc-400">暂无收藏商品</div>
+          <div v-else class="text-center py-8 text-xs text-zinc-400">{{ $t('profile.noFavorites') }}</div>
         </div>
       </template>
     </UModal>
@@ -637,7 +639,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-shield-check" class="w-5 h-5 text-[#ffd700]" />
-            账号安全
+            {{ $t('profile.securityModalTitle') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSecurityModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -653,12 +655,12 @@
                 <UIcon name="i-heroicons-lock-closed" class="w-5 h-5" />
               </div>
               <div>
-                <div class="text-xs font-bold text-white">登录密码</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">建议定期更换密码</div>
+                <div class="text-xs font-bold text-white">{{ $t('profile.loginPassword') }}</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $t('profile.loginPasswordTip') }}</div>
               </div>
             </div>
             <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showChangePwdModal = true">
-              修改
+              {{ $t('profile.modify') }}
             </button>
           </div>
 
@@ -669,8 +671,8 @@
                 <UIcon name="i-heroicons-credit-card" class="w-5 h-5" />
               </div>
               <div>
-                <div class="text-xs font-bold text-white">支付密码</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">保障资金与余额交易安全</div>
+                <div class="text-xs font-bold text-white">{{ $t('profile.payPassword') }}</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $t('profile.payPasswordTip') }}</div>
               </div>
             </div>
             <button
@@ -678,7 +680,7 @@
               :class="hasPaymentPassword ? 'bg-white/10 border border-white/15 text-white hover:bg-white/15' : 'bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
               @click="hasPaymentPassword ? (showChangePayPwdModal = true) : (showSetPayPwdModal = true)"
             >
-              {{ hasPaymentPassword ? '修改' : '设置' }}
+              {{ hasPaymentPassword ? ('profile.modify') : ('profile.set') }}
             </button>
           </div>
 
@@ -689,12 +691,12 @@
                 <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" />
               </div>
               <div>
-                <div class="text-xs font-bold text-white">绑定手机</div>
+                <div class="text-xs font-bold text-white">{{ $t('profile.phoneBinding') }}</div>
                 <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedPhone }}</div>
               </div>
             </div>
             <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindPhoneModal = true">
-              {{ userPhone ? '更换' : '绑定' }}
+              {{ userPhone ? ('profile.replace') : ('profile.bind') }}
             </button>
           </div>
 
@@ -705,12 +707,12 @@
                 <UIcon name="i-heroicons-envelope" class="w-5 h-5" />
               </div>
               <div>
-                <div class="text-xs font-bold text-white">绑定邮箱</div>
+                <div class="text-xs font-bold text-white">{{ $t('profile.emailBinding') }}</div>
                 <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedEmail }}</div>
               </div>
             </div>
             <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindEmailModal = true">
-              {{ userEmail ? '更换' : '绑定' }}
+              {{ userEmail ? ('profile.replace') : ('profile.bind') }}
             </button>
           </div>
 
@@ -721,13 +723,13 @@
                 <UIcon name="i-heroicons-user-check" class="w-5 h-5" />
               </div>
               <div>
-                <div class="text-xs font-bold text-white">实名认证</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">个人身份信息认证</div>
+                <div class="text-xs font-bold text-white">{{ $t('profile.realnameAuth') }}</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $t('profile.realnameAuthDesc') }}</div>
               </div>
             </div>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1">
               <UIcon name="i-heroicons-check-circle" class="w-3.5 h-3.5" />
-              已认证
+              {{ $t('profile.verified') }}
             </span>
           </div>
         </div>
@@ -739,7 +741,7 @@
             @click="showDeleteAccountModal = true"
           >
             <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-            注销账号
+            {{ $t('profile.deactivateAccount') }}
           </button>
         </div>
       </template>
@@ -749,7 +751,7 @@
     <UModal v-model:open="showChangePwdModal" :ui="{ content: 'max-w-md' }">
       <template #header>
         <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">修改登录密码</h3>
+          <h3 class="text-base font-bold text-white">{{ $t('profile.changePassword') }}</h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showChangePwdModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
@@ -758,19 +760,19 @@
       <template #body>
         <div class="space-y-3">
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">原登录密码</label>
-            <input v-model="changePwdForm.oldPassword" type="password" placeholder="请输入原登录密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <label class="text-xs text-zinc-400">{{ $t('profile.oldPassword') }}</label>
+            <input v-model="changePwdForm.oldPassword" type="password" :placeholder="$t('profile.oldPasswordPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">新登录密码</label>
-            <input v-model="changePwdForm.newPassword" type="password" placeholder="请输入 6-20 位新密码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <label class="text-xs text-zinc-400">{{ $t('profile.newPassword') }}</label>
+            <input v-model="changePwdForm.newPassword" type="password" :placeholder="$t('profile.newPasswordPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePwdModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitChangePassword">提交修改</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePwdModal = false">{{ $t('profile.cancel') }}</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitChangePassword">{{ $t('profile.submitChange') }}</button>
         </div>
       </template>
     </UModal>
@@ -779,7 +781,7 @@
     <UModal v-model:open="showSetPayPwdModal" :ui="{ content: 'max-w-md' }">
       <template #header>
         <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">首次设置支付密码</h3>
+          <h3 class="text-base font-bold text-white">{{ $t('profile.setPayPwdModalTitle') }}</h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSetPayPwdModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
@@ -788,27 +790,27 @@
       <template #body>
         <div class="space-y-3">
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">支付密码 (6 位数字)</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.payPinLabel') }}</label>
             <input
               v-model="setPayPwdForm.password"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
-              placeholder="请输入 6 位数字支付密码"
+              :placeholder="$t('profile.enter6DigitPin')"
               class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitSetPayPassword"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">确认支付密码</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.confirmPayPinLabel') }}</label>
             <input
               v-model="setPayPwdForm.confirmPassword"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
-              placeholder="请再次输入 6 位数字支付密码"
+              :placeholder="$t('profile.confirm6DigitPin')"
               class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitSetPayPassword"
             />
@@ -817,14 +819,14 @@
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSetPayPwdModal = false">取消</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSetPayPwdModal = false">{{ $t('profile.cancel') }}</button>
           <button
             class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
             :disabled="setPayPwdLoading"
             @click="submitSetPayPassword"
           >
             <UIcon v-if="setPayPwdLoading" name="i-heroicons-arrow-path" class="w-3.5 h-3.5 animate-spin" />
-            <span>确认设置</span>
+            <span>{{ $t('profile.confirmSet') }}</span>
           </button>
         </div>
       </template>
@@ -834,7 +836,7 @@
     <UModal v-model:open="showChangePayPwdModal" :ui="{ content: 'max-w-md' }">
       <template #header>
         <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">修改支付密码</h3>
+          <h3 class="text-base font-bold text-white">{{ $t('profile.changePayPwdModalTitle') }}</h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showChangePayPwdModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
@@ -843,27 +845,27 @@
       <template #body>
         <div class="space-y-3">
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">原支付密码</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.oldPayPinLabel') }}</label>
             <input
               v-model="changePayPwdForm.oldPassword"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
-              placeholder="请输入原 6 位支付密码"
+              :placeholder="$t('profile.old6DigitPin')"
               class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitChangePayPassword"
             />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">新支付密码</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.newPayPinLabel') }}</label>
             <input
               v-model="changePayPwdForm.newPassword"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
-              placeholder="请输入新 6 位数字支付密码"
+              :placeholder="$t('profile.new6DigitPin')"
               class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitChangePayPassword"
             />
@@ -872,14 +874,14 @@
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePayPwdModal = false">取消</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePayPwdModal = false">{{ $t('profile.cancel') }}</button>
           <button
             class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
             :disabled="changePayPwdLoading"
             @click="submitChangePayPassword"
           >
             <UIcon v-if="changePayPwdLoading" name="i-heroicons-arrow-path" class="w-3.5 h-3.5 animate-spin" />
-            <span>确认修改</span>
+            <span>{{ $t('profile.confirmChange') }}</span>
           </button>
         </div>
       </template>
@@ -889,7 +891,7 @@
     <UModal v-model:open="showBindPhoneModal" :ui="{ content: 'max-w-md' }">
       <template #header>
         <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ userPhone ? '更换绑定手机' : '绑定手机' }}</h3>
+          <h3 class="text-base font-bold text-white">{{ userPhone ? ('profile.changeBindPhoneModalTitle') : ('profile.bindPhoneModalTitle') }}</h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showBindPhoneModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
@@ -898,20 +900,20 @@
       <template #body>
         <div class="space-y-3">
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">新手机号码</label>
-            <input v-model="bindPhoneForm.phone" type="tel" placeholder="请输入手机号码" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <label class="text-xs text-zinc-400">{{ $t('profile.newPhoneLabel') }}</label>
+            <input v-model="bindPhoneForm.phone" type="tel" :placeholder="$t('profile.phonePlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">短信验证码</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.smsCode') }}</label>
             <div class="flex gap-2">
-              <input v-model="bindPhoneForm.code" type="text" placeholder="请输入验证码" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+              <input v-model="bindPhoneForm.code" type="text" :placeholder="$t('profile.codePlaceholder')" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
               <button
                 class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
                 :class="phoneCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
                 :disabled="phoneCodeCooldown > 0"
                 @click="sendPhoneSmsCode"
               >
-                {{ phoneCodeCooldown > 0 ? `${phoneCodeCooldown}s 后重发` : '获取验证码' }}
+                {{ phoneCodeCooldown > 0 ? $t('profile.resendCode', { cooldown: phoneCodeCooldown }) : $t('profile.getCode') }}
               </button>
             </div>
           </div>
@@ -919,8 +921,8 @@
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindPhoneModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindPhone">确认绑定</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindPhoneModal = false">{{ $t('profile.cancel') }}</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindPhone">{{ $t('profile.confirmBind') }}</button>
         </div>
       </template>
     </UModal>
@@ -929,7 +931,7 @@
     <UModal v-model:open="showBindEmailModal" :ui="{ content: 'max-w-md' }">
       <template #header>
         <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ userEmail ? '更换绑定邮箱' : '绑定邮箱' }}</h3>
+          <h3 class="text-base font-bold text-white">{{ userEmail ? $t('profile.changeBindEmailModalTitle') : $t('profile.bindEmailModalTitle') }}</h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showBindEmailModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
           </button>
@@ -938,20 +940,20 @@
       <template #body>
         <div class="space-y-3">
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">新邮箱地址</label>
-            <input v-model="bindEmailForm.email" type="email" placeholder="请输入邮箱地址" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <label class="text-xs text-zinc-400">{{ $t('profile.newEmailLabel') }}</label>
+            <input v-model="bindEmailForm.email" type="email" :placeholder="$t('profile.emailPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
           </div>
           <div class="space-y-1">
-            <label class="text-xs text-zinc-400">邮箱验证码</label>
+            <label class="text-xs text-zinc-400">{{ $t('profile.emailCode') }}</label>
             <div class="flex gap-2">
-              <input v-model="bindEmailForm.code" type="text" placeholder="请输入验证码" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+              <input v-model="bindEmailForm.code" type="text" :placeholder="$t('profile.codePlaceholder')" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
               <button
                 class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
                 :class="emailCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
                 :disabled="emailCodeCooldown > 0"
                 @click="sendEmailVerifyCode"
               >
-                {{ emailCodeCooldown > 0 ? `${emailCodeCooldown}s 后重发` : '获取验证码' }}
+                {{ emailCodeCooldown > 0 ? $t('profile.resendCode', { cooldown: emailCodeCooldown }) : $t('profile.getCode') }}
               </button>
             </div>
           </div>
@@ -959,8 +961,8 @@
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindEmailModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindEmail">确认绑定</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindEmailModal = false">{{ $t('profile.cancel') }}</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindEmail">{{ $t('profile.confirmBind') }}</button>
         </div>
       </template>
     </UModal>
@@ -971,7 +973,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-red-400 flex items-center gap-2">
             <UIcon name="i-heroicons-exclamation-triangle" class="w-5 h-5 text-red-500" />
-            确认注销账号
+            {{ $t('profile.deactivateConfirmTitle') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showDeleteAccountModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -980,17 +982,17 @@
       </template>
       <template #body>
         <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
-          <p>注销后您的账号数据将<span class="text-red-400 font-bold">永久清空且不可恢复</span>。</p>
-          <p class="text-zinc-400">如账号内存在余额资产或未终态订单，系统将自动安全拦截注销请求。</p>
+          <p>{{ $t('profile.deactivateWarning1') }}<span class="text-red-400 font-bold">{{ $t('profile.deactivateWarningHighlight') }}</span>。</p>
+          <p class="text-zinc-400">{{ $t('profile.deactivateWarning2') }}</p>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDeleteAccountModal = false">
-            取消
+            {{ $t('profile.cancel') }}
           </button>
           <button class="px-5 py-2 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 active:scale-95 transition-all cursor-pointer" @click="submitDeleteAccount">
-            确认注销
+            {{ $t('profile.confirmDeactivate') }}
           </button>
         </div>
       </template>
@@ -1002,7 +1004,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5 text-[#ffd700]" />
-            系统设置
+            {{ $t('profile.settingsModalTitle') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSettingsModal = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -1011,34 +1013,45 @@
       </template>
       <template #body>
         <div class="space-y-3">
-          <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
-            <span class="text-xs font-medium text-white">语言设置</span>
-            <USelect
-              v-model="settingsForm.language"
-              :items="[
-                { label: '简体中文', value: 'zh-CN' },
-                { label: 'English', value: 'en-US' }
-              ]"
-              size="xs"
-              class="w-32"
-            />
+          <div class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl">
+            <div>
+              <div class="text-xs font-medium text-white">{{ $t('profile.languageSetting') }}</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">{{ currentSelectedLangName }}</div>
+            </div>
+            
+            <div class="relative">
+              <select
+                v-model="settingsForm.language"
+                class="bg-white/10 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white appearance-none pr-8 cursor-pointer focus:outline-none focus:border-[#ffd700] hover:bg-white/15 transition-all"
+              >
+                <option
+                  v-for="loc in availableLanguages"
+                  :key="loc.code"
+                  :value="loc.code"
+                  class="bg-[#14141e] text-white py-1"
+                >
+                  {{ loc.name }} ({{ loc.code }})
+                </option>
+              </select>
+              <UIcon name="i-heroicons-chevron-up-down" class="w-4 h-4 text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
 
           <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
-            <span class="text-xs font-medium text-white">订单到账推送通知</span>
+            <span class="text-xs font-medium text-white">{{ $t('profile.orderPushNotification') }}</span>
             <USwitch v-model="settingsForm.pushNotification" color="primary" />
           </div>
 
           <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
-            <span class="text-xs font-medium text-white">短信通知</span>
+            <span class="text-xs font-medium text-white">{{ $t('profile.smsNotification') }}</span>
             <USwitch v-model="settingsForm.smsNotification" color="primary" />
           </div>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSettingsModal = false">取消</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitSaveSettings">保存设置</button>
+          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSettingsModal = false">{{ $t('profile.cancel') }}</button>
+          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitSaveSettings">{{ $t('profile.saveSettings') }}</button>
         </div>
       </template>
     </UModal>
@@ -1049,7 +1062,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-arrow-left-on-rectangle" class="w-5 h-5 text-[#ffd700]" />
-            退出确认
+            {{ $t('profile.logoutConfirmTitle') }}
           </h3>
           <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showLogoutConfirm = false">
             <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
@@ -1058,17 +1071,17 @@
       </template>
       <template #body>
         <div class="space-y-2 text-xs text-zinc-300">
-          <p class="font-semibold text-white text-sm">确定要退出当前账号登录吗？</p>
-          <p class="text-zinc-400">退出后需重新登录才能查看您的订单与资产数据。</p>
+          <p class="font-semibold text-white text-sm">{{ $t('profile.logoutConfirmMessage') }}</p>
+          <p class="text-zinc-400">{{ $t('profile.logoutConfirmSub') }}</p>
         </div>
       </template>
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showLogoutConfirm = false">
-            取消
+            {{ $t('profile.cancel') }}
           </button>
           <button class="px-5 py-2 rounded-xl bg-red-500 text-white font-bold text-xs hover:bg-red-600 active:scale-95 transition-all cursor-pointer" @click="handleLogout">
-            确认退出
+            {{ $t('profile.confirmLogout') }}
           </button>
         </div>
       </template>
@@ -1078,9 +1091,38 @@
 
 <script setup lang="ts">
 import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
+import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
 
 definePageMeta({ middleware: 'auth' })
 
+const { t, locale, locales, setLocale } = useI18n()
+const globalApi = useGlobalApi()
+const regionLangStore = useRegionLangStore()
+
+const apiLanguages = ref<{ code: string; name: string }[]>([])
+
+const availableLanguages = computed(() => {
+  if (apiLanguages.value.length > 0) {
+    return apiLanguages.value
+  }
+  if (Array.isArray(locales.value)) {
+    return locales.value.map((l: any) => {
+      if (typeof l === 'string') {
+        return { code: normalizeLocale(l), name: l }
+      }
+      return { code: normalizeLocale(l.code), name: l.name || l.code }
+    })
+  }
+  return [
+    { code: 'zh-CN', name: '简体中文' },
+    { code: 'en-US', name: 'English' },
+  ]
+})
+
+const currentSelectedLangName = computed(() => {
+  const found = availableLanguages.value.find(l => l.code === settingsForm.language)
+  return found ? `${found.name} (${found.code})` : settingsForm.language
+})
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 const balanceApi = useBalanceApi()
@@ -1159,12 +1201,12 @@ const userPhone = computed(() => authStore.user?.phone || (profile.value as any)
 const userEmail = computed(() => authStore.user?.email || (profile.value as any)?.email || '')
 
 const maskedPhone = computed(() => {
-  if (!userPhone.value) return '未绑定'
+  if (!userPhone.value) return t('profile.unbound')
   return userPhone.value.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2')
 })
 
 const maskedEmail = computed(() => {
-  if (!userEmail.value) return '未绑定'
+  if (!userEmail.value) return t('profile.unbound')
   const [name, domain] = userEmail.value.split('@')
   if (!domain) return userEmail.value
   const maskedName = name.length > 2 ? name.slice(0, 2) + '***' : name + '***'
@@ -1180,7 +1222,7 @@ const bindEmailForm = reactive({ email: '', code: '' })
 
 // Settings Form
 const settingsForm = reactive({
-  language: 'zh-CN',
+  language: (locale.value as string) || 'zh-CN',
   pushNotification: true,
   smsNotification: true,
   darkMode: true,
@@ -1218,10 +1260,10 @@ const redeemAvailableList = [
 ]
 
 const redeemHistoryList = [
-  { time: '2026-07-10 14:30', name: '视频VIP月卡', type: '卡密', status: '已使用' },
-  { time: '2026-07-08 10:20', name: '王者荣耀点券', type: '直充', status: '已使用' },
-  { time: '2026-07-05 09:15', name: '音乐会员月卡', type: '卡密', status: '已使用' },
-  { time: '2026-06-28 16:45', name: '外卖会员月卡', type: '直充', status: '已过期' },
+  { time: '2026-07-10 14:30', name: '视频VIP月卡', type: 'card', status: 'used' },
+  { time: '2026-07-08 10:20', name: '王者荣耀点券', type: 'direct', status: 'used' },
+  { time: '2026-07-05 09:15', name: '音乐会员月卡', type: 'card', status: 'used' },
+  { time: '2026-06-28 16:45', name: '外卖会员月卡', type: 'direct', status: 'expired' },
 ]
 
 
@@ -1252,7 +1294,7 @@ async function fetchData() {
     if (p.couponCount !== undefined) availableCouponsCount.value = Number(p.couponCount) || 0
     if (p.orderCount !== undefined) totalOrdersCount.value = Number(p.orderCount) || 0
     if (p.settings) {
-      if (p.settings.language) settingsForm.language = p.settings.language
+      if (p.settings.language) settingsForm.language = normalizeLocale(p.settings.language)
       if (p.settings.pushNotification !== undefined) settingsForm.pushNotification = p.settings.pushNotification
       if (p.settings.smsNotification !== undefined) settingsForm.smsNotification = p.settings.smsNotification
       if (p.settings.darkMode !== undefined) settingsForm.darkMode = p.settings.darkMode
@@ -1260,6 +1302,17 @@ async function fetchData() {
   } catch (err: any) {
     // Graceful fallback
   }
+
+  // Global Languages API
+  try {
+    const langRes = await globalApi.listLanguages().catch(() => null)
+    if (langRes && langRes.items && langRes.items.length > 0) {
+      apiLanguages.value = langRes.items.map(l => ({
+        code: normalizeLocale(l.code),
+        name: l.nativeName || l.name || l.code,
+      }))
+    }
+  } catch {}
 
   // Balance API
   try {
@@ -1308,7 +1361,7 @@ async function fetchTxList() {
     if (res.items) {
       txList.value = res.items.map((t: any) => ({
         time: (t.createdAt || '').replace('T', ' ').slice(0, 16),
-        title: t.summary || t.bizType || '交易明细',
+        title: t.summary || t.bizType || t('profile.defaultTxTitle'),
         amount: `${t.direction === 'in' ? '+' : '-'}$${(Number(t.amount || 0) / 100).toFixed(2)}`,
         type: t.direction === 'in' ? 'recharge' : 'expense'
       }))
@@ -1330,7 +1383,7 @@ async function openFavoritesModal() {
     if (res.items) {
       favoritesList.value = res.items.map((f: any) => ({
         id: f.productId,
-        name: f.title || f.name || '收藏商品',
+        name: f.title || f.name || t('profile.defaultFavName'),
         price: `$${(Number(f.minPrice || 0) / 100).toFixed(2)}`,
         image: f.coverImage,
         icon: '🎮'
@@ -1347,14 +1400,14 @@ async function openFavoritesModal() {
 
 function submitRedeemCode() {
   if (!redeemCode.value) return
-  toast.add({ title: '兑换成功！', description: `使用码 "${redeemCode.value}" 已成功兑换`, color: 'success', icon: 'i-heroicons-check-circle' })
+  toast.add({ title: t('profile.toastRedeemSuccess'), description: t('profile.toastRedeemSuccessDesc', { code: redeemCode.value }), color: 'success', icon: 'i-heroicons-check-circle' })
   redeemCode.value = ''
 }
 
 function openDirectRecharge(item: any) {
   if (item.type === 'card') {
     const code = `XXXX-XXXX-XXXX-${Math.floor(1000 + Math.random() * 9000)}`
-    toast.add({ title: '卡密发放成功', description: `卡密: ${code}`, color: 'success', icon: 'i-heroicons-key' })
+    toast.add({ title: t('profile.toastCardSent'), description: t('profile.toastCardSentDesc', { code }), color: 'success', icon: 'i-heroicons-key' })
     return
   }
   activeRechargeItem.value = item
@@ -1363,48 +1416,48 @@ function openDirectRecharge(item: any) {
 
 function submitDirectRecharge() {
   if (!rechargeForm.account) {
-    toast.add({ title: '请填写充值账号', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterAccount'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
-  toast.add({ title: '充值申请提交成功', description: `账号: ${rechargeForm.account}`, color: 'success', icon: 'i-heroicons-check-circle' })
+  toast.add({ title: t('profile.toastRechargeSubmitted'), description: t('profile.toastRechargeSubmittedDesc', { account: rechargeForm.account }), color: 'success', icon: 'i-heroicons-check-circle' })
   showDirectRechargeModal.value = false
 }
 
 async function submitChangePassword() {
   if (!changePwdForm.oldPassword || !changePwdForm.newPassword) {
-    toast.add({ title: '请填写原登录密码与新登录密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillPasswords'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.changePassword({ oldPassword: changePwdForm.oldPassword, newPassword: changePwdForm.newPassword })
-    toast.add({ title: '登录密码修改成功！', description: '请记牢您的新密码', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPasswordChanged'), description: t('profile.toastPasswordChangedDesc'), color: 'success', icon: 'i-heroicons-check-circle' })
     showChangePwdModal.value = false
     changePwdForm.oldPassword = ''
     changePwdForm.newPassword = ''
   } catch (err: any) {
-    toast.add({ title: '修改密码失败', description: err.message || '原密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPasswordChangeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitSetPayPassword() {
   if (!setPayPwdForm.password || setPayPwdForm.password.length !== 6 || !/^\d{6}$/.test(setPayPwdForm.password)) {
-    toast.add({ title: '请输入 6 位数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnter6DigitPin'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   if (setPayPwdForm.password !== setPayPwdForm.confirmPassword) {
-    toast.add({ title: '两次输入的支付密码不一致！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastPinMismatch'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   setPayPwdLoading.value = true
   try {
     await authApi.setPaymentPassword({ password: setPayPwdForm.password })
-    toast.add({ title: '支付密码设置成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPinSet'), color: 'success', icon: 'i-heroicons-check-circle' })
     hasPaymentPassword.value = true
     showSetPayPwdModal.value = false
     setPayPwdForm.password = ''
     setPayPwdForm.confirmPassword = ''
   } catch (err: any) {
-    toast.add({ title: '设置支付密码失败', description: err.message || '请重试', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPinSetFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     setPayPwdLoading.value = false
   }
@@ -1412,22 +1465,22 @@ async function submitSetPayPassword() {
 
 async function submitChangePayPassword() {
   if (!changePayPwdForm.oldPassword || changePayPwdForm.oldPassword.length !== 6 || !/^\d{6}$/.test(changePayPwdForm.oldPassword)) {
-    toast.add({ title: '请输入 6 位原数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterOldPin'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   if (!changePayPwdForm.newPassword || changePayPwdForm.newPassword.length !== 6 || !/^\d{6}$/.test(changePayPwdForm.newPassword)) {
-    toast.add({ title: '请输入 6 位新数字支付密码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterNewPin'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   changePayPwdLoading.value = true
   try {
     await authApi.changePaymentPassword({ oldPassword: changePayPwdForm.oldPassword, newPassword: changePayPwdForm.newPassword })
-    toast.add({ title: '支付密码修改成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPinChanged'), color: 'success', icon: 'i-heroicons-check-circle' })
     showChangePayPwdModal.value = false
     changePayPwdForm.oldPassword = ''
     changePayPwdForm.newPassword = ''
   } catch (err: any) {
-    toast.add({ title: '修改支付密码失败', description: err.message || '原支付密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPinChangeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     changePayPwdLoading.value = false
   }
@@ -1435,98 +1488,103 @@ async function submitChangePayPassword() {
 
 async function sendPhoneSmsCode() {
   if (!bindPhoneForm.phone) {
-    toast.add({ title: '请先输入手机号码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterPhone'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.sendSmsCode({ phone: bindPhoneForm.phone, scene: 'payment' })
-    toast.add({ title: '验证码已发送至手机！', color: 'info', icon: 'i-heroicons-paper-airplane' })
+    toast.add({ title: t('profile.toastCodeSentPhone'), color: 'info', icon: 'i-heroicons-paper-airplane' })
     phoneCodeCooldown.value = 60
     phoneTimer = setInterval(() => {
       phoneCodeCooldown.value--
       if (phoneCodeCooldown.value <= 0) clearInterval(phoneTimer)
     }, 1000)
   } catch (err: any) {
-    toast.add({ title: '发送验证码失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSendCodeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitBindPhone() {
   if (!bindPhoneForm.phone || !bindPhoneForm.code) {
-    toast.add({ title: '请填写手机号码与验证码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillPhoneAndCode'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.bindPhone({ phone: bindPhoneForm.phone, code: bindPhoneForm.code })
-    toast.add({ title: '手机号码绑定成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPhoneBound'), color: 'success', icon: 'i-heroicons-check-circle' })
     showBindPhoneModal.value = false
     bindPhoneForm.phone = ''
     bindPhoneForm.code = ''
     fetchData()
   } catch (err: any) {
-    toast.add({ title: '绑定手机失败', description: err.message || '验证码无效', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPhoneBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function sendEmailVerifyCode() {
   if (!bindEmailForm.email) {
-    toast.add({ title: '请先输入邮箱地址！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterEmail'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.sendEmailCode({ email: bindEmailForm.email, scene: 'bind_email' })
-    toast.add({ title: '验证码已发送至邮箱！', color: 'info', icon: 'i-heroicons-paper-airplane' })
+    toast.add({ title: t('profile.toastCodeSentEmail'), color: 'info', icon: 'i-heroicons-paper-airplane' })
     emailCodeCooldown.value = 60
     emailTimer = setInterval(() => {
       emailCodeCooldown.value--
       if (emailCodeCooldown.value <= 0) clearInterval(emailTimer)
     }, 1000)
   } catch (err: any) {
-    toast.add({ title: '发送验证码失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSendCodeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitBindEmail() {
   if (!bindEmailForm.email || !bindEmailForm.code) {
-    toast.add({ title: '请填写邮箱与验证码！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillEmailAndCode'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.bindEmail({ email: bindEmailForm.email, code: bindEmailForm.code })
-    toast.add({ title: '邮箱绑定成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastEmailBound'), color: 'success', icon: 'i-heroicons-check-circle' })
     showBindEmailModal.value = false
     bindEmailForm.email = ''
     bindEmailForm.code = ''
     fetchData()
   } catch (err: any) {
-    toast.add({ title: '绑定邮箱失败', description: err.message || '验证码无效', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastEmailBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitDeleteAccount() {
   try {
     await authApi.deleteAccount()
-    toast.add({ title: '账号已注销成功！', description: '所有数据已安全清空', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastDeactivated'), description: t('profile.toastDeactivatedDesc'), color: 'success', icon: 'i-heroicons-check-circle' })
     authStore.logout()
     router.push('/login')
   } catch (err: any) {
-    toast.add({ title: '注销失败', description: err.message || '仍有账户余额或未完成订单', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastDeactivateFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
     showDeleteAccountModal.value = false
   }
 }
 
 async function submitSaveSettings() {
   try {
+    const normLang = normalizeLocale(settingsForm.language)
     await authApi.updateSettings({
-      language: settingsForm.language,
+      language: normLang,
       pushNotification: settingsForm.pushNotification,
       smsNotification: settingsForm.smsNotification,
       darkMode: settingsForm.darkMode,
     })
-    toast.add({ title: '系统设置修改成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    regionLangStore.setRegionAndLang({ lang: normLang })
+    if (normLang && normLang !== locale.value) {
+      await setLocale(normLang as any)
+    }
+    toast.add({ title: t('profile.toastSettingsSaved'), color: 'success', icon: 'i-heroicons-check-circle' })
     showSettingsModal.value = false
   } catch (err: any) {
-    toast.add({ title: '保存失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSaveFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
@@ -1542,7 +1600,7 @@ function getFallbackReceivingAccounts() {
   if (userEmail) {
     items.push({
       id: '',
-      label: '默认交付邮箱',
+      label: t('profile.defaultEmailLabel'),
       accountType: 'email',
       content: userEmail,
       isDefault: true,
@@ -1552,7 +1610,7 @@ function getFallbackReceivingAccounts() {
   if (userPhone) {
     items.push({
       id: '',
-      label: '默认联系手机',
+      label: t('profile.defaultPhoneLabel'),
       accountType: 'phone',
       content: userPhone,
       isDefault: false,
@@ -1582,43 +1640,43 @@ async function handleSetDefaultReceivingAccount(id: string) {
   if (!id) return
   try {
     await authApi.setDefaultReceivingAccount(id)
-    toast.add({ title: '默认账号设置成功', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastDefaultAccountSet'), color: 'success', icon: 'i-heroicons-check-circle' })
     fetchReceivingAccounts()
   } catch (err: any) {
-    toast.add({ title: '设置默认账号失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSetDefaultFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function handleDeleteReceivingAccount(id: string) {
   if (!id) return
-  if (!confirm('确定要删除该接收账号吗？')) return
+  if (!confirm(t('profile.confirmDeleteAccount'))) return
   try {
     await authApi.deleteReceivingAccount(id)
-    toast.add({ title: '接收账号已删除', color: 'neutral', icon: 'i-heroicons-trash' })
+    toast.add({ title: t('profile.toastAccountDeleted'), color: 'neutral', icon: 'i-heroicons-trash' })
     fetchReceivingAccounts()
   } catch (err: any) {
-    toast.add({ title: '删除接收账号失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastDeleteFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 
 async function submitAddReceivingAccount() {
   if (!addReceivingForm.content) {
-    toast.add({ title: '请填写接收账号内容（邮箱/手机）！', color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillAccountContent'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
     return
   }
   try {
     await authApi.createReceivingAccount({
-      label: addReceivingForm.label || (addReceivingForm.accountType === 'email' ? '接收邮箱' : '接收手机'),
+      label: addReceivingForm.label || (addReceivingForm.accountType === 'email' ? t('profile.receivingEmailLabel') : t('profile.receivingPhoneLabel')),
       accountType: addReceivingForm.accountType,
       content: addReceivingForm.content,
     })
-    toast.add({ title: '接收账号添加成功！', color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastAccountAdded'), color: 'success', icon: 'i-heroicons-check-circle' })
     showAddReceivingModal.value = false
     addReceivingForm.label = ''
     addReceivingForm.content = ''
     fetchReceivingAccounts()
   } catch (err: any) {
-    toast.add({ title: '添加接收账号失败', description: err.message || '系统繁忙', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastAddFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   }
 }
 

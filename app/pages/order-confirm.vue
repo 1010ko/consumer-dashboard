@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-[#0a0a0f] text-white pb-28">
-    <PageHeader title="确认订单" back="/products" />
+    <PageHeader :title="$t('orderConfirm.title')" back="/products" />
 
     <!-- Loading Skeleton -->
     <div v-if="loading" class="max-w-[720px] mx-auto p-5 animate-pulse space-y-4">
@@ -14,14 +14,14 @@
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
         <div class="text-[15px] font-bold text-white mb-4 flex items-center justify-between">
           <span class="flex items-center gap-2">
-            <span>充值信息确认</span>
+            <span>{{ $t('orderConfirm.rechargeInfoTitle') }}</span>
           </span>
           <button
             v-if="!isEditingAccount"
             class="text-xs text-[#ffd700] hover:underline flex items-center gap-1 cursor-pointer"
             @click="isEditingAccount = true"
           >
-            <span>编辑信息</span>
+            <span>{{ $t('orderConfirm.editInfo') }}</span>
           </button>
         </div>
 
@@ -38,7 +38,7 @@
               class="text-sm font-semibold"
               :class="field.atomCode === 'ACCOUNT' ? 'text-[#ffd700] font-bold' : field.atomCode === 'EMAIL' ? 'text-white font-mono text-xs' : 'text-white'"
             >
-              {{ getFieldValue(field.atomCode) || '未填写' }}
+              {{ getFieldValue(field.atomCode) || $t('orderConfirm.notFilled') }}
             </span>
           </div>
 
@@ -46,10 +46,10 @@
           <div class="mt-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-center text-xs text-amber-400 flex items-center justify-between gap-2">
             <span class="flex items-center gap-1">
               <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 shrink-0" />
-              <span>请确认充值信息正确，充值将发送至上述信息，无法撤回</span>
+              <span>{{ $t('orderConfirm.confirmNotice') }}</span>
             </span>
             <button class="text-xs text-[#ffd700] font-bold hover:underline shrink-0 cursor-pointer" @click="isEditingAccount = true">
-              返回修改
+              {{ $t('orderConfirm.modifyInfo') }}
             </button>
           </div>
         </div>
@@ -66,7 +66,7 @@
               <USelect
                 :model-value="getFieldValue(field.atomCode)"
                 :items="getFieldOptions(field)"
-                :placeholder="field.required ? '请选择' : '请选择 (可选)'"
+                :placeholder="field.required ? $t('orderConfirm.pleaseSelect') : $t('orderConfirm.pleaseSelectOptional')"
                 class="w-full"
                 @update:model-value="(val) => setFieldValue(field.atomCode, val)"
               />
@@ -99,7 +99,7 @@
             class="w-full py-2 bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] font-bold text-xs rounded-xl hover:bg-[#ffd700]/25 cursor-pointer transition-all mt-2"
             @click="isEditingAccount = false"
           >
-            保存并确认信息
+            {{ $t('orderConfirm.saveAndConfirm') }}
           </button>
         </div>
       </div>
@@ -107,7 +107,7 @@
       <!-- 2. Product Info Card (商品信息 - 原型 UI 卡片) -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
         <div class="text-[15px] font-bold text-white mb-4 flex items-center gap-2">
-          <span>商品信息</span>
+          <span>{{ $t('orderConfirm.productInfoTitle') }}</span>
         </div>
         <div v-for="item in items" :key="item.productId" class="space-y-3">
           <div class="flex items-center gap-3.5">
@@ -119,7 +119,7 @@
               <div class="text-sm font-semibold text-white mb-1 truncate">{{ item.name }}</div>
               <div class="text-xs text-zinc-400 mb-1.5">{{ item.spec }}</div>
               <div class="text-sm font-bold text-[#ffd700]">${{ (item.price || 0).toFixed(2) }}</div>
-              <div class="text-xs text-zinc-500 mt-0.5">小计: ${{ ((item.price || 0) * (item.quantity || 1)).toFixed(2) }}</div>
+              <div class="text-xs text-zinc-500 mt-0.5">{{ $t('orderConfirm.subtotal') }} ${{ ((item.price || 0) * (item.quantity || 1)).toFixed(2) }}</div>
             </div>
             <div class="text-right shrink-0">
               <span class="text-xs text-zinc-500">×{{ item.quantity }}</span>
@@ -129,7 +129,7 @@
           <!-- Bottom In-Stock Banner matching prototype -->
           <div class="p-2.5 px-3.5 bg-emerald-950/40 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-emerald-400 text-xs font-semibold">
             <UIcon name="i-heroicons-check-circle" class="w-4 h-4 text-emerald-400" />
-            <span>有货</span>
+            <span>{{ $t('orderConfirm.inStock') }}</span>
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@
       <!-- 3. Country/Region Selector (选择国家/地区 - 原型 UI 卡片) -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 relative">
         <div class="text-[15px] font-bold text-white mb-3 flex items-center gap-2">
-          <span>选择国家/地区</span>
+          <span>{{ $t('orderConfirm.selectCountryRegion') }}</span>
         </div>
 
         <!-- Trigger Box -->
@@ -149,9 +149,9 @@
           <div class="flex items-center gap-3">
             <span class="text-2xl leading-none">{{ selectedCountry?.flag || '🌐' }}</span>
             <div>
-              <div class="text-sm font-bold text-white">{{ selectedCountry?.name || '选择国家/地区' }}</div>
+              <div class="text-sm font-bold text-white">{{ selectedCountry?.name || $t('orderConfirm.selectCountryRegion') }}</div>
               <div class="text-xs text-zinc-400 mt-0.5">
-                {{ selectedCountry?.payCurrency ? `${selectedCountry.payCurrency} (${getCurrencyName(selectedCountry.payCurrency)})` : '请选择结算国家' }}
+                {{ selectedCountry?.payCurrency ? `${selectedCountry.payCurrency} (${getCurrencyName(selectedCountry.payCurrency)})` : $t('orderConfirm.selectSettlementCountry') }}
               </div>
             </div>
           </div>
@@ -161,7 +161,7 @@
         <!-- Local Price Banner -->
         <div class="mt-3 p-3 bg-[#ffd700]/10 border border-[#ffd700]/20 rounded-xl flex items-center justify-between text-xs">
           <span class="text-zinc-300 font-medium flex items-center gap-1.5">
-            <span>当地价格:</span>
+            <span>{{ $t('orderConfirm.localPrice') }}</span>
           </span>
           <span class="text-base font-extrabold text-[#ffd700]">
             {{ localPayCurrencySymbol }} {{ localPayAmountFormatted }}
@@ -178,7 +178,7 @@
             <input
               v-model="countrySearchKw"
               type="text"
-              placeholder="搜索国家/地区..."
+              :placeholder="$t('orderConfirm.searchCountryPlaceholder')"
               class="w-full bg-white/5 border border-white/15 rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700]"
             />
           </div>
@@ -210,7 +210,7 @@
       <!-- 4. Payment Method Selector (支付方式 - 原型 UI 卡片) -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
         <div class="text-[15px] font-bold text-white mb-4 flex items-center gap-2">
-          <span>支付方式</span>
+          <span>{{ $t('orderConfirm.payMethodTitle') }}</span>
         </div>
         <div v-if="paymentMethods.length > 0">
           <div
@@ -230,7 +230,7 @@
             <div class="flex-1 min-w-0">
               <div class="text-sm font-semibold text-white flex items-center gap-2">
                 {{ method.name }}
-                <span v-if="method.key === 'balance'" class="text-[11px] text-[#ffd700] font-normal">(余额 ${{ (userBalance / 100).toFixed(2) }})</span>
+                <span v-if="method.key === 'balance'" class="text-[11px] text-[#ffd700] font-normal">{{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}</span>
               </div>
               <div class="text-xs text-zinc-500">{{ method.desc }}</div>
             </div>
@@ -246,7 +246,7 @@
           </div>
         </div>
         <div v-else class="text-center py-6 text-xs text-zinc-500">
-          所选国家/地区暂无可用支付方式
+          {{ $t('orderConfirm.noPayMethods') }}
         </div>
       </div>
 
@@ -257,7 +257,7 @@
       >
         <div class="flex justify-between items-center">
           <span class="text-sm text-white font-semibold flex items-center gap-2">
-            <span>优惠券</span>
+            <span>{{ $t('orderConfirm.couponTitle') }}</span>
           </span>
           <div class="flex items-center gap-2">
             <span
@@ -267,7 +267,7 @@
               -{{ selectedCoupon.name }} (${{ selectedCoupon.value.toFixed(2) }})
             </span>
             <span v-else class="text-xs text-zinc-400">
-              {{ availableCoupons.length > 0 ? `${availableCoupons.length} 张可用 ›` : '无可用券 ›' }}
+              {{ availableCoupons.length > 0 ? $t('orderConfirm.couponAvailableCount', { count: availableCoupons.length }) : $t('orderConfirm.noCouponAvailable') }}
             </span>
           </div>
         </div>
@@ -275,28 +275,28 @@
 
       <!-- 6. Price Detail Breakdown (费用明细 - previewCheckout 驱动) -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-4">费用明细</div>
+        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderConfirm.feeDetailTitle') }}</div>
         <div class="flex justify-between py-1.5 text-sm text-zinc-400">
-          <span>商品总额</span>
+          <span>{{ $t('orderConfirm.productTotal') }}</span>
           <span>${{ subtotal.toFixed(2) }}</span>
         </div>
         <div class="flex justify-between py-1.5 text-sm text-zinc-400">
-          <span>优惠券抵扣</span>
+          <span>{{ $t('orderConfirm.couponDiscount') }}</span>
           <span class="text-green-400">-${{ couponDiscount.toFixed(2) }}</span>
         </div>
         <div class="flex justify-between pt-3 mt-2 border-t border-white/10">
-          <span class="text-sm text-zinc-300 font-semibold">应付金额</span>
+          <span class="text-sm text-zinc-300 font-semibold">{{ $t('orderConfirm.payableAmount') }}</span>
           <span class="text-2xl font-extrabold text-[#ffd700]">${{ finalTotal.toFixed(2) }}</span>
         </div>
       </div>
 
       <!-- 7. Buyer Remark (订单备注) -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-3">订单备注</div>
+        <div class="text-[15px] font-bold text-white mb-3">{{ $t('orderConfirm.orderRemarkTitle') }}</div>
         <textarea
           v-model="remark"
           rows="2"
-          placeholder="选填，如有特殊需求请备注"
+          :placeholder="$t('orderConfirm.orderRemarkPlaceholder')"
           class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700]"
         />
       </div>
@@ -306,7 +306,7 @@
     <div class="fixed bottom-0 left-0 right-0 bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/10 px-5 py-4 z-40">
       <div class="max-w-[720px] mx-auto flex items-center justify-between gap-4">
         <div class="flex items-baseline gap-1.5">
-          <span class="text-xs text-zinc-400">应付合计:</span>
+          <span class="text-xs text-zinc-400">{{ $t('orderConfirm.totalPayable') }}</span>
           <span class="text-2xl font-extrabold text-[#ffd700]">${{ finalTotal.toFixed(2) }}</span>
           <span class="text-xs text-zinc-400 font-normal">({{ localPayCurrencySymbol }} {{ localPayAmountFormatted }})</span>
         </div>
@@ -316,7 +316,7 @@
           @click="handleConfirmPay"
         >
           <span v-if="submitting" class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>
-          <span v-else>确认支付</span>
+          <span v-else>{{ $t('orderConfirm.confirmPay') }}</span>
         </button>
       </div>
     </div>
@@ -327,7 +327,7 @@
         <div class="flex items-center justify-between w-full">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <UIcon name="i-heroicons-ticket" class="w-5 h-5 text-[#ffd700]" />
-            选择优惠券
+            {{ $t('orderConfirm.selectCouponModalTitle') }}
           </h3>
           <button
             class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
@@ -346,7 +346,7 @@
             :class="!selectedCoupon ? 'border-[#ffd700] bg-[#ffd700]/10 text-[#ffd700]' : 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'"
             @click="selectCoupon(null)"
           >
-            <span class="text-xs font-semibold">不使用优惠券</span>
+            <span class="text-xs font-semibold">{{ $t('orderConfirm.doNotUseCoupon') }}</span>
             <UIcon v-if="!selectedCoupon" name="i-heroicons-check" class="w-4 h-4 text-[#ffd700]" />
           </div>
 
@@ -370,7 +370,7 @@
 
         <div v-else class="text-center py-6 text-xs text-zinc-400 flex flex-col items-center gap-2">
           <UIcon name="i-heroicons-ticket" class="w-8 h-8 text-zinc-600" />
-          暂无可用优惠券
+          {{ $t('orderConfirm.noAvailableCoupons') }}
         </div>
       </template>
     </UModal>
@@ -382,6 +382,7 @@ import type { DescriptorField, ElementOption, SkuInfo } from '~/generated/api/co
 
 definePageMeta({ layout: 'blank', middleware: 'auth' })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const productApi = useProductApi()
@@ -423,26 +424,25 @@ const paymentMethods = ref<any[]>([])
 // Preview Checkout Response
 const previewResult = ref<any>(null)
 
-const atomLabelMap: Record<string, string> = {
-  ACCOUNT: '游戏充值账号',
-  SERVER: '区服选择',
-  REGION: '大区选择',
-  EMAIL: '接收邮箱',
-  ROLE_ID: '角色ID',
-  CHARACTER_NAME: '角色名称',
-  PLAYER_TAG: '玩家Tag',
-}
-
 function getFieldLabel(atomCode: string): string {
-  return atomLabelMap[atomCode] || atomCode
+  const map: Record<string, string> = {
+    ACCOUNT: t('orderConfirm.atomAccount'),
+    SERVER: t('orderConfirm.atomServer'),
+    REGION: t('orderConfirm.atomRegion'),
+    EMAIL: t('orderConfirm.atomEmail'),
+    ROLE_ID: t('orderConfirm.atomRoleId'),
+    CHARACTER_NAME: t('orderConfirm.atomCharacterName'),
+    PLAYER_TAG: t('orderConfirm.atomPlayerTag'),
+  }
+  return map[atomCode] || atomCode
 }
 
 function getFieldPlaceholder(atomCode: string): string {
-  if (atomCode === 'ACCOUNT') return '请输入您的游戏账号 / QQ / 微信号'
-  if (atomCode === 'EMAIL') return '请输入接收卡密 / 订单通知的邮箱'
-  if (atomCode === 'SERVER') return '请选择游戏区服'
-  if (atomCode === 'ROLE_ID') return '请输入角色ID'
-  return `请输入${getFieldLabel(atomCode)}`
+  if (atomCode === 'ACCOUNT') return t('orderConfirm.phAccount')
+  if (atomCode === 'EMAIL') return t('orderConfirm.phEmail')
+  if (atomCode === 'SERVER') return t('orderConfirm.phServer')
+  if (atomCode === 'ROLE_ID') return t('orderConfirm.phRoleId')
+  return t('orderConfirm.phDefault', { label: getFieldLabel(atomCode) })
 }
 
 interface ActiveFieldItem {
@@ -472,7 +472,7 @@ const activeFields = computed<ActiveFieldItem[]>(() => {
   ])
 
   if (allKeys.size === 0) {
-    list.push({ atomCode: 'EMAIL', label: '接收邮箱', required: true, control: 'TEXT' })
+    list.push({ atomCode: 'EMAIL', label: t('orderConfirm.atomEmail'), required: true, control: 'TEXT' })
     return list
   }
 
@@ -515,10 +515,10 @@ const currencySymbolMap: Record<string, string> = {
 }
 
 const currencyNameMap: Record<string, string> = {
-  PHP: '菲律宾比索', MYR: '马来西亚林吉特', THB: '泰铢', VND: '越南盾',
-  SGD: '新加坡元', CNY: '人民币', HKD: '港币', TWD: '新台币',
-  JPY: '日元', KRW: '韩元', USD: '美元', IDR: '印尼盾',
-  GBP: '英镑', EUR: '欧元', AUD: '澳元', CAD: '加元',
+  PHP: 'PHP', MYR: 'MYR', THB: 'THB', VND: 'VND',
+  SGD: 'SGD', CNY: 'CNY', HKD: 'HKD', TWD: 'TWD',
+  JPY: 'JPY', KRW: 'KRW', USD: 'USD', IDR: 'IDR',
+  GBP: 'GBP', EUR: 'EUR', AUD: 'AUD', CAD: 'CAD',
 }
 
 function getCurrencyName(code?: string): string {
@@ -533,11 +533,11 @@ function getFieldOptions(field: any) {
   }
   if (field.atomCode === 'SERVER' || field.atomCode === 'REGION') {
     return [
-      { label: '亚服 (Asia)', value: '亚服' },
-      { label: '国服 (China)', value: '国服' },
-      { label: '美服 (America)', value: '美服' },
-      { label: '欧服 (Europe)', value: '欧服' },
-      { label: '港澳台服 (HK/TW/MO)', value: '港澳台服' },
+      { label: 'Asia', value: '亚服' },
+      { label: 'China', value: '国服' },
+      { label: 'America', value: '美服' },
+      { label: 'Europe', value: '欧服' },
+      { label: 'HK/TW/MO', value: '港澳台服' },
     ]
   }
   return []
@@ -616,7 +616,7 @@ async function fetchPayMethods(countryCode?: string) {
         name: m.name || m.title || m.methodCode,
         icon: m.icon?.url ? m.icon.url : (m.name?.charAt(0) || '💳'),
         isImageIcon: !!m.icon?.url,
-        desc: m.payCurrency ? `使用 ${m.payCurrency} 扣款` : '推荐支付方式',
+        desc: m.payCurrency ? `${m.payCurrency}` : '',
         color: m.methodCode === 'alipay' ? '#1677FF' : m.methodCode === 'wechat' ? '#07C160' : m.methodCode === 'balance' ? '#F59E00' : '#00AAD2'
       }))
       if (!selectedPayment.value || !paymentMethods.value.some(p => p.key === selectedPayment.value)) {
@@ -645,11 +645,11 @@ async function fetchOrderCoupons() {
       availableCoupons.value = couponRes.items.map((c: any) => ({
         id: c.userCouponId || c.couponId,
         userCouponId: c.userCouponId,
-        name: c.title || c.name || '通用优惠券',
+        name: c.title || c.name || t('orderConfirm.couponTitle'),
         value: Number(c.valueAmount || 0) / 100,
         condition: Number(c.thresholdAmount || 0) > 0
-          ? `满 $${(Number(c.thresholdAmount) / 100).toFixed(2)} 可用`
-          : '无门槛使用',
+          ? t('coupons.minSpend', { amount: `$${(Number(c.thresholdAmount) / 100).toFixed(2)}` })
+          : t('coupons.noThreshold'),
       }))
     } else {
       availableCoupons.value = []
@@ -756,7 +756,7 @@ async function loadData() {
           productId: detail.productId,
           skuId: targetSku?.skuId || skuId || detail.productId,
           name: detail.name,
-          spec: targetSku?.specName || '标准规格',
+          spec: targetSku?.specName || t('common.standardSpec'),
           price: priceVal,
           quantity: qty,
           image: detail.coverImageUrl || '/logo.png',
@@ -815,7 +815,7 @@ async function loadData() {
 async function handleConfirmPay() {
   for (const field of activeFields.value) {
     if (field.required && !getFieldValue(field.atomCode)) {
-      toast.add({ title: `请先填写 ${field.label}！`, color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+      toast.add({ title: t('orderConfirm.pleaseFillField', { label: field.label }), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
       return
     }
   }
@@ -860,7 +860,7 @@ async function handleConfirmPay() {
         await orderApi.payByBalance(orderNo, { orderNo, paymentPassword: '123456' })
         router.push(`/payment-result?orderNo=${orderNo}&status=success`)
       } catch (err: any) {
-        toast.add({ title: '余额支付失败', description: err.message || '余额不足或支付密码错误', color: 'error', icon: 'i-heroicons-x-circle' })
+        toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-heroicons-x-circle' })
       }
     } else {
       try {
@@ -877,11 +877,11 @@ async function handleConfirmPay() {
         }
         router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${paymentNo}`)
       } catch (err: any) {
-        toast.add({ title: '发起支付失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
+        toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
       }
     }
   } catch (err: any) {
-    toast.add({ title: '提交订单失败', description: err.message || '请稍后重试', color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('orderConfirm.createOrderFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     submitting.value = false
   }
