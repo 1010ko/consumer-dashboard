@@ -27,6 +27,7 @@
     "inStock": "In Stock",
     "custom": "Custom",
     "optional": "Optional",
+    "required": "Required",
     "total": "Total",
     "subtotal": "Subtotal",
     "amount": "Amount",
@@ -394,7 +395,12 @@
     "phEmail": "Please enter your email for delivery",
     "phServer": "Please select server",
     "phRoleId": "Please enter Role ID",
-    "phDefault": "Please enter {label}"
+    "phDefault": "Please enter {label}",
+    "notifyEmailTitle": "Notification Email",
+    "notifyEmailDesc": "Card secrets / redemption codes will be sent to this email after order is created. Please ensure it is correct.",
+    "notifyEmailPlaceholder": "Enter email to receive order notifications",
+    "notifyEmailRequired": "Please enter a notification email to receive your order card secret",
+    "guestEmailNotice": "You are not logged in. Your order card secret will be delivered via email — please enter a valid email address."
   },
   "balance": {
     "title": "My Wallet",

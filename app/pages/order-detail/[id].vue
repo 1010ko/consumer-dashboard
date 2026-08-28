@@ -4,9 +4,9 @@
       <template #right>
         <NuxtLink
           to="/orders"
-          class="w-9 h-9 flex items-center justify-center bg-white/5 border border-white/10 rounded-xl text-sm no-underline hover:bg-white/10 transition-all"
+          class="w-9 h-9 flex items-center justify-center bg-white/5 border border-white/10 rounded-xl text-white/70 hover:text-white hover:border-white/20 no-underline hover:bg-white/10 transition-all"
         >
-          📋
+          <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
         </NuxtLink>
       </template>
     </PageHeader>
@@ -87,7 +87,7 @@
 
       <!-- Product Info -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">📦 {{ $t('orderDetail.productInfoTitle') }}</div>
+        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderDetail.productInfoTitle') }}</div>
         <div
           v-for="(item, idx) in (orderDetail.items && orderDetail.items.length > 0 ? orderDetail.items : [{ itemId: '', productName: orderDetail.brief.productName, skuName: orderDetail.brief.skuSpec, qty: orderDetail.brief.quantity, unitPrice: orderDetail.brief.totalAmount, currency: orderDetail.brief.totalCurrency, cardSecretViewStatus: '' }])"
           :key="item.itemId || idx"
@@ -128,7 +128,7 @@
 
       <!-- Order Info -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">📋 {{ $t('orderDetail.orderInfoTitle') }}</div>
+        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderDetail.orderInfoTitle') }}</div>
         <div class="grid grid-cols-[120px_1fr] gap-3 text-[13px]">
           <div class="text-gray-500">{{ $t('orderDetail.orderNo') }}</div>
           <div class="text-white font-mono">{{ orderDetail.brief.orderNo }}</div>
@@ -146,7 +146,7 @@
 
       <!-- Price Detail -->
       <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">💰 {{ $t('orderDetail.priceDetailTitle') }}</div>
+        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderDetail.priceDetailTitle') }}</div>
 
         <div class="flex justify-between py-2 text-sm text-gray-500">
           <span>{{ $t('orderDetail.productTotal') }}</span>

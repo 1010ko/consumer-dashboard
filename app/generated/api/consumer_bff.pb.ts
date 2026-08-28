@@ -264,6 +264,12 @@ export interface CreateOrderRequest {
   userCouponId: string;
   /** 结算页选中的支付国家（定支付币） */
   countryCode: string;
+  /**
+   * notify_email 买家指定的通知邮箱，选填。
+   * 空 = 用默认（发信时取账号邮箱）。游客下单时应填写以接收卡密邮件。
+   * 【与 items[].element_values["EMAIL"] 不是一个东西】后者是下单要素，属履约层。
+   */
+  notifyEmail?: string;
 }
 
 export interface SubmitOrderItemInput {

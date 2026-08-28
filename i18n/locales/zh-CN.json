@@ -27,6 +27,7 @@
     "inStock": "有货",
     "custom": "自定义",
     "optional": "可选",
+    "required": "必填",
     "total": "总计",
     "subtotal": "小计",
     "amount": "金额",
@@ -394,7 +395,12 @@
     "phEmail": "请输入接收卡密 / 订单通知的邮箱",
     "phServer": "请选择游戏区服",
     "phRoleId": "请输入角色ID",
-    "phDefault": "请输入{label}"
+    "phDefault": "请输入{label}",
+    "notifyEmailTitle": "通知邮箱",
+    "notifyEmailDesc": "订单创建成功后，卡密 / 兑换码将发送至此邮箱，请确保邮箱地址正确。",
+    "notifyEmailPlaceholder": "请输入接收订单通知的邮箱",
+    "notifyEmailRequired": "请填写通知邮箱，以便接收订单卡密",
+    "guestEmailNotice": "您当前未登录，订单卡密将通过邮件发送，请务必填写正确的邮箱地址。"
   },
   "balance": {
     "title": "我的余额",

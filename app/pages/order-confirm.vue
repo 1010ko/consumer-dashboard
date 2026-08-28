@@ -250,8 +250,9 @@
         </div>
       </div>
 
-      <!-- 5. Coupon Selection (优惠券 - listOrderCoupons) -->
+      <!-- 5. Coupon Selection (优惠券 - listOrderCoupons) - 登录用户才显示 -->
       <div
+        v-if="!isGuest"
         class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 cursor-pointer hover:border-[#ffd700]/30 transition-all"
         @click="showCouponModal = true"
       >
@@ -299,6 +300,31 @@
           :placeholder="$t('orderConfirm.orderRemarkPlaceholder')"
           class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700]"
         />
+      </div>
+
+      <!-- 8. Notify Email (通知邮箱) - 游客必填，已登录选填 -->
+      <div
+        class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5"
+        :class="isGuest ? 'border-[#ffd700]/25' : ''"
+      >
+        <div class="text-[15px] font-bold text-white mb-1 flex items-center gap-2">
+          <UIcon name="i-heroicons-envelope" class="w-4 h-4 text-[#ffd700]" />
+          <span>{{ $t('orderConfirm.notifyEmailTitle') }}</span>
+          <span v-if="isGuest" class="text-red-400 text-xs font-normal ml-1">{{ $t('common.required') }}</span>
+          <span v-else class="text-zinc-500 text-xs font-normal ml-1">{{ $t('common.optional') }}</span>
+        </div>
+        <p class="text-xs text-zinc-500 mb-3">{{ $t('orderConfirm.notifyEmailDesc') }}</p>
+        <input
+          v-model="notifyEmail"
+          type="email"
+          :placeholder="$t('orderConfirm.notifyEmailPlaceholder')"
+          class="w-full bg-white/5 border rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition-colors"
+          :class="isGuest ? 'border-[#ffd700]/40 focus:border-[#ffd700]' : 'border-white/10 focus:border-[#ffd700]/60'"
+        />
+        <div v-if="isGuest" class="mt-3 p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl flex items-start gap-2 text-xs text-amber-400">
+          <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{{ $t('orderConfirm.guestEmailNotice') }}</span>
+        </div>
       </div>
     </div>
 
@@ -380,7 +406,7 @@
 <script setup lang="ts">
 import type { DescriptorField, ElementOption, SkuInfo } from '~/generated/api/consumer_bff.pb'
 
-definePageMeta({ layout: 'blank', middleware: 'auth' })
+definePageMeta({ layout: 'blank' })
 
 const { t } = useI18n()
 const route = useRoute()
@@ -395,12 +421,17 @@ const toast = useToast()
 const loading = ref(true)
 const submitting = ref(false)
 
+/** 游客判断：未登录时为 true */
+const isGuest = computed(() => !authStore.token)
+
 const items = ref<any[]>([])
 const gameAccount = ref('')
 const selectedServer = ref('亚服')
 const isEditingAccount = ref(false)
 const emailInput = ref('')
 const remark = ref('')
+/** 通知邮箱：游客必填（用于接收订单/卡密邮件），已登录用户预填账号邮箱、选填 */
+const notifyEmail = ref('')
 const dynamicElements = ref<Record<string, string>>({})
 const descriptorFields = ref<DescriptorField[]>([])
 const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
@@ -630,9 +661,9 @@ async function fetchPayMethods(countryCode?: string) {
   }
 }
 
-/** 3. 本单可用券列表 API (listOrderCoupons) */
+/** 3. 本单可用券列表 API (listOrderCoupons)，游客跳过 */
 async function fetchOrderCoupons() {
-  if (items.value.length === 0) return
+  if (items.value.length === 0 || isGuest.value) return
   try {
     const couponRes = await orderApi.listOrderCoupons({
       items: items.value.map(i => ({
@@ -704,6 +735,8 @@ async function loadData() {
   gameAccount.value = (route.query.account as string) || authStore.user?.phone || ''
   emailInput.value = (route.query.email as string) || authStore.user?.email || ''
   selectedServer.value = (route.query.server as string) || '亚服'
+  // 通知邮箱预填：已登录取 profile 邮箱，游客留空待用户手动填写
+  notifyEmail.value = authStore.user?.email || (route.query.notifyEmail as string) || ''
 
   if (route.query.elements) {
     try {
@@ -777,12 +810,13 @@ async function loadData() {
     isEditingAccount.value = false
   }
 
-  // 并行调用 4 大结算接口
+  // 并行调用结算接口：游客跳过优惠券与余额查询
   await Promise.all([
     fetchCheckoutCountries(),
     fetchPayMethods(),
-    fetchOrderCoupons(),
+    fetchOrderCoupons(), // 内部已判断游客跳过
     (async () => {
+      if (isGuest.value) return // 游客无余额
       try {
         const balRes = await balanceApi.getBalance()
         if (balRes && (balRes as any).balanceAmount !== undefined) {
@@ -820,6 +854,12 @@ async function handleConfirmPay() {
     }
   }
 
+  // 游客必须填写通知邮箱（用于接收卡密邮件）
+  if (isGuest.value && !notifyEmail.value.trim()) {
+    toast.add({ title: t('orderConfirm.notifyEmailRequired'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    return
+  }
+
   submitting.value = true
   try {
     const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || ''
@@ -839,6 +879,8 @@ async function handleConfirmPay() {
         remark: remark.value,
         clientToken: 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         countryCode: selectedCountry.value?.code || 'US',
+        // notifyEmail：游客填写的通知邮箱；已登录用户可选填（空则后端取账号邮箱）
+        notifyEmail: notifyEmail.value.trim() || undefined,
         items: items.value.map(i => ({
           productId: i.productId,
           skuId: i.skuId || i.productId,
