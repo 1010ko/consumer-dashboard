@@ -184,31 +184,35 @@
 
             <!-- Quantity Selector -->
             <div class="flex items-center gap-4 mb-5">
-              <span class="text-[13px] text-gray-400 font-medium">购买数量</span>
-              <div class="flex items-center gap-3">
-                <UButton
-                  variant="subtle"
-                  color="neutral"
-                  icon="i-lucide-minus"
-                  size="md"
-                  class="w-11 h-11 rounded-lg"
+              <span class="text-[13px] text-gray-400 font-medium shrink-0">购买数量</span>
+              <div class="inline-flex items-center bg-white/[0.04] border border-white/10 rounded-xl p-1 shadow-inner">
+                <button
+                  type="button"
+                  class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white/5"
                   :disabled="quantity <= 1"
                   @click="decreaseQuantity"
+                >
+                  <UIcon name="i-lucide-minus" class="w-4 h-4" />
+                </button>
+                <input
+                  v-model.number="quantity"
+                  type="number"
+                  min="1"
+                  max="99"
+                  class="w-12 text-center text-[15px] font-bold text-white bg-transparent border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  @blur="validateQuantity"
                 />
-                <span class="text-lg font-semibold min-w-10 text-center text-white">
-                  {{ quantity }}
-                </span>
-                <UButton
-                  variant="subtle"
-                  color="neutral"
-                  icon="i-lucide-plus"
-                  size="md"
-                  class="w-11 h-11 rounded-lg"
+                <button
+                  type="button"
+                  class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white flex items-center justify-center transition-all cursor-pointer"
                   @click="increaseQuantity"
-                />
+                >
+                  <UIcon name="i-lucide-plus" class="w-4 h-4" />
+                </button>
               </div>
-              <span class="text-xs text-gray-400">
-                <span class="text-gold-400">即时到账</span>
+              <span class="inline-flex items-center gap-1 text-xs text-gold-400/90 font-medium bg-gold-400/10 border border-gold-400/20 px-2.5 py-1 rounded-lg">
+                <UIcon name="i-lucide-zap" class="w-3.5 h-3.5 text-gold-400" />
+                即时到账
               </span>
             </div>
 
@@ -349,6 +353,12 @@ function decreaseQuantity() {
 
 function increaseQuantity() {
   quantity.value++
+}
+
+function validateQuantity() {
+  if (!quantity.value || quantity.value < 1) {
+    quantity.value = 1
+  }
 }
 
 const atomLabelMap: Record<string, string> = {

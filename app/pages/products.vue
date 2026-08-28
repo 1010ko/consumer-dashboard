@@ -1,13 +1,13 @@
 <template>
   <div class="pb-10">
-    <PageHeader title="全部商品" back="/" />
+    <PageHeader :title="$t('products.allProducts')" back="/" />
 
     <!-- Search Bar -->
     <div class="px-5 py-3 bg-dark-800/95 border-b border-white/5">
       <UInput
         v-model="searchQuery"
         size="lg"
-        placeholder="搜索视频会员、音乐会员、游戏点卡..."
+        :placeholder="$t('products.searchPlaceholder')"
         icon="i-heroicons-magnifying-glass"
         class="max-w-150 mx-auto block"
         :ui="{
@@ -22,7 +22,7 @@
       <!-- Toolbar -->
       <div class="flex justify-between items-center bg-white/3 border border-white/6 rounded-xl px-4 py-3 mb-4">
         <div class="text-sm text-gray-500">
-          共找到 <strong class="text-gold-400">{{ totalCount }}</strong> 件商品
+          {{ $t('products.foundCount') }} <strong class="text-gold-400">{{ totalCount }}</strong> {{ $t('products.itemsUnit') }}
         </div>
         <div class="flex gap-1 max-md:hidden">
           <UButton
@@ -85,8 +85,8 @@
           <div class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-3.5 text-gold-400">
             <UIcon name="i-heroicons-magnifying-glass" class="w-7 h-7" />
           </div>
-          <div class="text-sm font-bold text-white mb-1">没有找到相关商品</div>
-          <div class="text-xs text-zinc-400">建议尝试其他关键词或清空筛选条件</div>
+          <div class="text-sm font-bold text-white mb-1">{{ $t('products.noProductsFound') }}</div>
+          <div class="text-xs text-zinc-400">{{ $t('products.noProductsDesc') }}</div>
         </div>
       </div>
     </div>
@@ -96,6 +96,7 @@
 <script setup lang="ts">
 import type { ProductCard } from '~/generated/api/consumer_bff.pb'
 
+const { t } = useI18n()
 const productApi = useProductApi()
 
 const products = ref<ProductCard[]>([])
@@ -104,12 +105,12 @@ const totalCount = ref(0)
 const searchQuery = ref('')
 const currentSort = ref('default')
 
-const sortOptions = [
-  { key: 'default', label: '综合排序' },
-  { key: 'sales_desc', label: '销量优先' },
-  { key: 'price_asc', label: '价格升序' },
-  { key: 'price_desc', label: '价格降序' },
-]
+const sortOptions = computed(() => [
+  { key: 'default', label: t('products.sortDefault') },
+  { key: 'sales_desc', label: t('products.sortSales') },
+  { key: 'price_asc', label: t('products.sortPriceAsc') },
+  { key: 'price_desc', label: t('products.sortPriceDesc') },
+])
 
 function handleSelectSort(key: string) {
   currentSort.value = key
@@ -140,12 +141,6 @@ async function fetchProducts() {
   } finally {
     loading.value = false
   }
-}
-
-/** 格式化价格（最小货币单位整数 → 带小数的展示值） */
-function formatPrice(amount: string, currency: string): string {
-  const num = Number(amount) / 100
-  return `${currency} ${num.toFixed(2)}`
 }
 
 onMounted(() => {

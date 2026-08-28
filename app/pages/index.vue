@@ -54,7 +54,7 @@
                   class="bg-linear-to-br from-gold-400 to-gold-500 text-dark-100 font-extrabold uppercase tracking-wider rounded-[14px] px-8 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] transition-all"
                   @click="() => { navigateTo(item.ctaUrl) }"
                 >
-                  立即查看
+                  {{ $t('home.viewNow') }}
                 </UButton>
               </div>
             </div>
@@ -137,7 +137,7 @@
               class="text-xs text-gold-400 cursor-pointer hover:text-gold-300 transition-colors inline-flex items-center gap-0.5"
               @click="() => { navigateTo('/products') }"
             >
-              查看更多
+              {{ $t('common.viewMore') }}
               <UIcon name="i-lucide-chevron-right" class="w-3.5 h-3.5" />
             </span>
           </div>
@@ -176,7 +176,7 @@
                   <span class="text-lg font-black text-red-400">
                     <small class="text-[11px]">{{ p.priceCurrency }}</small>{{ p.priceAmount }}
                   </span>
-                  <span v-if="p.soldOut" class="text-[10px] text-zinc-500">已售罄</span>
+                  <span v-if="p.soldOut" class="text-[10px] text-zinc-500">{{ $t('common.soldOut') }}</span>
                 </div>
               </div>
             </div>
@@ -186,7 +186,7 @@
             <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-2.5 text-gold-400">
               <UIcon name="i-heroicons-shopping-bag" class="w-6 h-6" />
             </div>
-            <div class="text-xs font-medium text-zinc-400">该板块暂无可用商品</div>
+            <div class="text-xs font-medium text-zinc-400">{{ $t('home.noSectionProducts') }}</div>
           </div>
         </section>
 
@@ -195,31 +195,19 @@
           <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-gold-400">
             <UIcon name="i-heroicons-sparkles" class="w-8 h-8" />
           </div>
-          <h3 class="text-base font-bold text-white mb-1.5">暂无推荐商品</h3>
-          <p class="text-xs text-zinc-400 max-w-sm mb-6">当前首页未配置活动板块，您可以前往全部商品页面浏览全量选购</p>
+          <h3 class="text-base font-bold text-white mb-1.5">{{ $t('home.noRecommendations') }}</h3>
+          <p class="text-xs text-zinc-400 max-w-sm mb-6">{{ $t('home.noRecommendationsDesc') }}</p>
           <UButton
             to="/products"
             color="primary"
             size="md"
             class="rounded-xl font-bold px-6"
           >
-            浏览全部商品
+            {{ $t('home.browseAll') }}
           </UButton>
         </div>
       </template>
 
-      <!-- ── More Button ───────────────────────────────────────────────── -->
-      <!-- <div class="text-center mt-3 mb-6">
-        <UButton
-          variant="outline"
-          color="primary"
-          size="lg"
-          class="rounded-[10px] px-12 font-extrabold uppercase tracking-wider border-1 hover:bg-gold-400/15 hover:border-gold-400 hover:scale-105 transition-all"
-          @click="() => { navigateTo('/products') }"
-        >
-          查看更多
-        </UButton>
-      </div> -->
     </div>
     <AppFooter />
   </div>
@@ -229,7 +217,7 @@
 import type { HomepageSection, HomeProduct } from '~/generated/api/consumer_bff.pb'
 
 const homeApi = useHomeApi()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 
 // ─── Banners ──────────────────────────────────────────────────────────────
 const banners = ref<{ id: string; imageUrl: string; title: string; ctaUrl: string; badgeText: string }[]>([])
@@ -252,19 +240,6 @@ function localeName(name: string | { [k: string]: string } | undefined): string 
   if (!name) return ''
   if (typeof name === 'string') return name
   return name[locale.value] || name['zh-CN'] || name['en-US'] || Object.values(name)[0] || ''
-}
-
-/** 根据 sectionType 返回 badge 文案 */
-function sectionBadge(type: string): string {
-  const map: Record<string, string> = {
-    new_arrival: 'NEW',
-    hot_game: 'HOT',
-    game: 'TOP-UP',
-    giftcard: 'CARDS',
-    voucher: 'VOUCHER',
-    phone: 'PHONE',
-  }
-  return map[type] || type.toUpperCase()
 }
 
 // ─── Data fetching ─────────────────────────────────────────────────────────
@@ -315,7 +290,7 @@ async function loadHomepage() {
 
           const fallbackSection: HomepageSection = {
             sectionId: fallbackSectionId,
-            name: '热门推荐',
+            name: t('home.hotPicks'),
             sectionType: 'hot_game',
             sortOrder: 1,
             activityUrl: '',
@@ -338,26 +313,26 @@ async function loadHomepage() {
 }
 
 // ─── Fallback static slides ────────────────────────────────────────────────
-const fallbackSlides = [
+const fallbackSlides = computed(() => [
   {
-    kicker: '限时优惠',
-    title: '限时<span class="text-gold-400">优惠</span><br />即时充值',
-    description: '热门商品限时直降，支持快速到账，适合正在找高性价比充值入口的用户。',
-    buttonText: '立即购买',
-    badge: 'Best Deal',
+    kicker: t('home.limitedDeal'),
+    title: `${t('home.limitedDeal')}<span class="text-gold-400"></span><br />${t('home.instantTopup')}`,
+    description: '',
+    buttonText: t('home.buyNow'),
+    badge: t('home.bestDeal'),
     link: '/products',
     wrapperClass: 'sm:px-8',
   },
   {
-    kicker: '精选推荐',
-    title: '精选<span class="text-gold-400">推荐</span><br />快速到账',
-    description: '同样保持高亮促销视觉，新增推荐场景，方便用户在首页快速进入热卖区。',
-    buttonText: '查看推荐',
-    badge: 'Hot Picks',
+    kicker: t('home.hotPicksBadge'),
+    title: `${t('home.hotPicksBadge')}<span class="text-gold-400"></span><br />${t('home.fastDelivery')}`,
+    description: '',
+    buttonText: t('home.viewRecommendation'),
+    badge: t('home.hotPicksBadge'),
     link: '/products',
     wrapperClass: 'sm:px-8',
   },
-]
+])
 
 // ─── Init ──────────────────────────────────────────────────────────────────
 onMounted(() => {

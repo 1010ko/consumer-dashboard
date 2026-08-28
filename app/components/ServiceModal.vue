@@ -17,8 +17,8 @@
         <div class="w-18 h-18 mx-auto mb-4 bg-linear-to-br from-gold-400/20 to-gold-500/10 border-2 border-gold-400/30 rounded-[22px] flex items-center justify-center text-4xl">
           💬
         </div>
-        <div class="text-[22px] font-black text-white mb-1.5">联系客服</div>
-        <div class="text-sm text-zinc-400">我们随时为您提供帮助</div>
+        <div class="text-[22px] font-black text-white mb-1.5">{{ $t('modal.contactService') }}</div>
+        <div class="text-sm text-zinc-400">{{ $t('modal.serviceDesc') }}</div>
       </div>
 
 
@@ -33,7 +33,7 @@
           </div>
           <div class="flex-1">
             <div class="text-[15px] font-bold text-white mb-0.5">Twitter / X</div>
-            <div class="text-xs text-zinc-400">@FuloMax - 快速响应</div>
+            <div class="text-xs text-zinc-400">@FuloMax - {{ $t('modal.quickResponse') }}</div>
           </div>
           <span class="text-gray-400 text-base">→</span>
         </a>
@@ -73,13 +73,13 @@
       <!-- Footer -->
       <div class="px-6 py-4 text-center border-t border-white/8 w-full">
         <div class="text-[13px] text-zinc-400 mb-3">
-          <strong class="text-gold-400">服务时间：</strong>周一至周日 9:00 - 23:00 (GMT+8)
+          <strong class="text-gold-400">{{ $t('common.serviceHours') }}：</strong>{{ $t('common.serviceHoursVal') }}
         </div>
         <button
           class="px-10 py-3 bg-white/5 border border-white/12 rounded-xl text-zinc-300 text-[14px] font-semibold cursor-pointer transition-all duration-200 hover:bg-white/8 hover:text-white hover:border-white/20 w-full"
           @click="isOpen = false"
         >
-          关闭
+          {{ $t('common.close') }}
         </button>
       </div>
     </template>

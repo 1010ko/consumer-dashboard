@@ -83,7 +83,7 @@
           <UInput
             ref="searchInputRef"
             v-model="searchQuery"
-            placeholder="搜索商品、游戏、服务..."
+            :placeholder="$t('header.searchPlaceholder')"
             size="xl"
             icon="i-lucide-search"
             class="w-full"
@@ -103,12 +103,12 @@
           <!-- Search History -->
           <div v-if="searchHistory.length > 0 && !searchQuery" class="px-4 pt-3 pb-2">
             <div class="text-[11px] font-semibold text-white/35 uppercase tracking-wider mb-2 flex justify-between items-center">
-              <span>搜索历史</span>
+              <span>{{ $t('header.searchHistory') }}</span>
               <button
                 class="text-[11px] text-gold-400 cursor-pointer bg-transparent border-none px-2 py-1 rounded hover:bg-gold-400/10 transition-colors"
                 @click="clearHistory"
               >
-                清除
+                {{ $t('common.clear') }}
               </button>
             </div>
             <div
@@ -123,7 +123,7 @@
 
           <!-- Hot Searches -->
           <div class="px-4 pt-3 pb-2">
-            <div class="text-[11px] font-semibold text-white/35 uppercase tracking-wider mb-2">热门搜索</div>
+            <div class="text-[11px] font-semibold text-white/35 uppercase tracking-wider mb-2">{{ $t('header.hotSearches') }}</div>
             <div
               v-for="s in hotSearches"
               :key="s"
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+const { t, setLocale } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 
@@ -171,8 +172,8 @@ const currentFlag = computed(() => regionLangStore.flag)
 const currentLang = computed(() => regionLangStore.lang)
 const searchHistory = ref<string[]>([])
 const hotSearches = ref<string[]>([
-  'Mobile Legends', 'PUBG UC', 'Netflix 会员', 'Genshin Impact', 
-  'Steam 充値卡', 'Google Play', 'Spotify', 'Free Fire'
+  'Mobile Legends', 'PUBG UC', 'Netflix', 'Genshin Impact', 
+  'Steam', 'Google Play', 'Spotify', 'Free Fire'
 ])
 
 /** 尝试从服务端刷新用户信息并获取热门搜索 */
@@ -227,9 +228,18 @@ const handleLogout = () => {
   navigateTo('/login')
 }
 
-const onRegionConfirm = (data: { region: string; flag: string; lang: string }) => {
+const onRegionConfirm = async (data: { region: string; flag: string; lang: string }) => {
   regionLangStore.setRegionAndLang(data)
   showRegionModal.value = false
+  try {
+    await setLocale(data.lang as any)
+  } catch (e) {
+    console.error('Failed to set locale', e)
+  }
+  // 切换地区与语言后重新加载页面，确保所有接口使用新的请求头刷新数据
+  if (typeof window !== 'undefined') {
+    window.location.reload()
+  }
 }
 
 const separator = { type: 'separator' } as const
@@ -242,18 +252,18 @@ const userMenuItems = computed(() => [
   },
   separator,
   {
-    label: '个人中心',
+    label: t('header.userProfile'),
     icon: 'i-lucide-user',
     onSelect: () => navigateTo('/profile'),
   },
   {
-    label: '我的订单',
+    label: t('header.myOrders'),
     icon: 'i-lucide-package',
     onSelect: () => navigateTo('/orders'),
   },
   separator,
   {
-    label: '退出登录',
+    label: t('header.logout'),
     icon: 'i-lucide-log-out',
     class: 'text-red-400 hover:bg-red-500/10 hover:text-red-300',
     onSelect: handleLogout,

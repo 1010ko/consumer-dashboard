@@ -32,6 +32,7 @@ export default defineNuxtConfig({
   },
   css: ["~/assets/css/main.css"],
   i18n: {
+    langDir: 'locales',
     locales: [
       { code: "en-US", file: "en-US.json", name: "English" },
       { code: "zh-CN", file: "zh-CN.json", name: "简体中文" },

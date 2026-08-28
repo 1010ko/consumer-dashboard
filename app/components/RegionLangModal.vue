@@ -9,7 +9,7 @@
       <div class="flex items-center justify-between w-full">
         <h3 class="text-base font-bold text-white flex items-center gap-2">
           <UIcon name="i-heroicons-globe-alt" class="w-5 h-5 text-[#ffd700]" />
-          选择地区与语言
+          {{ $t('modal.regionLangTitle') }}
         </h3>
         <button
           class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
@@ -43,13 +43,13 @@
       <div class="p-5">
         <!-- Loading state -->
         <div v-if="loading" class="text-center py-12 text-xs text-white/40">
-          加载中...
+          {{ $t('common.loading') }}
         </div>
 
         <!-- Region panel -->
         <div v-else-if="activeTab === 'region'">
           <div v-if="regions.length > 0">
-            <div class="text-[11px] text-white/30 font-semibold uppercase tracking-widest mb-4">可选国家/地区</div>
+            <div class="text-[11px] text-white/30 font-semibold uppercase tracking-widest mb-4">{{ $t('modal.availableRegions') }}</div>
             <div class="grid grid-cols-3 gap-2">
               <button
                 v-for="r in regions"
@@ -68,7 +68,7 @@
             </div>
           </div>
           <div v-else class="text-center py-12 text-xs text-white/40">
-            暂无地区数据
+            {{ $t('modal.noRegions') }}
           </div>
         </div>
 
@@ -97,7 +97,7 @@
             </button>
           </template>
           <div v-else class="text-center py-12 text-xs text-white/40">
-            暂无语言数据
+            {{ $t('modal.noLanguages') }}
           </div>
         </div>
       </div>
@@ -110,13 +110,13 @@
           class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-white/60 text-[14px] font-semibold hover:bg-white/8 hover:text-white transition-all duration-200 cursor-pointer"
           @click="isOpen = false"
         >
-          取消
+          {{ $t('common.cancel') }}
         </button>
         <button
           class="flex-1 py-3 bg-gradient-to-br from-gold-400 to-gold-500 text-dark-800 rounded-xl text-[14px] font-bold hover:shadow-[0_6px_20px_rgba(255,215,0,0.3)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
           @click="confirm"
         >
-          确定
+          {{ $t('common.confirm') }}
         </button>
       </div>
     </template>
@@ -125,6 +125,8 @@
 
 <script setup lang="ts">
 import { defaultFlagMap } from '~/utils/flagMap'
+import { normalizeLocale } from '~/stores/regionLang'
+
 const props = defineProps<{
   currentRegion?: string
   currentLang?: string
@@ -135,7 +137,9 @@ const emit = defineEmits<{
   confirm: [data: { region: string; flag: string; lang: string }]
 }>()
 
+const { t, locale, setLocale } = useI18n()
 const globalApi = useGlobalApi()
+const regionLangStore = useRegionLangStore()
 
 // Control open state
 const isOpen = ref(true)
@@ -146,24 +150,29 @@ watch(isOpen, (val) => {
 const activeTab = ref('region')
 const loading = ref(true)
 
-const tabs = [
-  { key: 'region', icon: '', label: '国家/地区' },
-  { key: 'language', icon: '', label: '语言' },
-]
+const tabs = computed(() => [
+  { key: 'region', icon: '🌍', label: t('modal.regionTab') },
+  { key: 'language', icon: '🌐', label: t('modal.langTab') },
+])
 
-const selectedRegion = ref(props.currentRegion || '')
-const selectedFlag = ref('')
-const selectedLang = ref(props.currentLang || '')
+const selectedRegion = ref(props.currentRegion || regionLangStore.region || 'HK')
+const selectedFlag = ref(regionLangStore.flag || '🇭🇰')
+const selectedLang = ref(normalizeLocale(props.currentLang || regionLangStore.lang || (locale.value as string) || 'zh-CN'))
 
 const regions = ref<{ code: string; name: string; flag: string; currency?: string }[]>([])
 const languages = ref<{ code: string; name: string; flag: string }[]>([])
+
+const fallbackLanguages = [
+  { code: 'zh-CN', name: '简体中文', flag: '🇨🇳' },
+  { code: 'en-US', name: 'English', flag: '🇺🇸' },
+]
 
 async function fetchGlobalData() {
   loading.value = true
   try {
     const [regRes, langRes] = await Promise.all([
-      globalApi.listRegions(),
-      globalApi.listLanguages(),
+      globalApi.listRegions().catch(() => null),
+      globalApi.listLanguages().catch(() => null),
     ])
 
     if (regRes && regRes.items && regRes.items.length > 0) {
@@ -182,15 +191,23 @@ async function fetchGlobalData() {
         selectedFlag.value = regions.value[0]!.flag
       }
     } else {
-      regions.value = []
+      regions.value = [
+        { code: 'HK', name: '中国香港', flag: '🇭🇰', currency: 'HKD' },
+        { code: 'SG', name: '新加坡', flag: '🇸🇬', currency: 'SGD' },
+        { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
+      ]
     }
 
     if (langRes && langRes.items && langRes.items.length > 0) {
-      languages.value = langRes.items.map(l => ({
-        code: l.code,
-        name: l.nativeName || l.name,
-        flag: defaultFlagMap[l.code.slice(-2).toUpperCase()] || '🌐',
-      }))
+      languages.value = langRes.items.map(l => {
+        const normCode = normalizeLocale(l.code)
+        const flag = defaultFlagMap[normCode.slice(-2).toUpperCase()] || (normCode.startsWith('zh') ? '🇨🇳' : '🇺🇸')
+        return {
+          code: normCode,
+          name: l.nativeName || l.name,
+          flag,
+        }
+      })
       const matchedLang = languages.value.find(l => l.code === selectedLang.value)
       if (matchedLang) {
         selectedLang.value = matchedLang.code
@@ -198,17 +215,19 @@ async function fetchGlobalData() {
         selectedLang.value = languages.value[0]!.code
       }
     } else {
-      languages.value = []
+      languages.value = fallbackLanguages
     }
   } catch {
-    regions.value = []
-    languages.value = []
+    regions.value = [
+      { code: 'HK', name: '中国香港', flag: '🇭🇰', currency: 'HKD' },
+      { code: 'SG', name: '新加坡', flag: '🇸🇬', currency: 'SGD' },
+      { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
+    ]
+    languages.value = fallbackLanguages
   } finally {
     loading.value = false
   }
 }
-
-const regionLangStore = useRegionLangStore()
 
 onMounted(async () => {
   await fetchGlobalData()
@@ -217,7 +236,7 @@ onMounted(async () => {
   const regionCookie = useCookie('user_region')
   if (!regionCookie.value && regions.value.length > 0) {
     const firstReg = regions.value[0]!
-    const firstLang = languages.value[0]?.code || 'ZH'
+    const firstLang = languages.value[0]?.code || 'zh-CN'
     selectedRegion.value = firstReg.code
     selectedFlag.value = firstReg.flag
     selectedLang.value = firstLang
@@ -233,21 +252,27 @@ onMounted(async () => {
 const selectRegion = (r: { code: string; flag: string }) => {
   selectedRegion.value = r.code
   selectedFlag.value = r.flag
-  if (languages.value && languages.value.length > 0) {
-    selectedLang.value = languages.value[0]!.code
-  }
 }
 
-const confirm = () => {
+const confirm = async () => {
+  const normLang = normalizeLocale(selectedLang.value)
   regionLangStore.setRegionAndLang({
     region: selectedRegion.value,
     flag: selectedFlag.value,
-    lang: selectedLang.value,
+    lang: normLang,
   })
+
+  // 切换 Nuxt i18n 语言
+  try {
+    await setLocale(normLang as any)
+  } catch (e) {
+    console.error('Failed to switch locale', e)
+  }
+
   emit('confirm', {
     region: selectedRegion.value,
     flag: selectedFlag.value,
-    lang: selectedLang.value,
+    lang: normLang,
   })
 }
 </script>
