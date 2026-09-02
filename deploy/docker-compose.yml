@@ -26,6 +26,8 @@ services:
       # 仓里 .env 写的 http://172.16.3.16:8005 是**开发机局域网地址**，只在本地 dev 有效，
       # 这里必须覆盖掉，否则测试机上的浏览器会去连一个连不通的内网 IP。
       NUXT_PUBLIC_API_BASE_URL: ""
+      # 本地 mock 数据开关（app/mock）。生产恒 false；后端未就绪的演示环境可临时改 "true"。
+      NUXT_PUBLIC_USE_MOCK: "false"
 
 networks:
   fulomax:

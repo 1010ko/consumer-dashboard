@@ -1,305 +1,287 @@
 <template>
-  <div class="pb-10">
-    <PageHeader :title="$t('productDetail.title')" back="/products" />
+  <div>
+    <PageHeader
+      :title="product?.name || $t('productDetail.title')"
+      :subtitle="product?.category"
+      back="/products"
+    />
 
-    <!-- Loading Skeleton -->
-    <div v-if="loading" class="max-w-275 mx-auto p-5 animate-pulse">
-      <div class="bg-white/3 border border-white/6 rounded-2xl p-7 flex flex-col md:flex-row gap-7">
-        <div class="w-full md:w-105 h-95 bg-white/5 rounded-xl"></div>
-        <div class="flex-1 space-y-4">
-          <div class="h-6 bg-white/8 rounded w-3/4"></div>
-          <div class="h-4 bg-white/5 rounded w-1/2"></div>
-          <div class="h-24 bg-white/5 rounded-xl"></div>
-          <div class="h-10 bg-white/5 rounded"></div>
+    <!-- Loading -->
+    <div v-if="loading" class="grid gap-5 desk:grid-cols-[1fr_400px]">
+      <div class="flex flex-col gap-5">
+        <div class="skeleton aspect-square rounded-2xl" />
+        <div class="skeleton h-40 rounded-2xl" />
+      </div>
+      <div class="skeleton h-[560px] rounded-2xl" />
+    </div>
+
+    <!-- Detail -->
+    <div v-else-if="product" class="grid gap-5 desk:grid-cols-[1fr_400px]">
+      <!-- Left column: rendered as direct grid items on mobile (so the purchase
+           card can slot in right after the gallery), flex column on desktop. -->
+      <div class="contents desk:flex desk:min-w-0 desk:flex-col desk:gap-5">
+        <!-- Gallery -->
+        <div class="order-1 min-w-0">
+          <div class="relative aspect-square overflow-hidden rounded-2xl bg-n4">
+            <img
+              v-if="activeImage"
+              :src="activeImage"
+              :alt="product.name"
+              class="h-full w-full object-cover"
+            />
+            <div v-else class="flex h-full w-full items-center justify-center text-n32">
+              <UIcon name="i-lucide-image" class="size-10" />
+            </div>
+            <span class="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-n8" />
+            <span v-if="product.tags?.[0]" class="badge absolute left-3 top-3 bg-accent text-ink">{{ product.tags[0] }}</span>
+          </div>
+
+          <div v-if="product.images && product.images.length > 1" class="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+            <button
+              v-for="(img, idx) in product.images"
+              :key="idx"
+              type="button"
+              class="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-n4 transition-opacity duration-150"
+              :class="idx === activeImageIndex ? '' : 'opacity-60 hover:opacity-100'"
+              @click="activeImageIndex = idx"
+            >
+              <img :src="img" alt="" class="h-full w-full object-cover" />
+              <span
+                class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset"
+                :class="idx === activeImageIndex ? 'ring-accent-56' : 'ring-n8'"
+              />
+            </button>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="card order-3 min-w-0 p-5">
+          <h2 class="h-card mb-3 text-white">{{ $t('productDetail.descriptionTitle') }}</h2>
+          <div
+            v-if="product.description"
+            class="text-sm leading-6 text-n72 [&_a]:text-accent [&_h3]:mb-1 [&_h3]:font-bold [&_h3]:text-white [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-bold [&_strong]:text-white [&_ul]:list-disc [&_ul]:pl-5 [&>*:last-child]:mb-0"
+            v-html="product.description"
+          />
+          <p v-else class="text-sm leading-6 text-n72">{{ $t('productDetail.defaultDesc') }}</p>
+        </div>
+
+        <!-- Related products -->
+        <section v-if="relatedProducts.length > 0" class="order-4 min-w-0">
+          <SectionHeading :title="$t('productDetail.relatedProducts')" />
+          <div class="grid grid-cols-2 gap-3 tab:grid-cols-3">
+            <ProductCard v-for="rp in relatedProducts" :key="rp.productId" :product="rp" />
+          </div>
+        </section>
+      </div>
+
+      <!-- Right column: purchase card -->
+      <div class="order-2 min-w-0">
+        <div class="card flex flex-col gap-5 p-5 desk:sticky desk:top-20">
+          <!-- Name / category / price -->
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <h1 class="h-card text-white">{{ product.name }}</h1>
+              <span v-if="product.category" class="badge badge--neutral shrink-0">{{ product.category }}</span>
+            </div>
+            <div class="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="text-2xl font-extrabold tabular-nums tracking-tight text-white">{{ currentPrice }}</span>
+              <span v-if="currentSku?.soldOut" class="badge badge--red">{{ $t('productDetail.soldOut') }}</span>
+              <span v-else-if="currentSku" class="text-xs font-semibold text-n56">
+                {{ $t('productDetail.stock') }}: {{ currentSku.stock || $t('productDetail.stockAmple') }}
+              </span>
+            </div>
+          </div>
+
+          <!-- SKU selector -->
+          <div v-if="product.skus && product.skus.length > 0">
+            <div class="label">{{ $t('productDetail.selectSpec') }}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                v-for="(sku, idx) in product.skus"
+                :key="sku.skuId"
+                type="button"
+                class="min-w-0 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+                :class="[
+                  selectedSkuIndex === idx
+                    ? 'bg-accent-16 ring-accent-56 text-accent'
+                    : 'bg-n4 ring-n8 text-white hover:bg-n8',
+                  sku.soldOut ? 'opacity-40 line-through' : '',
+                ]"
+                @click="selectSku(idx)"
+              >
+                <div class="truncate text-sm font-bold tracking-tight">{{ sku.specName }}</div>
+                <div
+                  class="mt-0.5 text-xs font-semibold tabular-nums"
+                  :class="selectedSkuIndex === idx ? 'text-accent' : 'text-n56'"
+                >
+                  {{ formatMoney(sku.priceAmount, sku.priceCurrency || 'USD') }}
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quantity -->
+          <div>
+            <div class="label">{{ $t('productDetail.quantity') }}</div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="btn btn--tonal btn--icon h-9 w-9"
+                :disabled="quantity <= 1"
+                :aria-label="$t('productDetail.quantity')"
+                @click="decreaseQuantity"
+              >
+                <UIcon name="i-lucide-minus" class="size-4" />
+              </button>
+              <input
+                v-model.number="quantity"
+                type="number"
+                min="1"
+                max="99"
+                class="field field--sm h-9 w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                @blur="validateQuantity"
+              />
+              <button
+                type="button"
+                class="btn btn--tonal btn--icon h-9 w-9"
+                :aria-label="$t('productDetail.quantity')"
+                @click="increaseQuantity"
+              >
+                <UIcon name="i-lucide-plus" class="size-4" />
+              </button>
+              <span class="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-n56">
+                <UIcon name="i-lucide-zap" class="size-3.5 text-accent" />
+                {{ $t('productDetail.instantDelivery') }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Order elements (driven by getOrderElementDescriptor) -->
+          <div v-if="descriptorFields.length > 0" class="flex flex-col gap-4">
+            <div v-for="field in descriptorFields" :key="field.atomCode">
+              <label class="label flex items-center justify-between gap-2" :for="`el-${field.atomCode}`">
+                <span>
+                  {{ getFieldLabel(field) }}
+                  <span v-if="field.required" class="text-red-hover">*</span>
+                </span>
+                <span v-if="field.presence === 'PROVIDER'" class="font-semibold text-n32">
+                  {{ $t('productDetail.providerVerification') }}
+                </span>
+              </label>
+
+              <div v-if="isSelectField(field)" class="relative">
+                <select
+                  :id="`el-${field.atomCode}`"
+                  class="field appearance-none pr-11"
+                  :value="dynamicElementValues[field.atomCode] ?? ''"
+                  @change="setElementValue(field.atomCode, $event)"
+                >
+                  <option value="" disabled>
+                    {{ field.required ? $t('productDetail.selectPlaceholder') : $t('productDetail.selectOptionalPlaceholder') }}
+                  </option>
+                  <option v-for="opt in getFieldOptions(field)" :key="opt.value" :value="opt.value">
+                    {{ opt.label }}
+                  </option>
+                </select>
+                <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+              </div>
+
+              <textarea
+                v-else-if="field.control === 'TEXTAREA'"
+                :id="`el-${field.atomCode}`"
+                v-model="dynamicElementValues[field.atomCode]"
+                rows="3"
+                :placeholder="getFieldPlaceholder(field)"
+                class="field field--textarea min-h-20"
+              />
+
+              <input
+                v-else
+                :id="`el-${field.atomCode}`"
+                v-model="dynamicElementValues[field.atomCode]"
+                type="text"
+                :placeholder="getFieldPlaceholder(field)"
+                class="field"
+              />
+            </div>
+          </div>
+
+          <!-- Fallback inputs when no descriptor fields are returned -->
+          <div v-else class="flex flex-col gap-4">
+            <div>
+              <label class="label" for="el-fallback-account">
+                {{ $t('productDetail.gameAccount') }} <span class="text-red-hover">*</span>
+              </label>
+              <input
+                id="el-fallback-account"
+                v-model="gameAccount"
+                type="text"
+                :placeholder="$t('productDetail.accountPlaceholder')"
+                class="field"
+              />
+              <p class="mt-1.5 text-xs font-semibold text-n56">{{ $t('productDetail.accountNotice') }}</p>
+            </div>
+            <div>
+              <label class="label" for="el-fallback-email">{{ $t('productDetail.emailOptional') }}</label>
+              <input
+                id="el-fallback-email"
+                v-model="emailInput"
+                type="email"
+                :placeholder="$t('productDetail.emailPlaceholder')"
+                class="field"
+              />
+              <p class="mt-1.5 text-xs font-semibold text-n56">{{ $t('productDetail.emailNotice') }}</p>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex gap-2">
+            <button
+              type="button"
+              class="btn btn--filled btn--lg w-full min-w-0 flex-1"
+              :disabled="!currentSku || currentSku.soldOut"
+              @click="handleBuyNow"
+            >
+              {{ currentSku?.soldOut ? $t('productDetail.soldOut') : $t('productDetail.buyNow') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--tonal btn--icon h-12 w-12 shrink-0 rounded-xl"
+              :class="isFavorited ? 'bg-red-16 text-red-hover hover:bg-red-32' : ''"
+              :disabled="favLoading"
+              :aria-pressed="isFavorited"
+              :title="$t('productDetail.addToFavorites')"
+              :aria-label="$t('productDetail.addToFavorites')"
+              @click="toggleFavorite"
+            >
+              <UIcon name="i-lucide-heart" class="size-5" />
+            </button>
+          </div>
+
+          <!-- Service guarantees -->
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-n8 pt-4">
+            <li v-for="g in guarantees" :key="g" class="flex items-center gap-2 text-xs font-semibold text-n72">
+              <UIcon name="i-lucide-badge-check" class="size-4 shrink-0 text-accent" />
+              <span class="truncate">{{ g }}</span>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
 
-    <!-- Main Content -->
-    <div v-else-if="product" class="max-w-275 mx-auto p-5">
-      <!-- Product Detail Card -->
-      <div
-        class="rounded-2xl overflow-hidden mb-4"
-        style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06)"
-      >
-        <div class="flex flex-col md:flex-row gap-7 p-7">
-          <!-- Gallery -->
-          <div class="w-full md:w-105 shrink-0">
-            <!-- Main Image -->
-            <div class="relative w-full h-70 md:h-95 rounded-xl overflow-hidden">
-              <img
-                :src="activeImage"
-                :alt="product.name"
-                class="w-full h-full object-cover"
-              />
-              <UBadge
-                v-if="product.tags && product.tags[0]"
-                :label="product.tags[0]"
-                class="absolute top-3 left-3 bg-gold-400 text-dark-800 rounded-full px-3.5 py-1.5 text-xs font-semibold"
-              />
-            </div>
-
-            <!-- Thumbnails -->
-            <div v-if="product.images && product.images.length > 1" class="flex gap-2.5 mt-3 justify-center">
-              <div
-                v-for="(img, idx) in product.images"
-                :key="idx"
-                class="w-17.5 h-17.5 rounded-lg overflow-hidden cursor-pointer transition-all duration-300 shrink-0"
-                :class="idx === activeImageIndex
-                  ? 'border-2 border-gold-400 scale-105'
-                  : 'border-2 border-transparent hover:border-gold-400/50'"
-                @click="activeImageIndex = idx"
-              >
-                <img :src="img" class="w-full h-full object-cover" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Info Section -->
-          <div class="flex-1 min-w-0">
-            <h1 class="text-xl md:text-[22px] font-bold text-white leading-relaxed mb-3">
-              {{ product.name }}
-            </h1>
-            <p class="text-sm text-gray-400 leading-relaxed mb-4">
-              {{ product.description || ('productDetail.defaultDesc') }}
-            </p>
-
-            <!-- Price Box -->
-            <div class="bg-gold-400/8 border border-gold-400/15 rounded-xl p-4 mb-4">
-              <div class="text-xs text-gray-400 mb-1.5">{{ $t('productDetail.price') }}</div>
-              <div class="flex items-baseline gap-3">
-                <span class="text-4xl font-extrabold text-gold-400">
-                  <small class="text-base">{{ currentSku?.priceCurrency || 'USD' }}</small>
-                  {{ currentSku ? (Number(currentSku.priceAmount) / 100).toFixed(2) : '0.00' }}
-                </span>
-                <UBadge
-                  v-if="currentSku?.soldOut"
-                  :label="$t('productDetail.soldOut')"
-                  color="error"
-                  class="rounded-md px-2.5 py-1 text-xs font-semibold"
-                />
-              </div>
-              <div class="text-xs text-gray-400 mt-2">
-                {{ $t('productDetail.category') }}: <span class="text-gold-400">{{ product.category }}</span> | {{ $t('productDetail.stock') }}:
-                <span class="text-gold-400">{{ currentSku?.stock ?? ('productDetail.stockAmple') }}</span>
-              </div>
-            </div>
-
-            <!-- SKU Spec Select -->
-            <div v-if="product.skus && product.skus.length > 0" class="mb-4">
-              <div class="text-[13px] text-gray-400 font-medium mb-2.5">
-                {{ $t('productDetail.selectSpec') }}
-              </div>
-              <div class="flex flex-wrap gap-2.5">
-                <UButton
-                  v-for="(sku, idx) in product.skus"
-                  :key="sku.skuId"
-                  :label="`${sku.specName} (${sku.priceCurrency} ${(Number(sku.priceAmount)/100).toFixed(2)})`"
-                  :variant="selectedSkuIndex === idx ? 'solid' : 'subtle'"
-                  :color="selectedSkuIndex === idx ? 'primary' : 'neutral'"
-                  size="md"
-                  class="rounded-lg"
-                  @click="selectSku(idx)"
-                />
-              </div>
-            </div>
-
-            <!-- Dynamic Order Element Form (getOrderElementDescriptor 驱动) -->
-            <div v-if="descriptorFields.length > 0" class="space-y-4 mb-4">
-              <div v-for="field in descriptorFields" :key="field.atomCode">
-                <div class="text-[13px] text-gray-400 font-medium mb-2 flex items-center justify-between">
-                  <span>{{ getFieldLabel(field) }} <span v-if="field.required" class="text-red-400">*</span></span>
-                  <span v-if="field.presence === 'PROVIDER'" class="text-[11px] text-zinc-500">{{ $t('productDetail.providerVerification') }}</span>
-                </div>
-
-                <!-- SELECT Control -->
-                <div v-if="field.control === 'SELECT' || (elementOptionsMap[field.atomCode] && (elementOptionsMap[field.atomCode]?.length ?? 0) > 0)">
-                  <USelect
-                    v-model="dynamicElementValues[field.atomCode]"
-                    :items="getFieldOptions(field)"
-                    :placeholder="field.required ? ('productDetail.selectPlaceholder') : ('productDetail.selectOptionalPlaceholder')"
-                    class="w-full"
-                  />
-                </div>
-
-                <!-- TEXTAREA Control -->
-                <div v-else-if="field.control === 'TEXTAREA'">
-                  <textarea
-                    v-model="dynamicElementValues[field.atomCode]"
-                    rows="3"
-                    :placeholder="getFieldPlaceholder(field)"
-                    class="w-full bg-white/5 border border-white/15 rounded-[10px] p-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-gold-400"
-                  />
-                </div>
-
-                <!-- Default TEXT Input Control -->
-                <div v-else>
-                  <UInput
-                    v-model="dynamicElementValues[field.atomCode]"
-                    :placeholder="getFieldPlaceholder(field)"
-                    size="lg"
-                    class="w-full"
-                    :ui="{
-                      base: 'bg-white/5 border-white/15 text-white placeholder:text-gray-500 focus:border-gold-400 focus:ring-gold-400/20 rounded-[10px]',
-                    }"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Fallback Inputs when no descriptor fields returned -->
-            <div v-else class="space-y-4 mb-4">
-              <div>
-                <div class="text-[13px] text-gray-400 font-medium mb-2.5">{{ $t('productDetail.gameAccount') }} <span class="text-red-400">*</span></div>
-                <UInput
-                  v-model="gameAccount"
-                  :placeholder="$t('productDetail.accountPlaceholder')"
-                  size="lg"
-                  class="w-full"
-                  :ui="{
-                    base: 'bg-white/5 border-white/15 text-white placeholder:text-gray-500 focus:border-gold-400 focus:ring-gold-400/20 rounded-[10px]',
-                  }"
-                />
-                <div class="text-xs text-orange-400 mt-1.5">
-                  {{ $t('productDetail.accountNotice') }}
-                </div>
-              </div>
-
-              <div>
-                <div class="text-[13px] text-gray-400 font-medium mb-2.5">{{ $t('productDetail.emailOptional') }}</div>
-                <UInput
-                  v-model="emailInput"
-                  :placeholder="$t('productDetail.emailPlaceholder')"
-                  size="lg"
-                  class="w-full"
-                  :ui="{
-                    base: 'bg-white/5 border-white/15 text-white placeholder:text-gray-500 focus:border-gold-400 focus:ring-gold-400/20 rounded-[10px]',
-                  }"
-                />
-                <div class="text-xs text-orange-400 mt-1.5">
-                  {{ $t('productDetail.emailNotice') }}
-                </div>
-              </div>
-            </div>
-
-            <!-- Quantity Selector -->
-            <div class="flex items-center gap-4 mb-5">
-              <span class="text-[13px] text-gray-400 font-medium shrink-0">{{ $t('productDetail.quantity') }}</span>
-              <div class="inline-flex items-center bg-white/[0.04] border border-white/10 rounded-xl p-1 shadow-inner">
-                <button
-                  type="button"
-                  class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white flex items-center justify-center transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white/5"
-                  :disabled="quantity <= 1"
-                  @click="decreaseQuantity"
-                >
-                  <UIcon name="i-lucide-minus" class="w-4 h-4" />
-                </button>
-                <input
-                  v-model.number="quantity"
-                  type="number"
-                  min="1"
-                  max="99"
-                  class="w-12 text-center text-[15px] font-bold text-white bg-transparent border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  @blur="validateQuantity"
-                />
-                <button
-                  type="button"
-                  class="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white flex items-center justify-center transition-all cursor-pointer"
-                  @click="increaseQuantity"
-                >
-                  <UIcon name="i-lucide-plus" class="w-4 h-4" />
-                </button>
-              </div>
-              <span class="inline-flex items-center gap-1 text-xs text-gold-400/90 font-medium bg-gold-400/10 border border-gold-400/20 px-2.5 py-1 rounded-lg">
-                <UIcon name="i-lucide-zap" class="w-3.5 h-3.5 text-gold-400" />
-                {{ $t('productDetail.instantDelivery') }}
-              </span>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="flex gap-3 mt-5">
-              <UButton
-                :label="$t('productDetail.buyNow')"
-                size="xl"
-                :disabled="currentSku?.soldOut"
-                class="flex-1 h-12.5 justify-center text-center rounded-[14px] text-base font-semibold bg-linear-to-r from-gold-400 to-yellow-500 text-dark-800 hover:shadow-[0_6px_20px_rgba(255,215,0,0.35)] hover:-translate-y-0.5 transition-all cursor-pointer"
-                @click="handleBuyNow"
-              />
-              <button
-                :class="[
-                  'w-12.5 h-12.5 rounded-[14px] border flex items-center justify-center cursor-pointer transition-all',
-                  isFavorited
-                    ? 'bg-red-500/15 border-red-500/40 text-red-400'
-                    : 'bg-white/5 border-white/10 text-white/50 hover:border-gold-400 hover:bg-gold-400/10 hover:text-gold-400'
-                ]"
-                :title="$t('productDetail.addToFavorites')"
-                @click="toggleFavorite"
-              >
-                <UIcon :name="isFavorited ? 'i-lucide-heart-handshake' : 'i-lucide-heart'" class="w-5 h-5" />
-              </button>
-            </div>
-
-            <!-- Service Tags -->
-            <div class="flex items-center gap-3 pt-4 mt-4 border-t border-white/6 text-xs text-gray-500">
-              <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x.png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagOfficial')" />
-                {{ $t('productDetail.tagOfficial') }}
-              </span>
-              <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(1).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagInstant')" />
-                {{ $t('productDetail.tagInstant') }}
-              </span>
-              <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(2).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagSecure')" />
-                {{ $t('productDetail.tagSecure') }}
-              </span>
-              <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(3).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagPromo')" />
-                {{ $t('productDetail.tagPromo') }}
-              </span>
-              <span class="flex items-center gap-1">
-                <img src="/img/Frame@2x(4).png" class="w-4 h-4 object-contain" :alt="$t('productDetail.tagSupport')" />
-                {{ $t('productDetail.tagSupport') }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Related Products (相关推荐 listRelatedProducts) -->
-      <div
-        v-if="relatedProducts.length > 0"
-        class="rounded-2xl p-5"
-        style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06)"
-      >
-        <div class="text-[17px] font-bold text-white mb-4">{{ $t('productDetail.relatedProducts') }}</div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div
-            v-for="rp in relatedProducts"
-            :key="rp.productId"
-            class="rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
-            style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06)"
-            @click="navigateTo(`/product-detail/${rp.productId}`)"
-          >
-            <div class="h-30 overflow-hidden">
-              <img :src="rp.coverImageUrl" class="w-full h-full object-cover" />
-            </div>
-            <div class="p-3">
-              <div class="text-[13px] font-medium text-white mb-1.5 truncate">{{ rp.name }}</div>
-              <div class="text-base font-bold text-red-400">
-                <small class="text-[11px]">{{ rp.priceCurrency }}</small>
-                {{ (Number(rp.priceAmount) / 100).toFixed(2) }}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- Not found -->
+    <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
+      <UIcon name="i-lucide-package-search" class="mb-3 size-8 text-n32" />
+      <div class="text-sm font-bold text-white">{{ $t('productDetail.notFound') }}</div>
+      <div class="mt-1 text-sm font-medium text-n56">{{ $t('productDetail.notFoundDesc') }}</div>
+      <NuxtLink to="/products" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('productDetail.backToProducts') }}</NuxtLink>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ConsumerProductDetailReply, DescriptorField, ElementOption, ProductCard, SkuInfo } from '~/generated/api/consumer_bff.pb'
+import { formatMoney } from '~/utils/money'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -338,6 +320,14 @@ function getFieldOptions(field: any) {
     ]
   }
   return []
+}
+
+function isSelectField(field: DescriptorField): boolean {
+  return field.control === 'SELECT' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
+}
+
+function setElementValue(atomCode: string, e: Event) {
+  dynamicElementValues.value[atomCode] = (e.target as HTMLSelectElement).value
 }
 
 // 静态兜底表单输入
@@ -400,6 +390,19 @@ const activeImage = computed(() => {
   }
   return product.value.coverImageUrl || ''
 })
+
+const currentPrice = computed(() =>
+  formatMoney(currentSku.value?.priceAmount ?? 0, currentSku.value?.priceCurrency || 'USD'),
+)
+
+// 五项平台服务承诺：文案归前端语言包（见 ConsumerProductDetailReply.serviceGuarantees 注释）
+const guarantees = computed(() => [
+  t('productDetail.tagOfficial'),
+  t('productDetail.tagInstant'),
+  t('productDetail.tagSecure'),
+  t('productDetail.tagPromo'),
+  t('productDetail.tagSupport'),
+])
 
 async function fetchDetail() {
   loading.value = true
@@ -502,6 +505,3 @@ watch(productId, () => {
   fetchDetail()
 })
 </script>
-
-<style scoped>
-</style>

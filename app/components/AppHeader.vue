@@ -1,145 +1,119 @@
 <template>
-  <div>
-    <!-- Header -->
-    <header class="sticky top-0 z-100 bg-linear-to-b from-dark-800 to-[#0f0f19] border-b border-white/5 px-5 py-3">
-      <div class="flex justify-between items-center max-w-300 mx-auto w-full">
-        <!-- Logo -->
-        <NuxtLink to="/" class="flex items-center gap-2 no-underline shrink-0">
-          <div class="w-8 h-8 flex items-center justify-center">
-            <img src="/logo.png" alt="FuloMax" class="max-w-full max-h-full object-contain" />
-          </div>
-          <span class="text-xl font-black tracking-tight text-gold-400">FuloMax</span>
-        </NuxtLink>
+  <header class="fixed inset-x-0 top-0 z-50 h-16 border-b border-n8 bg-bg">
+    <div class="flex h-full items-center gap-2 px-3 tab:gap-3 tab:px-4">
+      <!-- Menu toggle -->
+      <button
+        class="btn btn--ghost btn--icon h-10 w-10 tab:hidden"
+        :aria-label="$t('nav.menu')"
+        @click="mobileOpen ? closeMobile() : openMobile()"
+      >
+        <UIcon :name="mobileOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-5" />
+      </button>
 
-        <!-- Right Actions -->
-        <div class="flex gap-3 items-center">
-          <!-- Search Toggle -->
-          <button
-            class="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center cursor-pointer transition-all hover:bg-white/10 hover:scale-105 text-white/70 hover:text-white"
-            @click="toggleSearch"
-          >
-            <UIcon name="i-lucide-search" class="w-4.5 h-4.5" />
-          </button>
+      <!-- Logo -->
+      <NuxtLink to="/" class="flex shrink-0 items-center gap-2 no-underline">
+        <img src="/logo.png" alt="FuloMax" class="h-8 w-8 object-contain" />
+        <span class="text-[17px] font-extrabold tracking-tighter text-white">FuloMax</span>
+      </NuxtLink>
 
-
-          <!-- Region / Lang Selector -->
-          <button
-            class="relative w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center cursor-pointer transition-all hover:bg-white/10 hover:border-gold-400/30"
-            @click="showRegionModal = true"
-          >
-            <span class="text-lg leading-none">{{ currentFlag }}</span>
-            <UBadge
-              :label="currentRegion"
-              size="xs"
-              variant="solid"
-              class="absolute! -bottom-0.5 -right-0.5 bg-gold-400! text-dark-800! font-bold! text-[10px]! leading-3.5! px-1! rounded!"
-            />
-          </button>
-
-          <!-- Logged in: User Dropdown -->
-          <UDropdownMenu
-            v-if="isLoggedIn"
-            :items="userMenuItems"
-            :ui="{
-              content: 'bg-[#0f0f19]/98 backdrop-blur-xl border border-white/8 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.5)] p-2 min-w-[220px]',
-              item: 'rounded-xl text-[13px] font-semibold px-3.5 py-2.5 transition-all hover:bg-gold-400/10 hover:text-gold-400',
-              itemLeadingIcon: 'text-gold-400/60 size-4',
-              separator: 'bg-white/6',
-            }"
-          >
-            <UButton
-              variant="ghost"
-              class="flex items-center gap-2 py-1.5 pl-2 pr-3! bg-gold-400/8! border border-gold-400/25! rounded-xl! hover:bg-gold-400/15! transition-all"
-            >
-              <UAvatar
-                :text="userInitial"
-                size="xs"
-                class="bg-linear-to-br! from-gold-400! to-amber-500! text-dark-800! font-extrabold! text-sm! w-7! h-7!"
-              />
-              <span class="text-[13px] font-bold text-gold-400 max-w-20 truncate">{{ userName }}</span>
-              <UIcon name="i-lucide-chevron-down" class="w-3 h-3 text-gold-400" />
-            </UButton>
-          </UDropdownMenu>
-
-          <!-- Logged out: Login Icon -->
-          <NuxtLink
-            v-else
-            to="/login"
-            class="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-xl no-underline transition-all hover:bg-white/10 hover:scale-105"
-          >
-            <UIcon name="i-lucide-user" class="w-4.5 h-4.5" />
-          </NuxtLink>
-        </div>
+      <!-- Search (desktop) -->
+      <div ref="searchWrap" class="relative mx-auto hidden w-full max-w-md tab:block">
+        <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-n56" />
+        <input
+          v-model="searchQuery"
+          type="search"
+          class="field field--sm pl-9"
+          :placeholder="$t('header.searchPlaceholder')"
+          @focus="showDropdown = true"
+          @keyup.enter="doSearch()"
+        />
+        <SearchDropdown
+          v-if="showDropdown"
+          :query="searchQuery"
+          :history="searchHistory"
+          :hot="hotSearches"
+          :suggestions="suggestions"
+          @select="doSearch"
+          @clear="clearHistory"
+        />
       </div>
-    </header>
 
-    <!-- Search Section -->
-    <div
-      class="bg-dark-800/95 overflow-hidden transition-all duration-300 ease-in-out border-b border-white/5"
-      :class="searchOpen ? 'py-4 max-h-75' : 'max-h-0'"
-    >
-      <div class="max-w-300 mx-auto px-5">
-        <div class="relative w-full">
-          <UInput
-            ref="searchInputRef"
-            v-model="searchQuery"
-            :placeholder="$t('header.searchPlaceholder')"
-            size="xl"
-            icon="i-lucide-search"
-            class="w-full"
+      <div class="ml-auto flex items-center gap-1.5 tab:gap-2">
+        <!-- Search (mobile) -->
+        <button class="btn btn--ghost btn--icon h-10 w-10 tab:hidden" :aria-label="$t('header.search')" @click="mobileSearch = !mobileSearch">
+          <UIcon name="i-lucide-search" class="size-5" />
+        </button>
+
+        <!-- Region / language -->
+        <button class="btn btn--tonal btn--md hidden gap-2 px-3 desk:inline-flex" @click="showRegionModal = true">
+          <span class="text-base leading-none">{{ currentFlag }}</span>
+          <span>{{ currentRegion }}</span>
+          <span class="text-n56">·</span>
+          <span class="text-n72">{{ currentLang === 'en-US' ? 'EN' : '中文' }}</span>
+        </button>
+
+        <template v-if="isLoggedIn">
+          <!-- Balance shell -->
+          <NuxtLink
+            to="/balance"
+            class="hidden h-10 items-center gap-2 rounded-xl pl-3 pr-1 ring-1 ring-inset ring-n8 no-underline transition-colors hover:bg-n4 tab:flex"
+          >
+            <span class="text-sm font-bold text-white tabular-nums">{{ balanceText }}</span>
+            <span class="btn btn--filled h-8 w-8 rounded-lg p-0" :title="$t('nav.recharge')">
+              <UIcon name="i-lucide-plus" class="size-4" />
+            </span>
+          </NuxtLink>
+
+          <!-- User -->
+          <UDropdownMenu
+            :items="userMenuItems"
+            :content="{ align: 'end', sideOffset: 8 }"
             :ui="{
-              base: 'bg-white/3 border-white/10 rounded-2xl text-[15px] text-white placeholder-gray-400 transition-all focus:border-gold-400/40 focus:shadow-[0_0_20px_rgba(255,215,0,0.1)]',
-              leading: 'text-white/40 pl-3'
+              content: 'min-w-56 rounded-xl border border-n8 bg-[#101012] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)]',
+              item: 'rounded-lg px-3 py-2 text-sm font-bold text-white data-highlighted:bg-n12',
+              itemLeadingIcon: 'size-4 text-n56',
+              itemLabel: 'text-white',
+              separator: 'my-1 bg-n8',
             }"
-            @keyup.enter="doSearch"
-            @focus="showSearchDropdown = true"
-          />
+          >
+            <button class="flex h-10 items-center gap-2 rounded-full bg-n4 p-0.5 pr-1 ring-1 ring-inset ring-n8 transition-colors hover:bg-n8 tab:pr-3">
+              <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-extrabold text-ink">
+                {{ userInitial }}
+              </span>
+              <span class="hidden max-w-24 truncate text-sm font-bold text-white tab:block">{{ userName }}</span>
+              <UIcon name="i-lucide-chevron-down" class="hidden size-4 text-n56 tab:block" />
+            </button>
+          </UDropdownMenu>
+        </template>
 
-        <!-- Search Dropdown -->
-        <div
-          v-if="showSearchDropdown"
-          class="absolute top-full left-0 right-0 bg-[#141423]/98 border border-white/8 rounded-b-2xl mt-1 overflow-hidden z-200 shadow-[0_12px_40px_rgba(0,0,0,0.5)]"
-        >
-          <!-- Search History -->
-          <div v-if="searchHistory.length > 0 && !searchQuery" class="px-4 pt-3 pb-2">
-            <div class="text-[11px] font-semibold text-white/35 uppercase tracking-wider mb-2 flex justify-between items-center">
-              <span>{{ $t('header.searchHistory') }}</span>
-              <button
-                class="text-[11px] text-gold-400 cursor-pointer bg-transparent border-none px-2 py-1 rounded hover:bg-gold-400/10 transition-colors"
-                @click="clearHistory"
-              >
-                {{ $t('common.clear') }}
-              </button>
-            </div>
-            <div
-              v-for="h in searchHistory"
-              :key="h"
-              class="flex items-center gap-2.5 px-4 py-2.5 cursor-pointer transition-colors duration-150 text-[13px] text-white/70 hover:bg-gold-400/8 hover:text-gold-400"
-              @click="selectSuggestion(h)"
-            >
-              <span class="w-5 text-center text-sm opacity-50">🕐</span>{{ h }}
-            </div>
-          </div>
-
-          <!-- Hot Searches -->
-          <div class="px-4 pt-3 pb-2">
-            <div class="text-[11px] font-semibold text-white/35 uppercase tracking-wider mb-2">{{ $t('header.hotSearches') }}</div>
-            <div
-              v-for="s in hotSearches"
-              :key="s"
-              class="flex items-center gap-2.5 px-4 py-2.5 cursor-pointer transition-colors duration-150 text-[13px] text-white/70 hover:bg-gold-400/8 hover:text-gold-400"
-              @click="selectSuggestion(s)"
-            >
-              <span class="w-5 text-center text-sm opacity-50">🔥</span>{{ s }}
-            </div>
-          </div>
-        </div>
-        </div>
+        <template v-else>
+          <NuxtLink to="/login" class="btn btn--tonal btn--md no-underline">{{ $t('header.loginShort') }}</NuxtLink>
+          <NuxtLink to="/login?tab=register" class="btn btn--filled btn--md no-underline">{{ $t('header.register') }}</NuxtLink>
+        </template>
       </div>
     </div>
 
+    <!-- Mobile search sheet -->
+    <div
+      v-if="mobileSearch"
+      class="absolute inset-x-0 top-full border-b border-n8 bg-bg p-3 tab:hidden"
+    >
+      <div class="relative">
+        <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-n56" />
+        <input
+          ref="mobileInput"
+          v-model="searchQuery"
+          type="search"
+          class="field pl-9"
+          :placeholder="$t('header.searchPlaceholder')"
+          @keyup.enter="doSearch()"
+        />
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button v-for="s in hotSearches" :key="s" class="chip h-8 text-xs" @click="doSearch(s)">{{ s }}</button>
+      </div>
+    </div>
 
-    <!-- Region/Lang Modal -->
     <RegionLangModal
       v-if="showRegionModal"
       :current-region="currentRegion"
@@ -147,126 +121,124 @@
       @close="showRegionModal = false"
       @confirm="onRegionConfirm"
     />
-  </div>
+  </header>
 </template>
 
 <script setup lang="ts">
 const { t, setLocale } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
+const regionLangStore = useRegionLangStore()
+const { mobileOpen, openMobile, closeMobile } = useSidebar()
+const route = useRoute()
 
-// ─── Auth state ───────────────────────────────────────────────────────────
 const isLoggedIn = computed(() => authStore.isLoggedIn)
 const userName = computed(() => authStore.user?.nickname || '')
 const userEmail = computed(() => authStore.user?.email || '')
-const userInitial = computed(() => userName.value.charAt(0) || '?')
+const userInitial = computed(() => (authStore.user?.avatarInitial || userName.value.charAt(0) || '?').toUpperCase())
 
-const searchOpen = ref(false)
-const searchQuery = ref('')
-const showSearchDropdown = ref(false)
-const showRegionModal = ref(false)
-const searchInputRef = ref<HTMLInputElement>()
-const regionLangStore = useRegionLangStore()
 const currentRegion = computed(() => regionLangStore.region)
 const currentFlag = computed(() => regionLangStore.flag)
 const currentLang = computed(() => regionLangStore.lang)
-const searchHistory = ref<string[]>([])
-const hotSearches = ref<string[]>([
-  'Mobile Legends', 'PUBG UC', 'Netflix', 'Genshin Impact', 
-  'Steam', 'Google Play', 'Spotify', 'Free Fire'
-])
+const showRegionModal = ref(false)
 
-/** 尝试从服务端刷新用户信息并获取热门搜索 */
-onMounted(async () => {
-  if (authStore.token && !authStore.user) {
-    try {
-      const me = await authApi.getMe()
-      authStore.setUser(me)
-    } catch {
-      // token 失效，清除登录状态
-      authStore.logout()
-    }
-  }
+// ─── Balance ──────────────────────────────────────────────────────────────
+const balance = ref<number | null>(null)
+const balanceText = computed(() => (balance.value === null ? '$ —' : `$${(balance.value / 100).toFixed(2)}`))
 
-  // 获取热门搜索推荐
+async function loadBalance() {
+  if (!authStore.token) return
   try {
-    const homeApi = useHomeApi()
-    const suggestions = await homeApi.getSearchSuggestions()
-    if (suggestions?.hotKeywords && suggestions.hotKeywords.length > 0) {
-      hotSearches.value = suggestions.hotKeywords
-    }
-  } catch {
-    // 忽略加载失败，保留默认推荐
-  }
+    const res = await useBalanceApi().getBalance()
+    balance.value = Number(res.balanceAmount || 0)
+  } catch {}
+}
+
+// ─── Search ───────────────────────────────────────────────────────────────
+const HISTORY_KEY = 'search_history'
+const searchQuery = ref('')
+const showDropdown = ref(false)
+const mobileSearch = ref(false)
+const searchWrap = ref<HTMLElement>()
+const mobileInput = ref<HTMLInputElement>()
+const searchHistory = ref<string[]>([])
+const hotSearches = ref<string[]>([])
+const suggestions = ref<string[]>([])
+
+let suggestTimer: ReturnType<typeof setTimeout>
+watch(searchQuery, (q) => {
+  clearTimeout(suggestTimer)
+  if (!q.trim()) { suggestions.value = []; return }
+  suggestTimer = setTimeout(async () => {
+    try {
+      const res = await useHomeApi().getSearchSuggestions({ keyword: q })
+      suggestions.value = res.suggestions ?? []
+    } catch { suggestions.value = [] }
+  }, 200)
 })
 
-const toggleSearch = () => {
-  searchOpen.value = !searchOpen.value
-  if (searchOpen.value) {
-    nextTick(() => searchInputRef.value?.focus())
+watch(mobileSearch, (v) => { if (v) nextTick(() => mobileInput.value?.focus()) })
+watch(() => route.fullPath, () => { mobileSearch.value = false; showDropdown.value = false })
+
+function doSearch(text?: string) {
+  const q = (text ?? searchQuery.value).trim()
+  if (!q) return
+  searchHistory.value = [q, ...searchHistory.value.filter(h => h !== q)].slice(0, 8)
+  if (import.meta.client) localStorage.setItem(HISTORY_KEY, JSON.stringify(searchHistory.value))
+  searchQuery.value = q
+  showDropdown.value = false
+  mobileSearch.value = false
+  navigateTo({ path: '/products', query: { search: q } })
+}
+
+function clearHistory() {
+  searchHistory.value = []
+  if (import.meta.client) localStorage.removeItem(HISTORY_KEY)
+}
+
+function onDocClick(e: MouseEvent) {
+  if (searchWrap.value && !searchWrap.value.contains(e.target as Node)) showDropdown.value = false
+}
+
+onMounted(async () => {
+  document.addEventListener('click', onDocClick)
+  try { searchHistory.value = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') } catch {}
+
+  if (authStore.token && !authStore.user) {
+    try { authStore.setUser(await authApi.getMe()) } catch { authStore.logout() }
   }
+  loadBalance()
+
+  try {
+    const res = await useHomeApi().getSearchSuggestions()
+    if (res?.hotKeywords?.length) hotSearches.value = res.hotKeywords
+  } catch {}
+})
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+watch(() => authStore.token, (tk) => { if (tk) loadBalance(); else balance.value = null })
+
+// ─── Region / language ────────────────────────────────────────────────────
+async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
+  regionLangStore.setRegionAndLang(data)
+  showRegionModal.value = false
+  try { await setLocale(data.lang as any) } catch {}
+  if (typeof window !== 'undefined') window.location.reload()
 }
 
-const doSearch = () => {
-  if (!searchQuery.value.trim()) return
-  searchHistory.value = [searchQuery.value, ...searchHistory.value.filter(h => h !== searchQuery.value)].slice(0, 10)
-  showSearchDropdown.value = false
-  navigateTo({ path: '/products', query: { search: searchQuery.value } })
-}
-
-const selectSuggestion = (text: string) => {
-  searchQuery.value = text
-  showSearchDropdown.value = false
-  navigateTo({ path: '/products', query: { search: text } })
-}
-
-const clearHistory = () => { searchHistory.value = [] }
-
-// ─── Logout ───────────────────────────────────────────────────────────
-const handleLogout = () => {
+// ─── User menu ────────────────────────────────────────────────────────────
+function handleLogout() {
   authStore.logout()
   navigateTo('/login')
 }
 
-const onRegionConfirm = async (data: { region: string; flag: string; lang: string }) => {
-  regionLangStore.setRegionAndLang(data)
-  showRegionModal.value = false
-  try {
-    await setLocale(data.lang as any)
-  } catch (e) {
-    console.error('Failed to set locale', e)
-  }
-  // 切换地区与语言后重新加载页面，确保所有接口使用新的请求头刷新数据
-  if (typeof window !== 'undefined') {
-    window.location.reload()
-  }
-}
-
-const separator = { type: 'separator' } as const
-
-const userMenuItems = computed(() => [
-  {
-    label: userName.value,
-    description: userEmail.value,
-    disabled: true,
-  },
-  separator,
-  {
-    label: t('header.userProfile'),
-    icon: 'i-lucide-user',
-    onSelect: () => navigateTo('/profile'),
-  },
-  {
-    label: t('header.myOrders'),
-    icon: 'i-lucide-package',
-    onSelect: () => navigateTo('/orders'),
-  },
-  separator,
-  {
-    label: t('header.logout'),
-    icon: 'i-lucide-log-out',
-    class: 'text-red-400 hover:bg-red-500/10 hover:text-red-300',
-    onSelect: handleLogout,
-  },
-])
+const userMenuItems = computed(() => [[
+  { label: userName.value, description: userEmail.value, disabled: true, class: 'opacity-100' },
+], [
+  { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo('/profile') },
+  { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo('/orders') },
+  { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo('/balance') },
+  { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo('/coupons') },
+], [
+  { label: t('header.logout'), icon: 'i-lucide-log-out', class: 'text-red-hover data-highlighted:bg-red-16', onSelect: handleLogout },
+]])
 </script>

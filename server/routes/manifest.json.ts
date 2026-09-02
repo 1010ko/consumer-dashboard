@@ -7,18 +7,15 @@ export default defineEventHandler((event) => {
   })
 
   return {
-    name: 'Merchant Dashboard',
-    short_name: 'Dashboard',
+    name: 'FuloMax',
+    short_name: 'FuloMax',
     start_url: '/',
     display: 'standalone',
-    background_color: '#ffffff',
-    theme_color: '#104CFF',
+    background_color: '#070708',
+    theme_color: '#070708',
     icons: [
-      {
-        src: '/favicon.ico',
-        sizes: 'any',
-        type: 'image/x-icon'
-      }
+      { src: '/favicon.ico', sizes: 'any', type: 'image/x-icon' },
+      { src: '/logo.png', sizes: '1042x1042', type: 'image/png' }
     ]
   }
 })

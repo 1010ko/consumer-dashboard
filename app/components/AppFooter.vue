@@ -1,174 +1,130 @@
 <template>
-  <footer class="mt-10">
-    <!-- Brand + Features -->
-    <div class="bg-dark-300 py-12 px-5">
-      <div class="max-w-[1200px] mx-auto">
-        <div class="flex flex-col gap-8">
-          <div class="text-center">
-            <div class="flex items-center justify-center gap-2 text-[32px] font-black text-gold-400 mb-3">
-              <img src="/logo.png" alt="FuloMax" class="w-10 h-10 object-contain" /> FuloMax
-            </div>
-            <p class="text-gray-400 text-sm max-w-[600px] mx-auto leading-relaxed">{{ $t('footer.brandDesc') }}</p>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            <div
-              v-for="f in features"
-              :key="f.title"
-              class="flex items-center gap-3 p-4 bg-white/[0.03] rounded-xl hover:bg-gold-400/10 hover:-translate-y-0.5 transition-all duration-300"
-            >
-              <img :src="f.icon" :alt="f.title" class="w-10 h-10 min-w-[40px] object-contain" />
-              <div>
-                <div class="font-bold text-white text-sm mb-0.5">{{ f.title }}</div>
-                <div class="text-gray-500 text-xs">{{ f.desc }}</div>
-              </div>
-            </div>
-          </div>
+  <footer class="mt-12 border-t border-n8 pb-[calc(var(--bottom-nav-h)+24px)] pt-10 tab:pb-6">
+    <div class="container-x flex flex-col gap-8">
+      <!-- Top: brand + link groups -->
+      <div class="grid gap-8 tab:grid-cols-[1.4fr_repeat(3,1fr)] desk:grid-cols-[1.6fr_repeat(4,1fr)]">
+        <div class="flex flex-col gap-4">
+          <NuxtLink to="/" class="flex items-center gap-2 no-underline">
+            <img src="/logo.png" alt="FuloMax" class="h-8 w-8 object-contain" />
+            <span class="text-[17px] font-extrabold tracking-tighter text-white">FuloMax</span>
+          </NuxtLink>
+          <p class="max-w-xs text-sm font-semibold leading-5 text-n56">{{ $t('footer.tagline') }}</p>
+          <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-n72">
+            <li class="flex items-center gap-1.5"><UIcon name="i-lucide-shield-check" class="size-4 text-accent" />{{ $t('footer.secure') }}</li>
+            <li class="flex items-center gap-1.5"><UIcon name="i-lucide-zap" class="size-4 text-accent" />{{ $t('footer.instant') }}</li>
+            <li class="flex items-center gap-1.5"><UIcon name="i-lucide-headset" class="size-4 text-accent" />{{ $t('footer.support247') }}</li>
+          </ul>
         </div>
-      </div>
-    </div>
 
-    <!-- Links + Newsletter -->
-    <div class="bg-gold-400 py-10 px-5">
-      <div class="max-w-[1200px] mx-auto">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div>
-            <div class="text-dark-800 font-extrabold text-base mb-4">{{ $t('footer.partner') }}</div>
-            <div>
-              <a href="#" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">Google Play</a>
-              <a href="#" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">App Store</a>
-              <a href="#" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">Steam</a>
-              <a href="#" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">{{ $t('footer.more') }}</a>
-            </div>
-          </div>
-          <div>
-            <div class="text-dark-800 font-extrabold text-base mb-4">{{ $t('common.needHelp') }}</div>
-            <div>
-              <NuxtLink to="/customer-service" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">{{ $t('footer.faq') }}</NuxtLink>
-              <NuxtLink to="/customer-service" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">{{ $t('footer.contactUs') }}</NuxtLink>
-              <NuxtLink to="/customer-service" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">{{ $t('footer.refundPolicy') }}</NuxtLink>
-              <NuxtLink to="/customer-service" class="block text-dark-800 text-sm mb-2 no-underline hover:underline">{{ $t('footer.termsOfUse') }}</NuxtLink>
-            </div>
-          </div>
-          <div>
-            <div class="text-dark-800 font-extrabold text-base mb-4">{{ $t('footer.regionSelect') }}</div>
-            <div v-if="loadingRegions" class="text-xs text-dark-800/60 py-2 animate-pulse">
-              {{ $t('footer.loadingRegions') }}
-            </div>
-            <div v-else class="flex flex-col gap-2 max-h-52 overflow-y-auto pr-1">
-              <button
-                v-for="r in displayRegions"
-                :key="r.code"
-                :class="[
-                  'py-2.5 px-4 rounded-lg text-sm font-bold cursor-pointer text-left flex items-center justify-between transition-all duration-300 border-none',
-                  currentRegion === r.code
-                    ? 'bg-dark-800 text-gold-400 shadow-md ring-1 ring-gold-400/40'
-                    : 'bg-dark-800/80 text-gold-400/80 hover:bg-dark-800 hover:text-gold-400 hover:scale-[1.02]',
-                ]"
-                @click="handleSelectRegion(r)"
+        <div v-for="group in groups" :key="group.title" class="flex flex-col gap-2">
+          <h4 class="text-sm font-bold text-white">{{ group.title }}</h4>
+          <ul class="flex flex-col">
+            <li v-for="link in group.links" :key="link.label">
+              <component
+                :is="link.to ? NuxtLink : 'button'"
+                :to="link.to"
+                class="block py-2 text-left text-sm font-bold text-n56 no-underline transition-colors hover:text-accent"
+                @click="link.onClick?.()"
               >
-                <span>{{ r.flag }} {{ r.name }}</span>
-                <span v-if="currentRegion === r.code" class="text-xs font-black">✓</span>
-              </button>
-            </div>
-          </div>
-          <div>
-            <div class="text-dark-800 font-extrabold text-base mb-4">{{ $t('footer.newsletter') }}</div>
-            <div class="flex flex-col md:flex-row gap-2 mb-4">
-              <input type="email" :placeholder="$t('footer.emailPlaceholder')" class="flex-1 py-2.5 px-4 bg-dark-800 text-gold-400 placeholder:text-zinc-500 border-none rounded-lg text-sm outline-none" />
+                {{ link.label }}
+              </component>
+            </li>
+          </ul>
+        </div>
 
-              <button class="bg-dark-800 text-gold-400 border-none py-2.5 px-5 rounded-lg font-bold cursor-pointer hover:bg-dark-300 transition-all duration-300">{{ $t('footer.subscribe') }}</button>
+        <div class="flex flex-col gap-2">
+          <h4 class="text-sm font-bold text-white">{{ $t('footer.contact') }}</h4>
+          <div class="flex flex-col gap-1 text-sm font-bold text-n56">
+            <div class="py-1">
+              <div class="text-[11px] font-bold text-n32">{{ $t('footer.email') }}</div>
+              <a href="mailto:support@fulomax.com" class="text-n72 no-underline hover:text-accent">support@fulomax.com</a>
             </div>
-            <div class="flex gap-3">
-              <a href="#" class="w-10 h-10 bg-dark-800 text-gold-400 rounded-full flex items-center justify-center text-xl font-bold no-underline hover:bg-dark-300 hover:scale-110 transition-all duration-300" title="Facebook">f</a>
-              <a href="#" class="w-10 h-10 bg-dark-800 text-gold-400 rounded-full flex items-center justify-center text-xl font-bold no-underline hover:bg-dark-300 hover:scale-110 transition-all duration-300" title="Twitter">𝕏</a>
-              <a href="#" class="w-10 h-10 bg-dark-800 text-gold-400 rounded-full flex items-center justify-center text-xl font-bold no-underline hover:bg-dark-300 hover:scale-110 transition-all duration-300" title="Instagram">◎</a>
-            </div>
-            <div class="mt-4 pt-4 border-t border-black/20">
-              <a href="#" class="text-dark-800 no-underline text-xs font-bold py-2 px-5 bg-white/90 rounded-full inline-block hover:bg-white hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(0,0,0,0.2)] transition-all duration-300 tracking-wide">{{ $t('footer.businessCooperation') }}</a>
+            <div class="py-1">
+              <div class="text-[11px] font-bold text-n32">{{ $t('footer.hours') }}</div>
+              <div class="text-n72">{{ $t('footer.hoursVal') }}</div>
             </div>
           </div>
+          <div class="mt-2 flex gap-2">
+            <a v-for="s in socials" :key="s.label" :href="s.href" target="_blank" rel="noopener" class="btn btn--tonal btn--icon h-9 w-9 rounded-lg" :title="s.label">
+              <UIcon :name="s.icon" class="size-4" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider" />
+
+      <!-- Bottom -->
+      <div class="flex flex-col-reverse items-start justify-between gap-4 tab:flex-row tab:items-center">
+        <div class="text-xs font-semibold text-n56">{{ $t('footer.copyright') }}</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button class="btn btn--tonal btn--sm gap-2" @click="showRegionModal = true">
+            <UIcon name="i-lucide-globe" class="size-3.5" />
+            {{ regionLangStore.flag }} {{ regionLangStore.region }} · {{ regionLangStore.lang === 'en-US' ? 'English' : '简体中文' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Bottom -->
-    <div class="bg-dark-800 py-8 px-5 border-t border-white/5">
-      <div class="max-w-[1200px] mx-auto">
-        <div class="flex flex-col items-center gap-4 text-center">
-          <div class="flex items-center gap-2 font-black text-gold-400">
-            <img src="/logo.png" alt="FuloMax" class="w-6 h-6 object-contain" /> FuloMax
-          </div>
-          <div class="flex gap-6 flex-wrap justify-center">
-            <NuxtLink to="/customer-service" class="text-zinc-400 no-underline text-xs hover:text-gold-400 transition-colors duration-300">{{ $t('footer.privacyPolicy') }}</NuxtLink>
-            <NuxtLink to="/customer-service" class="text-zinc-400 no-underline text-xs hover:text-gold-400 transition-colors duration-300">{{ $t('footer.termsOfUse') }}</NuxtLink>
-            <NuxtLink to="/customer-service" class="text-zinc-400 no-underline text-xs hover:text-gold-400 transition-colors duration-300">{{ $t('footer.cookiePolicy') }}</NuxtLink>
-          </div>
-          <div class="text-gray-400 text-xs">{{ $t('footer.copyright') }}</div>
-        </div>
-      </div>
-    </div>
+    <RegionLangModal
+      v-if="showRegionModal"
+      :current-region="regionLangStore.region"
+      :current-lang="regionLangStore.lang"
+      @close="showRegionModal = false"
+      @confirm="onRegionConfirm"
+    />
   </footer>
 </template>
 
 <script setup lang="ts">
-import { defaultFlagMap } from '~/utils/flagMap'
+import { NuxtLink } from '#components'
 
-const { t } = useI18n()
-const globalApi = useGlobalApi()
+const { t, setLocale } = useI18n()
 const regionLangStore = useRegionLangStore()
+const { supportOpen } = useSidebar()
+const showRegionModal = ref(false)
 
-const currentRegion = computed(() => regionLangStore.region)
-
-const loadingRegions = ref(true)
-const displayRegions = ref<{ code: string; name: string; flag: string }[]>([])
-
-const features = computed(() => [
-  { icon: '/img/Frame@2x(7).png', title: t('footer.featSimple'), desc: t('footer.featSimpleDesc') },
-  { icon: '/img/Frame@2x(8).png', title: t('footer.featPayment'), desc: t('footer.featPaymentDesc') },
-  { icon: '/img/Frame@2x(9).png', title: t('footer.featInstant'), desc: t('footer.featInstantDesc') },
-  { icon: '/img/Frame@2x(10).png', title: t('footer.featPromo'), desc: t('footer.featPromoDesc') },
-  { icon: '/img/Frame@2x(11).png', title: t('footer.featSupport'), desc: t('footer.featSupportDesc') },
+const groups = computed(() => [
+  {
+    title: t('nav.shop'),
+    links: [
+      { label: t('footer.allProducts'), to: '/products' },
+      { label: t('footer.gameTopup'), to: '/products?category=game' },
+      { label: t('footer.giftCards'), to: '/products?category=gift-card' },
+      { label: t('footer.streaming'), to: '/products?category=video' },
+    ],
+  },
+  {
+    title: t('footer.help'),
+    links: [
+      { label: t('footer.faq'), to: '/customer-service' },
+      { label: t('footer.orderTracking'), to: '/orders' },
+      { label: t('footer.afterSale'), to: '/after-sale' },
+      { label: t('footer.liveChat'), onClick: () => { supportOpen.value = true } },
+    ],
+  },
+  {
+    title: t('footer.legal'),
+    links: [
+      { label: t('footer.termsOfUse'), to: '/customer-service?doc=terms' },
+      { label: t('footer.privacyPolicy'), to: '/customer-service?doc=privacy' },
+      { label: t('footer.refundPolicy'), to: '/customer-service?doc=refund' },
+      { label: t('footer.cookiePolicy'), to: '/customer-service?doc=cookie' },
+    ],
+  },
 ])
 
-async function fetchFooterRegions() {
-  loadingRegions.value = true
-  try {
-    const res = await globalApi.listRegions()
-    if (res && res.items && res.items.length > 0) {
-      displayRegions.value = res.items.map(r => ({
-        code: r.code,
-        name: r.name,
-        flag: defaultFlagMap[r.code] || '🌐',
-      }))
-    } else {
-      displayRegions.value = [
-        { code: 'HK', name: '中国香港', flag: '🇭🇰' },
-        { code: 'SG', name: '新加坡', flag: '🇸🇬' },
-        { code: 'US', name: '美国', flag: '🇺🇸' },
-      ]
-    }
-  } catch {
-    displayRegions.value = [
-      { code: 'HK', name: '中国香港', flag: '🇭🇰' },
-      { code: 'SG', name: '新加坡', flag: '🇸🇬' },
-      { code: 'US', name: '美国', flag: '🇺🇸' },
-    ]
-  } finally {
-    loadingRegions.value = false
-  }
-}
+const socials = [
+  { label: 'X', href: 'https://twitter.com/FuloMax', icon: 'i-simple-icons-x' },
+  { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
+  { label: 'Discord', href: 'https://discord.gg/FuloMax', icon: 'i-simple-icons-discord' },
+  { label: 'Facebook', href: 'https://facebook.com/FuloMax', icon: 'i-simple-icons-facebook' },
+]
 
-function handleSelectRegion(r: { code: string; name: string; flag: string }) {
-  regionLangStore.setRegionAndLang({
-    region: r.code,
-    flag: r.flag,
-  })
-  if (typeof window !== 'undefined') {
-    window.location.reload()
-  }
+async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
+  regionLangStore.setRegionAndLang(data)
+  showRegionModal.value = false
+  try { await setLocale(data.lang as any) } catch {}
+  if (typeof window !== 'undefined') window.location.reload()
 }
-
-onMounted(() => {
-  fetchFooterRegions()
-})
 </script>

@@ -1,124 +1,62 @@
 <template>
-  <UModal
-    v-model:open="isOpen"
-    :ui="{
-      content: 'max-w-lg',
-    }"
-  >
-    <template #header>
-      <div class="flex items-center justify-between w-full">
-        <h3 class="text-base font-bold text-white flex items-center gap-2">
-          <UIcon name="i-heroicons-globe-alt" class="w-5 h-5 text-[#ffd700]" />
-          {{ $t('modal.regionLangTitle') }}
-        </h3>
-        <button
-          class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-          @click="isOpen = false"
-        >
-          <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-        </button>
-      </div>
-    </template>
-    <!-- Body: Tab switcher + content -->
+  <UModal v-model:open="isOpen" :title="$t('modal.regionLangTitle')" :ui="{ content: 'max-w-lg' }">
     <template #body>
-      <!-- Tab switcher -->
-      <div class="flex gap-3 p-5 border-b border-white/8">
+      <div class="tabs mb-4 w-full">
         <button
           v-for="tab in tabs"
           :key="tab.key"
-          :class="[
-            'flex-1 px-5 py-3 rounded-xl text-sm font-semibold border transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer',
-            activeTab === tab.key
-              ? 'bg-gold-400/15 border-gold-400/50 text-gold-400'
-              : 'bg-white/5 border-white/10 text-white/55 hover:bg-white/8 hover:text-white',
-          ]"
+          class="tab flex-1"
+          :class="{ 'tab--active': activeTab === tab.key }"
           @click="activeTab = tab.key"
         >
-          <span>{{ tab.icon }}</span>
           {{ tab.label }}
         </button>
       </div>
 
-      <!-- Content area -->
-      <div class="p-5">
-        <!-- Loading state -->
-        <div v-if="loading" class="text-center py-12 text-xs text-white/40">
-          {{ $t('common.loading') }}
-        </div>
+      <div v-if="loading" class="grid grid-cols-3 gap-2">
+        <div v-for="n in 6" :key="n" class="skeleton h-20" />
+      </div>
 
-        <!-- Region panel -->
-        <div v-else-if="activeTab === 'region'">
-          <div v-if="regions.length > 0">
-            <div class="text-[11px] text-white/30 font-semibold uppercase tracking-widest mb-4">{{ $t('modal.availableRegions') }}</div>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="r in regions"
-                :key="r.code"
-                :class="[
-                  'p-3 border-2 rounded-xl flex flex-col items-center gap-1.5 transition-all duration-200 cursor-pointer',
-                  selectedRegion === r.code
-                    ? 'bg-gold-400/10 border-gold-400/55 shadow-[0_0_12px_rgba(255,215,0,0.08)]'
-                    : 'bg-white/[0.03] border-transparent hover:bg-white/6 hover:border-white/12',
-                ]"
-                @click="selectRegion(r)"
-              >
-                <span class="text-[26px] leading-none">{{ r.flag }}</span>
-                <span class="text-[12px] font-medium" :class="selectedRegion === r.code ? 'text-gold-400' : 'text-white/80'">{{ r.name }}</span>
-              </button>
-            </div>
-          </div>
-          <div v-else class="text-center py-12 text-xs text-white/40">
-            {{ $t('modal.noRegions') }}
-          </div>
+      <!-- Region -->
+      <div v-else-if="activeTab === 'region'">
+        <div v-if="regions.length" class="grid grid-cols-3 gap-2">
+          <button
+            v-for="r in regions"
+            :key="r.code"
+            class="flex flex-col items-center gap-1.5 rounded-xl p-3 ring-1 ring-inset transition-colors"
+            :class="selectedRegion === r.code ? 'bg-accent-16 ring-accent-56' : 'bg-n4 ring-n8 hover:bg-n8'"
+            @click="selectRegion(r)"
+          >
+            <span class="text-2xl leading-none">{{ r.flag }}</span>
+            <span class="text-xs font-bold tracking-tight" :class="selectedRegion === r.code ? 'text-accent' : 'text-white'">{{ r.name }}</span>
+            <span v-if="r.currency" class="text-[10px] font-semibold text-n56">{{ r.currency }}</span>
+          </button>
         </div>
+        <div v-else class="py-10 text-center text-sm font-semibold text-n56">{{ $t('modal.noRegions') }}</div>
+      </div>
 
-        <!-- Language panel -->
-        <div v-else class="flex flex-col gap-2">
-          <template v-if="languages.length > 0">
-            <button
-              v-for="lang in languages"
-              :key="lang.code"
-              :class="[
-                'flex items-center gap-3.5 px-4 py-3.5 border-2 rounded-xl transition-all duration-200 cursor-pointer w-full text-left',
-                selectedLang === lang.code
-                  ? 'bg-gold-400/10 border-gold-400/55 shadow-[0_0_12px_rgba(255,215,0,0.08)]'
-                  : 'bg-white/[0.03] border-transparent hover:bg-white/6 hover:border-white/12',
-              ]"
-              @click="selectedLang = lang.code"
-            >
-              <span class="text-2xl leading-none">{{ lang.flag }}</span>
-              <span class="flex-1 text-sm font-medium" :class="selectedLang === lang.code ? 'text-gold-400' : 'text-white'">{{ lang.name }}</span>
-              <span
-                :class="[
-                  'text-[11px] font-bold px-2 py-0.5 rounded-md',
-                  selectedLang === lang.code ? 'bg-gold-400/20 text-gold-400' : 'bg-white/5 text-white/30',
-                ]"
-              >{{ lang.code }}</span>
-            </button>
-          </template>
-          <div v-else class="text-center py-12 text-xs text-white/40">
-            {{ $t('modal.noLanguages') }}
-          </div>
-        </div>
+      <!-- Language -->
+      <div v-else class="flex flex-col gap-2">
+        <template v-if="languages.length">
+          <button
+            v-for="lang in languages"
+            :key="lang.code"
+            class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left ring-1 ring-inset transition-colors"
+            :class="selectedLang === lang.code ? 'bg-accent-16 ring-accent-56' : 'bg-n4 ring-n8 hover:bg-n8'"
+            @click="selectedLang = lang.code"
+          >
+            <span class="text-xl leading-none">{{ lang.flag }}</span>
+            <span class="flex-1 text-sm font-bold" :class="selectedLang === lang.code ? 'text-accent' : 'text-white'">{{ lang.name }}</span>
+            <span class="badge badge--neutral">{{ lang.code }}</span>
+          </button>
+        </template>
+        <div v-else class="py-10 text-center text-sm font-semibold text-n56">{{ $t('modal.noLanguages') }}</div>
       </div>
     </template>
 
-    <!-- Footer -->
     <template #footer>
-      <div class="flex gap-3 w-full">
-        <button
-          class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-white/60 text-[14px] font-semibold hover:bg-white/8 hover:text-white transition-all duration-200 cursor-pointer"
-          @click="isOpen = false"
-        >
-          {{ $t('common.cancel') }}
-        </button>
-        <button
-          class="flex-1 py-3 bg-gradient-to-br from-gold-400 to-gold-500 text-dark-800 rounded-xl text-[14px] font-bold hover:shadow-[0_6px_20px_rgba(255,215,0,0.3)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
-          @click="confirm"
-        >
-          {{ $t('common.confirm') }}
-        </button>
-      </div>
+      <button class="btn btn--tonal btn--md flex-1" @click="isOpen = false">{{ $t('common.cancel') }}</button>
+      <button class="btn btn--filled btn--md flex-1" @click="confirm">{{ $t('common.confirm') }}</button>
     </template>
   </UModal>
 </template>
@@ -151,8 +89,8 @@ const activeTab = ref('region')
 const loading = ref(true)
 
 const tabs = computed(() => [
-  { key: 'region', icon: '🌍', label: t('modal.regionTab') },
-  { key: 'language', icon: '🌐', label: t('modal.langTab') },
+  { key: 'region', label: t('modal.regionTab') },
+  { key: 'language', label: t('modal.langTab') },
 ])
 
 const selectedRegion = ref(props.currentRegion || regionLangStore.region || 'HK')

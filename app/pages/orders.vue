@@ -1,297 +1,202 @@
 <template>
-  <div class="orders-page min-h-screen bg-[#0a0a0f] text-white pb-16">
-    <PageHeader :title="$t('orders.title')" back="/profile" />
+  <div>
+    <PageHeader :title="$t('orders.title')" :subtitle="$t('orders.totalCount', { count: orders.length })" back="/profile" />
 
-    <div class="max-w-4xl mx-auto px-4 py-5 space-y-4">
-      <!-- Title Header -->
-      <div class="flex items-center justify-between">
-        <h1 class="text-xl font-bold flex items-center gap-2">
-          {{ $t('orders.title') }}
-        </h1>
+    <!-- Toolbar -->
+    <div class="mb-4 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
+      <div class="no-scrollbar -mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+        <div class="tabs">
+          <button
+            v-for="tab in tabs"
+            :key="tab.key"
+            class="tab flex items-center gap-1.5"
+            :class="{ 'tab--active': activeTab === tab.key }"
+            @click="switchTab(tab.key)"
+          >
+            {{ tab.label }}
+            <span class="text-xs tabular-nums text-n56">{{ getTabCount(tab.key) }}</span>
+          </button>
+        </div>
       </div>
 
-      <!-- 1. Tabs Bar (With Counts) -->
-      <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar border-b border-white/10">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          class="px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer"
-          :class="activeTab === tab.key ? 'bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] shadow-md shadow-[#ffd700]/20' : 'bg-white/[0.04] text-zinc-400 border border-white/[0.06] hover:text-white hover:bg-white/[0.08]'"
-          @click="switchTab(tab.key)"
-        >
-          <span>{{ tab.label }}</span>
-          <span class="text-[11px] opacity-80">({{ getTabCount(tab.key) }})</span>
-        </button>
-      </div>
-
-      <!-- 2. Search & Sort Bar -->
-      <div class="flex gap-3">
+      <div class="flex items-center gap-2 tab:w-80">
         <div class="relative flex-1">
-          <UIcon name="i-heroicons-magnifying-glass" class="absolute left-3.5 top-3 w-4 h-4 text-zinc-500 pointer-events-none" />
+          <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-n56" />
           <input
             v-model="searchQuery"
-            type="text"
+            type="search"
+            class="field field--sm pl-9"
             :placeholder="$t('orders.searchPlaceholder')"
-            class="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700] focus:ring-1 focus:ring-[#ffd700]/20 transition-all"
           />
         </div>
         <button
-          class="px-4 py-2.5 bg-white/[0.03] border border-white/10 rounded-xl text-xs font-medium text-zinc-300 hover:text-[#ffd700] hover:border-[#ffd700]/30 transition-all flex items-center gap-1 cursor-pointer shrink-0"
+          class="btn btn--tonal btn--icon h-10 w-10 shrink-0"
+          :aria-label="$t('orders.sort')"
+          :title="$t('orders.sort')"
           @click="sortAsc = !sortAsc"
         >
-          <span>{{ $t('orders.sort') }}</span>
-          <UIcon :name="sortAsc ? 'i-heroicons-bars-arrow-up' : 'i-heroicons-bars-arrow-down'" class="w-3.5 h-3.5 text-[#ffd700]" />
+          <UIcon :name="sortAsc ? 'i-lucide-arrow-up-narrow-wide' : 'i-lucide-arrow-down-wide-narrow'" class="size-4" />
         </button>
       </div>
+    </div>
 
-      <!-- Search Count Tip -->
-      <div v-if="searchQuery" class="text-xs text-zinc-400">
-        {{ $t('orders.searchResultsCount', { count: filteredOrders.length }) }}
-      </div>
+    <div v-if="searchQuery" class="mb-3 text-xs font-semibold text-n56">
+      {{ $t('orders.searchResultsCount', { count: filteredOrders.length }) }}
+    </div>
 
-      <!-- 3. Loading Skeleton -->
-      <div v-if="loading" class="flex flex-col gap-3">
-        <div v-for="i in 4" :key="i" class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 animate-pulse space-y-3">
-          <div class="h-4 bg-white/8 rounded w-1/3"></div>
-          <div class="h-16 bg-white/5 rounded"></div>
-          <div class="h-8 bg-white/8 rounded w-1/4 ml-auto"></div>
-        </div>
-      </div>
-
-      <!-- 4. Order List -->
-      <div v-else-if="filteredOrders.length > 0" class="flex flex-col gap-4">
-        <div
-          v-for="order in filteredOrders"
-          :key="order.orderNo"
-          class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md hover:border-[#ffd700]/30 transition-all"
-        >
-          <!-- Order Card Header -->
-          <div class="flex justify-between items-center px-5 py-3.5 bg-white/[0.02] border-b border-white/[0.05]">
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-mono font-bold text-white">{{ order.orderNo }}</span>
-              <span class="text-[11px] text-zinc-500">{{ formatDate(order.createdAt) }}</span>
-            </div>
-
-            <!-- Status Badge -->
-            <span
-              class="text-xs font-semibold px-2.5 py-0.5 rounded-full border"
-              :class="getStatusBadgeClass(order.status)"
-            >
-              {{ getStatusText(order.status) }}
-            </span>
-          </div>
-
-          <!-- Order Timeline (Collapsed Step Preview) -->
-          <div v-if="order.timeline?.length" class="px-5 py-2.5 bg-white/[0.015] border-b border-white/[0.04] text-xs">
-            <div class="flex items-center gap-2 text-zinc-400 overflow-x-auto py-1">
-              <template v-for="(step, sIdx) in order.timeline" :key="sIdx">
-                <div class="flex items-center gap-1.5 shrink-0" :class="{ 'text-[#ffd700] font-semibold': step.current }">
-                  <span
-                    class="w-2 h-2 rounded-full inline-block"
-                    :class="step.current ? 'bg-[#ffd700] ring-2 ring-[#ffd700]/30 animate-pulse' : 'bg-zinc-600'"
-                  />
-                  <span>{{ step.label }}</span>
-                  <span v-if="step.time" class="text-[10px] text-zinc-500">({{ step.time }})</span>
-                </div>
-                <UIcon v-if="Number(sIdx) < order.timeline.length - 1" name="i-heroicons-chevron-right" class="w-3 h-3 text-zinc-600 shrink-0" />
-              </template>
-            </div>
-          </div>
-
-          <!-- Order Body (Items) -->
-          <div class="px-5 py-4 divide-y divide-white/[0.04] cursor-pointer" @click="navigateTo(`/order-detail/${order.orderId || order.orderNo}`)">
-            <div v-for="(item, iIdx) in order.items" :key="iIdx" class="flex items-center gap-3 py-2.5">
-              <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-[#1a1a2e] to-[#2d2d44] flex items-center justify-center text-2xl shrink-0 border border-white/10 overflow-hidden">
-                <img v-if="item.image" :src="item.image" class="w-full h-full object-cover" />
-                <span v-else>{{ item.icon || '🎮' }}</span>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-sm font-semibold text-white hover:text-[#ffd700] transition-colors truncate">
-                  {{ item.name }}
-                </div>
-                <div class="text-xs text-zinc-400 mt-0.5">{{ item.spec || $t('common.standardSpec') }}</div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-bold text-[#ffd700]">${{ (item.price || 0).toFixed(2) }}</div>
-                <div class="text-xs text-zinc-500">×{{ item.quantity || 1 }}</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Order Footer Actions -->
-          <div class="flex justify-between items-center px-5 py-3 bg-white/[0.02] border-t border-white/[0.05]">
-            <div class="text-xs text-zinc-400">
-              {{ $t('orders.totalSummary') }} <span class="text-base font-extrabold text-[#ffd700]">${{ (order.totalAmount || 0).toFixed(2) }}</span>
-            </div>
-
-            <div class="flex gap-2">
-              <!-- 待付款操作 -->
-              <template v-if="order.status === 'pending_payment' || order.status === 'wait_pay'">
-                <button
-                  class="action-btn text-zinc-300 border-white/15 hover:border-red-500/40 hover:text-red-400 cursor-pointer"
-                  @click.stop="cancelOrder(order)"
-                >
-                  {{ $t('orders.btnCancelOrder') }}
-                </button>
-                <button
-                  class="action-btn bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] font-bold hover:opacity-90 shadow-md shadow-[#ffd700]/20 border-none cursor-pointer"
-                  @click.stop="navigateTo(`/order-detail/${order.orderId || order.orderNo}`)"
-                >
-                  {{ $t('orders.btnPayNow') }}
-                </button>
-              </template>
-
-              <!-- 已发货/待确认操作 -->
-              <template v-else-if="order.status === 'delivered' || order.status === 'shipped'">
-                <button
-                  class="action-btn border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/10 cursor-pointer"
-                  @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })"
-                >
-                  {{ $t('orders.btnApplyAfterSale') }}
-                </button>
-                <button
-                  class="action-btn bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] font-bold hover:opacity-90 border-none cursor-pointer"
-                  @click.stop="confirmReceipt(order)"
-                >
-                  {{ $t('orders.btnConfirmReceipt') }}
-                </button>
-              </template>
-
-              <!-- 已完成操作 -->
-              <template v-else-if="order.status === 'completed'">
-                <button
-                  class="action-btn border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/10 cursor-pointer"
-                  @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })"
-                >
-                  {{ $t('orders.btnApplyAfterSale') }}
-                </button>
-                <button
-                  class="action-btn bg-white/5 border border-[#ffd700]/30 text-[#ffd700] font-semibold hover:bg-[#ffd700]/10 cursor-pointer"
-                  @click.stop="openRebuyModal(order)"
-                >
-                  {{ $t('orders.btnBuyAgain') }}
-                </button>
-              </template>
-
-              <!-- 争议中 -->
-              <template v-else-if="order.status === 'dispute'">
-                <button
-                  class="action-btn border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/10 cursor-pointer"
-                  @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })"
-                >
-                  {{ $t('orders.btnViewAfterSale') }}
-                </button>
-              </template>
-
-              <!-- 默认联系客服 -->
-              <button
-                v-else
-                class="action-btn border-white/15 text-zinc-300 hover:border-white/30 cursor-pointer"
-                @click.stop="navigateTo('/customer-service')"
-              >
-                {{ $t('orders.btnContactService') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 5. Empty State -->
-      <div v-else class="text-center py-16 px-4 bg-white/[0.02] border border-white/[0.05] rounded-2xl">
-        <div class="text-5xl mb-3 opacity-40">📦</div>
-        <div class="text-base font-semibold text-zinc-300 mb-1">{{ $t('orders.emptyOrders') }}</div>
-        <div class="text-xs text-zinc-500 mb-5">{{ $t('orders.emptyOrdersDesc') }}</div>
-        <NuxtLink to="/products">
-          <button class="px-6 py-2.5 bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] font-bold text-xs rounded-xl shadow-lg hover:opacity-90 transition-all cursor-pointer">
-            {{ $t('orders.goShopping') }}
-          </button>
-        </NuxtLink>
-      </div>
-
-      <!-- 6. Frequent Buy Section (常购快捷入口) -->
-      <div class="mt-8 bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 space-y-4">
+    <!-- Loading -->
+    <div v-if="loading" class="flex flex-col gap-3">
+      <div v-for="i in 4" :key="i" class="card flex flex-col gap-3 p-4">
         <div class="flex items-center justify-between">
-          <div class="space-y-0.5">
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              {{ $t('orders.frequentBuyTitle') }}
-              <span class="text-[11px] text-zinc-500 font-normal">{{ $t('orders.frequentBuySub') }}</span>
-            </h3>
-          </div>
-          <button class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] transition-colors cursor-pointer" @click="navigateTo('/products')">
-            {{ $t('orders.buyNow') }}
-          </button>
+          <div class="skeleton h-4 w-40" />
+          <div class="skeleton h-5 w-16" />
         </div>
-
-        <div class="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-          <div
-            v-for="fp in frequentProducts"
-            :key="fp.id"
-            class="w-28 shrink-0 bg-white/4 border border-white/6 rounded-xl p-3 text-center hover:border-[#ffd700]/30 hover:-translate-y-1 transition-all cursor-pointer"
-            @click="navigateTo(fp.productId ? `/product-detail/${fp.productId}` : '/products')"
-          >
-            <div class="w-10 h-10 mx-auto mb-2 text-2xl flex items-center justify-center overflow-hidden rounded-lg bg-white/5">
-              <img v-if="fp.image" :src="fp.image" class="w-full h-full object-cover" />
-              <span v-else>{{ fp.icon || '🎮' }}</span>
-            </div>
-            <div class="text-xs font-semibold text-zinc-200 truncate mb-1">{{ fp.name }}</div>
-            <div class="text-xs font-bold text-[#ffd700]">${{ fp.price }}</div>
+        <div class="flex items-center gap-3">
+          <div class="skeleton h-16 w-16" />
+          <div class="flex flex-1 flex-col gap-2">
+            <div class="skeleton h-4 w-2/3" />
+            <div class="skeleton h-3 w-1/3" />
           </div>
+          <div class="skeleton h-5 w-20" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <div class="skeleton h-8 w-20 rounded-lg" />
+          <div class="skeleton h-8 w-20 rounded-lg" />
         </div>
       </div>
     </div>
 
-    <!-- ==================== MODALS ==================== -->
-    <!-- 1. 再次购买 Modal -->
-    <UModal v-model:open="showRebuyModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-arrow-path" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('orders.rebuyModalTitle') }}
-          </h3>
-          <button
-            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-            @click="showRebuyModal = false"
-          >
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
+    <!-- List -->
+    <div v-else-if="filteredOrders.length > 0" class="flex flex-col gap-3">
+      <div
+        v-for="order in filteredOrders"
+        :key="order.orderNo"
+        class="card card--hover flex cursor-pointer flex-col gap-3 p-4"
+        @click="navigateTo(`/order-detail/${order.orderId || order.orderNo}`)"
+      >
+        <!-- Header -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-2 text-xs text-n56">
+            <span class="font-bold tabular-nums">{{ order.orderNo }}</span>
+            <span class="hidden h-3 w-px bg-n12 tab:block" />
+            <span class="truncate font-semibold tabular-nums">{{ formatDateTime(order.createdAt) }}</span>
+          </div>
+          <span class="badge shrink-0" :class="getStatusBadgeClass(order.status)">{{ getStatusText(order.status) }}</span>
         </div>
-      </template>
 
-      <template #body>
-        <div v-if="activeOrderForRebuy" class="space-y-3">
-          <div class="text-xs text-zinc-400">{{ $t('orders.rebuyPrompt') }}</div>
-          <div class="space-y-2 bg-white/5 border border-white/10 rounded-xl p-3.5">
-            <div v-for="(it, idx) in activeOrderForRebuy.items" :key="idx" class="flex justify-between items-center text-xs">
-              <span class="font-medium text-white">{{ it.name }}</span>
-              <span class="text-[#ffd700] font-bold">${{ (it.price || 0).toFixed(2) }} × {{ it.quantity || 1 }}</span>
+        <!-- Body -->
+        <div v-for="(item, iIdx) in order.items" :key="iIdx" class="flex items-center gap-3">
+          <img v-if="item.image" :src="item.image" :alt="item.name" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
+          <div v-else class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-n8 text-n32">
+            <UIcon name="i-lucide-image" class="size-6" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-bold tracking-tight text-white">{{ item.name }}</div>
+            <div class="mt-0.5 text-xs font-semibold text-n56">
+              {{ item.spec || $t('common.standardSpec') }} · ×{{ item.quantity || 1 }}
             </div>
           </div>
+          <div class="shrink-0 text-right">
+            <div class="text-base font-extrabold tabular-nums tracking-tight text-white">
+              {{ formatMoney(order.totalAmount, order.totalCurrency) }}
+            </div>
+          </div>
+        </div>
 
-          <div class="flex justify-between items-center text-xs pt-1">
-            <span class="text-zinc-400">{{ $t('orders.subtotal') }}</span>
-            <span class="text-lg font-extrabold text-[#ffd700]">${{ (activeOrderForRebuy.totalAmount || 0).toFixed(2) }}</span>
+        <!-- Footer actions -->
+        <div class="flex justify-end gap-2">
+          <template v-if="order.status === 'pending_payment' || order.status === 'wait_pay'">
+            <button class="btn btn--ghost btn--sm" @click.stop="cancelOrder(order)">
+              {{ $t('orders.btnCancelOrder') }}
+            </button>
+            <button class="btn btn--filled btn--sm" @click.stop="navigateTo(`/order-detail/${order.orderId || order.orderNo}`)">
+              {{ $t('orders.btnPayNow') }}
+            </button>
+          </template>
+
+          <template v-else-if="order.status === 'delivered' || order.status === 'shipped'">
+            <button class="btn btn--tonal btn--sm" @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })">
+              {{ $t('orders.btnApplyAfterSale') }}
+            </button>
+            <button class="btn btn--tonal btn--sm" @click.stop="confirmReceipt(order)">
+              {{ $t('orders.btnConfirmReceipt') }}
+            </button>
+          </template>
+
+          <template v-else-if="order.status === 'completed'">
+            <button class="btn btn--tonal btn--sm" @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })">
+              {{ $t('orders.btnApplyAfterSale') }}
+            </button>
+            <button class="btn btn--tonal btn--sm" @click.stop="openRebuyModal(order)">
+              {{ $t('orders.btnBuyAgain') }}
+            </button>
+          </template>
+
+          <template v-else-if="order.status === 'dispute'">
+            <button class="btn btn--tonal btn--sm" @click.stop="navigateTo({ path: '/after-sale', query: { afterSaleOrderId: order.orderId } })">
+              {{ $t('orders.btnViewAfterSale') }}
+            </button>
+          </template>
+
+          <button v-else class="btn btn--tonal btn--sm" @click.stop="navigateTo('/customer-service')">
+            {{ $t('orders.btnContactService') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty -->
+    <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
+      <UIcon name="i-lucide-receipt-text" class="mb-3 size-8 text-n32" />
+      <div class="text-sm font-bold text-white">{{ $t('orders.emptyOrders') }}</div>
+      <div class="mt-1 text-sm font-medium text-n56">{{ $t('orders.emptyOrdersDesc') }}</div>
+      <NuxtLink to="/products" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('orders.goShopping') }}</NuxtLink>
+    </div>
+
+    <!-- Frequently purchased -->
+    <section v-if="frequentProducts.length" class="mt-10">
+      <SectionHeading :title="$t('orders.frequentBuyTitle')" :subtitle="$t('orders.frequentBuySub')">
+        <NuxtLink to="/products" class="btn btn--ghost btn--sm gap-1 no-underline">
+          {{ $t('orders.buyNow') }}
+          <UIcon name="i-lucide-chevron-right" class="size-4" />
+        </NuxtLink>
+      </SectionHeading>
+      <div class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-6">
+        <ProductCard v-for="fp in frequentProducts" :key="fp.productId" :product="fp" />
+      </div>
+    </section>
+
+    <!-- Rebuy modal -->
+    <UModal v-model:open="showRebuyModal" :title="$t('orders.rebuyModalTitle')" :description="$t('orders.rebuyPrompt')">
+      <template #body>
+        <div v-if="activeOrderForRebuy" class="flex flex-col gap-3">
+          <div class="surface divide-y divide-n8 px-4">
+            <div v-for="(it, idx) in activeOrderForRebuy.items" :key="idx" class="flex items-center justify-between gap-3 py-3 text-sm">
+              <div class="min-w-0">
+                <div class="truncate font-bold text-white">{{ it.name }}</div>
+                <div class="text-xs font-semibold text-n56">{{ it.spec }} · ×{{ it.quantity || 1 }}</div>
+              </div>
+              <span class="shrink-0 font-bold tabular-nums text-white">{{ formatMoney(it.price, activeOrderForRebuy.totalCurrency) }}</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-n56">{{ $t('orders.subtotal') }}</span>
+            <span class="text-xl font-extrabold tabular-nums tracking-tight text-white">
+              {{ formatMoney(activeOrderForRebuy.totalAmount, activeOrderForRebuy.totalCurrency) }}
+            </span>
           </div>
         </div>
       </template>
-
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 transition-all cursor-pointer" @click="showRebuyModal = false">
-            {{ $t('common.cancel') }}
-          </button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer" @click="confirmRebuy">
-            {{ $t('orders.confirmRebuy') }}
-          </button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showRebuyModal = false">{{ $t('common.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="confirmRebuy">{{ $t('orders.confirmRebuy') }}</button>
       </template>
     </UModal>
-
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ConsumerOrderBrief } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -304,7 +209,7 @@ const activeTab = ref((route.query.tab as string) || (route.query.status as stri
 const searchQuery = ref('')
 const sortAsc = ref(false)
 const orders = ref<any[]>([])
-const frequentProducts = ref<any[]>([])
+const frequentProducts = ref<ProductCardModel[]>([])
 const loading = ref(true)
 
 // Modals
@@ -368,19 +273,20 @@ function getStatusBadgeClass(status: string) {
   switch (status) {
     case 'pending_payment':
     case 'wait_pay':
-      return 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+    case 'refunding':
+    case 'dispute':
+      return 'badge--yellow'
     case 'paid':
     case 'delivered':
     case 'shipped':
-      return 'bg-blue-500/15 border-blue-500/30 text-blue-400'
+    case 'processing':
+      return 'badge--violet'
     case 'completed':
-      return 'bg-zinc-500/15 border-zinc-500/30 text-zinc-400'
-    case 'dispute':
-      return 'bg-orange-500/15 border-orange-500/30 text-orange-400'
-    case 'cancelled':
-      return 'bg-red-500/15 border-red-500/30 text-red-400'
+      return 'badge--green'
+    case 'failed':
+      return 'badge--red'
     default:
-      return 'bg-zinc-500/15 border-zinc-500/30 text-zinc-400'
+      return 'badge--neutral'
   }
 }
 
@@ -400,14 +306,13 @@ function getStatusText(status: string) {
       return t('orders.statusDispute')
     case 'cancelled':
       return t('orders.statusCancelled')
+    case 'refunding':
+      return t('afterSale.statusRefunding')
+    case 'refunded':
+      return t('afterSale.statusRefunded')
     default:
       return status
   }
-}
-
-function formatDate(dateStr: string): string {
-  if (!dateStr) return '-'
-  return dateStr.replace('T', ' ').slice(0, 16)
 }
 
 async function cancelOrder(order: any) {
@@ -415,10 +320,10 @@ async function cancelOrder(order: any) {
   try {
     await orderApi.cancelOrder(order.orderId || order.orderNo)
     order.status = 'cancelled'
-    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral', icon: 'i-lucide-circle-check' })
   } catch {
     order.status = 'cancelled'
-    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral', icon: 'i-lucide-circle-check' })
   }
 }
 
@@ -427,10 +332,10 @@ async function confirmReceipt(order: any) {
   try {
     await orderApi.confirmReceipt(order.orderId || order.orderNo)
     order.status = 'completed'
-    toast.add({ title: t('orders.receiptConfirmedToast'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.receiptConfirmedToast'), color: 'success', icon: 'i-lucide-circle-check' })
   } catch {
     order.status = 'completed'
-    toast.add({ title: t('orders.receiptConfirmedToast'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('orders.receiptConfirmedToast'), color: 'success', icon: 'i-lucide-circle-check' })
   }
 }
 
@@ -449,24 +354,25 @@ async function fetchOrders() {
   try {
     const res = await orderApi.listOrders({ page: 1, pageSize: 50 })
     if (res.items) {
+      // Amounts are kept in minor units (cents) and formatted via formatMoney.
       orders.value = res.items.map((o: any) => ({
         orderId: o.orderId,
         orderNo: o.orderNo,
         status: o.status,
         createdAt: o.createdAt,
-        totalAmount: Number(o.totalAmount || 0) / 100,
+        totalAmount: Number(o.totalAmount || 0),
+        totalCurrency: o.totalCurrency || 'USD',
         items: [
           {
             name: o.productName || t('common.details'),
             spec: o.skuSpec || t('common.standardSpec'),
-            price: Number(o.totalAmount || 0) / 100,
+            price: Number(o.totalAmount || 0),
             quantity: o.quantity || 1,
             image: o.productImage,
-            icon: '🎮'
           }
         ],
         timeline: [
-          { label: t('orders.timelineCreate'), time: formatDate(o.createdAt) },
+          { label: t('orders.timelineCreate'), time: formatDateTime(o.createdAt) },
           { label: getStatusText(o.status), time: t('orders.timelineProcessing'), current: true }
         ]
       }))
@@ -483,18 +389,7 @@ async function fetchOrders() {
 async function fetchFrequentProducts() {
   try {
     const res = await productApi.listProducts({ page: 1, pageSize: 6 })
-    if (res.items) {
-      frequentProducts.value = res.items.map((p: any) => ({
-        id: p.productId,
-        productId: p.productId,
-        name: p.title || p.name,
-        price: (Number(p.minPrice || 0) / 100).toFixed(2),
-        image: p.coverImage,
-        icon: '🎮'
-      }))
-    } else {
-      frequentProducts.value = []
-    }
+    frequentProducts.value = res.items ?? []
   } catch {
     frequentProducts.value = []
   }
@@ -511,26 +406,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.action-btn {
-  padding: 6px 14px;
-  border-radius: 9999px;
-  font-size: 12px;
-  font-weight: 600;
-  border-width: 1px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.action-btn:active {
-  transform: scale(0.96);
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-</style>
