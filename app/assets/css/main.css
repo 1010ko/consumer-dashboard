@@ -124,6 +124,23 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--color-n20); border-radius: 10px; }
 
+/* ── Prevent FOUC / Oversized Assets ────────────────────────────────────── */
+img[src*="logo"] {
+  width: 32px;
+  height: 32px;
+  max-width: 32px;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+.iconify {
+  width: 1.25rem;
+  height: 1.25rem;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
  * Component primitives
  * ───────────────────────────────────────────────────────────────────────── */
@@ -233,8 +250,25 @@ body {
   .menu-item:hover .menu-item__icon, .menu-item--active .menu-item__icon { @apply text-white; }
   .menu-item__label { @apply flex-1 truncate pr-2 text-left text-sm font-bold tracking-tight; }
 
-  /* Skeleton */
-  .skeleton { @apply animate-pulse rounded-xl bg-n8; }
+  /* Skeleton with shimmer effect */
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-n8;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(220, 227, 244, 0.05) 35%,
+      rgba(245, 228, 74, 0.08) 50%,
+      rgba(220, 227, 244, 0.05) 65%,
+      transparent 100%
+    );
+    animation: skeleton-shimmer 1.8s infinite ease-in-out;
+  }
 
   /* Hero block */
   .hero {
@@ -255,11 +289,41 @@ body {
   }
 }
 
-/* Page transitions – fast fade, no slide */
-.page-enter-active, .page-leave-active { transition: opacity 0.12s ease-in-out; }
-.page-enter-from, .page-leave-to { opacity: 0; }
-.layout-enter-active, .layout-leave-active { transition: opacity 0.12s ease-in-out; }
-.layout-enter-from, .layout-leave-to { opacity: 0; }
+@keyframes skeleton-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Page transitions – smooth fade and subtle vertical motion */
+.page-enter-active {
+  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.page-leave-active {
+  transition: opacity 0.16s cubic-bezier(0.4, 0, 1, 1), transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.layout-enter-active,
+.layout-leave-active {
+  transition: opacity 0.2s ease-in-out;
+}
+.layout-enter-from,
+.layout-leave-to {
+  opacity: 0;
+}
+
+/* Nuxt Loading Indicator glow & positioning */
+.nuxt-loading-indicator {
+  box-shadow: 0 0 10px rgba(245, 228, 74, 0.8), 0 0 4px rgba(188, 235, 57, 0.6) !important;
+  z-index: 99999 !important;
+}
 
 /* Utility: hide scrollbar */
 .no-scrollbar { scrollbar-width: none; }

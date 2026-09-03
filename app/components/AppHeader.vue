@@ -12,7 +12,7 @@
 
       <!-- Logo -->
       <NuxtLink to="/" class="flex shrink-0 items-center gap-2 no-underline">
-        <img src="/logo.png" alt="FuloMax" class="h-8 w-8 object-contain" />
+        <img src="/logo.png" alt="FuloMax" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
         <span class="text-[17px] font-extrabold tracking-tighter text-white">FuloMax</span>
       </NuxtLink>
 

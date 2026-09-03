@@ -7,16 +7,6 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL ?? "",
-      // 生产默认关：留空 API 地址 = 同源相对路径走网关。运行时设 NUXT_PUBLIC_USE_MOCK=true 可开 mock。
-      useMock: process.env.NUXT_PUBLIC_USE_MOCK === "true",
-    },
-  },
-  // 本地 dev 默认走 app/mock 的本地数据，不依赖后端；NUXT_PUBLIC_USE_MOCK=false 可关掉
-  $development: {
-    runtimeConfig: {
-      public: {
-        useMock: process.env.NUXT_PUBLIC_USE_MOCK !== "false",
-      },
     },
   },
   app: {
@@ -31,6 +21,12 @@ export default defineNuxtConfig({
           name: "viewport",
           content:
             "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+        },
+      ],
+      style: [
+        {
+          textContent:
+            "html, body { background-color: #070708 !important; color: #ffffff !important; }\nimg[src*='logo'] { width: 32px !important; height: 32px !important; max-width: 32px !important; max-height: 32px !important; object-fit: contain !important; }\n.iconify { width: 1.25rem; height: 1.25rem; display: inline-block; vertical-align: middle; }",
         },
       ],
     },

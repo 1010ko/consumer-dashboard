@@ -85,12 +85,41 @@
 </template>
 
 <script setup lang="ts">
+import type { ConsumerCategoryItem } from '~/generated/api/consumer_bff.pb'
+
 const { t, setLocale } = useI18n()
 const route = useRoute()
 const regionLangStore = useRegionLangStore()
+const productApi = useProductApi()
 const { collapsed, mobileOpen, supportOpen, toggleCollapsed, closeMobile } = useSidebar()
 
 const showRegionModal = ref(false)
+const categories = useState<ConsumerCategoryItem[]>('global-categories', () => [])
+
+function getCategoryIcon(name: string, icon?: string): string {
+  if (icon && icon.startsWith('i-')) return icon
+  const n = (name || '').toLowerCase()
+  if (n.includes('游') || n.includes('game')) return 'i-lucide-gamepad-2'
+  if (n.includes('礼') || n.includes('gift') || n.includes('卡')) return 'i-lucide-gift'
+  if (n.includes('话') || n.includes('phone') || n.includes('费')) return 'i-lucide-smartphone'
+  if (n.includes('影') || n.includes('音') || n.includes('video') || n.includes('music')) return 'i-lucide-clapperboard'
+  return 'i-lucide-tag'
+}
+
+async function fetchCategories() {
+  try {
+    const res = await productApi.listCategories()
+    categories.value = (res.items ?? []).filter(c => !c.parentId).sort((a, b) => a.sort - b.sort)
+  } catch {}
+}
+
+const categoryLinks = computed(() => {
+  return categories.value.map(c => ({
+    id: c.id,
+    icon: getCategoryIcon(c.name, c.icon),
+    label: c.name,
+  }))
+})
 
 /* Compact mode only applies on desktop; the mobile drawer always shows labels. */
 const isDesktop = ref(false)
@@ -102,17 +131,17 @@ onMounted(() => {
   apply()
   mq.addEventListener('change', apply)
   onBeforeUnmount(() => mq.removeEventListener('change', apply))
+
+  fetchCategories()
 })
 
 watch(() => route.fullPath, closeMobile)
 
 const langName = computed(() => (regionLangStore.lang === 'en-US' ? 'English' : '简体中文'))
 
-const categoryLinks = computed(() => [
-  { id: 'game', icon: 'i-lucide-gamepad-2', label: t('footer.gameTopup') },
-  { id: 'gift-card', icon: 'i-lucide-gift', label: t('footer.giftCards') },
-  { id: 'video', icon: 'i-lucide-clapperboard', label: t('footer.streaming') },
-])
+watch(() => [regionLangStore.region, regionLangStore.lang], () => {
+  fetchCategories()
+})
 
 async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
   regionLangStore.setRegionAndLang(data)

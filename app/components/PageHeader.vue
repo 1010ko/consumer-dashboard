@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-5 flex items-center gap-3">
+  <div class="mb-5 flex items-center gap-2.5">
     <button
       class="btn btn--tonal btn--icon h-9 w-9 rounded-lg"
       :aria-label="$t('common.back')"

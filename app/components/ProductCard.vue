@@ -2,7 +2,6 @@
   <NuxtLink
     :to="`/product-detail/${product.productId}`"
     class="card card--hover group flex flex-col overflow-hidden no-underline"
-    :class="{ 'opacity-60': product.soldOut }"
   >
     <div class="relative aspect-square overflow-hidden bg-n4">
       <img

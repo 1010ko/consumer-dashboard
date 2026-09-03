@@ -1,7 +1,7 @@
 <template>
   <div class="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">
     <NuxtLink to="/" class="mb-8 inline-flex no-underline">
-      <img src="/logo.png" alt="FuloMax" class="h-8 w-auto" />
+      <img src="/logo.png" alt="FuloMax" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-auto" />
     </NuxtLink>
 
     <div class="card w-full max-w-md p-8 text-center">

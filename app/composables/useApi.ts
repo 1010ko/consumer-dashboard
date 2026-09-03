@@ -1,9 +1,6 @@
-import { mockRequest, MockHttpError } from '~/mock'
-
 /**
  * 基础 API 请求封装
  * 自动注入 baseURL、Authorization Token、X-Region、Accept-Language，并统一处理错误响应
- * NUXT_PUBLIC_USE_MOCK=true（或未配置 API 地址）时走本地 mock，不发网络请求
  */
 export function useApi() {
   const config = useRuntimeConfig()
@@ -11,7 +8,6 @@ export function useApi() {
   const regionLangStore = useRegionLangStore()
 
   const baseURL = config.public.apiBaseUrl as string
-  const useMock = config.public.useMock as boolean
 
   /**
    * 内部通用 fetch，自动带上 baseURL、token 以及地区语言上下文
@@ -20,21 +16,6 @@ export function useApi() {
     path: string,
     options: Parameters<typeof $fetch>[1] = {},
   ): Promise<T> {
-    if (useMock) {
-      if (!authStore.token) authStore.init()
-      try {
-        return await mockRequest<T>(String(options.method ?? 'GET'), path, {
-          query: options.query as Record<string, any>,
-          body: options.body,
-          lang: regionLangStore.lang,
-          region: regionLangStore.region,
-          token: authStore.token,
-        })
-      } catch (err: any) {
-        if (err instanceof MockHttpError && err.status === 401) authStore.logout()
-        throw new Error(err?.message || '请求失败，请稍后重试')
-      }
-    }
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

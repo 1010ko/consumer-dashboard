@@ -5,7 +5,7 @@
       <div class="grid gap-8 tab:grid-cols-[1.4fr_repeat(3,1fr)] desk:grid-cols-[1.6fr_repeat(4,1fr)]">
         <div class="flex flex-col gap-4">
           <NuxtLink to="/" class="flex items-center gap-2 no-underline">
-            <img src="/logo.png" alt="FuloMax" class="h-8 w-8 object-contain" />
+            <img src="/logo.png" alt="FuloMax" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
             <span class="text-[17px] font-extrabold tracking-tighter text-white">FuloMax</span>
           </NuxtLink>
           <p class="max-w-xs text-sm font-semibold leading-5 text-n56">{{ $t('footer.tagline') }}</p>
