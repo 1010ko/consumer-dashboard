@@ -220,7 +220,7 @@
 </template>
 
 <script setup lang="ts">
-import type { OrderDetailReply } from '~/generated/api/consumer_bff.pb'
+import type { ConsumerPayMethodItem, OrderDetailReply } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -351,18 +351,47 @@ async function handlePayNow() {
   if (!orderDetail.value?.brief) return
   const orderNo = orderDetail.value.brief.orderNo
   const countryCode = orderDetail.value.region || 'US'
-  let methodCode = orderDetail.value.paymentMethod
 
+  // 顺带取一次方式表：既用于补 methodCode，也用于判断该方式要不要支付密码。
+  let payMethods: ConsumerPayMethodItem[] = []
+  try {
+    const res = await orderApi.listPayMethods(countryCode)
+    payMethods = res?.items || []
+  } catch {}
+
+  // 订单里存的方式码和方式表的大小写未必一致（后端现在返大写 BALANCE），匹配一律
+  // 不分大小写；匹配上之后改用方式表里的原值去发起，别把对不上的串继续往下游传。
+  const rawCode = orderDetail.value.paymentMethod || ''
+  const chosen = rawCode
+    ? payMethods.find(m => m.methodCode.toLowerCase() === rawCode.toLowerCase())
+    : payMethods[0]
+  let methodCode = chosen?.methodCode || rawCode
   if (!methodCode) {
-    try {
-      const res = await orderApi.listPayMethods(countryCode)
-      const methods = res?.items || []
-      if (methods.length > 0 && methods[0]?.methodCode) {
-        methodCode = methods[0].methodCode
-      }
-    } catch {}
+    // 一个可用方式都取不到时，硬塞一个写死的方式码只会换来后端一句看不懂的报错
+    toast.add({ title: t('orderDetail.noPayMethod'), color: 'error' })
+    return
   }
-  if (!methodCode) methodCode = 'stripe'
+
+  /**
+   * 需要支付密码的方式（余额）不在本页发起：本页没有密码输入，而下面那串 fallback
+   * 会在发起失败后**自动换成另一个方式**——用户以为在用余额付，实际刷了别的渠道。
+   * 跳回结算页，那里有密码弹窗。带上订单号复用原单不重复建单；商品/数量/地区/方式码
+   * 也要一起带，否则结算页取不到商品会渲染成一张空单、支付方式也会被顶回默认那个。
+   */
+  if (chosen?.requiresPaymentPassword) {
+    const firstItem = orderDetail.value.items?.[0]
+    const query: Record<string, string> = { orderNo, methodCode, countryCode }
+    if (firstItem) {
+      query.productId = firstItem.productId
+      query.skuId = firstItem.skuId
+      query.quantity = String(firstItem.qty || 1)
+      // 下单要素快照原样带回去：结算页对必填要素有校验，不带的话用户会被
+      // 「请填写XX」拦在支付按钮前，而这些值他下单时早就填过了。
+      if (firstItem.elementValues) query.elements = firstItem.elementValues
+    }
+    await navigateTo(`/order-confirm?${new URLSearchParams(query).toString()}`)
+    return
+  }
 
   const returnUrl = window.location.origin + '/payment-result?orderNo=' + orderNo + '&status=success'
 
@@ -385,9 +414,9 @@ async function handlePayNow() {
           returnUrl,
         })
       } catch (err: any) {
-        const res = await orderApi.listPayMethods(countryCode)
-        const methods = res?.items || []
-        const fallbackCode = methods[0]?.methodCode || ''
+        // 兜底换方式时要排掉需要支付密码的方式：本页收不到密码，换过去必然还是失败，
+        // 白白把订单的支付方式改成了用户没选的那个。
+        const fallbackCode = payMethods.find(m => !m.requiresPaymentPassword)?.methodCode || ''
         if (fallbackCode && fallbackCode !== methodCode) {
           methodCode = fallbackCode
           payInit = await orderApi.switchPayMethod(orderNo, {

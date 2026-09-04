@@ -19,8 +19,6 @@ import type {
   QueryPaymentStatusReply,
   CancelPaymentForOrderRequest,
   SwitchPayMethodRequest,
-  PayByBalanceRequest,
-  PayByBalanceReply,
 } from '~/generated/api/consumer_bff.pb'
 
 /**
@@ -41,7 +39,10 @@ import type {
  *   GET   /v1/consumer/payments/{paymentNo}              支付状态轮询
  *   POST  /v1/consumer/orders/{orderNo}/payments/cancel  取消支付
  *   POST  /v1/consumer/orders/{orderNo}/payments/switch  换支付方式
- *   POST  /v1/consumer/orders/{orderNo}/pay-balance      余额支付
+ *
+ * 余额支付**没有**单独的端点：它在后端已经是一个普通支付方式（走 payment 域的
+ * internal 适配器），和三方支付共用上面那个「发起支付」。旧的 /pay-balance 还挂在
+ * 后端但只是个薄壳，前端不再调用——留个封装在这里迟早有人顺手用回去。
  */
 export function useOrderApi() {
   const { get, post } = useApi()
@@ -116,11 +117,6 @@ export function useOrderApi() {
     return post<InitiatePaymentReply>(`/v1/consumer/orders/${orderNo}/payments/switch`, body)
   }
 
-  /** 余额支付（校验支付密码 → 折算 USD → 幂等扣钱包） */
-  function payByBalance(orderNo: string, body: PayByBalanceRequest): Promise<PayByBalanceReply> {
-    return post<PayByBalanceReply>(`/v1/consumer/orders/${orderNo}/pay-balance`, body)
-  }
-
   return {
     listOrders,
     createOrder,
@@ -136,6 +132,5 @@ export function useOrderApi() {
     queryPaymentStatus,
     cancelPayment,
     switchPayMethod,
-    payByBalance,
   }
 }

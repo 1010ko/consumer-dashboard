@@ -344,7 +344,8 @@
     "fetchDetailFailed": "获取订单详情失败",
     "getCardFailed": "获取卡密失败",
     "cancelOrderFailed": "取消订单失败",
-    "payInitFailed": "发起支付失败"
+    "payInitFailed": "发起支付失败",
+    "noPayMethod": "当前地区暂无可用的支付方式，请稍后再试"
   },
   "orderConfirm": {
     "title": "确认订单",
@@ -400,7 +401,11 @@
     "notifyEmailDesc": "订单创建成功后，卡密 / 兑换码将发送至此邮箱，请确保邮箱地址正确。",
     "notifyEmailPlaceholder": "请输入接收订单通知的邮箱",
     "notifyEmailRequired": "请填写通知邮箱，以便接收订单卡密",
-    "guestEmailNotice": "您当前未登录，订单卡密将通过邮件发送，请务必填写正确的邮箱地址。"
+    "guestEmailNotice": "您当前未登录，订单卡密将通过邮件发送，请务必填写正确的邮箱地址。",
+    "payPasswordTitle": "输入支付密码",
+    "payPasswordHint": "该支付方式从你的账户直接扣款，需要验证支付密码",
+    "payPasswordPlaceholder": "6 位支付密码",
+    "payPasswordConfirm": "确认支付"
   },
   "balance": {
     "title": "我的余额",
@@ -464,7 +469,8 @@
     "agreeAgreementToast": "请阅读并勾选同意充值服务协议",
     "input6DigitSmsToast": "请输入6位短信验证码",
     "input6DigitPwdToast": "请输入6位支付密码",
-    "rechargeFailedToast": "充值建单失败"
+    "rechargeFailedToast": "充值建单失败",
+    "noPayMethod": "当前地区暂无可用的充值方式，请换个地区试试"
   },
   "login": {
     "backHome": "返回首页",

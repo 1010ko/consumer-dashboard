@@ -1497,12 +1497,22 @@ export interface ConsumerPayMethodItem {
   methodCode: string;
   /** 该方式的扣款币种 */
   payCurrency: string;
-  /**
-   * 【2026-07-28·GAP-5】图标。展示名按 i18n 铁律归前端语言包，但**图标是后端资源** ——
-   * admin 侧早已有 PayMethodIconRef 并在 BFF 回填 url，消费端这条路此前没打通，
-   * 结算页只拿到裸枚举码。未配图标时本字段为空（不报错）。
-   */
+  /** 图标。未配图标时为空（不报错）。 */
   icon: ConsumerPayMethodIconRef | undefined;
+  /**
+   * 展示名，已按请求语言从 pay_methods.i18n 取好（缺该语言时降级母版）。
+   *
+   * 方式名称是运营在后台用 MultiLang 逐语言填的**业务内容**，与商品名、分类名同类，
+   * 不是系统提示文案，所以由后端返回而不是前端语言包按方式码渲染。
+   */
+  name: string;
+  /**
+   * 发起支付前是否要先校验支付密码（余额这类内部账户方式为 true）。
+   *
+   * 前端据此决定弹不弹密码框，**不要按方式码硬判**——后端返的是大写码，
+   * 而前端历来拿小写 'balance' 去比，四处判断全部落空过。
+   */
+  requiresPaymentPassword: boolean;
 }
 
 export interface ListConsumerPayMethodsReply {
@@ -1565,6 +1575,13 @@ export interface InitiatePaymentRequest {
   countryCode: string;
   /** 支付完成后浏览器跳回的前端地址 */
   returnUrl: string;
+  /**
+   * 支付密码。**仅当所选方式的 requiresPaymentPassword 为 true 时必填**
+   * （余额这类内部账户方式），其余方式忽略本字段。
+   *
+   * 余额支付走的就是本端点，不再有单独的 /pay-balance。
+   */
+  paymentPassword?: string;
 }
 
 export interface InitiatePaymentReply {
@@ -1610,6 +1627,8 @@ export interface SwitchPayMethodRequest {
   countryCode: string;
   /** 支付完成后浏览器跳回的前端地址 */
   returnUrl: string;
+  /** 支付密码；仅当改用的方式 requiresPaymentPassword 为 true 时必填（同发起支付）。 */
+  paymentPassword?: string;
 }
 
 export interface PayByBalanceRequest {

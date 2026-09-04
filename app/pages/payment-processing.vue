@@ -157,11 +157,28 @@ async function fetchOrderDetail() {
 
 async function handleGoToCashier() {
   if (!orderNo.value) return
+
+  // 重新拿收银台地址要用**这张订单自己的**支付方式和地区。原先写死 'stripe'/'US'：
+  // PayPal 下的单点一次"重新获取"就被悄悄改成了 Stripe，用户看到的收银台不是他选的那个。
+  const countryCode = orderDetail.value?.region || 'US'
+  let methodCode: string = orderDetail.value?.paymentMethod || ''
+  if (!methodCode) {
+    try {
+      const res = await orderApi.listPayMethods(countryCode)
+      // 排掉要支付密码的方式（余额）：那类方式当场扣款、根本没有收银台可跳
+      methodCode = res?.items?.find(m => !m.requiresPaymentPassword)?.methodCode || ''
+    } catch {}
+  }
+  if (!methodCode) {
+    toast.add({ title: t('paymentProcessing.getCashierFailed'), color: 'error' })
+    return
+  }
+
   try {
     const payInit = await orderApi.initiatePayment(orderNo.value, {
       orderNo: orderNo.value,
-      methodCode: 'stripe',
-      countryCode: 'US',
+      methodCode,
+      countryCode,
       returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
     })
     if (payInit && payInit.clientActionPayload) {

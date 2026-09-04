@@ -230,7 +230,8 @@
             <div class="flex-1 min-w-0">
               <div class="text-sm font-semibold text-white flex items-center gap-2">
                 {{ method.name }}
-                <span v-if="method.key === 'balance'" class="text-[11px] text-[#ffd700] font-normal">{{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}</span>
+                <!-- 从平台账户直接扣款的方式（余额）才提示余额够不够；按属性判不按方式码 -->
+                <span v-if="method.requiresPaymentPassword" class="text-[11px] text-[#ffd700] font-normal">{{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}</span>
               </div>
               <div class="text-xs text-zinc-500">{{ method.desc }}</div>
             </div>
@@ -400,6 +401,50 @@
         </div>
       </template>
     </UModal>
+
+    <!-- 支付密码：只有 requiresPaymentPassword 的方式才会走到这里 -->
+    <UModal v-model:open="showPayPasswordModal" :ui="{ content: 'max-w-sm' }">
+      <template #header>
+        <div class="flex items-center justify-between w-full">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <UIcon name="i-heroicons-lock-closed" class="w-5 h-5 text-[#ffd700]" />
+            {{ $t('orderConfirm.payPasswordTitle') }}
+          </h3>
+          <button
+            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+            @click="showPayPasswordModal = false"
+          >
+            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+          </button>
+        </div>
+      </template>
+
+      <template #body>
+        <div class="space-y-3">
+          <p class="text-[11px] text-zinc-400">{{ $t('orderConfirm.payPasswordHint') }}</p>
+          <UInput
+            v-model="payPassword"
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            :placeholder="$t('orderConfirm.payPasswordPlaceholder')"
+            size="lg"
+            class="w-full"
+            @keyup.enter="confirmPasswordPay"
+          />
+          <UButton
+            block
+            size="lg"
+            color="primary"
+            :loading="payingWithPassword"
+            :disabled="payPassword.length < 6"
+            @click="confirmPasswordPay"
+          >
+            {{ $t('orderConfirm.payPasswordConfirm') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -450,6 +495,16 @@ const availableCoupons = ref<any[]>([])
 // Payment & Balance State
 const selectedPayment = ref('')
 const userBalance = ref(0) // cents
+
+// 支付密码弹窗：哪些方式需要它由后端返回的 requiresPaymentPassword 决定
+const showPayPasswordModal = ref(false)
+const payPassword = ref('')
+const payingWithPassword = ref(false)
+/** 建单后暂存，等用户输完密码再发起 */
+const pendingOrderNo = ref('')
+const currentMethod = computed(() =>
+  paymentMethods.value.find(m => m.key === selectedPayment.value),
+)
 const paymentMethods = ref<any[]>([])
 
 // Preview Checkout Response
@@ -648,7 +703,13 @@ async function fetchPayMethods(countryCode?: string) {
         icon: m.icon?.url ? m.icon.url : (m.name?.charAt(0) || '💳'),
         isImageIcon: !!m.icon?.url,
         desc: m.payCurrency ? `${m.payCurrency}` : '',
-        color: m.methodCode === 'alipay' ? '#1677FF' : m.methodCode === 'wechat' ? '#07C160' : m.methodCode === 'balance' ? '#F59E00' : '#00AAD2'
+        // 后端给的属性：要不要先验支付密码（余额这类从平台账户直接扣款的方式为 true）。
+        // 一律读这个字段，不要按方式码判——后端返的是大写码，此前四处判断拿小写
+        // 'balance' 去比，全部落空。运营新建方式时前端也不需要跟着改。
+        requiresPaymentPassword: !!m.requiresPaymentPassword,
+        // 配色按方式码硬判是坏的：后端返大写码，小写分支永远命中不了，全部落到默认色；
+        // 运营新建的方式也不可能在这张表里。统一用默认色，品牌色由后端图标承载。
+        color: '#00AAD2'
       }))
       if (!selectedPayment.value || !paymentMethods.value.some(p => p.key === selectedPayment.value)) {
         selectedPayment.value = paymentMethods.value[0]?.key || ''
@@ -737,6 +798,13 @@ async function loadData() {
   selectedServer.value = (route.query.server as string) || '亚服'
   // 通知邮箱预填：已登录取 profile 邮箱，游客留空待用户手动填写
   notifyEmail.value = authStore.user?.email || (route.query.notifyEmail as string) || ''
+
+  // 订单详情页把需要支付密码的方式（余额）转过来时会带上原单的方式码，
+  // 这里先认下来，否则 fetchPayMethods 的"没选就默认第一个"会把它顶掉，
+  // 用户以为在付余额，实际选中的是列表里的第一个三方渠道。
+  if (route.query.methodCode) {
+    selectedPayment.value = route.query.methodCode as string
+  }
 
   if (route.query.elements) {
     try {
@@ -862,7 +930,9 @@ async function handleConfirmPay() {
 
   submitting.value = true
   try {
-    const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || ''
+    // pendingOrderNo：上一次点击已经建过单了（比如弹出密码框后用户又把它关掉）。
+    // 不复用的话，每关一次密码框再点一次支付就多出一张待付款订单。
+    const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || pendingOrderNo.value || ''
     let orderNo = existingNo
 
     if (!orderNo) {
@@ -897,35 +967,70 @@ async function handleConfirmPay() {
       orderNo = orderRes.orderNo || orderRes.orderId || ('ORD' + Date.now())
     }
 
-    if (selectedPayment.value === 'balance') {
-      try {
-        await orderApi.payByBalance(orderNo, { orderNo, paymentPassword: '123456' })
-        router.push(`/payment-result?orderNo=${orderNo}&status=success`)
-      } catch (err: any) {
-        toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-heroicons-x-circle' })
-      }
-    } else {
-      try {
-        const payInit = await orderApi.initiatePayment(orderNo, {
-          orderNo,
-          methodCode: selectedPayment.value,
-          countryCode: selectedCountry.value?.code || 'US',
-          returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo + '&status=success',
-        })
+    pendingOrderNo.value = orderNo
 
-        const paymentNo = payInit?.paymentNo || ''
-        if (payInit && payInit.clientActionPayload) {
-          window.open(payInit.clientActionPayload, '_blank')
-        }
-        router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${paymentNo}`)
-      } catch (err: any) {
-        toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
-      }
+    // 要验支付密码的方式先收密码再发起；其余方式直接发起。
+    // 【不再按方式码分流】余额在后端已经是一个普通支付方式（走 internal 适配器），
+    // 和三方支付共用同一个发起端点。此前这里判 selectedPayment === 'balance'，
+    // 而后端返的是大写 BALANCE，条件永不成立——选了余额照样去调三方支付然后报错。
+    if (currentMethod.value?.requiresPaymentPassword) {
+      payPassword.value = ''
+      showPayPasswordModal.value = true
+      return
+    }
+    try {
+      await doInitiatePayment(orderNo)
+    } catch (err: any) {
+      // 单已经建出来了，这里失败的是发起支付。报成"建单失败"会误导用户重新下单，
+      // 结果是多一张待付款订单。
+      toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
     }
   } catch (err: any) {
     toast.add({ title: t('orderConfirm.createOrderFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
   } finally {
     submitting.value = false
+  }
+}
+
+/**
+ * 发起支付（所有方式共用）。
+ *
+ * 余额与三方支付走的是同一个端点：后端选路命中「平台内部账户」这条渠道后，
+ * internal 适配器当场扣钱包并返回 clientActionType=none，所以这里不需要任何
+ * 针对余额的分支——没有跳转地址就直接去结果页。
+ */
+async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
+  const payInit = await orderApi.initiatePayment(orderNo, {
+    orderNo,
+    methodCode: selectedPayment.value,
+    countryCode: selectedCountry.value?.code || 'US',
+    returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo + '&status=success',
+    ...(paymentPassword ? { paymentPassword } : {}),
+  })
+
+  // 内部账户支付当场完成，没有 clientActionPayload：直接去结果页，
+  // 不必走 payment-processing 轮询。
+  if (payInit?.clientActionPayload) {
+    window.open(payInit.clientActionPayload, '_blank')
+    router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}`)
+    return
+  }
+  router.push(`/payment-result?orderNo=${orderNo}&status=success`)
+}
+
+/** 密码弹窗确认：带着密码走同一条发起路径 */
+async function confirmPasswordPay() {
+  const orderNo = pendingOrderNo.value
+  if (!orderNo || payPassword.value.length < 6) return
+  payingWithPassword.value = true
+  try {
+    await doInitiatePayment(orderNo, payPassword.value)
+    showPayPasswordModal.value = false
+  } catch (err: any) {
+    // 密码错 / 锁定 / 余额不足的 reason 由后端给，这里原样展示
+    toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-heroicons-x-circle' })
+  } finally {
+    payingWithPassword.value = false
   }
 }
 

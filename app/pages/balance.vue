@@ -296,7 +296,7 @@
             <!-- 支付渠道列表 -->
             <div class="space-y-2.5">
               <div
-                v-for="pm in currentPaymentMethods"
+                v-for="pm in dynamicPayMethods"
                 :key="pm.id"
                 class="flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer"
                 :class="[
@@ -307,19 +307,13 @@
                 @click="selectedPaymentMethod = pm.id"
               >
                 <div class="flex items-center gap-3">
-                  <div
-                    class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0"
-                    :style="{ backgroundColor: pm.color }"
-                  >
-                    {{ pm.icon }}
+                  <!-- 底色不再按方式码查表：品牌形象由后端配的图标承载，前端只留一个中性底 -->
+                  <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white font-bold text-sm shrink-0 overflow-hidden">
+                    <img v-if="pm.isImageIcon" :src="pm.icon" :alt="pm.name" class="w-full h-full object-contain">
+                    <span v-else>{{ pm.icon }}</span>
                   </div>
                   <div>
-                    <div class="text-sm font-bold text-white flex items-center gap-2">
-                      {{ pm.name }}
-                      <span v-if="pm.tag" class="text-[10px] px-1.5 py-0.5 rounded bg-[#ffd700]/20 text-[#ffd700] font-medium">
-                        {{ pm.tag }}
-                      </span>
-                    </div>
+                    <div class="text-sm font-bold text-white">{{ pm.name }}</div>
                     <div class="text-xs text-zinc-400 mt-0.5">{{ pm.desc }}</div>
                   </div>
                 </div>
@@ -328,6 +322,11 @@
                   class="w-5 h-5"
                   :class="selectedPaymentMethod === pm.id ? 'text-[#ffd700]' : 'text-zinc-600'"
                 />
+              </div>
+
+              <!-- 空态：本地区一个可用方式都没有，直说，别让用户对着空白猜 -->
+              <div v-if="dynamicPayMethods.length === 0" class="text-xs text-zinc-400 text-center py-6 border border-dashed border-white/10 rounded-xl">
+                {{ $t('balance.noPayMethod') }}
               </div>
             </div>
 
@@ -617,29 +616,15 @@ const filteredRegions = computed(() => {
 })
 
 // Dynamic Payment Methods list from API
-const dynamicPayMethods = ref<Array<{ id: string; name: string; desc: string; tag?: string; icon: string; color: string }>>([])
+// 全部字段来自后端：name 是运营在后台按语言配好的展示名、icon 是 resource 域签发的
+// 图片 URL。**不再按方式码查本地预设表**——预设表按小写码建而后端返的是大写码，本来
+// 就查不中；运营新配的方式更不可能在表里。
+const dynamicPayMethods = ref<Array<{ id: string; name: string; desc: string; icon: string; isImageIcon: boolean }>>([])
 const payMethodLoading = ref(false)
 
-const payMethodPresetMap: Record<string, { name: string; desc: string; tag?: string; icon: string; color: string }> = {
-  paypal: { name: 'PayPal', desc: 'PayPal', icon: 'P', color: '#003087' },
-  alipay: { name: 'Alipay', desc: 'Alipay', icon: '支', color: '#1677FF' },
-  wechat: { name: 'WeChat Pay', desc: 'WeChat Pay', icon: '微', color: '#07C160' },
-  card: { name: 'Credit / Debit Card', desc: 'Visa / MasterCard / Amex', icon: '💳', color: '#6366F1' },
-  stripe: { name: 'Stripe', desc: 'Stripe Pay', icon: '💳', color: '#635BFF' },
-  applepay: { name: 'Apple Pay', desc: 'Apple Pay', icon: '', color: '#000000' },
-  googlepay: { name: 'Google Pay', desc: 'Google Pay', icon: 'G', color: '#4285F4' },
-}
-
-const currentPaymentMethods = computed(() => {
-  if (dynamicPayMethods.value.length > 0) return dynamicPayMethods.value
-  return [
-    { id: 'paypal', name: 'PayPal', desc: 'PayPal', icon: 'P', color: '#003087' },
-    { id: 'alipay', name: 'Alipay', desc: 'Alipay', icon: '支', color: '#1677FF' },
-    { id: 'card', name: 'Credit / Debit Card', desc: 'Visa / MasterCard / Amex', icon: '💳', color: '#6366F1' },
-  ]
-})
-
-const selectedPaymentMethod = ref('paypal')
+// 取不到方式表就是没有可用方式，宁可空着提示用户换个地区，也不要摆几个写死的假方式
+// ——用户选了必然在创建充值单那一步被后端打回，还看不出为什么。
+const selectedPaymentMethod = ref('')
 const agreeAgreement = ref(true)
 
 // Verification step
@@ -702,25 +687,27 @@ async function fetchPayMethodsForCountry(countryCode: string) {
   payMethodLoading.value = true
   try {
     const res = await orderApi.listPayMethods(countryCode)
-    if (res && res.items && res.items.length > 0) {
-      dynamicPayMethods.value = res.items.map(item => {
-        const code = item.methodCode.toLowerCase()
-        const meta = payMethodPresetMap[code] || { name: item.methodCode.toUpperCase(), desc: 'Online Payment', icon: '💳', color: '#6366F1' }
-        return {
-          id: item.methodCode,
-          name: meta.name,
-          desc: meta.desc,
-          tag: meta.tag,
-          icon: item.icon?.url ? '' : meta.icon,
-          color: meta.color
-        }
-      })
-      if (dynamicPayMethods.value.length > 0) {
-        selectedPaymentMethod.value = dynamicPayMethods.value[0]!.id
-      }
+    dynamicPayMethods.value = (res?.items || [])
+      // 从平台账户直接扣款的方式（余额）不能用来给余额充值——钱从这边出、
+      // 又充到这边，充了等于没充。按属性过滤，不按方式码，运营新建同类方式自动覆盖。
+      .filter(item => !item.requiresPaymentPassword)
+      .map(item => ({
+        id: item.methodCode,
+        // 名称取后端按 Accept-Language 取好的那个（运营在后台配的多语言名），
+        // 没配才退回方式码，不再拿方式码去猜中文名。
+        name: item.name || item.methodCode,
+        desc: item.payCurrency || '',
+        // 图标是 resource 域签发的 URL；没配图的用首字母占位。
+        icon: item.icon?.url || (item.name || item.methodCode).charAt(0),
+        isImageIcon: !!item.icon?.url,
+      }))
+    // 地区一换，上一个地区选中的方式未必还在新列表里，不重选会拿着一个
+    // 本地区不支持的方式码去创建充值单。
+    if (!dynamicPayMethods.value.some(m => m.id === selectedPaymentMethod.value)) {
+      selectedPaymentMethod.value = dynamicPayMethods.value[0]?.id || ''
     }
   } catch {
-    // Keep current fallback
+    // 取不到就维持原样，下面的空态会提示用户
   } finally {
     payMethodLoading.value = false
   }
@@ -768,6 +755,12 @@ function sendSms() {
 }
 
 async function submitRecharge() {
+  // 方式列表可能是空的（本地区没配可用方式），空着提交等于送一个空 methodCode 给后端
+  if (!selectedPaymentMethod.value) {
+    toast.add({ title: t('balance.noPayMethod'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    return
+  }
+
   if (verifyType.value === 'sms') {
     if (!smsCode.value || smsCode.value.length !== 6) {
       toast.add({ title: t('balance.input6DigitSmsToast'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
@@ -805,7 +798,7 @@ async function submitRecharge() {
       rechargeResult.orderNo = res.rechargeNo || `RC${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${Math.floor(10000 + Math.random() * 90000)}`
       rechargeResult.region = selectedRegion.value.name
       rechargeResult.currency = res.payCurrency || selectedRegion.value.currency
-      const pmObj = currentPaymentMethods.value.find(p => p.id === selectedPaymentMethod.value)
+      const pmObj = dynamicPayMethods.value.find(p => p.id === selectedPaymentMethod.value)
       rechargeResult.payMethodName = pmObj?.name || selectedPaymentMethod.value
       rechargeResult.time = timeStr
 

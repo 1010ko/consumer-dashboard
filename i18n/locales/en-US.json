@@ -344,7 +344,8 @@
     "fetchDetailFailed": "Failed to fetch order details",
     "getCardFailed": "Failed to get card code",
     "cancelOrderFailed": "Failed to cancel order",
-    "payInitFailed": "Failed to initiate payment"
+    "payInitFailed": "Failed to initiate payment",
+    "noPayMethod": "No payment method is available for this region right now"
   },
   "orderConfirm": {
     "title": "Confirm Order",
@@ -400,7 +401,11 @@
     "notifyEmailDesc": "Card secrets / redemption codes will be sent to this email after order is created. Please ensure it is correct.",
     "notifyEmailPlaceholder": "Enter email to receive order notifications",
     "notifyEmailRequired": "Please enter a notification email to receive your order card secret",
-    "guestEmailNotice": "You are not logged in. Your order card secret will be delivered via email — please enter a valid email address."
+    "guestEmailNotice": "You are not logged in. Your order card secret will be delivered via email — please enter a valid email address.",
+    "payPasswordTitle": "Enter payment password",
+    "payPasswordHint": "This method debits your account directly, so we need your payment password",
+    "payPasswordPlaceholder": "6-digit payment password",
+    "payPasswordConfirm": "Confirm payment"
   },
   "balance": {
     "title": "My Wallet",
@@ -464,7 +469,8 @@
     "agreeAgreementToast": "Please read and accept the Recharge Agreement",
     "input6DigitSmsToast": "Please enter 6-digit SMS verification code",
     "input6DigitPwdToast": "Please enter 6-digit payment password",
-    "rechargeFailedToast": "Failed to create recharge order"
+    "rechargeFailedToast": "Failed to create recharge order",
+    "noPayMethod": "No recharge method is available for this region — try another region"
   },
   "login": {
     "backHome": "Back to Home",
