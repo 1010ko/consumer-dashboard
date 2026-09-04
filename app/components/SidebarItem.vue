@@ -4,7 +4,7 @@
     :to="to"
     :type="to ? undefined : 'button'"
     class="menu-item menu-reveal"
-    :class="{ 'menu-item--active': isActive, 'menu-item--promo': promo }"
+    :class="{ 'menu-item--active': isActive }"
     :aria-label="compact ? label : undefined"
     @click="emit('click')"
     @mouseenter="onEnter"
@@ -30,7 +30,6 @@ const props = defineProps<{
   exact?: boolean
   active?: boolean
   badge?: string | number
-  promo?: boolean
 }>()
 const emit = defineEmits<{ click: [] }>()
 

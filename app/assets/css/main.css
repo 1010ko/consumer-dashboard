@@ -247,7 +247,11 @@ img[src*="logo"] {
   }
   .menu-item:hover { @apply bg-n12; }
   .menu-group--open > .menu-item:hover { @apply bg-n16; }
-  .menu-item__link { @apply flex h-full min-w-0 flex-1 items-center rounded-[inherit] text-inherit no-underline; }
+  /* 分组头里的链接**只占内容宽度**，标签右侧的空白全留给折叠按钮当热区。
+     早先这里是 flex-1（链接吃满整行），折叠就只剩箭头那 40px 能点中。 */
+  .menu-item__link { @apply flex h-full min-w-0 items-center rounded-[inherit] text-inherit no-underline; }
+  /* 收起态没有箭头，链接得把整行吃回来，否则图标不在原位 */
+  .sidebar--compact .menu-item__link { @apply flex-1; }
 
   /* Hover: a skewed highlight band sweeps across the item once */
   .menu-item__shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
@@ -290,12 +294,14 @@ img[src*="logo"] {
   .sidebar--compact .menu-item__label,
   .sidebar--compact .menu-item__trailing { opacity: 0; padding: 0; margin: 0; width: 0; }
 
-  /* Fold arrow (group header) */
+  /* Fold arrow (group header)
+     flex-1 让按钮吃满标签右侧的所有空白 —— 箭头仍靠右显示（justify-end + pr-3），
+     但整条空白都是折叠热区，不必瞄准那个 16px 的图标。 */
   .menu-item__arrow {
-    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-10 text-n72 cursor-pointer;
-    transition: background-color 0.1s ease-in-out, opacity 0.1s ease-in-out;
+    @apply flex h-10 min-w-10 flex-1 items-center justify-end rounded-10 pr-3 text-n72 cursor-pointer;
+    transition: color 0.1s ease-in-out;
   }
-  .menu-item__arrow:hover { @apply bg-n8 text-white; }
+  .menu-item__arrow:hover { @apply text-white; }
   .menu-item__arrow > * { transition: transform 0.15s ease-in-out; }
   .menu-group--open .menu-item__arrow > * { transform: rotate(180deg); }
   .sidebar--compact .menu-item__arrow { display: none; }
@@ -329,15 +335,6 @@ img[src*="logo"] {
     transition: opacity 0.1s ease-in-out, transform 0.1s ease-in-out, visibility 0.1s ease-in-out;
   }
   .menu-item:hover > .menu-item__tip { transform: translate(0, -50%); opacity: 1; visibility: visible; }
-
-  /* Promo item (gradient wash, like qzino "Free Money") */
-  .menu-item--promo {
-    background: linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 56%, transparent 100%), var(--color-n8);
-  }
-  .menu-item--promo:hover {
-    background: linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 56%, transparent 100%), var(--color-n12);
-  }
-  .menu-item--promo .menu-item__icon { color: var(--color-accent); }
 
   /* Install-app entry (sidebar bottom) */
   .install-app { @apply relative no-underline; }
