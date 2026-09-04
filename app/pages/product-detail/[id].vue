@@ -287,6 +287,7 @@ const { t } = useI18n()
 const route = useRoute()
 const productApi = useProductApi()
 const authStore = useAuthStore()
+const { openLogin } = useAuthModal()
 const toast = useToast()
 
 const productId = computed(() => route.params.id as string)
@@ -448,7 +449,7 @@ async function fetchDetail() {
 async function toggleFavorite() {
   if (!authStore.isLoggedIn) {
     toast.add({ title: t('productDetail.loginFirstForFavorite'), color: 'warning' })
-    navigateTo('/login')
+    openLogin()
     return
   }
 
@@ -466,8 +467,7 @@ async function toggleFavorite() {
     }
   } catch (err: any) {
     if (err.statusCode === 401 || (err.message && (err.message.includes('401') || err.message.includes('未登录') || err.message.toLowerCase().includes('unauthorized')))) {
-      toast.add({ title: t('productDetail.loginFirstForFavorite'), color: 'warning' })
-      navigateTo('/login')
+      openLogin()
     } else {
       toast.add({ title: err.message || t('productDetail.operationFailed'), color: 'error' })
     }
@@ -500,6 +500,9 @@ function handleBuyNow() {
 onMounted(() => {
   fetchDetail()
 })
+
+// 登录态变化后重新拉详情，同步收藏状态
+watch(() => authStore.token, () => { if (product.value) fetchDetail() })
 
 watch(productId, () => {
   fetchDetail()

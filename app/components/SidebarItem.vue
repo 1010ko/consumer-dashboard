@@ -2,16 +2,20 @@
   <component
     :is="to ? NuxtLink : 'button'"
     :to="to"
-    class="menu-item"
-    :class="{ 'menu-item--active': isActive, 'justify-center': compact }"
-    :title="compact ? label : undefined"
+    :type="to ? undefined : 'button'"
+    class="menu-item menu-reveal"
+    :class="{ 'menu-item--active': isActive, 'menu-item--promo': promo }"
+    :aria-label="compact ? label : undefined"
     @click="emit('click')"
+    @mouseenter="onEnter"
   >
     <span class="menu-item__icon">
       <UIcon :name="icon" class="size-5" />
     </span>
-    <span v-if="!compact" class="menu-item__label">{{ label }}</span>
-    <span v-if="!compact && badge" class="badge badge--accent mr-2">{{ badge }}</span>
+    <span class="menu-item__label">{{ label }}</span>
+    <span v-if="badge" class="menu-item__trailing badge badge--accent">{{ badge }}</span>
+    <span class="menu-item__shine" aria-hidden="true" />
+    <span v-if="compact" class="menu-item__tip" :style="{ '--tip-top': tipTop }" role="tooltip">{{ label }}</span>
   </component>
 </template>
 
@@ -26,6 +30,7 @@ const props = defineProps<{
   exact?: boolean
   active?: boolean
   badge?: string | number
+  promo?: boolean
 }>()
 const emit = defineEmits<{ click: [] }>()
 
@@ -38,4 +43,12 @@ const isActive = computed(() => {
   if (props.exact) return route.path === path && !route.query.category
   return route.path === path || route.path.startsWith(path + '/')
 })
+
+/* Compact tooltip is position:fixed – anchor it to the item's vertical centre. */
+const tipTop = ref('0px')
+function onEnter(e: MouseEvent) {
+  if (!props.compact) return
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  tipTop.value = `${Math.min(r.top + r.height / 2, window.innerHeight - 40)}px`
+}
 </script>

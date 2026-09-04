@@ -12,6 +12,7 @@
     </div>
     <MobileNav />
     <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
+    <AuthModal />
   </div>
 </template>
 

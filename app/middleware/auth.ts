@@ -1,20 +1,16 @@
 /**
- * 全局认证中间件
- * 在页面跳转与刷新时检查 token，未登录则重定向到 /login
+ * 页面级认证中间件（通过 definePageMeta({ middleware: 'auth' }) 挂载）
+ * 未登录时不再跳转独立登录页：回到首页并以 ?auth=login&redirect=… 打开登录弹窗，
+ * 登录成功后由 AuthModal 跳回原页面。
  */
 export default defineNuxtRouteMiddleware((to) => {
   const authStore = useAuthStore()
 
-  // 避免 SSR 或刷新时未初始化 token
   if (!authStore.token) {
     authStore.init()
   }
 
-  // 公开页面白名单，无需登录
-  const publicRoutes = ['/login', '/register']
-  if (publicRoutes.includes(to.path)) return
-
   if (!authStore.token) {
-    return navigateTo('/login')
+    return navigateTo({ path: '/', query: { auth: 'login', redirect: to.fullPath } }, { replace: true })
   }
 })

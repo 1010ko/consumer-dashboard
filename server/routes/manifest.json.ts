@@ -7,15 +7,20 @@ export default defineEventHandler((event) => {
   })
 
   return {
+    id: '/',
     name: 'FuloMax',
     short_name: 'FuloMax',
-    start_url: '/',
+    description: 'Game top-ups, gift cards and digital subscriptions.',
+    start_url: '/?source=pwa',
+    scope: '/',
     display: 'standalone',
+    orientation: 'portrait',
     background_color: '#070708',
     theme_color: '#070708',
     icons: [
-      { src: '/favicon.ico', sizes: 'any', type: 'image/x-icon' },
-      { src: '/logo.png', sizes: '1042x1042', type: 'image/png' }
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ]
   }
 })

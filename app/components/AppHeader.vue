@@ -87,8 +87,8 @@
         </template>
 
         <template v-else>
-          <NuxtLink to="/login" class="btn btn--tonal btn--md no-underline">{{ $t('header.loginShort') }}</NuxtLink>
-          <NuxtLink to="/login?tab=register" class="btn btn--filled btn--md no-underline">{{ $t('header.register') }}</NuxtLink>
+          <button type="button" class="btn btn--tonal btn--md" @click="openLogin()">{{ $t('header.loginShort') }}</button>
+          <button type="button" class="btn btn--filled btn--md" @click="openRegister()">{{ $t('header.register') }}</button>
         </template>
       </div>
     </div>
@@ -130,6 +130,7 @@ const authStore = useAuthStore()
 const authApi = useAuthApi()
 const regionLangStore = useRegionLangStore()
 const { mobileOpen, openMobile, closeMobile } = useSidebar()
+const { openLogin, openRegister } = useAuthModal()
 const route = useRoute()
 
 const isLoggedIn = computed(() => authStore.isLoggedIn)
@@ -228,7 +229,7 @@ async function onRegionConfirm(data: { region: string; flag: string; lang: strin
 // ─── User menu ────────────────────────────────────────────────────────────
 function handleLogout() {
   authStore.logout()
-  navigateTo('/login')
+  navigateTo('/')
 }
 
 const userMenuItems = computed(() => [[
