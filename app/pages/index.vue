@@ -8,36 +8,44 @@
       <div class="relative">
         <!-- 图铺满整块，文案叠在上面。
              图本身不含文字（由 seed 生成的纯视觉背景），所以不会和这里的文案重复；
-             文案走 i18n，跟着界面语言走。 -->
+             文案走 i18n，跟着界面语言走。
+
+             【响应式】图是 8:3 的宽图，主体（商品卡）在右侧。手机上容器只有 ~2:1，
+             object-cover 会按高度撑满、横向裁掉四分之一——默认居中裁正好把右侧卡片
+             切成半截（实测出现过半个「USD」）。三处配合：
+               ① 窄屏靠右对齐（object-right）保住卡片，宽屏回居中；
+               ② 窄屏高度压到 200px —— 容器越接近图的宽高比，横向裁得越少；
+               ③ 窄屏没有足够横向空间让文案与卡片分家，重叠不可避免，
+                  故遮罩在文案区（左 62%）压到 .95/.78 让字读得清，右端只留 .20 透出卡片。 -->
         <NuxtLink
           v-for="(b, i) in banners"
           v-show="i === activeBanner"
           :key="b.id"
           :to="b.linkUrl || '/products'"
-          class="relative block h-[260px] no-underline tab:h-[300px] desk:h-[340px]"
+          class="relative block h-[200px] no-underline tab:h-[300px] desk:h-[340px]"
         >
           <img
             v-if="b.imageUrl"
             :src="b.imageUrl"
             :alt="b.altText || b.title"
-            class="absolute inset-0 h-full w-full object-cover"
+            class="absolute inset-0 h-full w-full object-cover object-right tab:object-center"
           />
           <!-- 左侧渐变遮罩：保证文案在任何图上都读得清 -->
-          <span class="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/55 to-transparent" />
+          <span class="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/78 via-62% to-ink/20 tab:from-ink/85 tab:via-ink/55 tab:via-50% tab:to-transparent" />
 
-          <div class="relative flex h-full max-w-xl flex-col items-start justify-center gap-3 p-5 tab:p-8 desk:p-10">
-            <h1 class="text-[28px] font-extrabold leading-9 tracking-tighter text-white tab:text-4xl desk:text-5xl desk:leading-[56px]">
+          <div class="relative flex h-full max-w-xl flex-col items-start justify-center gap-2 p-4 tab:gap-3 tab:p-8 desk:p-10">
+            <h1 class="text-[22px] font-extrabold leading-7 tracking-tighter text-white tab:text-4xl tab:leading-10 desk:text-5xl desk:leading-[56px]">
               {{ b.title }}
             </h1>
-            <p v-if="b.subtitle" class="max-w-md text-sm font-semibold leading-5 text-n72 desk:text-base desk:leading-6">
+            <p v-if="b.subtitle" class="line-clamp-2 max-w-md text-xs font-semibold leading-4 text-n72 tab:text-sm tab:leading-5 desk:text-base desk:leading-6">
               {{ b.subtitle }}
             </p>
-            <span v-if="b.ctaText" class="btn btn--filled btn--lg mt-1">{{ b.ctaText }}</span>
+            <span v-if="b.ctaText" class="btn btn--filled btn--lg mt-0.5 tab:mt-1">{{ b.ctaText }}</span>
           </div>
         </NuxtLink>
 
         <!-- 指示点：多于一张才有意义 -->
-        <div v-if="banners.length > 1" class="absolute bottom-4 left-5 flex gap-1.5 tab:left-8 desk:left-10">
+        <div v-if="banners.length > 1" class="absolute bottom-3 left-4 flex gap-1.5 tab:bottom-4 tab:left-8 desk:left-10">
           <button
             v-for="(b, i) in banners"
             :key="`dot-${b.id}`"
