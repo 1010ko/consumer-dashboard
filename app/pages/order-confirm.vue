@@ -1003,7 +1003,8 @@ async function confirmBalancePay() {
     await doInitiatePayment(orderNo, payPassword.value)
     showPayPasswordModal.value = false
   } catch (err: any) {
-    // 密码错 / 锁定 / 余额不足的 reason 由后端给，这里原样展示
+    // 密码错 / 缺密码 / 锁定 / 余额不足的 reason 由后端给，
+    // useApi 已按 apiErrors.<REASON> 换成本地化文案，这里直接展示 err.message
     toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
     payingBalance.value = false

@@ -481,7 +481,9 @@ async function toggleFavorite() {
       toast.add({ title: t('productDetail.favoritedToast'), color: 'success' })
     }
   } catch (err: any) {
-    if (err.statusCode === 401 || (err.message && (err.message.includes('401') || err.message.includes('未登录') || err.message.toLowerCase().includes('unauthorized')))) {
+    // 认未登录只看状态码与 reason：message 已是本地化文案，靠里面有没有
+    // "401" / "unauthorized" 这些英文字样来判断，一换语言就失效
+    if (err.status === 401 || err.reason === 'UNAUTHORIZED') {
       openLogin()
     } else {
       toast.add({ title: err.message || t('productDetail.operationFailed'), color: 'error' })

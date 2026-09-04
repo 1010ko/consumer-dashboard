@@ -1,13 +1,55 @@
+import { createApiError, parseBackendError, type ParsedBackendError } from '~/utils/apiError'
+
 /**
  * 基础 API 请求封装
  * 自动注入 baseURL、Authorization Token、X-Region、Accept-Language，并统一处理错误响应
+ *
+ * 错误文案的**唯一映射点**就在这里的 catch：后端只返稳定错误码 reason
+ * （铁律：后端不返面向用户的自然语言，message 仅供日志），前端按
+ * `apiErrors.<REASON>` 查语言包出中/英文案。页面继续照旧读 `err.message`
+ * 就能拿到本地化文案，不需要各自再写一套 reason 判断。
  */
 export function useApi() {
   const config = useRuntimeConfig()
   const authStore = useAuthStore()
   const regionLangStore = useRegionLangStore()
+  // 在 setup 上下文里取一次；request() 可能在异步回调里跑，那时 useNuxtApp() 已不可用
+  const nuxtApp = useNuxtApp()
 
   const baseURL = config.public.apiBaseUrl as string
+
+  /** 命中语言包才返回文案，命不中返回 null（不把 key 漏给用户） */
+  function translate(key: string, named?: Record<string, string>): string | null {
+    const i18n = nuxtApp.$i18n as any
+    if (!i18n || typeof i18n.t !== 'function') return null
+    try {
+      if (typeof i18n.te === 'function' && !i18n.te(key)) return null
+      const text = i18n.t(key, named ?? {})
+      return typeof text === 'string' && text !== '' && text !== key ? text : null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * 后端错误 → 用户可读文案。
+   *
+   * 优先级：网络层失败 → 通用网络文案；有 reason 且已登记 → apiErrors 文案；
+   * reason 没登记 → 回落后端 message（英文，至少有信息量）；都没有 → 通用兜底。
+   * metadata 一并传给 t()，让文案里能插值（如锁定剩余秒数、出错字段名）。
+   */
+  function localizeError(parsed: ParsedBackendError): string {
+    if (parsed.isNetworkError) {
+      return translate('common.networkError') || 'NETWORK_ERROR'
+    }
+    if (parsed.reason) {
+      const mapped = translate(`apiErrors.${parsed.reason}`, parsed.metadata)
+      if (mapped) return mapped
+    }
+    // 未登记的 reason：回落后端 message，再回落通用文案。
+    // 最后那个字面量是 i18n 实例都拿不到时的防御值，是错误码不是给用户读的话术。
+    return parsed.rawMessage || translate('apiErrors.unknown') || parsed.reason || 'REQUEST_FAILED'
+  }
 
   /**
    * 内部通用 fetch，自动带上 baseURL、token 以及地区语言上下文
@@ -44,18 +86,16 @@ export function useApi() {
         headers,
       }) as T
     } catch (err: any) {
+      const parsed = parseBackendError(err)
+
       // 捕获 401 状态码：清除登录状态
-      if (err?.status === 401 || err?.statusCode === 401) {
+      if (parsed.status === 401) {
         authStore.logout()
       }
 
-      // 标准化错误：优先使用接口返回的 message
-      const message =
-        err?.data?.message ||
-        err?.data?.msg ||
-        err?.message ||
-        '请求失败，请稍后重试'
-      throw new Error(message)
+      // 抛出的 message 已本地化；reason / status / metadata / 后端原始 message
+      // 挂在错误对象上，需要按码分支的页面（如激活页区分 token 失效与过期）直接读
+      throw createApiError(localizeError(parsed), parsed)
     }
   }
 

@@ -32,6 +32,24 @@ pnpm build
 生产环境 mock 默认关闭（`NUXT_PUBLIC_USE_MOCK` 未设或为 `false`），API 地址留空 = 同源相对路径走网关，
 见 `deploy/README.md`。
 
+## 后端错误码文案（apiErrors）
+
+后端只返**稳定错误码 reason + metadata**，不返面向用户的自然语言（`message` 仅供日志排查）。
+文案在 `i18n/locales/{zh-CN,en-US}.json` 的 `apiErrors.<REASON>` 段，映射只做一次——
+在 `app/composables/useApi.ts` 的统一 catch 里：命中语言包用本地化文案，未登记的 reason
+回落后端 `message`，压根没拿到响应才说「网络请求失败」。页面照旧读 `err.message` 即可，
+需要按码分支的（如激活页区分 token 失效/过期）读 `err.reason` / `err.status` / `err.metadata`。
+
+**新增/修改后端 reason 后必须补两个语言包**，用这个检查兜住：
+
+```bash
+pnpm check:api-errors                  # 默认读 ~/project/fulomax/backend
+BACKEND=/path/to/backend pnpm check:api-errors   # 后端在别处（如功能分支 worktree）
+```
+
+它从 backend 仓推导「消费端会碰到的 reason」（consumer-bff 自产码 + 其代码与测试里点名的
+下游域码），核对两个语言包都有非空文案、且 key 两边对齐。缺一个就 exit 1。
+
 ## 目录
 
 - `app/assets/css/main.css` — 设计令牌与组件基类（`btn` / `card` / `field` / `chip` / `tabs` / `badge` / `menu-item` …）。

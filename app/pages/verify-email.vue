@@ -123,9 +123,9 @@ const iconName = computed(() => {
 
 /** token 失效与过期分开提示：过期可自助重发，失效（已用过/伪造）重发也没用，但仍给入口以防用户拿错链接。 */
 function classifyError(err: any): VerifyState {
-  const reason = String(err?.data?.reason || err?.reason || '').toUpperCase()
-  const msg = String(err?.message || '').toUpperCase()
-  if (reason.includes('EXPIRED') || msg.includes('EXPIRED')) return 'expired'
+  // 只看 reason：message 已被 useApi 换成本地化文案，再拿它匹配 'EXPIRED' 只会永远不中
+  const reason = String(err?.reason || err?.data?.reason || '').toUpperCase()
+  if (reason.includes('EXPIRED')) return 'expired'
   return 'failed'
 }
 
@@ -141,8 +141,9 @@ async function verify() {
     state.value = 'success'
   } catch (err: any) {
     state.value = classifyError(err)
-    // 后端只返稳定 reason，这里原样展示供自查（i18n 铁律：不在后端拼中文）
-    errorReason.value = err?.data?.reason || err?.message || ''
+    // 后端只返稳定 reason，useApi 已按 apiErrors.<REASON> 换成本地化文案；
+    // 语言包没登记的 reason 才会回落到后端英文 message
+    errorReason.value = err?.message || ''
   }
 }
 
