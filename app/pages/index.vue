@@ -1,7 +1,61 @@
 <template>
   <div class="flex flex-col gap-10 desk:gap-14">
-    <!-- ── Hero ─────────────────────────────────────────────────────────── -->
-    <section class="hero relative overflow-hidden">
+    <!-- ── 轮播：运营在后台配的 banner ────────────────────────────────────
+         配了就用配的（这才是"轮播图"该出现的位置），一张也没配才回落到下面那个
+         写死文案的 Hero —— 否则运营配了半天，前台显示的还是前端硬编码的宣传语。
+    -->
+    <section v-if="banners.length" class="hero relative overflow-hidden">
+      <div class="relative">
+        <NuxtLink
+          v-for="(b, i) in banners"
+          v-show="i === activeBanner"
+          :key="b.id"
+          :to="b.linkUrl || '/products'"
+          class="grid items-center gap-6 p-5 no-underline tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10"
+        >
+          <div class="flex flex-col items-start gap-4">
+            <h1 class="title-gradient text-[32px] font-extrabold leading-10 tracking-tighter tab:text-4xl desk:text-5xl desk:leading-[56px]">
+              {{ b.title }}
+            </h1>
+            <p v-if="b.subtitle" class="max-w-md text-sm font-semibold leading-5 text-n72 desk:text-base desk:leading-6">
+              {{ b.subtitle }}
+            </p>
+            <span v-if="b.ctaText" class="btn btn--filled btn--lg mt-2">{{ b.ctaText }}</span>
+          </div>
+          <div v-if="b.imageUrl" class="relative hidden h-56 tab:block desk:h-64">
+            <img
+              :src="b.imageUrl"
+              :alt="b.altText || b.title"
+              class="absolute inset-0 h-full w-full rounded-2xl object-cover ring-1 ring-n16 shadow-[0_24px_48px_rgba(0,0,0,0.5)]"
+            />
+          </div>
+        </NuxtLink>
+
+        <!-- 指示点：多于一张才有意义 -->
+        <div v-if="banners.length > 1" class="absolute bottom-4 left-5 flex gap-1.5 tab:left-8 desk:left-10">
+          <button
+            v-for="(b, i) in banners"
+            :key="`dot-${b.id}`"
+            type="button"
+            class="h-1.5 rounded-full transition-all duration-200"
+            :class="i === activeBanner ? 'w-5 bg-accent' : 'w-1.5 bg-n32 hover:bg-n56'"
+            :aria-label="b.title"
+            @click="activeBanner = i"
+          />
+        </div>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="grid grid-cols-3 divide-x divide-n8 border-t border-n8 bg-ink/40">
+        <div v-for="s in stats" :key="s.label" class="px-5 py-4 tab:px-8">
+          <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
+          <div class="text-xs font-semibold text-n56">{{ s.label }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Hero（没有配轮播时的兜底）───────────────────────────────────── -->
+    <section v-else class="hero relative overflow-hidden">
       <div class="grid items-center gap-6 p-5 tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10">
         <div class="flex flex-col items-start gap-4">
           <span class="badge badge--accent h-6 px-2">{{ $t('home.heroKicker') }}</span>
@@ -36,35 +90,6 @@
           <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
           <div class="text-xs font-semibold text-n56">{{ s.label }}</div>
         </div>
-      </div>
-    </section>
-
-    <!-- ── Promo banners ──────────────────────────────────────────────────
-         暂时隐藏：运营配的 linkUrl（/promotion/*、/category/*）在消费端还没有对应页面，
-         点进去是死链。等这些落地页做出来，或改成指向 /products?category=xxx 之后再放开。
-         —— 只隐藏展示，banner 数据与后台配置照旧，不动数据层。
-    -->
-    <section v-if="false && (loading || banners.length)">
-      <div class="grid gap-3 tab:grid-cols-3">
-        <template v-if="loading">
-          <div v-for="n in 3" :key="n" class="skeleton h-24" />
-        </template>
-        <NuxtLink
-          v-for="b in banners"
-          v-else
-          :key="b.id"
-          :to="b.linkUrl || '/products'"
-          class="card card--hover flex items-center gap-4 p-3 no-underline"
-        >
-          <img v-if="b.imageUrl" :src="b.imageUrl" :alt="b.altText || b.title" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-bold tracking-tight text-white">{{ b.title }}</div>
-            <div class="mt-0.5 line-clamp-2 text-xs font-semibold leading-4 text-n56">{{ b.subtitle }}</div>
-          </div>
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-n8 text-n72">
-            <UIcon name="i-lucide-arrow-right" class="size-4" />
-          </span>
-        </NuxtLink>
       </div>
     </section>
 
@@ -174,6 +199,9 @@ const ticketApi = useTicketApi()
 
 const loading = ref(true)
 const banners = ref<BannerItem[]>([])
+/** 当前展示第几张轮播 */
+const activeBanner = ref(0)
+let bannerTimer: ReturnType<typeof setInterval> | undefined
 const productSections = ref<HomepageSection[]>([])
 const categories = ref<ConsumerCategoryItem[]>([])
 const faqItems = ref<FaqItem[]>([])
@@ -236,6 +264,35 @@ async function load() {
   }
   loading.value = false
 }
+
+/**
+ * 轮播自动切换。
+ *
+ * 间隔取运营配的 displayDuration（秒），缺省 5 秒；只有一张时不起定时器 ——
+ * 没什么可切的，白转一个 interval。组件卸载要清掉，否则离开首页后还在跑。
+ */
+function startBannerLoop() {
+  stopBannerLoop()
+  if (banners.value.length <= 1) return
+  const sec = Number(banners.value[0]?.displayDuration) || 5
+  bannerTimer = setInterval(() => {
+    activeBanner.value = (activeBanner.value + 1) % banners.value.length
+  }, Math.max(sec, 2) * 1000)
+}
+
+function stopBannerLoop() {
+  if (bannerTimer) {
+    clearInterval(bannerTimer)
+    bannerTimer = undefined
+  }
+}
+
+watch(banners, () => {
+  activeBanner.value = 0
+  startBannerLoop()
+})
+
+onUnmounted(stopBannerLoop)
 
 onMounted(load)
 </script>
