@@ -6,28 +6,33 @@
     -->
     <section v-if="banners.length" class="hero relative overflow-hidden">
       <div class="relative">
+        <!-- 图铺满整块，文案叠在上面。
+             图本身不含文字（由 seed 生成的纯视觉背景），所以不会和这里的文案重复；
+             文案走 i18n，跟着界面语言走。 -->
         <NuxtLink
           v-for="(b, i) in banners"
           v-show="i === activeBanner"
           :key="b.id"
           :to="b.linkUrl || '/products'"
-          class="grid items-center gap-6 p-5 no-underline tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10"
+          class="relative block h-[260px] no-underline tab:h-[300px] desk:h-[340px]"
         >
-          <div class="flex flex-col items-start gap-4">
-            <h1 class="title-gradient text-[32px] font-extrabold leading-10 tracking-tighter tab:text-4xl desk:text-5xl desk:leading-[56px]">
+          <img
+            v-if="b.imageUrl"
+            :src="b.imageUrl"
+            :alt="b.altText || b.title"
+            class="absolute inset-0 h-full w-full object-cover"
+          />
+          <!-- 左侧渐变遮罩：保证文案在任何图上都读得清 -->
+          <span class="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/55 to-transparent" />
+
+          <div class="relative flex h-full max-w-xl flex-col items-start justify-center gap-3 p-5 tab:p-8 desk:p-10">
+            <h1 class="text-[28px] font-extrabold leading-9 tracking-tighter text-white tab:text-4xl desk:text-5xl desk:leading-[56px]">
               {{ b.title }}
             </h1>
             <p v-if="b.subtitle" class="max-w-md text-sm font-semibold leading-5 text-n72 desk:text-base desk:leading-6">
               {{ b.subtitle }}
             </p>
-            <span v-if="b.ctaText" class="btn btn--filled btn--lg mt-2">{{ b.ctaText }}</span>
-          </div>
-          <div v-if="b.imageUrl" class="relative hidden h-56 tab:block desk:h-64">
-            <img
-              :src="b.imageUrl"
-              :alt="b.altText || b.title"
-              class="absolute inset-0 h-full w-full rounded-2xl object-cover ring-1 ring-n16 shadow-[0_24px_48px_rgba(0,0,0,0.5)]"
-            />
+            <span v-if="b.ctaText" class="btn btn--filled btn--lg mt-1">{{ b.ctaText }}</span>
           </div>
         </NuxtLink>
 
