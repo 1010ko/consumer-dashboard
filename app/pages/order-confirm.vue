@@ -1,448 +1,379 @@
 <template>
-  <div class="min-h-screen bg-[#0a0a0f] text-white pb-28">
+  <div>
     <PageHeader :title="$t('orderConfirm.title')" back="/products" />
 
-    <!-- Loading Skeleton -->
-    <div v-if="loading" class="max-w-[720px] mx-auto p-5 animate-pulse space-y-4">
-      <div class="h-28 bg-white/3 border border-white/6 rounded-2xl"></div>
-      <div class="h-20 bg-white/3 border border-white/6 rounded-2xl"></div>
-      <div class="h-32 bg-white/3 border border-white/6 rounded-2xl"></div>
+    <!-- Loading skeleton -->
+    <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_380px]">
+      <div class="flex flex-col gap-4">
+        <div class="skeleton h-28" />
+        <div class="skeleton h-64" />
+        <div class="skeleton h-56" />
+      </div>
+      <div class="skeleton h-72" />
     </div>
 
-    <div v-else class="max-w-[720px] mx-auto p-5 space-y-4">
-      <!-- 1. Recharge Info Confirmation Card (充值信息确认 - 100% 动态对齐商品要素) -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-4 flex items-center justify-between">
-          <span class="flex items-center gap-2">
-            <span>{{ $t('orderConfirm.rechargeInfoTitle') }}</span>
-          </span>
-          <button
-            v-if="!isEditingAccount"
-            class="text-xs text-[#ffd700] hover:underline flex items-center gap-1 cursor-pointer"
-            @click="isEditingAccount = true"
-          >
-            <span>{{ $t('orderConfirm.editInfo') }}</span>
-          </button>
-        </div>
+    <!-- No product -->
+    <div v-else-if="!items.length" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
+      <UIcon name="i-lucide-shopping-cart" class="mb-3 size-8 text-n32" />
+      <div class="text-sm font-bold text-white">{{ $t('common.noData') }}</div>
+      <NuxtLink to="/products" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('orders.goShopping') }}</NuxtLink>
+    </div>
 
-        <!-- View Mode: Display Summary matching active fields -->
-        <div v-if="!isEditingAccount" class="space-y-3 bg-white/[0.02] border border-white/[0.05] rounded-xl p-4">
-          <div
-            v-for="(field, idx) in activeFields"
-            :key="field.atomCode"
-            class="flex justify-between items-center text-xs"
-            :class="idx > 0 ? 'border-t border-white/5 pt-2.5' : ''"
-          >
-            <span class="text-zinc-400 font-medium">{{ field.label }}</span>
-            <span
-              class="text-sm font-semibold"
-              :class="field.atomCode === 'ACCOUNT' ? 'text-[#ffd700] font-bold' : field.atomCode === 'EMAIL' ? 'text-white font-mono text-xs' : 'text-white'"
-            >
-              {{ getFieldValue(field.atomCode) || $t('orderConfirm.notFilled') }}
-            </span>
+    <div v-else class="grid gap-4 desk:grid-cols-[1fr_380px] desk:items-start">
+      <!-- ── Left column ─────────────────────────────────────────────── -->
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- 1. Product -->
+        <div v-for="item in items" :key="item.productId" class="card flex gap-4 p-4">
+          <img
+            v-if="item.image && item.image !== '/logo.png'"
+            :src="item.image"
+            :alt="item.name"
+            class="h-20 w-20 shrink-0 rounded-xl object-cover"
+          />
+          <div v-else class="surface flex h-20 w-20 shrink-0 items-center justify-center text-n32">
+            <UIcon name="i-lucide-package" class="size-7" />
           </div>
 
-          <!-- Bottom Warning Banner inside card -->
-          <div class="mt-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-center text-xs text-amber-400 flex items-center justify-between gap-2">
-            <span class="flex items-center gap-1">
-              <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 shrink-0" />
-              <span>{{ $t('orderConfirm.confirmNotice') }}</span>
-            </span>
-            <button class="text-xs text-[#ffd700] font-bold hover:underline shrink-0 cursor-pointer" @click="isEditingAccount = true">
-              {{ $t('orderConfirm.modifyInfo') }}
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-bold tracking-tight text-white">{{ item.name }}</div>
+            <div class="mt-0.5 text-xs font-semibold text-n56">{{ item.spec }}</div>
+
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-n56">{{ $t('common.unitPrice') }}</div>
+                <div class="text-sm font-extrabold tabular-nums tracking-tight text-white">{{ fmtBase(item.price) }}</div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn--tonal btn--icon h-9 w-9"
+                  :disabled="item.quantity <= 1"
+                  :aria-label="$t('common.qty')"
+                  @click="setItemQty(item, item.quantity - 1)"
+                >
+                  <UIcon name="i-lucide-minus" class="size-4" />
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  max="99"
+                  :value="item.quantity"
+                  class="field field--sm w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  @change="onQtyInput(item, $event)"
+                />
+                <button
+                  type="button"
+                  class="btn btn--tonal btn--icon h-9 w-9"
+                  :disabled="item.quantity >= 99"
+                  :aria-label="$t('common.qty')"
+                  @click="setItemQty(item, item.quantity + 1)"
+                >
+                  <UIcon name="i-lucide-plus" class="size-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Order details (dynamic element fields) -->
+        <div class="card p-5">
+          <h2 class="h-card mb-4 text-white">{{ $t('orderConfirm.rechargeInfoTitle') }}</h2>
+
+          <div class="flex flex-col gap-4">
+            <div v-for="field in activeFields" :key="field.atomCode">
+              <label class="label">
+                {{ field.label }}
+                <span v-if="field.required" class="text-red-hover">*</span>
+              </label>
+
+              <!-- SELECT / LOOKUP -->
+              <div v-if="isSelectField(field)" class="relative">
+                <select
+                  class="field appearance-none pr-10"
+                  :value="getFieldValue(field.atomCode)"
+                  @change="setFieldValue(field.atomCode, ($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="" disabled>
+                    {{ field.required ? $t('orderConfirm.pleaseSelect') : $t('orderConfirm.pleaseSelectOptional') }}
+                  </option>
+                  <option v-for="opt in getFieldOptions(field)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+                <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+              </div>
+
+              <!-- TEXTAREA -->
+              <textarea
+                v-else-if="field.control === 'TEXTAREA'"
+                :value="getFieldValue(field.atomCode)"
+                :placeholder="getFieldPlaceholder(field.atomCode)"
+                class="field field--textarea min-h-20"
+                @input="setFieldValue(field.atomCode, ($event.target as HTMLTextAreaElement).value)"
+              />
+
+              <!-- TEXT -->
+              <input
+                v-else
+                type="text"
+                :value="getFieldValue(field.atomCode)"
+                :placeholder="getFieldPlaceholder(field.atomCode)"
+                class="field"
+                @input="setFieldValue(field.atomCode, ($event.target as HTMLInputElement).value)"
+              />
+            </div>
+
+            <!-- Notify email: required for guests, optional when logged in -->
+            <div>
+              <label class="label flex items-center gap-1.5">
+                {{ $t('orderConfirm.notifyEmailTitle') }}
+                <span v-if="isGuest" class="text-red-hover">*</span>
+                <span v-else class="badge badge--neutral">{{ $t('common.optional') }}</span>
+              </label>
+              <input
+                v-model="notifyEmail"
+                type="email"
+                autocomplete="email"
+                :placeholder="$t('orderConfirm.notifyEmailPlaceholder')"
+                class="field"
+              />
+              <p class="mt-1.5 text-xs font-semibold text-n56">
+                {{ isGuest ? $t('orderConfirm.guestEmailNotice') : $t('orderConfirm.notifyEmailDesc') }}
+              </p>
+            </div>
+
+            <!-- Remark -->
+            <div>
+              <label class="label flex items-center gap-1.5">
+                {{ $t('orderConfirm.orderRemarkTitle') }}
+                <span class="badge badge--neutral">{{ $t('common.optional') }}</span>
+              </label>
+              <textarea
+                v-model="remark"
+                :placeholder="$t('orderConfirm.orderRemarkPlaceholder')"
+                class="field field--textarea min-h-20"
+              />
+            </div>
+          </div>
+
+          <p class="mt-4 flex items-start gap-2 text-xs font-semibold leading-4 text-n56">
+            <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0" />
+            <span>{{ $t('orderConfirm.confirmNotice') }}</span>
+          </p>
+        </div>
+
+        <!-- 3. Payment -->
+        <div class="card p-5">
+          <h2 class="h-card mb-4 text-white">{{ $t('orderConfirm.payMethodTitle') }}</h2>
+
+          <div class="mb-4">
+            <label class="label">{{ $t('orderConfirm.selectCountryRegion') }}</label>
+            <div class="relative">
+              <select
+                class="field appearance-none pr-10"
+                :value="selectedCountry?.code || ''"
+                :disabled="!checkoutCountries.length"
+                @change="onCountryChange"
+              >
+                <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
+                <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+            </div>
+          </div>
+
+          <div v-if="paymentMethods.length" class="flex flex-col gap-2">
+            <button
+              v-for="method in paymentMethods"
+              :key="method.key"
+              type="button"
+              class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+              :class="selectedPayment === method.key ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
+              @click="onSelectPaymentMethod(method.key)"
+            >
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8 text-white">
+                <img v-if="method.iconUrl" :src="method.iconUrl" :alt="method.name" class="h-full w-full object-cover" />
+                <UIcon v-else :name="method.requiresPaymentPassword ? 'i-lucide-wallet' : 'i-lucide-credit-card'" class="size-5" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-bold tracking-tight text-white">{{ method.name }}</span>
+                <!-- 从账户余额直接扣款的方式（requiresPaymentPassword）才提示余额，
+                     不按方式码判——后端返大写 BALANCE，判小写这行从来没显示过 -->
+                <span v-if="method.requiresPaymentPassword" class="block text-xs font-semibold text-n56">
+                  {{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}
+                </span>
+              </span>
+              <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
+              <span
+                class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
+                :class="selectedPayment === method.key ? 'bg-accent ring-accent' : 'ring-n20'"
+              >
+                <span v-if="selectedPayment === method.key" class="size-1.5 rounded-full bg-ink" />
+              </span>
             </button>
           </div>
-        </div>
-
-        <!-- Edit Mode: Render active fields dynamically -->
-        <div v-else class="space-y-3">
-          <div v-for="field in activeFields" :key="field.atomCode">
-            <label class="text-xs text-zinc-400 mb-1 block">
-              {{ field.label }} <span v-if="field.required" class="text-red-400">*</span>
-            </label>
-
-            <!-- SELECT Control -->
-            <div v-if="field.control === 'SELECT' || (elementOptionsMap[field.atomCode] && (elementOptionsMap[field.atomCode]?.length ?? 0) > 0)">
-              <USelect
-                :model-value="getFieldValue(field.atomCode)"
-                :items="getFieldOptions(field)"
-                :placeholder="field.required ? $t('orderConfirm.pleaseSelect') : $t('orderConfirm.pleaseSelectOptional')"
-                class="w-full"
-                @update:model-value="(val) => setFieldValue(field.atomCode, val)"
-              />
-            </div>
-
-            <!-- TEXTAREA Control -->
-            <div v-else-if="field.control === 'TEXTAREA'">
-              <textarea
-                :value="getFieldValue(field.atomCode)"
-                rows="2"
-                :placeholder="getFieldPlaceholder(field.atomCode)"
-                class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700]"
-                @input="(e) => setFieldValue(field.atomCode, (e.target as HTMLTextAreaElement).value)"
-              />
-            </div>
-
-            <!-- Default TEXT Input Control -->
-            <div v-else>
-              <input
-                :value="getFieldValue(field.atomCode)"
-                type="text"
-                :placeholder="getFieldPlaceholder(field.atomCode)"
-                class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#ffd700]"
-                @input="(e) => setFieldValue(field.atomCode, (e.target as HTMLInputElement).value)"
-              />
-            </div>
-          </div>
-
-          <button
-            class="w-full py-2 bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] font-bold text-xs rounded-xl hover:bg-[#ffd700]/25 cursor-pointer transition-all mt-2"
-            @click="isEditingAccount = false"
-          >
-            {{ $t('orderConfirm.saveAndConfirm') }}
-          </button>
-        </div>
-      </div>
-
-      <!-- 2. Product Info Card (商品信息 - 原型 UI 卡片) -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-4 flex items-center gap-2">
-          <span>{{ $t('orderConfirm.productInfoTitle') }}</span>
-        </div>
-        <div v-for="item in items" :key="item.productId" class="space-y-3">
-          <div class="flex items-center gap-3.5">
-            <div class="w-20 h-20 rounded-[10px] overflow-hidden shrink-0 bg-white/5 border border-white/10 flex items-center justify-center text-2xl">
-              <img v-if="item.image && item.image !== '/logo.png'" :src="item.image" class="w-full h-full object-cover" />
-              <span v-else>🎮</span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white mb-1 truncate">{{ item.name }}</div>
-              <div class="text-xs text-zinc-400 mb-1.5">{{ item.spec }}</div>
-              <div class="text-sm font-bold text-[#ffd700]">${{ (item.price || 0).toFixed(2) }}</div>
-              <div class="text-xs text-zinc-500 mt-0.5">{{ $t('orderConfirm.subtotal') }} ${{ ((item.price || 0) * (item.quantity || 1)).toFixed(2) }}</div>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="text-xs text-zinc-500">×{{ item.quantity }}</span>
-            </div>
-          </div>
-
-          <!-- Bottom In-Stock Banner matching prototype -->
-          <div class="p-2.5 px-3.5 bg-emerald-950/40 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-emerald-400 text-xs font-semibold">
-            <UIcon name="i-heroicons-check-circle" class="w-4 h-4 text-emerald-400" />
-            <span>{{ $t('orderConfirm.inStock') }}</span>
+          <div v-else class="surface py-8 text-center text-sm font-semibold text-n56">
+            {{ $t('orderConfirm.noPayMethods') }}
           </div>
         </div>
-      </div>
 
-      <!-- 3. Country/Region Selector (选择国家/地区 - 原型 UI 卡片) -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 relative">
-        <div class="text-[15px] font-bold text-white mb-3 flex items-center gap-2">
-          <span>{{ $t('orderConfirm.selectCountryRegion') }}</span>
-        </div>
-
-        <!-- Trigger Box -->
-        <div
-          class="border-2 rounded-xl p-3.5 flex items-center justify-between cursor-pointer transition-all bg-white/[0.02] hover:bg-white/5"
-          :class="showCountryDropdown ? 'border-[#ffd700]' : 'border-[#ffd700]/70'"
-          @click="showCountryDropdown = !showCountryDropdown"
-        >
-          <div class="flex items-center gap-3">
-            <span class="text-2xl leading-none">{{ selectedCountry?.flag || '🌐' }}</span>
-            <div>
-              <div class="text-sm font-bold text-white">{{ selectedCountry?.name || $t('orderConfirm.selectCountryRegion') }}</div>
-              <div class="text-xs text-zinc-400 mt-0.5">
-                {{ selectedCountry?.payCurrency ? `${selectedCountry.payCurrency} (${getCurrencyName(selectedCountry.payCurrency)})` : $t('orderConfirm.selectSettlementCountry') }}
-              </div>
-            </div>
-          </div>
-          <UIcon :name="showCountryDropdown ? 'i-heroicons-chevron-up' : 'i-heroicons-chevron-down'" class="w-5 h-5 text-[#ffd700]" />
-        </div>
-
-        <!-- Local Price Banner -->
-        <div class="mt-3 p-3 bg-[#ffd700]/10 border border-[#ffd700]/20 rounded-xl flex items-center justify-between text-xs">
-          <span class="text-zinc-300 font-medium flex items-center gap-1.5">
-            <span>{{ $t('orderConfirm.localPrice') }}</span>
-          </span>
-          <span class="text-base font-extrabold text-[#ffd700]">
-            {{ localPayCurrencySymbol }} {{ localPayAmountFormatted }}
-          </span>
-        </div>
-
-        <!-- Dropdown Menu -->
-        <div
-          v-if="showCountryDropdown"
-          class="absolute top-full left-0 right-0 mt-2 bg-[#12121a] border-2 border-[#ffd700]/80 rounded-2xl p-4 z-50 shadow-2xl max-h-80 overflow-y-auto space-y-3"
-        >
-          <!-- Search Input -->
-          <div class="relative">
-            <input
-              v-model="countrySearchKw"
-              type="text"
-              :placeholder="$t('orderConfirm.searchCountryPlaceholder')"
-              class="w-full bg-white/5 border border-white/15 rounded-xl pl-3.5 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700]"
-            />
-          </div>
-
-          <!-- Country List -->
-          <div class="space-y-1">
-            <div
-              v-for="c in filteredCheckoutCountries"
-              :key="c.code"
-              class="flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all hover:bg-white/8"
-              :class="selectedCountry?.code === c.code ? 'bg-[#ffd700]/10 text-white' : 'text-zinc-300'"
-              @click="onSelectCountry(c)"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0" :class="selectedCountry?.code === c.code ? 'border-[#ffd700]' : 'border-white/30'">
-                  <div v-if="selectedCountry?.code === c.code" class="w-2.5 h-2.5 rounded-full bg-[#ffd700]"></div>
-                </div>
-                <span class="text-xl leading-none">{{ c.flag }}</span>
-                <div>
-                  <div class="text-xs font-bold text-white">{{ c.name }}</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5">{{ c.payCurrency }} ({{ getCurrencyName(c.payCurrency) }})</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. Payment Method Selector (支付方式 - 原型 UI 卡片) -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-4 flex items-center gap-2">
-          <span>{{ $t('orderConfirm.payMethodTitle') }}</span>
-        </div>
-        <div v-if="paymentMethods.length > 0">
-          <div
-            v-for="method in paymentMethods"
-            :key="method.key"
-            class="flex items-center gap-3.5 p-3.5 border rounded-xl cursor-pointer mb-2.5 last:mb-0 transition-all"
-            :class="selectedPayment === method.key ? 'border-[#ffd700]/50 bg-[#ffd700]/10' : 'border-white/[0.08] bg-white/[0.02] hover:bg-white/5'"
-            @click="onSelectPaymentMethod(method.key)"
-          >
-            <div
-              class="w-10 h-10 rounded-xl flex items-center justify-center text-base font-extrabold text-white shrink-0 overflow-hidden"
-              :style="{ background: method.color }"
-            >
-              <img v-if="method.isImageIcon" :src="method.icon" class="w-full h-full object-cover" />
-              <span v-else>{{ method.icon }}</span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white flex items-center gap-2">
-                {{ method.name }}
-                <!-- 从平台账户直接扣款的方式（余额）才提示余额够不够；按属性判不按方式码 -->
-                <span v-if="method.requiresPaymentPassword" class="text-[11px] text-[#ffd700] font-normal">{{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}</span>
-              </div>
-              <div class="text-xs text-zinc-500">{{ method.desc }}</div>
-            </div>
-            <div
-              class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all"
-              :class="selectedPayment === method.key ? 'border-[#ffd700]' : 'border-white/20'"
-            >
-              <div
-                v-if="selectedPayment === method.key"
-                class="w-2.5 h-2.5 rounded-full bg-[#ffd700]"
-              />
-            </div>
-          </div>
-        </div>
-        <div v-else class="text-center py-6 text-xs text-zinc-500">
-          {{ $t('orderConfirm.noPayMethods') }}
-        </div>
-      </div>
-
-      <!-- 5. Coupon Selection (优惠券 - listOrderCoupons) - 登录用户才显示 -->
-      <div
-        v-if="!isGuest"
-        class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 cursor-pointer hover:border-[#ffd700]/30 transition-all"
-        @click="showCouponModal = true"
-      >
-        <div class="flex justify-between items-center">
-          <span class="text-sm text-white font-semibold flex items-center gap-2">
-            <span>{{ $t('orderConfirm.couponTitle') }}</span>
-          </span>
-          <div class="flex items-center gap-2">
-            <span
-              v-if="selectedCoupon"
-              class="text-xs px-2.5 py-1 rounded-full bg-[#ffd700]/15 text-[#ffd700] border border-[#ffd700]/30 font-semibold"
-            >
-              -{{ selectedCoupon.name }} (${{ selectedCoupon.value.toFixed(2) }})
-            </span>
-            <span v-else class="text-xs text-zinc-400">
-              {{ availableCoupons.length > 0 ? $t('orderConfirm.couponAvailableCount', { count: availableCoupons.length }) : $t('orderConfirm.noCouponAvailable') }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 6. Price Detail Breakdown (费用明细 - previewCheckout 驱动) -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderConfirm.feeDetailTitle') }}</div>
-        <div class="flex justify-between py-1.5 text-sm text-zinc-400">
-          <span>{{ $t('orderConfirm.productTotal') }}</span>
-          <span>${{ subtotal.toFixed(2) }}</span>
-        </div>
-        <div class="flex justify-between py-1.5 text-sm text-zinc-400">
-          <span>{{ $t('orderConfirm.couponDiscount') }}</span>
-          <span class="text-green-400">-${{ couponDiscount.toFixed(2) }}</span>
-        </div>
-        <div class="flex justify-between pt-3 mt-2 border-t border-white/10">
-          <span class="text-sm text-zinc-300 font-semibold">{{ $t('orderConfirm.payableAmount') }}</span>
-          <span class="text-2xl font-extrabold text-[#ffd700]">${{ finalTotal.toFixed(2) }}</span>
-        </div>
-      </div>
-
-      <!-- 7. Buyer Remark (订单备注) -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5">
-        <div class="text-[15px] font-bold text-white mb-3">{{ $t('orderConfirm.orderRemarkTitle') }}</div>
-        <textarea
-          v-model="remark"
-          rows="2"
-          :placeholder="$t('orderConfirm.orderRemarkPlaceholder')"
-          class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700]"
-        />
-      </div>
-
-      <!-- 8. Notify Email (通知邮箱) - 游客必填，已登录选填 -->
-      <div
-        class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5"
-        :class="isGuest ? 'border-[#ffd700]/25' : ''"
-      >
-        <div class="text-[15px] font-bold text-white mb-1 flex items-center gap-2">
-          <UIcon name="i-heroicons-envelope" class="w-4 h-4 text-[#ffd700]" />
-          <span>{{ $t('orderConfirm.notifyEmailTitle') }}</span>
-          <span v-if="isGuest" class="text-red-400 text-xs font-normal ml-1">{{ $t('common.required') }}</span>
-          <span v-else class="text-zinc-500 text-xs font-normal ml-1">{{ $t('common.optional') }}</span>
-        </div>
-        <p class="text-xs text-zinc-500 mb-3">{{ $t('orderConfirm.notifyEmailDesc') }}</p>
-        <input
-          v-model="notifyEmail"
-          type="email"
-          :placeholder="$t('orderConfirm.notifyEmailPlaceholder')"
-          class="w-full bg-white/5 border rounded-xl px-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none transition-colors"
-          :class="isGuest ? 'border-[#ffd700]/40 focus:border-[#ffd700]' : 'border-white/10 focus:border-[#ffd700]/60'"
-        />
-        <div v-if="isGuest" class="mt-3 p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl flex items-start gap-2 text-xs text-amber-400">
-          <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{{ $t('orderConfirm.guestEmailNotice') }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Submit Bar -->
-    <div class="fixed bottom-0 left-0 right-0 bg-[#0a0a0f]/95 backdrop-blur-xl border-t border-white/10 px-5 py-4 z-40">
-      <div class="max-w-[720px] mx-auto flex items-center justify-between gap-4">
-        <div class="flex items-baseline gap-1.5">
-          <span class="text-xs text-zinc-400">{{ $t('orderConfirm.totalPayable') }}</span>
-          <span class="text-2xl font-extrabold text-[#ffd700]">${{ finalTotal.toFixed(2) }}</span>
-          <span class="text-xs text-zinc-400 font-normal">({{ localPayCurrencySymbol }} {{ localPayAmountFormatted }})</span>
-        </div>
+        <!-- 4. Coupon (logged-in users only) -->
         <button
-          class="px-8 h-12 bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] rounded-xl text-base font-extrabold cursor-pointer hover:shadow-[0_6px_20px_rgba(255,215,0,0.35)] hover:-translate-y-0.5 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+          v-if="!isGuest"
+          type="button"
+          class="card card--hover flex w-full items-center gap-3 p-4 text-left"
+          @click="showCouponModal = true"
+        >
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+            <UIcon name="i-lucide-ticket" class="size-5" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-bold tracking-tight text-white">{{ $t('orderConfirm.couponTitle') }}</span>
+            <span class="block truncate text-xs font-semibold text-n56">
+              <template v-if="selectedCoupon">{{ selectedCoupon.name }}</template>
+              <template v-else-if="availableCoupons.length">{{ $t('orderConfirm.couponAvailableCount', { count: availableCoupons.length }) }}</template>
+              <template v-else>{{ $t('orderConfirm.noCouponAvailable') }}</template>
+            </span>
+          </span>
+          <span v-if="selectedCoupon" class="badge badge--green tabular-nums">-{{ fmtBase(selectedCoupon.value) }}</span>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n56" />
+        </button>
+      </div>
+
+      <!-- ── Right column: summary ───────────────────────────────────── -->
+      <aside class="card p-5 desk:sticky desk:top-20">
+        <h2 class="h-card mb-4 text-white">{{ $t('orderConfirm.feeDetailTitle') }}</h2>
+
+        <div class="flex flex-col gap-2.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.productTotal') }}</span>
+            <span class="font-semibold tabular-nums text-white">{{ fmtBase(subtotal) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.couponDiscount') }}</span>
+            <span class="font-semibold tabular-nums text-green">-{{ fmtBase(couponDiscount) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.payableAmount') }}</span>
+            <span class="font-semibold tabular-nums text-white">{{ fmtBase(finalTotal) }}</span>
+          </div>
+
+          <div class="divider my-1" />
+
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-white">{{ $t('orderConfirm.payAmount') }}</div>
+              <div v-if="fxNote" class="mt-0.5 text-xs text-n56">{{ fxNote }}</div>
+              <div class="text-xs text-n56">{{ $t('orderConfirm.fxNote') }}</div>
+            </div>
+            <div class="shrink-0 text-2xl font-extrabold tabular-nums tracking-tight text-white">
+              {{ localPayCurrencySymbol }}{{ localPayAmountFormatted }}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn--filled btn--lg mt-5 w-full"
           :disabled="submitting"
           @click="handleConfirmPay"
         >
-          <span v-if="submitting" class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>
-          <span v-else>{{ $t('orderConfirm.confirmPay') }}</span>
+          <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-5 animate-spin" />
+          <span>{{ $t('orderConfirm.confirmPay') }}</span>
         </button>
-      </div>
+
+        <p class="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-n56">
+          <UIcon name="i-lucide-shield-check" class="size-3.5" />
+          {{ $t('paymentResult.securityGuarantee') }}
+        </p>
+      </aside>
     </div>
 
-    <!-- Coupon Selection Modal -->
-    <UModal v-model:open="showCouponModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-ticket" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('orderConfirm.selectCouponModalTitle') }}
-          </h3>
-          <button
-            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-            @click="showCouponModal = false"
-          >
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-
+    <!-- Coupon picker -->
+    <UModal v-model:open="showCouponModal" :title="$t('orderConfirm.selectCouponModalTitle')" :ui="{ content: 'max-w-md' }">
       <template #body>
-        <div v-if="availableCoupons.length > 0" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-          <!-- 不使用券选项 -->
-          <div
-            class="flex items-center justify-between p-3 border rounded-xl cursor-pointer transition-all"
-            :class="!selectedCoupon ? 'border-[#ffd700] bg-[#ffd700]/10 text-[#ffd700]' : 'border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300'"
+        <div v-if="availableCoupons.length" class="flex max-h-80 flex-col gap-2 overflow-y-auto">
+          <button
+            type="button"
+            class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+            :class="!selectedCoupon ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
             @click="selectCoupon(null)"
           >
-            <span class="text-xs font-semibold">{{ $t('orderConfirm.doNotUseCoupon') }}</span>
-            <UIcon v-if="!selectedCoupon" name="i-heroicons-check" class="w-4 h-4 text-[#ffd700]" />
-          </div>
+            <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-n8 text-n56">
+              <UIcon name="i-lucide-ban" class="size-4" />
+            </span>
+            <span class="flex-1 text-sm font-bold tracking-tight text-white">{{ $t('orderConfirm.doNotUseCoupon') }}</span>
+            <span
+              class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
+              :class="!selectedCoupon ? 'bg-accent ring-accent' : 'ring-n20'"
+            >
+              <span v-if="!selectedCoupon" class="size-1.5 rounded-full bg-ink" />
+            </span>
+          </button>
 
-          <div
+          <button
             v-for="c in availableCoupons"
             :key="c.id"
-            class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-all"
-            :class="selectedCoupon?.id === c.id ? 'border-[#ffd700] bg-[#ffd700]/10' : 'border-white/10 bg-white/5 hover:bg-white/10'"
+            type="button"
+            class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+            :class="selectedCoupon?.id === c.id ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
             @click="selectCoupon(c)"
           >
-            <div class="w-16 h-12 rounded-lg bg-gradient-to-br from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] flex items-center justify-center font-extrabold text-base shrink-0">
-              ${{ c.value }}
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-xs font-bold text-white truncate">{{ c.name }}</div>
-              <div class="text-[11px] text-zinc-400 mt-0.5">{{ c.condition }}</div>
-            </div>
-            <UIcon v-if="selectedCoupon?.id === c.id" name="i-heroicons-check" class="w-5 h-5 text-[#ffd700] shrink-0" />
-          </div>
+            <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-16 text-xs font-extrabold tabular-nums text-accent">
+              -{{ fmtBase(c.value) }}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-bold tracking-tight text-white">{{ c.name }}</span>
+              <span class="block text-xs font-semibold text-n56">{{ c.condition }}</span>
+            </span>
+            <span
+              class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
+              :class="selectedCoupon?.id === c.id ? 'bg-accent ring-accent' : 'ring-n20'"
+            >
+              <span v-if="selectedCoupon?.id === c.id" class="size-1.5 rounded-full bg-ink" />
+            </span>
+          </button>
         </div>
 
-        <div v-else class="text-center py-6 text-xs text-zinc-400 flex flex-col items-center gap-2">
-          <UIcon name="i-heroicons-ticket" class="w-8 h-8 text-zinc-600" />
-          {{ $t('orderConfirm.noAvailableCoupons') }}
+        <div v-else class="flex flex-col items-center justify-center py-10 text-center">
+          <UIcon name="i-lucide-ticket" class="mb-2 size-8 text-n32" />
+          <div class="text-sm font-semibold text-n56">{{ $t('orderConfirm.noAvailableCoupons') }}</div>
         </div>
       </template>
     </UModal>
 
-    <!-- 支付密码：只有 requiresPaymentPassword 的方式才会走到这里 -->
-    <UModal v-model:open="showPayPasswordModal" :ui="{ content: 'max-w-sm' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-lock-closed" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('orderConfirm.payPasswordTitle') }}
-          </h3>
-          <button
-            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-            @click="showPayPasswordModal = false"
-          >
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
+    <!-- Payment password (pay by balance) -->
+    <UModal
+      v-model:open="showPayPasswordModal"
+      :title="$t('orderConfirm.payPasswordTitle')"
+      :description="$t('orderConfirm.payPasswordDesc')"
+      :ui="{ content: 'max-w-sm' }"
+    >
+      <template #body>
+        <input
+          v-model="payPassword"
+          type="password"
+          inputmode="numeric"
+          maxlength="6"
+          autocomplete="off"
+          class="field text-center text-2xl tracking-[0.5em] font-mono"
+          @keyup.enter="confirmBalancePay"
+        />
+        <div class="mt-3 flex items-center justify-between text-xs font-semibold text-n56">
+          <span>{{ $t('orderConfirm.payAmount') }}</span>
+          <span class="tabular-nums text-white">{{ fmtBase(finalTotal) }}</span>
         </div>
       </template>
-
-      <template #body>
-        <div class="space-y-3">
-          <p class="text-[11px] text-zinc-400">{{ $t('orderConfirm.payPasswordHint') }}</p>
-          <UInput
-            v-model="payPassword"
-            type="password"
-            inputmode="numeric"
-            maxlength="6"
-            :placeholder="$t('orderConfirm.payPasswordPlaceholder')"
-            size="lg"
-            class="w-full"
-            @keyup.enter="confirmPasswordPay"
-          />
-          <UButton
-            block
-            size="lg"
-            color="primary"
-            :loading="payingWithPassword"
-            :disabled="payPassword.length < 6"
-            @click="confirmPasswordPay"
-          >
-            {{ $t('orderConfirm.payPasswordConfirm') }}
-          </UButton>
-        </div>
+      <template #footer>
+        <button type="button" class="btn btn--tonal btn--md flex-1" @click="showPayPasswordModal = false">{{ $t('common.cancel') }}</button>
+        <button
+          type="button"
+          class="btn btn--filled btn--md flex-1"
+          :disabled="payPassword.length !== 6 || payingBalance"
+          @click="confirmBalancePay"
+        >
+          <UIcon v-if="payingBalance" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          <span>{{ $t('common.confirm') }}</span>
+        </button>
       </template>
     </UModal>
   </div>
@@ -450,8 +381,6 @@
 
 <script setup lang="ts">
 import type { DescriptorField, ElementOption, SkuInfo } from '~/generated/api/consumer_bff.pb'
-
-definePageMeta({ layout: 'blank' })
 
 const { t } = useI18n()
 const route = useRoute()
@@ -472,7 +401,6 @@ const isGuest = computed(() => !authStore.token)
 const items = ref<any[]>([])
 const gameAccount = ref('')
 const selectedServer = ref('亚服')
-const isEditingAccount = ref(false)
 const emailInput = ref('')
 const remark = ref('')
 /** 通知邮箱：游客必填（用于接收订单/卡密邮件），已登录用户预填账号邮箱、选填 */
@@ -484,8 +412,6 @@ const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
 // Country/Region Selector
 const checkoutCountries = ref<any[]>([])
 const selectedCountry = ref<any>(null)
-const showCountryDropdown = ref(false)
-const countrySearchKw = ref('')
 
 // Coupon State
 const showCouponModal = ref(false)
@@ -495,17 +421,21 @@ const availableCoupons = ref<any[]>([])
 // Payment & Balance State
 const selectedPayment = ref('')
 const userBalance = ref(0) // cents
+const paymentMethods = ref<any[]>([])
+/** 当前选中的方式（要判它需不需要支付密码） */
+const currentMethod = computed(() => paymentMethods.value.find(m => m.key === selectedPayment.value))
 
-// 支付密码弹窗：哪些方式需要它由后端返回的 requiresPaymentPassword 决定
+// Pay-by-balance password dialog
 const showPayPasswordModal = ref(false)
 const payPassword = ref('')
-const payingWithPassword = ref(false)
-/** 建单后暂存，等用户输完密码再发起 */
+const payingBalance = ref(false)
+/** 已创建但尚未支付的订单号（避免重复下单） */
 const pendingOrderNo = ref('')
-const currentMethod = computed(() =>
-  paymentMethods.value.find(m => m.key === selectedPayment.value),
-)
-const paymentMethods = ref<any[]>([])
+
+watch(payPassword, (v) => {
+  const clean = v.replace(/\D/g, '').slice(0, 6)
+  if (clean !== v) payPassword.value = clean
+})
 
 // Preview Checkout Response
 const previewResult = ref<any>(null)
@@ -574,6 +504,10 @@ const activeFields = computed<ActiveFieldItem[]>(() => {
   return list
 })
 
+function isSelectField(field: ActiveFieldItem): boolean {
+  return field.control === 'SELECT' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
+}
+
 function getFieldValue(atomCode: string): string {
   if (atomCode === 'ACCOUNT') return gameAccount.value
   if (atomCode === 'EMAIL') return emailInput.value
@@ -588,28 +522,26 @@ function setFieldValue(atomCode: string, val: string) {
   dynamicElements.value[atomCode] = val
 }
 
-const defaultFlagMap: Record<string, string> = {
-  HK: '🇭🇰', CN: '🇨🇳', TW: '🇹🇼', MO: '🇲🇴', JP: '🇯🇵', KR: '🇰🇷',
-  ID: '🇮🇩', MY: '🇲🇾', PH: '🇵🇭', TH: '🇹🇭', VN: '🇻🇳', SG: '🇸🇬',
-  US: '🇺🇸', GB: '🇬🇧', AU: '🇦🇺', CA: '🇨🇦', DE: '🇩🇪', FR: '🇫🇷',
-}
-
 const currencySymbolMap: Record<string, string> = {
   PHP: '₱', MYR: 'RM', THB: '฿', VND: '₫', SGD: 'S$', CNY: '¥', HKD: 'HK$',
   TWD: 'NT$', JPY: '¥', KRW: '₩', USD: '$', IDR: 'Rp', GBP: '£', EUR: '€',
   AUD: 'A$', CAD: 'C$',
 }
 
-const currencyNameMap: Record<string, string> = {
-  PHP: 'PHP', MYR: 'MYR', THB: 'THB', VND: 'VND',
-  SGD: 'SGD', CNY: 'CNY', HKD: 'HKD', TWD: 'TWD',
-  JPY: 'JPY', KRW: 'KRW', USD: 'USD', IDR: 'IDR',
-  GBP: 'GBP', EUR: 'EUR', AUD: 'AUD', CAD: 'CAD',
+const methodNameMap: Record<string, string> = {
+  alipay: 'Alipay', alipay_hk: 'Alipay HK', wechat: 'WeChat Pay', wechat_pay: 'WeChat Pay',
+  card: 'Visa / Mastercard', paypal: 'PayPal', paynow: 'PayNow', fpx: 'FPX', gcash: 'GCash',
+  maya: 'Maya', stripe: 'Card', grabpay: 'GrabPay',
 }
 
-function getCurrencyName(code?: string): string {
-  if (!code) return ''
-  return currencyNameMap[code] || code
+function getMethodName(m: any): string {
+  const code = m.methodCode || m.code || ''
+  // 后端返的 name 是运营在后台逐语言配好的展示名（业务内容数据，i18n 铁律归后端），
+  // 优先用它。此前这里先判 code === 'balance' 再看 name——后端返的是大写 BALANCE，
+  // 这条永远走不到，纯属死代码；下面那张表同理只认小写码，留作最后兜底。
+  if (m.name || m.title) return m.name || m.title
+  if (methodNameMap[code]) return methodNameMap[code]
+  return String(code).replace(/_/g, ' ').replace(/\b\w/g, (ch: string) => ch.toUpperCase())
 }
 
 function getFieldOptions(field: any) {
@@ -629,15 +561,12 @@ function getFieldOptions(field: any) {
   return []
 }
 
-const filteredCheckoutCountries = computed(() => {
-  if (!countrySearchKw.value.trim()) return checkoutCountries.value
-  const kw = countrySearchKw.value.toLowerCase().trim()
-  return checkoutCountries.value.filter(c =>
-    c.name.toLowerCase().includes(kw) ||
-    c.code.toLowerCase().includes(kw) ||
-    (c.payCurrency && c.payCurrency.toLowerCase().includes(kw))
-  )
-})
+const baseCurrency = computed(() => previewResult.value?.currency || 'USD')
+
+/** Major-unit number → formatted base-currency money */
+function fmtBase(major: number | undefined | null): string {
+  return formatMoney(Math.round(Number(major || 0) * 100), baseCurrency.value)
+}
 
 const subtotal = computed(() => {
   if (previewResult.value?.subtotalAmount) {
@@ -672,6 +601,13 @@ const localPayCurrencySymbol = computed(() => {
   return currencySymbolMap[curr] || curr
 })
 
+const fxNote = computed(() => {
+  const payCurrency = previewResult.value?.payCurrency
+  const rate = Number(previewResult.value?.fxRateE8 || 0)
+  if (!payCurrency || payCurrency === baseCurrency.value || !rate) return ''
+  return `1 ${baseCurrency.value} ≈ ${(rate / 1e8).toFixed(4)} ${payCurrency}`
+})
+
 /** 1. 列表国家选择器 API (listCheckoutCountries) */
 async function fetchCheckoutCountries() {
   try {
@@ -681,7 +617,6 @@ async function fetchCheckoutCountries() {
         code: c.code,
         name: c.name,
         payCurrency: c.payCurrency,
-        flag: defaultFlagMap[c.code] || '🌐',
       }))
       const curCode = (route.query.countryCode as string) || (route.query.region as string) || regionLangStore.region || 'US'
       selectedCountry.value = checkoutCountries.value.find(c => c.code === curCode) || checkoutCountries.value[0]
@@ -699,17 +634,13 @@ async function fetchPayMethods(countryCode?: string) {
     if (payRes.items && payRes.items.length > 0) {
       paymentMethods.value = payRes.items.map((m: any) => ({
         key: m.methodCode || m.code,
-        name: m.name || m.title || m.methodCode,
-        icon: m.icon?.url ? m.icon.url : (m.name?.charAt(0) || '💳'),
-        isImageIcon: !!m.icon?.url,
-        desc: m.payCurrency ? `${m.payCurrency}` : '',
-        // 后端给的属性：要不要先验支付密码（余额这类从平台账户直接扣款的方式为 true）。
-        // 一律读这个字段，不要按方式码判——后端返的是大写码，此前四处判断拿小写
-        // 'balance' 去比，全部落空。运营新建方式时前端也不需要跟着改。
+        name: getMethodName(m),
+        iconUrl: m.icon?.url || '',
+        payCurrency: m.payCurrency || '',
+        // 这一位决定要不要先收支付密码。丢了它就只能回去按方式码猜，而方式码是
+        // 运营在路由总台自由填的，猜不准（历史上判小写 'balance'、后端返大写 BALANCE，
+        // 条件永不成立，选了余额照样去调三方支付然后报错）。
         requiresPaymentPassword: !!m.requiresPaymentPassword,
-        // 配色按方式码硬判是坏的：后端返大写码，小写分支永远命中不了，全部落到默认色；
-        // 运营新建的方式也不可能在这张表里。统一用默认色，品牌色由后端图标承载。
-        color: '#00AAD2'
       }))
       if (!selectedPayment.value || !paymentMethods.value.some(p => p.key === selectedPayment.value)) {
         selectedPayment.value = paymentMethods.value[0]?.key || ''
@@ -746,12 +677,16 @@ async function fetchOrderCoupons() {
     } else {
       availableCoupons.value = []
     }
+    // 数量变化后当前券可能不再可用
+    if (selectedCoupon.value && !availableCoupons.value.some(c => c.id === selectedCoupon.value.id)) {
+      selectedCoupon.value = null
+    }
   } catch {
     availableCoupons.value = []
   }
 }
 
-/** 带 orderNo 进来 = 复用一张已建好的订单（从订单详情「去支付」跳回来的），不是新下单 */
+/** 带 orderNo 进来 = 复用一张已建的订单（从订单详情点「立即支付」跳回来的场景） */
 const isExistingOrder = computed(() => !!(route.query.orderNo || route.query.orderId))
 
 /**
@@ -775,14 +710,14 @@ async function loadExistingOrderAmounts(orderNo: string) {
     }
   } catch {
     // 拿不到就退回重算——比整页没有金额强，差异只在用了券的单上。
-    await triggerPreviewCheckout()
+    await triggerPreviewCheckout(true)
   }
 }
 
 /** 4. 结算预览 API (previewCheckout) */
-async function triggerPreviewCheckout() {
+async function triggerPreviewCheckout(force = false) {
   // 已建订单的金额已经定死，不能用当前选中的券去重算（见 loadExistingOrderAmounts）。
-  if (isExistingOrder.value) return
+  if (isExistingOrder.value && !force) return
   if (items.value.length === 0) return
   try {
     const res = await orderApi.previewCheckout({
@@ -803,9 +738,14 @@ async function triggerPreviewCheckout() {
 
 async function onSelectCountry(country: any) {
   selectedCountry.value = country
-  showCountryDropdown.value = false
   await fetchPayMethods(country.code)
   await triggerPreviewCheckout()
+}
+
+function onCountryChange(e: Event) {
+  const code = (e.target as HTMLSelectElement).value
+  const country = checkoutCountries.value.find(c => c.code === code)
+  if (country) onSelectCountry(country)
 }
 
 async function onSelectPaymentMethod(methodKey: string) {
@@ -816,7 +756,23 @@ async function onSelectPaymentMethod(methodKey: string) {
 async function selectCoupon(coupon: any | null) {
   selectedCoupon.value = coupon
   showCouponModal.value = false
+  pendingOrderNo.value = ''
   await triggerPreviewCheckout()
+}
+
+async function setItemQty(item: any, qty: number) {
+  const next = Math.min(99, Math.max(1, Math.floor(Number(qty) || 1)))
+  if (next === item.quantity) return
+  item.quantity = next
+  pendingOrderNo.value = ''
+  await fetchOrderCoupons()
+  await triggerPreviewCheckout()
+}
+
+function onQtyInput(item: any, e: Event) {
+  const input = e.target as HTMLInputElement
+  setItemQty(item, Number(input.value))
+  input.value = String(item.quantity)
 }
 
 async function loadData() {
@@ -828,13 +784,6 @@ async function loadData() {
   selectedServer.value = (route.query.server as string) || '亚服'
   // 通知邮箱预填：已登录取 profile 邮箱，游客留空待用户手动填写
   notifyEmail.value = authStore.user?.email || (route.query.notifyEmail as string) || ''
-
-  // 订单详情页把需要支付密码的方式（余额）转过来时会带上原单的方式码，
-  // 这里先认下来，否则 fetchPayMethods 的"没选就默认第一个"会把它顶掉，
-  // 用户以为在付余额，实际选中的是列表里的第一个三方渠道。
-  if (route.query.methodCode) {
-    selectedPayment.value = route.query.methodCode as string
-  }
 
   if (route.query.elements) {
     try {
@@ -900,14 +849,6 @@ async function loadData() {
     items.value = []
   }
 
-  // Auto toggle editing mode if any required active field is empty
-  const hasEmptyRequired = activeFields.value.some(f => f.required && !getFieldValue(f.atomCode))
-  if (hasEmptyRequired) {
-    isEditingAccount.value = true
-  } else {
-    isEditingAccount.value = false
-  }
-
   // 并行调用结算接口：游客跳过优惠券与余额查询
   await Promise.all([
     fetchCheckoutCountries(),
@@ -937,87 +878,87 @@ async function loadData() {
     } catch {}
   }
 
-  // 金额：已建订单直接用它自己的（下单时定死的券/汇率/价格），新单才走结算预览重算。
-  const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || ''
-  await (existingNo ? loadExistingOrderAmounts(existingNo) : triggerPreviewCheckout())
+  // 已建订单读它自己的金额，新单才走结算预览
+  await (existingOrderNo ? loadExistingOrderAmounts(existingOrderNo) : triggerPreviewCheckout())
 
   loading.value = false
 }
 
-/** 5. 提交订单 API (createOrder) */
+/** 5a. 提交订单 API (createOrder)；已有订单号（query 或本页已创建）则复用 */
+async function ensureOrderNo(): Promise<string> {
+  const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || pendingOrderNo.value || ''
+  if (existingNo) return existingNo
+
+  const orderRes = await orderApi.createOrder({
+    productId: items.value[0]?.productId || '',
+    skuId: items.value[0]?.skuId || '',
+    quantity: items.value[0]?.quantity || 1,
+    accountInfo: gameAccount.value || emailInput.value,
+    email: emailInput.value || authStore.user?.email || '',
+    region: selectedCountry.value?.code || 'US',
+    paymentMethod: selectedPayment.value,
+    couponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',
+    userCouponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',
+    remark: remark.value,
+    clientToken: 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    countryCode: selectedCountry.value?.code || 'US',
+    // notifyEmail：游客填写的通知邮箱；已登录用户可选填（空则后端取账号邮箱）
+    notifyEmail: notifyEmail.value.trim() || undefined,
+    items: items.value.map(i => ({
+      productId: i.productId,
+      skuId: i.skuId || i.productId,
+      qty: i.quantity,
+      elementValues: JSON.stringify({
+        account: gameAccount.value,
+        server: selectedServer.value,
+        email: emailInput.value,
+        ...dynamicElements.value,
+      }),
+    })),
+  })
+
+  const orderNo = orderRes.orderNo || orderRes.orderId || ('ORD' + Date.now())
+  pendingOrderNo.value = orderNo
+  return orderNo
+}
+
+/** 5b. 确认支付：余额支付弹出支付密码框，其它方式发起三方支付 */
 async function handleConfirmPay() {
   for (const field of activeFields.value) {
     if (field.required && !getFieldValue(field.atomCode)) {
-      toast.add({ title: t('orderConfirm.pleaseFillField', { label: field.label }), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+      toast.add({ title: t('orderConfirm.pleaseFillField', { label: field.label }), color: 'warning', icon: 'i-lucide-triangle-alert' })
       return
     }
   }
 
   // 游客必须填写通知邮箱（用于接收卡密邮件）
   if (isGuest.value && !notifyEmail.value.trim()) {
-    toast.add({ title: t('orderConfirm.notifyEmailRequired'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('orderConfirm.notifyEmailRequired'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
 
   submitting.value = true
   try {
-    // pendingOrderNo：上一次点击已经建过单了（比如弹出密码框后用户又把它关掉）。
-    // 不复用的话，每关一次密码框再点一次支付就多出一张待付款订单。
-    const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || pendingOrderNo.value || ''
-    let orderNo = existingNo
-
-    if (!orderNo) {
-      const orderRes = await orderApi.createOrder({
-        productId: items.value[0]?.productId || '',
-        skuId: items.value[0]?.skuId || '',
-        quantity: items.value[0]?.quantity || 1,
-        accountInfo: gameAccount.value || emailInput.value,
-        email: emailInput.value || authStore.user?.email || '',
-        region: selectedCountry.value?.code || 'US',
-        paymentMethod: selectedPayment.value,
-        couponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',
-        userCouponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',
-        remark: remark.value,
-        clientToken: 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        countryCode: selectedCountry.value?.code || 'US',
-        // notifyEmail：游客填写的通知邮箱；已登录用户可选填（空则后端取账号邮箱）
-        notifyEmail: notifyEmail.value.trim() || undefined,
-        items: items.value.map(i => ({
-          productId: i.productId,
-          skuId: i.skuId || i.productId,
-          qty: i.quantity,
-          elementValues: JSON.stringify({
-            account: gameAccount.value,
-            server: selectedServer.value,
-            email: emailInput.value,
-            ...dynamicElements.value,
-          }),
-        })),
-      })
-
-      orderNo = orderRes.orderNo || orderRes.orderId || ('ORD' + Date.now())
-    }
-
-    pendingOrderNo.value = orderNo
+    const orderNo = await ensureOrderNo()
 
     // 要验支付密码的方式先收密码再发起；其余方式直接发起。
-    // 【不再按方式码分流】余额在后端已经是一个普通支付方式（走 internal 适配器），
-    // 和三方支付共用同一个发起端点。此前这里判 selectedPayment === 'balance'，
-    // 而后端返的是大写 BALANCE，条件永不成立——选了余额照样去调三方支付然后报错。
+    // 【不按方式码分流】余额在后端已经是一个普通支付方式（走 internal 适配器），
+    // 与三方支付共用同一个发起端点。
     if (currentMethod.value?.requiresPaymentPassword) {
       payPassword.value = ''
       showPayPasswordModal.value = true
       return
     }
+
     try {
       await doInitiatePayment(orderNo)
     } catch (err: any) {
-      // 单已经建出来了，这里失败的是发起支付。报成"建单失败"会误导用户重新下单，
+      // 单已经建出来了，这里失败的是发起支付。报成「建单失败」会误导用户重新下单，
       // 结果是多一张待付款订单。
-      toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+      toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
     }
   } catch (err: any) {
-    toast.add({ title: t('orderConfirm.createOrderFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('orderConfirm.createOrderFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
     submitting.value = false
   }
@@ -1026,9 +967,9 @@ async function handleConfirmPay() {
 /**
  * 发起支付（所有方式共用）。
  *
- * 余额与三方支付走的是同一个端点：后端选路命中「平台内部账户」这条渠道后，
- * internal 适配器当场扣钱包并返回 clientActionType=none，所以这里不需要任何
- * 针对余额的分支——没有跳转地址就直接去结果页。
+ * 余额与三方支付走同一个端点：后端选路命中「平台内部账户」这条渠道后，internal
+ * 适配器当场扣钱包并返回 clientActionType=none，所以这里不需要任何针对余额的分支——
+ * 没有跳转地址就直接去结果页。
  */
 async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
   const payInit = await orderApi.initiatePayment(orderNo, {
@@ -1039,8 +980,7 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
     ...(paymentPassword ? { paymentPassword } : {}),
   })
 
-  // 内部账户支付当场完成，没有 clientActionPayload：直接去结果页，
-  // 不必走 payment-processing 轮询。
+  // 内部账户支付当场完成，没有 clientActionPayload：直接去结果页，不必走轮询。
   if (payInit?.clientActionPayload) {
     window.open(payInit.clientActionPayload, '_blank')
     router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}`)
@@ -1049,19 +989,24 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
   router.push(`/payment-result?orderNo=${orderNo}&status=success`)
 }
 
-/** 密码弹窗确认：带着密码走同一条发起路径 */
-async function confirmPasswordPay() {
-  const orderNo = pendingOrderNo.value
-  if (!orderNo || payPassword.value.length < 6) return
-  payingWithPassword.value = true
+/** 5c. 密码弹窗确认：带着密码走同一条发起路径（旧的 payByBalance 专用端点已下线） */
+async function confirmBalancePay() {
+  if (payPassword.value.length !== 6) {
+    toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+    return
+  }
+  const orderNo = pendingOrderNo.value || (route.query.orderNo as string) || (route.query.orderId as string) || ''
+  if (!orderNo) return
+
+  payingBalance.value = true
   try {
     await doInitiatePayment(orderNo, payPassword.value)
     showPayPasswordModal.value = false
   } catch (err: any) {
     // 密码错 / 锁定 / 余额不足的 reason 由后端给，这里原样展示
-    toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
-    payingWithPassword.value = false
+    payingBalance.value = false
   }
 }
 
@@ -1069,6 +1014,3 @@ onMounted(() => {
   loadData()
 })
 </script>
-
-<style scoped>
-</style>

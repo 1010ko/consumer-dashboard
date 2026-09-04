@@ -1,209 +1,195 @@
 <template>
-  <div class="after-sale-page min-h-screen bg-[#0a0a0f] text-white pb-16">
-    <PageHeader :title="$t('afterSale.title')" back="/orders" />
+  <div>
+    <PageHeader :title="$t('afterSale.title')" :subtitle="$t('afterSale.subTitle')" back="/orders">
+      <template #right>
+        <button v-if="!showForm" class="btn btn--filled btn--sm" @click="showForm = true">
+          <UIcon name="i-lucide-plus" class="size-4" />
+          {{ $t('afterSale.newRequest') }}
+        </button>
+      </template>
+    </PageHeader>
 
-    <div class="max-w-xl mx-auto px-4 py-5 space-y-4">
-
-      <!-- Header card -->
-      <div class="bg-gradient-to-r from-[#1a1a0a] to-[#1a1508] border border-[#ffd700]/20 rounded-2xl p-5">
-        <div class="flex items-center gap-3 mb-2">
-          <div class="w-10 h-10 rounded-xl bg-[#ffd700]/10 flex items-center justify-center text-xl">🛡️</div>
-          <div>
-            <div class="font-bold text-white text-base">{{ $t('afterSale.title') }}</div>
-            <div class="text-xs text-zinc-400">{{ $t('afterSale.subTitle') }}</div>
-          </div>
-        </div>
-        <div class="text-xs text-zinc-400 space-y-0.5 pl-1 border-t border-white/5 pt-3">
-          <div class="flex items-center gap-1.5"><span class="text-[#ffd700]">•</span>{{ $t('afterSale.notice1') }}</div>
-          <div class="flex items-center gap-1.5"><span class="text-[#ffd700]">•</span>{{ $t('afterSale.notice2') }}</div>
-        </div>
-      </div>
-
-      <!-- Loading skeleton -->
-      <div v-if="loadingOrder" class="space-y-4">
-        <div class="h-20 bg-white/5 rounded-2xl animate-pulse" />
-        <div class="h-32 bg-white/5 rounded-2xl animate-pulse" />
-      </div>
-
-      <template v-else>
-        <!-- Order Info card -->
-        <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 space-y-3">
-          <div class="text-sm font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4 text-[#ffd700]" />
-            {{ $t('afterSale.linkedOrder') }}
-          </div>
-
-          <!-- Order selector if no pre-selected order -->
-          <div v-if="!preSelectedOrderId || !selectedOrder" class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('afterSale.selectOrder') }} <span class="text-[#ffd700]">*</span></label>
-            <USelect
-              v-model="form.orderId"
-              :items="eligibleOrderSelectItems"
-              :placeholder="$t('afterSale.selectOrderPlaceholder')"
-              class="w-full"
-            />
-          </div>
-
-          <!-- Pre-selected order detail display -->
-          <div v-if="selectedOrder" class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-3">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#1a1a2e] to-[#2d2d44] flex items-center justify-center text-xl shrink-0 border border-white/10 overflow-hidden">
-              <img v-if="selectedOrder.items?.[0]?.image" :src="selectedOrder.items[0].image" class="w-full h-full object-cover" />
-              <span v-else>🎮</span>
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white truncate">{{ selectedOrder.items?.[0]?.name || $t('common.details') }}</div>
-              <div class="text-xs text-zinc-400 font-mono mt-0.5">{{ selectedOrder.orderNo }}</div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="text-sm font-bold text-[#ffd700]">${{ (selectedOrder.totalAmount || 0).toFixed(2) }}</div>
-              <div class="text-xs text-zinc-500">{{ getStatusText(selectedOrder.status) }}</div>
-            </div>
-          </div>
+    <div class="grid gap-4 desk:grid-cols-[1fr_360px]">
+      <!-- ── Left: form ─────────────────────────────────────────────────── -->
+      <div class="flex flex-col gap-4">
+        <div v-if="loadingOrder" class="flex flex-col gap-4">
+          <div class="skeleton h-24" />
+          <div class="skeleton h-80" />
         </div>
 
-        <!-- Form card -->
-        <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 space-y-5">
-          <div class="text-sm font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-pencil-square" class="w-4 h-4 text-[#ffd700]" />
-            {{ $t('afterSale.afterSaleInfo') }}
-          </div>
+        <template v-else-if="showForm">
+          <!-- Linked order -->
+          <section class="card p-5">
+            <h2 class="h-card mb-4 text-white">{{ $t('afterSale.linkedOrder') }}</h2>
 
-          <!-- 售后类型 -->
-          <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.type') }} <span class="text-[#ffd700]">*</span></label>
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                v-for="tItem in afterSaleTypes"
-                :key="tItem.key"
-                type="button"
-                class="py-4 px-4 rounded-xl text-xs font-bold border transition-all cursor-pointer text-center space-y-1"
-                :class="form.type === tItem.key
-                  ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700] shadow-[0_0_16px_rgba(255,215,0,0.12)]'
-                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white hover:border-white/20'"
-                @click="form.type = tItem.key"
-              >
-                <div class="text-xl">{{ tItem.icon }}</div>
-                <div>{{ tItem.label }}</div>
-              </button>
+            <div v-if="!preSelectedOrderId || !selectedOrder" class="mb-3">
+              <label class="label">{{ $t('afterSale.selectOrder') }} <span class="text-accent">*</span></label>
+              <select v-model="form.orderId" class="field">
+                <option value="" disabled>{{ $t('afterSale.selectOrderPlaceholder') }}</option>
+                <option v-for="o in eligibleOrderSelectItems" :key="o.value" :value="o.value">{{ o.label }}</option>
+              </select>
+              <p v-if="!eligibleOrderSelectItems.length" class="mt-1.5 text-xs font-semibold text-n56">{{ $t('afterSale.noEligibleOrders') }}</p>
             </div>
-          </div>
 
-          <!-- 问题原因 -->
-          <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.reason') }} <span class="text-[#ffd700]">*</span></label>
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                v-for="r in disputeReasons"
-                :key="r.key"
-                type="button"
-                class="px-3 py-2.5 rounded-xl text-xs border text-left transition-all cursor-pointer"
-                :class="form.reason === r.key
-                  ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700] font-bold shadow-[0_0_12px_rgba(255,215,0,0.1)]'
-                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white hover:border-white/20'"
-                @click="form.reason = r.key"
-              >
-                {{ r.label }}
-              </button>
-            </div>
-          </div>
-
-          <!-- 问题描述 -->
-          <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.desc') }} <span class="text-[#ffd700]">*</span></label>
-            <textarea
-              v-model="form.desc"
-              rows="4"
-              :placeholder="$t('afterSale.descPlaceholder')"
-              class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#ffd700] focus:ring-1 focus:ring-[#ffd700]/20 transition-all resize-none leading-relaxed"
-            />
-            <div class="text-right text-xs" :class="form.desc.length > 500 ? 'text-red-400' : 'text-zinc-500'">
-              {{ form.desc.length }} / 500
-            </div>
-          </div>
-
-          <!-- 上传凭证 -->
-          <div class="space-y-2">
-            <label class="text-xs text-zinc-400 font-medium">{{ $t('afterSale.uploadEvidence') }} <span class="text-zinc-500">（{{ $t('common.optional') }}）</span></label>
-            <input
-              ref="fileInputRef"
-              type="file"
-              multiple
-              accept="image/*"
-              class="hidden"
-              @change="handleFileUpload"
-            />
-
-            <div
-              class="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all"
-              :class="form.evidenceUploading
-                ? 'border-[#ffd700]/50 bg-[#ffd700]/5'
-                : form.evidenceFileIds.length > 0
-                  ? 'border-[#ffd700]/40 bg-[#ffd700]/5'
-                  : 'border-white/15 bg-white/[0.02] hover:border-[#ffd700]/40 hover:bg-[#ffd700]/5'"
-              @click="!form.evidenceUploading && fileInputRef?.click()"
-            >
-              <div v-if="form.evidenceUploading" class="space-y-2">
-                <div class="w-7 h-7 border-2 border-[#ffd700]/50 border-t-[#ffd700] rounded-full animate-spin mx-auto" />
-                <div class="text-xs text-[#ffd700] font-bold animate-pulse">{{ $t('afterSale.uploading') }}</div>
+            <div v-if="selectedOrder" class="surface flex items-center gap-3 p-3">
+              <div class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-n8">
+                <img v-if="selectedOrder.items?.[0]?.image" :src="selectedOrder.items[0].image" alt="" class="h-full w-full object-cover" />
+                <div v-else class="flex h-full w-full items-center justify-center text-n32"><UIcon name="i-lucide-package" class="size-5" /></div>
               </div>
-              <div v-else-if="form.evidenceFileIds.length > 0" class="space-y-1">
-                <UIcon name="i-heroicons-check-circle" class="w-8 h-8 text-[#ffd700] mx-auto" />
-                <div class="text-xs text-[#ffd700] font-bold">{{ $t('afterSale.uploadedCount', { count: form.evidenceFileIds.length }) }}</div>
-                <div class="text-xs text-zinc-400">{{ $t('afterSale.clickToAddMore') }}</div>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-bold text-white">{{ selectedOrder.items?.[0]?.name || $t('common.details') }}</div>
+                <div class="mt-0.5 text-xs font-semibold text-n56 tabular-nums">{{ selectedOrder.orderNo }}</div>
               </div>
-              <div v-else class="space-y-1">
-                <UIcon name="i-heroicons-arrow-up-tray" class="w-8 h-8 text-zinc-500 mx-auto" />
-                <div class="text-xs text-zinc-400">{{ $t('afterSale.clickToUpload') }}</div>
-                <div class="text-xs text-zinc-600 mt-0.5">{{ $t('afterSale.uploadTip') }}</div>
+              <div class="shrink-0 text-right">
+                <div class="text-sm font-extrabold text-white tabular-nums">{{ formatMoney(Math.round((selectedOrder.totalAmount || 0) * 100), 'USD') }}</div>
+                <span class="badge badge--neutral mt-1">{{ getStatusText(selectedOrder.status) }}</span>
               </div>
             </div>
+          </section>
 
-            <!-- Uploaded files tags -->
-            <div v-if="uploadedFileNames.length > 0" class="flex flex-wrap gap-2">
-              <div
-                v-for="(name, idx) in uploadedFileNames"
-                :key="idx"
-                class="flex items-center gap-1.5 px-2.5 py-1 bg-[#ffd700]/10 border border-[#ffd700]/20 rounded-lg"
-              >
-                <UIcon name="i-heroicons-photo" class="w-3.5 h-3.5 text-[#ffd700] shrink-0" />
-                <span class="text-xs text-[#ffd700] max-w-[120px] truncate">{{ name }}</span>
-                <button class="text-zinc-400 hover:text-red-400 transition-colors" @click.stop="removeFile(idx)">
-                  <UIcon name="i-heroicons-x-mark" class="w-3 h-3" />
+          <!-- Details -->
+          <section class="card flex flex-col gap-5 p-5">
+            <h2 class="h-card text-white">{{ $t('afterSale.afterSaleInfo') }}</h2>
+
+            <div>
+              <label class="label">{{ $t('afterSale.type') }} <span class="text-accent">*</span></label>
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  v-for="tItem in afterSaleTypes"
+                  :key="tItem.key"
+                  type="button"
+                  class="flex items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors"
+                  :class="form.type === tItem.key ? 'bg-accent-16 ring-accent-56 text-accent' : 'bg-n4 ring-n8 text-white hover:bg-n8'"
+                  @click="form.type = tItem.key"
+                >
+                  <UIcon :name="tItem.icon" class="size-5 shrink-0" />
+                  <span class="text-sm font-bold">{{ tItem.label }}</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- Submit -->
-        <div class="space-y-3 pt-1">
-          <button
-            class="w-full py-4 rounded-2xl font-bold text-sm transition-all"
-            :class="canSubmit && !submitting
-              ? 'bg-gradient-to-r from-[#ffd700] to-[#ffaa00] text-[#0a0a0f] hover:opacity-90 shadow-lg shadow-[#ffd700]/20 active:scale-[0.98] cursor-pointer'
-              : 'bg-white/5 border border-white/10 text-zinc-500 cursor-not-allowed opacity-50'"
-            :disabled="!canSubmit || submitting"
-            @click="submitAfterSale"
-          >
-            <span v-if="submitting" class="flex items-center justify-center gap-2">
-              <div class="w-4 h-4 border-2 border-[#0a0a0f]/40 border-t-[#0a0a0f] rounded-full animate-spin" />
-              {{ $t('afterSale.submitting') }}
-            </span>
-            <span v-else>{{ $t('afterSale.submitBtn') }}</span>
-          </button>
-          <button
-            class="w-full py-3 rounded-2xl text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
-            @click="navigateTo('/orders')"
-          >
-            {{ $t('afterSale.cancelBackOrders') }}
-          </button>
-        </div>
-      </template>
+            <div>
+              <label class="label">{{ $t('afterSale.reason') }} <span class="text-accent">*</span></label>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="r in disputeReasons"
+                  :key="r.key"
+                  type="button"
+                  class="chip"
+                  :class="{ 'chip--active': form.reason === r.key }"
+                  @click="form.reason = r.key"
+                >
+                  {{ r.label }}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="label">{{ $t('afterSale.desc') }} <span class="text-accent">*</span></label>
+              <textarea
+                v-model="form.desc"
+                rows="4"
+                maxlength="500"
+                :placeholder="$t('afterSale.descPlaceholder')"
+                class="field field--textarea"
+              />
+              <div class="mt-1.5 text-right text-xs font-semibold tabular-nums" :class="form.desc.length > 480 ? 'text-red-hover' : 'text-n56'">
+                {{ form.desc.length }} / 500
+              </div>
+            </div>
+
+            <div>
+              <label class="label">
+                {{ $t('afterSale.uploadEvidence') }}
+                <span class="font-semibold text-n32">· {{ $t('common.optional') }}</span>
+              </label>
+              <input ref="fileInputRef" type="file" multiple accept="image/*" class="hidden" @change="handleFileUpload" />
+
+              <button
+                type="button"
+                class="w-full rounded-xl border border-dashed p-6 text-center transition-colors"
+                :class="form.evidenceUploading ? 'border-accent-56 bg-accent-16' : 'border-n16 bg-n2 hover:bg-n4'"
+                :disabled="form.evidenceUploading"
+                @click="fileInputRef?.click()"
+              >
+                <template v-if="form.evidenceUploading">
+                  <UIcon name="i-lucide-loader-circle" class="mx-auto size-6 animate-spin text-accent" />
+                  <div class="mt-2 text-xs font-bold text-accent">{{ $t('afterSale.uploading') }}</div>
+                </template>
+                <template v-else-if="form.evidenceFileIds.length">
+                  <UIcon name="i-lucide-circle-check" class="mx-auto size-6 text-green" />
+                  <div class="mt-2 text-xs font-bold text-white">{{ $t('afterSale.uploadedCount', { count: form.evidenceFileIds.length }) }}</div>
+                  <div class="mt-0.5 text-xs font-semibold text-n56">{{ $t('afterSale.clickToAddMore') }}</div>
+                </template>
+                <template v-else>
+                  <UIcon name="i-lucide-upload" class="mx-auto size-6 text-n56" />
+                  <div class="mt-2 text-xs font-bold text-n72">{{ $t('afterSale.clickToUpload') }}</div>
+                  <div class="mt-0.5 text-xs font-semibold text-n32">{{ $t('afterSale.uploadTip') }}</div>
+                </template>
+              </button>
+
+              <div v-if="uploadedFileNames.length" class="mt-2 flex flex-wrap gap-2">
+                <span v-for="(name, idx) in uploadedFileNames" :key="idx" class="badge badge--neutral h-7 gap-1.5 pl-2 pr-1">
+                  <UIcon name="i-lucide-image" class="size-3.5" />
+                  <span class="max-w-32 truncate">{{ name }}</span>
+                  <button type="button" class="flex size-5 items-center justify-center rounded text-n56 hover:bg-n12 hover:text-white" @click.stop="removeFile(idx)">
+                    <UIcon name="i-lucide-x" class="size-3" />
+                  </button>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Actions -->
+          <div class="flex flex-col-reverse gap-2 tab:flex-row tab:justify-end">
+            <button class="btn btn--ghost btn--lg" @click="navigateTo('/orders')">{{ $t('afterSale.cancelBackOrders') }}</button>
+            <button class="btn btn--filled btn--lg w-full tab:w-auto" :disabled="!canSubmit || submitting" @click="submitAfterSale">
+              <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+              {{ submitting ? $t('afterSale.submitting') : $t('afterSale.submitBtn') }}
+            </button>
+          </div>
+        </template>
+
+        <!-- Form hidden: show requests list as main content -->
+        <section v-else class="card">
+          <div class="flex items-center justify-between border-b border-n8 px-5 py-4">
+            <h2 class="h-card text-white">{{ $t('afterSale.myRequests') }}</h2>
+            <span class="badge badge--neutral">{{ afterSales.length }}</span>
+          </div>
+          <AfterSaleList :items="afterSales" :loading="loadingAfterSales" />
+        </section>
+      </div>
+
+      <!-- ── Right: notices + history ───────────────────────────────────── -->
+      <aside class="flex flex-col gap-4 desk:sticky desk:top-20 desk:self-start">
+        <section class="card p-5">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="flex size-9 items-center justify-center rounded-lg bg-accent-16 text-accent"><UIcon name="i-lucide-shield-check" class="size-4" /></span>
+            <h3 class="text-sm font-bold text-white">{{ $t('afterSale.title') }}</h3>
+          </div>
+          <ul class="flex flex-col gap-2 text-sm font-medium leading-5 text-n72">
+            <li class="flex gap-2"><UIcon name="i-lucide-clock" class="mt-0.5 size-4 shrink-0 text-n56" />{{ $t('afterSale.notice1') }}</li>
+            <li class="flex gap-2"><UIcon name="i-lucide-headset" class="mt-0.5 size-4 shrink-0 text-n56" />{{ $t('afterSale.notice2') }}</li>
+          </ul>
+        </section>
+
+        <section v-if="showForm" class="card">
+          <div class="flex items-center justify-between border-b border-n8 px-5 py-4">
+            <h3 class="text-sm font-bold text-white">{{ $t('afterSale.myRequests') }}</h3>
+            <span class="badge badge--neutral">{{ afterSales.length }}</span>
+          </div>
+          <AfterSaleList :items="afterSales" :loading="loadingAfterSales" compact />
+        </section>
+      </aside>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { defineComponent, h } from 'vue'
+import type { AfterSaleReply } from '~/generated/api/consumer_bff.pb'
+import { formatMoney, formatDateTime } from '~/utils/money'
+
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
@@ -217,9 +203,13 @@ const preSelectedOrderId = computed(() => (route.query.orderId as string) || (ro
 const loadingOrder = ref(true)
 const submitting = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const showForm = ref(true)
 
 const allOrders = ref<any[]>([])
 const uploadedFileNames = ref<string[]>([])
+
+const afterSales = ref<AfterSaleReply[]>([])
+const loadingAfterSales = ref(true)
 
 const form = reactive({
   orderId: '',
@@ -231,8 +221,8 @@ const form = reactive({
 })
 
 const afterSaleTypes = computed(() => [
-  { key: 'refund', icon: '💰', label: t('afterSale.typeRefund') },
-  { key: 'dispute', icon: '⚖️', label: t('afterSale.typeDispute') },
+  { key: 'refund', icon: 'i-lucide-banknote', label: t('afterSale.typeRefund') },
+  { key: 'dispute', icon: 'i-lucide-scale', label: t('afterSale.typeDispute') },
 ])
 
 const disputeReasons = computed(() => [
@@ -248,7 +238,7 @@ const eligibleOrders = computed(() =>
 
 const eligibleOrderSelectItems = computed(() =>
   eligibleOrders.value.map(o => ({
-    label: `${o.orderNo} — ${getStatusText(o.status)} — $${(o.totalAmount || 0).toFixed(2)}`,
+    label: `${o.orderNo} — ${o.items?.[0]?.name ?? ''} — ${formatMoney(Math.round((o.totalAmount || 0) * 100), 'USD')}`,
     value: o.orderId,
   }))
 )
@@ -277,6 +267,54 @@ function getStatusText(status: string) {
   }
   return map[status] || status
 }
+
+const asStatus = (s: string): { label: string; cls: string } => ({
+  pending: { label: t('afterSale.asPending'), cls: 'badge--yellow' },
+  approved: { label: t('afterSale.asApproved'), cls: 'badge--green' },
+  rejected: { label: t('afterSale.asRejected'), cls: 'badge--red' },
+  refunding: { label: t('afterSale.asRefunding'), cls: 'badge--violet' },
+  refunded: { label: t('afterSale.asRefunded'), cls: 'badge--green' },
+}[s] ?? { label: s, cls: 'badge--neutral' })
+
+const reasonLabel = (key: string) => disputeReasons.value.find(r => r.key === key)?.label ?? key
+const typeLabel = (key: string) => afterSaleTypes.value.find(x => x.key === key)?.label ?? key
+
+/** Inline list renderer shared by the main column and the sidebar. */
+const AfterSaleList = defineComponent({
+  props: { items: { type: Array as () => AfterSaleReply[], required: true }, loading: Boolean, compact: Boolean },
+  setup(props) {
+    return () => {
+      if (props.loading) {
+        return h('div', { class: 'flex flex-col gap-2 p-4' }, [1, 2].map(i => h('div', { key: i, class: 'skeleton h-14' })))
+      }
+      if (!props.items.length) {
+        return h('div', { class: 'flex flex-col items-center py-10 text-center' }, [
+          h(resolveComponent('UIcon') as any, { name: 'i-lucide-shield-check', class: 'mb-2 size-7 text-n32' }),
+          h('div', { class: 'text-sm font-semibold text-n56' }, t('afterSale.noRequests')),
+        ])
+      }
+      return h('ul', { class: 'divide-y divide-n8' }, props.items.map((a) => {
+        const st = asStatus(a.status)
+        return h('li', { key: a.id, class: 'flex flex-col gap-1.5 px-5 py-3.5' }, [
+          h('div', { class: 'flex items-center justify-between gap-3' }, [
+            h('span', { class: 'text-xs font-bold text-n56 tabular-nums' }, a.afterSaleNo),
+            h('span', { class: ['badge', st.cls] }, st.label),
+          ]),
+          h('div', { class: 'flex items-center justify-between gap-3' }, [
+            h('span', { class: 'truncate text-sm font-bold text-white' }, `${typeLabel(a.type)} · ${reasonLabel(a.reason)}`),
+            h('span', { class: 'shrink-0 text-sm font-extrabold text-white tabular-nums' }, formatMoney(a.refundAmount, a.refundCurrency || 'USD')),
+          ]),
+          props.compact
+            ? null
+            : h('div', { class: 'flex items-center justify-between gap-3 text-xs font-semibold text-n56' }, [
+                h('span', { class: 'truncate' }, `${a.orderNo}${a.desc ? ' · ' + a.desc : ''}`),
+                h('span', { class: 'shrink-0 tabular-nums' }, formatDateTime(a.createdAt)),
+              ]),
+        ])
+      }))
+    }
+  },
+})
 
 async function handleFileUpload(e: Event) {
   const target = e.target as HTMLInputElement
@@ -361,7 +399,20 @@ async function fetchOrders() {
   }
 }
 
+async function fetchAfterSales() {
+  loadingAfterSales.value = true
+  try {
+    const res = await afterSaleApi.listAfterSales({ page: 1, pageSize: 20 })
+    afterSales.value = res.items ?? []
+  } catch {
+    afterSales.value = []
+  } finally {
+    loadingAfterSales.value = false
+  }
+}
+
 onMounted(async () => {
+  fetchAfterSales()
   await fetchOrders()
   if (preSelectedOrderId.value) {
     const match = allOrders.value.find(o =>
@@ -369,5 +420,7 @@ onMounted(async () => {
     )
     if (match) form.orderId = match.orderId
   }
+  // Coming from the sidebar (no order in query) → show history first
+  if (!preSelectedOrderId.value) showForm.value = false
 })
 </script>

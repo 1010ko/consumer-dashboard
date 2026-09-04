@@ -1,5 +1,10 @@
 <template>
-  <div class="min-h-screen flex flex-col bg-dark-800">
+  <div class="min-h-screen bg-bg text-white">
     <slot />
+    <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
   </div>
 </template>
+
+<script setup lang="ts">
+const { supportOpen } = useSidebar()
+</script>

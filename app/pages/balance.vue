@@ -1,556 +1,348 @@
 <template>
-  <div class="balance-page min-h-screen bg-[#0a0a0f] text-white pb-16">
+  <div>
     <PageHeader :title="$t('balance.title')" back="/profile" />
 
-    <!-- Loading Skeleton -->
-    <div v-if="loading" class="max-w-4xl mx-auto px-4 py-6 animate-pulse space-y-6">
-      <div class="h-32 bg-white/3 border border-white/6 rounded-2xl"></div>
-      <div class="h-64 bg-white/3 border border-white/6 rounded-2xl"></div>
+    <!-- Loading -->
+    <div v-if="loading" class="flex flex-col gap-6">
+      <div class="skeleton h-32 rounded-2xl" />
+      <div class="skeleton h-10 w-72" />
+      <div class="skeleton h-64 rounded-2xl" />
     </div>
 
-    <!-- Error State -->
-    <div v-else-if="error" class="max-w-4xl mx-auto px-4 py-12 text-center">
-      <div class="text-4xl mb-4">⚠️</div>
-      <div class="text-zinc-400 text-sm mb-4">{{ error }}</div>
-      <UButton color="primary" size="sm" class="bg-[#ffd700] text-black font-semibold hover:bg-[#e6a800]" @click="fetchData">
-        {{ $t('balance.reload') }}
-      </UButton>
+    <!-- Error -->
+    <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
+      <UIcon name="i-lucide-circle-alert" class="mb-3 size-8 text-n32" />
+      <div class="text-sm font-bold text-white">{{ error }}</div>
+      <button class="btn btn--tonal btn--sm mt-5" @click="fetchData">{{ $t('balance.reload') }}</button>
     </div>
 
-    <!-- Main Content -->
-    <div v-else class="max-w-4xl mx-auto px-4 py-6 space-y-5">
-      <!-- 1. 余额概览卡片 -->
-      <div class="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-[#ffd700]/15 via-[#ffc107]/8 to-[#ffd700]/5 border border-[#ffd700]/25 shadow-xl backdrop-blur-md">
-        <!-- Decoration glow -->
-        <div class="absolute -top-10 -right-10 w-40 h-40 bg-[#ffd700]/10 rounded-full blur-2xl pointer-events-none"></div>
-
-        <div class="flex items-start justify-between relative z-10">
-          <div class="space-y-1.5">
-            <div class="text-xs text-zinc-300 font-medium flex items-center gap-1.5">
-              <UIcon name="i-heroicons-shield-check" class="w-4 h-4 text-[#ffd700]" />
-              {{ $t('balance.totalBalanceUsd') }}
-            </div>
-            <div class="text-3xl sm:text-4xl font-extrabold text-[#ffd700] tracking-tight font-mono">
-              {{ formatUsdBalance(totalUsdBalance) }}
-            </div>
-            <div class="text-xs text-zinc-400">
-              {{ $t('balance.fxRateNote') }}
-            </div>
+    <div v-else class="flex flex-col gap-8">
+      <!-- Balance -->
+      <section class="card grid items-center gap-6 p-5 tab:grid-cols-[1fr_auto] tab:p-6">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-n56">{{ $t('balance.totalBalanceUsd') }}</div>
+          <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-white">
+            {{ formatMoney(balanceAmount, 'USD') }}
           </div>
-
-          <button
-            class="px-5 py-2.5 bg-gradient-to-r from-[#ffd700] to-[#e6a800] text-[#0a0a0f] font-extrabold text-sm rounded-xl hover:shadow-[0_4px_20px_rgba(255,215,0,0.35)] hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-            @click="openRechargeModal"
-          >
-            <UIcon name="i-heroicons-plus" class="w-4 h-4" />
-            {{ $t('balance.recharge') }}
-          </button>
-        </div>
-      </div>
-
-      <!-- 2. 各币种余额列表 -->
-      <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 sm:p-6 space-y-4 backdrop-blur-md">
-        <div class="flex items-center justify-between border-b border-white/5 pb-4">
-          <div>
-            <div class="text-base font-bold text-white flex items-center gap-2">
-              <UIcon name="i-heroicons-currency-dollar" class="w-5 h-5 text-[#ffd700]" />
-              {{ $t('balance.multiCurrencyBalances') }}
-            </div>
-            <div class="text-xs text-zinc-400 mt-1">{{ $t('balance.multiCurrencyDesc') }}</div>
-          </div>
-          <button
-            class="text-xs font-semibold text-[#ffd700] hover:underline flex items-center gap-1 cursor-pointer bg-[#ffd700]/10 px-3 py-1.5 rounded-lg border border-[#ffd700]/20 hover:bg-[#ffd700]/20 transition-all"
-            @click="openTxHistoryModal"
-          >
-            <UIcon name="i-heroicons-clock" class="w-4 h-4" />
-            {{ $t('balance.txHistory') }}
-          </button>
-        </div>
-
-        <div class="divide-y divide-white/5">
-          <div
-            v-for="item in currencyBalances"
-            :key="item.code"
-            class="flex items-center justify-between py-3.5 hover:bg-white/[0.02] px-2 rounded-xl transition-colors"
-          >
-            <div class="flex items-center gap-3.5">
-              <span class="text-2xl shrink-0">{{ item.flag }}</span>
-              <div>
-                <div class="text-sm font-semibold text-white">{{ item.name }}</div>
-                <div class="text-xs font-mono text-zinc-400">{{ item.code }}</div>
-              </div>
-            </div>
-            <div class="text-right">
-              <div class="text-sm font-semibold text-white font-mono">{{ item.symbol }}{{ formatNumber(item.amount) }}</div>
-              <div class="text-xs text-[#ffd700] font-mono mt-0.5">
-                {{ item.code === 'USD' ? '=' : '≈' }} ${{ formatNumber(item.usdEquivalent) }}
-              </div>
-            </div>
+          <div class="mt-1 text-xs text-n56 tabular-nums">
+            {{ $t('balance.frozen') }} {{ formatMoney(frozenAmount, 'USD') }}
           </div>
         </div>
-      </div>
-    </div>
+        <button class="btn btn--filled btn--lg w-full tab:w-auto" @click="openRechargeModal">
+          <UIcon name="i-lucide-plus" class="size-5" />
+          {{ $t('balance.recharge') }}
+        </button>
+      </section>
 
-    <!-- ==================== 充值 5 步 Modal ==================== -->
-    <UModal v-model:open="showRechargeModal" :ui="{ content: 'max-w-xl' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-plus-circle" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('balance.rechargeModalTitle') }}
-          </h3>
-          <button
-            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-            @click="showRechargeModal = false"
-          >
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+      <!-- Transactions -->
+      <section>
+        <SectionHeading :title="$t('balance.txHistory')" />
 
-      <template #body>
-        <div class="space-y-5">
-          <!-- 充值步骤指示器 -->
-          <div class="flex items-center justify-between px-1 pb-2">
-            <div
-              v-for="(stepItem, idx) in steps"
-              :key="stepItem.step"
-              class="flex items-center"
-            >
-              <div class="flex flex-col items-center gap-1">
-                <div
-                  class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all"
-                  :class="[
-                    currentStep === stepItem.step
-                      ? 'bg-[#ffd700] text-[#0a0a0f] shadow-[0_0_10px_rgba(255,215,0,0.4)]'
-                      : currentStep > stepItem.step
-                        ? 'bg-green-500/20 text-green-400 border border-green-500/40'
-                        : 'bg-white/10 text-zinc-500'
-                  ]"
-                >
-                  <UIcon v-if="currentStep > stepItem.step" name="i-heroicons-check" class="w-4 h-4" />
-                  <span v-else>{{ stepItem.step }}</span>
-                </div>
-                <span
-                  class="text-[11px] whitespace-nowrap transition-colors"
-                  :class="currentStep === stepItem.step ? 'text-[#ffd700] font-semibold' : 'text-zinc-400'"
-                >
-                  {{ stepItem.label }}
-                </span>
-              </div>
-              <div
-                v-if="idx < steps.length - 1"
-                class="w-6 sm:w-10 h-0.5 mx-1 -mt-4 transition-colors"
-                :class="currentStep > stepItem.step ? 'bg-green-500/40' : 'bg-white/10'"
-              ></div>
-            </div>
-          </div>
-
-          <!-- 步骤1：选择充值金额 -->
-          <div v-if="currentStep === 1" class="space-y-4">
-            <div class="text-sm font-bold text-white">{{ $t('balance.selectRechargeAmount') }}</div>
-
-            <div class="grid grid-cols-3 gap-2.5">
-              <button
-                v-for="amt in selectedRegion.presets"
-                :key="amt"
-                class="py-3 px-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer font-mono"
-                :class="[
-                  selectedAmount === amt && !customAmountInput
-                    ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700] shadow-[0_0_12px_rgba(255,215,0,0.15)]'
-                    : 'bg-white/5 border-white/10 text-zinc-200 hover:border-[#ffd700]/40'
-                ]"
-                @click="selectPresetAmount(amt)"
-              >
-                {{ selectedRegion.symbol }}{{ formatNumber(amt) }}
-              </button>
-            </div>
-
-            <!-- 自定义金额 -->
-            <div class="space-y-1">
-              <div class="relative flex items-center">
-                <span class="absolute left-3.5 text-zinc-400 font-semibold text-sm">{{ selectedRegion.symbol }}</span>
-                <input
-                  v-model="customAmountInput"
-                  type="number"
-                  min="1"
-                  max="50000"
-                  :placeholder="$t('balance.customAmountPlaceholder')"
-                  class="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#ffd700] transition-colors"
-                  @input="handleCustomInput"
-                />
-              </div>
-              <div class="text-[11px] text-zinc-400">
-                {{ $t('balance.amountRangeTip') }}
-              </div>
-            </div>
-
-            <!-- 充值金额汇总 -->
-            <div class="bg-white/4 border border-white/6 rounded-xl p-4 space-y-2">
-              <div class="flex justify-between text-xs text-zinc-300">
-                <span>{{ $t('balance.rechargeAmount') }}</span>
-                <span class="font-semibold text-white font-mono">{{ selectedRegion.symbol }}{{ formatNumber(finalAmount) }}</span>
-              </div>
-              <div class="flex justify-between text-sm font-bold border-t border-white/6 pt-2">
-                <span class="text-zinc-200">{{ $t('balance.usdArrivalAmount') }}</span>
-                <span class="text-[#ffd700] font-mono">${{ formatNumber(finalUsdAmount) }} USD</span>
-              </div>
-            </div>
-
-            <div class="flex gap-3 pt-2">
-              <button
-                class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-zinc-300 font-semibold hover:bg-white/10 cursor-pointer text-sm"
-                @click="showRechargeModal = false"
-              >
-                {{ $t('common.cancel') }}
-              </button>
-              <button
-                class="flex-1 py-3 bg-gradient-to-r from-[#ffd700] to-[#e6a800] text-[#0a0a0f] font-bold rounded-xl hover:shadow-lg transition-all cursor-pointer text-sm"
-                @click="goToStep(2)"
-              >
-                {{ $t('balance.nextStep') }}
-              </button>
-            </div>
-          </div>
-
-          <!-- 步骤2：选择国家/地区 -->
-          <div v-else-if="currentStep === 2" class="space-y-4">
-            <div class="text-sm font-bold text-white">{{ $t('balance.selectRegionTitle') }}</div>
-
-            <!-- 充值金额展示 Bar -->
-            <div class="flex justify-between items-center bg-[#ffd700]/10 border border-[#ffd700]/20 rounded-xl px-4 py-3">
-              <div>
-                <div class="text-xs text-zinc-300">{{ $t('balance.currentSelectedDenomination') }}</div>
-                <div class="text-xs text-[#ffd700] mt-0.5">{{ selectedRegion.currency }} · {{ selectedRegion.currencyName }}</div>
-              </div>
-              <div class="text-lg font-bold text-[#ffd700] font-mono">
-                {{ selectedRegion.symbol }}{{ formatNumber(finalAmount) }}
-              </div>
-            </div>
-
-            <!-- 地区搜索 -->
-            <div class="relative">
-              <UIcon name="i-heroicons-magnifying-glass" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
-              <input
-                v-model="regionSearchKeyword"
-                type="text"
-                :placeholder="$t('balance.searchRegionPlaceholder')"
-                class="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
-              />
-            </div>
-
-            <!-- 地区列表 -->
-            <div class="max-h-64 overflow-y-auto space-y-1.5 pr-1">
-              <div
-                v-for="reg in filteredRegions"
-                :key="reg.code"
-                class="flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer"
-                :class="[
-                  selectedRegion.code === reg.code
-                    ? 'bg-[#ffd700]/15 border-[#ffd700] text-white'
-                    : 'bg-white/[0.03] border-transparent hover:bg-white/6'
-                ]"
-                @click="selectRegion(reg)"
-              >
-                <div class="flex items-center gap-3">
-                  <span class="text-2xl">{{ reg.flag }}</span>
-                  <span class="text-sm font-medium">{{ reg.name }}</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-white/10 text-zinc-300">{{ reg.currency }}</span>
-                  <UIcon v-if="selectedRegion.code === reg.code" name="i-heroicons-check-circle" class="w-5 h-5 text-[#ffd700]" />
-                </div>
-              </div>
-            </div>
-
-            <div class="flex gap-3 pt-2">
-              <button
-                class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-zinc-300 font-semibold hover:bg-white/10 cursor-pointer text-sm"
-                @click="goToStep(1)"
-              >
-                {{ $t('balance.prevStep') }}
-              </button>
-              <button
-                class="flex-1 py-3 bg-gradient-to-r from-[#ffd700] to-[#e6a800] text-[#0a0a0f] font-bold rounded-xl hover:shadow-lg transition-all cursor-pointer text-sm"
-                @click="goToStep(3)"
-              >
-                {{ $t('balance.nextStep') }}
-              </button>
-            </div>
-          </div>
-
-          <!-- 步骤3：选择支付方式 -->
-          <div v-else-if="currentStep === 3" class="space-y-4">
-            <div class="text-sm font-bold text-white">{{ $t('balance.selectPaymentChannel') }}</div>
-
-            <div class="flex justify-between items-center bg-[#ffd700]/10 border border-[#ffd700]/20 rounded-xl px-4 py-3">
-              <div>
-                <div class="text-xs text-zinc-300">{{ $t('balance.regionAndCurrency') }}</div>
-                <div class="text-xs text-[#ffd700] mt-0.5">{{ selectedRegion.flag }} {{ selectedRegion.name }} · {{ selectedRegion.currency }}</div>
-              </div>
-              <div class="text-lg font-bold text-[#ffd700] font-mono">
-                {{ selectedRegion.symbol }}{{ formatNumber(finalAmount) }}
-              </div>
-            </div>
-
-            <!-- 支付渠道列表 -->
-            <div class="space-y-2.5">
-              <div
-                v-for="pm in dynamicPayMethods"
-                :key="pm.id"
-                class="flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer"
-                :class="[
-                  selectedPaymentMethod === pm.id
-                    ? 'bg-[#ffd700]/15 border-[#ffd700]'
-                    : 'bg-white/[0.03] border-white/8 hover:bg-white/6'
-                ]"
-                @click="selectedPaymentMethod = pm.id"
-              >
-                <div class="flex items-center gap-3">
-                  <!-- 底色不再按方式码查表：品牌形象由后端配的图标承载，前端只留一个中性底 -->
-                  <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white font-bold text-sm shrink-0 overflow-hidden">
-                    <img v-if="pm.isImageIcon" :src="pm.icon" :alt="pm.name" class="w-full h-full object-contain">
-                    <span v-else>{{ pm.icon }}</span>
-                  </div>
-                  <div>
-                    <div class="text-sm font-bold text-white">{{ pm.name }}</div>
-                    <div class="text-xs text-zinc-400 mt-0.5">{{ pm.desc }}</div>
-                  </div>
-                </div>
-                <UIcon
-                  :name="selectedPaymentMethod === pm.id ? 'i-heroicons-check-circle' : 'i-heroicons-minus-circle'"
-                  class="w-5 h-5"
-                  :class="selectedPaymentMethod === pm.id ? 'text-[#ffd700]' : 'text-zinc-600'"
-                />
-              </div>
-
-              <!-- 空态：本地区一个可用方式都没有，直说，别让用户对着空白猜 -->
-              <div v-if="dynamicPayMethods.length === 0" class="text-xs text-zinc-400 text-center py-6 border border-dashed border-white/10 rounded-xl">
-                {{ $t('balance.noPayMethod') }}
-              </div>
-            </div>
-
-            <!-- 充值协议勾选 -->
-            <div class="flex items-start gap-2.5 text-xs text-zinc-400 pt-1">
-              <UCheckbox v-model="agreeAgreement" color="primary" class="mt-0.5" />
-              <span>{{ $t('balance.agreementPrefix') }} <a class="text-[#ffd700] hover:underline" href="#" @click.prevent>{{ $t('balance.rechargeAgreement') }}</a> {{ $t('balance.and') }} <a class="text-[#ffd700] hover:underline" href="#" @click.prevent>{{ $t('balance.userTerms') }}</a></span>
-            </div>
-
-            <div class="flex gap-3 pt-2">
-              <button
-                class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-zinc-300 font-semibold hover:bg-white/10 cursor-pointer text-sm"
-                @click="goToStep(2)"
-              >
-                {{ $t('balance.prevStep') }}
-              </button>
-              <button
-                class="flex-1 py-3 bg-gradient-to-r from-[#ffd700] to-[#e6a800] text-[#0a0a0f] font-bold rounded-xl hover:shadow-lg transition-all cursor-pointer text-sm flex items-center justify-center gap-1.5"
-                @click="goToStep(4)"
-              >
-                <UIcon name="i-heroicons-lock-closed" class="w-4 h-4" />
-                {{ $t('balance.confirmPay') }}
-              </button>
-            </div>
-          </div>
-
-          <!-- 步骤4：支付安全验证 -->
-          <div v-else-if="currentStep === 4" class="space-y-4">
-            <div class="text-sm font-bold text-white">{{ $t('balance.securityVerifyTitle') }}</div>
-
-            <div class="flex gap-2 p-1 bg-white/5 border border-white/10 rounded-xl">
-              <button
-                class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer"
-                :class="verifyType === 'sms' ? 'bg-[#ffd700]/20 text-[#ffd700] border border-[#ffd700]/40' : 'text-zinc-400 hover:text-white'"
-                @click="verifyType = 'sms'"
-              >
-                {{ $t('balance.smsVerify') }}
-              </button>
-              <button
-                class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer"
-                :class="verifyType === 'password' ? 'bg-[#ffd700]/20 text-[#ffd700] border border-[#ffd700]/40' : 'text-zinc-400 hover:text-white'"
-                @click="verifyType = 'password'"
-              >
-                {{ $t('balance.pwdVerify') }}
-              </button>
-            </div>
-
-            <!-- 短信验证 -->
-            <div v-if="verifyType === 'sms'" class="space-y-3">
-              <div class="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-xs text-blue-300 flex items-center gap-2">
-                <UIcon name="i-heroicons-information-circle" class="w-4 h-4 shrink-0 text-blue-400" />
-                {{ $t('balance.smsSentTip') }}
-              </div>
-
-              <div class="flex gap-2">
-                <input
-                  v-model="smsCode"
-                  type="text"
-                  maxlength="6"
-                  :placeholder="$t('balance.smsCodePlaceholder')"
-                  class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white font-mono text-center tracking-widest focus:outline-none focus:border-[#ffd700]"
-                />
-                <button
-                  class="px-4 py-2.5 bg-[#ffd700]/15 border border-[#ffd700]/40 text-[#ffd700] font-semibold text-xs rounded-xl hover:bg-[#ffd700]/25 transition-all cursor-pointer disabled:opacity-50"
-                  :disabled="smsCountdown > 0"
-                  @click="sendSms"
-                >
-                  {{ smsCountdown > 0 ? `${smsCountdown}s` : $t('balance.resend') }}
-                </button>
-              </div>
-            </div>
-
-            <!-- 支付密码 -->
-            <div v-else class="space-y-3">
-              <div class="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-xs text-blue-300 flex items-center gap-2">
-                <UIcon name="i-heroicons-key" class="w-4 h-4 shrink-0 text-blue-400" />
-                {{ $t('balance.pwdTip') }}
-              </div>
-
-              <div class="flex justify-center gap-2 py-2">
-                <div
-                  v-for="i in 6"
-                  :key="i"
-                  class="w-10 h-12 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center"
-                >
-                  <div v-if="payPassword.length >= i" class="w-3 h-3 rounded-full bg-[#ffd700]"></div>
-                </div>
-              </div>
-
-              <input
-                v-model="payPassword"
-                type="password"
-                maxlength="6"
-                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-center text-sm text-white tracking-widest focus:outline-none focus:border-[#ffd700]"
-                :placeholder="$t('balance.clickToInputPwd')"
-              />
-            </div>
-
-            <div class="flex gap-3 pt-2">
-              <button
-                class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-zinc-300 font-semibold hover:bg-white/10 cursor-pointer text-sm"
-                @click="goToStep(3)"
-              >
-                {{ $t('balance.prevStep') }}
-              </button>
-              <button
-                class="flex-1 py-3 bg-gradient-to-r from-[#ffd700] to-[#e6a800] text-[#0a0a0f] font-bold rounded-xl hover:shadow-lg transition-all cursor-pointer text-sm flex items-center justify-center gap-1.5"
-                :disabled="submitting"
-                @click="submitRecharge"
-              >
-                <UIcon v-if="submitting" name="i-heroicons-arrow-path" class="w-4 h-4 animate-spin" />
-                <span v-else>{{ $t('balance.submitRechargeBtn') }}</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 步骤5：完成 -->
-          <div v-else-if="currentStep === 5" class="space-y-4 text-center py-2">
-            <div class="w-16 h-16 rounded-full bg-green-500/20 text-green-400 border border-green-500/40 flex items-center justify-center mx-auto text-3xl">
-              ✓
-            </div>
-            <div class="text-xl font-bold text-white">{{ $t('balance.rechargeSuccess') }}</div>
-            <div class="text-2xl font-extrabold text-[#ffd700] font-mono">
-              + {{ selectedRegion.symbol }}{{ formatNumber(finalAmount) }}
-            </div>
-
-            <div class="bg-white/3 border border-white/6 rounded-xl p-4 text-left space-y-2 text-xs text-zinc-300">
-              <div class="flex justify-between">
-                <span class="text-zinc-400">{{ $t('balance.rechargeNo') }}</span>
-                <span class="font-mono text-white">{{ rechargeResult.orderNo }}</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-zinc-400">{{ $t('balance.billingRegionCurrency') }}</span>
-                <span class="text-white">{{ rechargeResult.region }} ({{ rechargeResult.currency }})</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-zinc-400">{{ $t('balance.payMethod') }}</span>
-                <span class="text-white">{{ rechargeResult.payMethodName }}</span>
-              </div>
-              <div class="flex justify-between border-t border-white/6 pt-2">
-                <span class="text-zinc-400">{{ $t('balance.creditedUsd') }}</span>
-                <span class="text-[#ffd700] font-bold font-mono">+ ${{ formatNumber(finalUsdAmount) }} USD</span>
-              </div>
-            </div>
-
-            <div class="flex gap-3 pt-2">
-              <button
-                class="flex-1 py-3 bg-white/5 border border-white/10 rounded-xl text-zinc-300 font-semibold hover:bg-white/10 cursor-pointer text-sm"
-                @click="showRechargeModal = false"
-              >
-                {{ $t('balance.doneAndClose') }}
-              </button>
-              <button
-                class="flex-1 py-3 bg-gradient-to-r from-[#ffd700] to-[#e6a800] text-[#0a0a0f] font-bold rounded-xl hover:shadow-lg transition-all cursor-pointer text-sm"
-                @click="showRechargeModal = false; openTxHistoryModal()"
-              >
-                {{ $t('balance.viewTxHistory') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </template>
-    </UModal>
-
-    <!-- ==================== 交易记录 Modal ==================== -->
-    <UModal v-model:open="showTxHistoryModal" :ui="{ content: 'max-w-xl' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('balance.txHistory') }}
-          </h3>
-          <button
-            class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-            @click="showTxHistoryModal = false"
-          >
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-
-      <template #body>
-        <div class="space-y-4">
-          <div class="flex gap-2">
+        <div class="no-scrollbar -mx-4 mb-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+          <div class="tabs">
             <button
-              v-for="filter in ['all', 'recharge', 'expense']"
-              :key="filter"
-              class="px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer"
-              :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'"
-              @click="switchTxFilter(filter)"
+              v-for="tab in txTabs"
+              :key="tab.key"
+              class="tab"
+              :class="{ 'tab--active': txFilter === tab.key }"
+              @click="switchTxFilter(tab.key)"
             >
-              {{ filter === 'all' ? $t('balance.allDetails') : filter === 'recharge' ? $t('balance.rechargeRecords') : $t('balance.expenseDetails') }}
+              {{ tab.label }}
             </button>
           </div>
+        </div>
 
-          <div class="max-h-80 overflow-y-auto pr-1">
-            <div v-if="txLoading" class="text-center py-8 text-xs text-zinc-400">{{ $t('common.loading') }}</div>
-            <table v-else-if="txList.length > 0" class="w-full text-xs text-left">
-              <thead class="text-zinc-400 border-b border-white/10">
-                <tr>
-                  <th class="py-2">{{ $t('balance.txTime') }}</th>
-                  <th class="py-2">{{ $t('balance.txType') }}</th>
-                  <th class="py-2">{{ $t('balance.txAmount') }}</th>
-                  <th class="py-2 text-right">{{ $t('balance.txStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5">
-                <tr v-for="(tx, idx) in txList" :key="idx" class="text-zinc-300">
-                  <td class="py-2.5">{{ tx.time }}</td>
-                  <td class="py-2.5 font-medium text-white">{{ tx.title }}</td>
-                  <td class="py-2.5 font-bold" :class="tx.amount.startsWith('+') ? 'text-green-400' : 'text-zinc-200'">{{ tx.amount }}</td>
-                  <td class="py-2.5 text-right font-semibold" :class="(tx.status === '处理中' || tx.status === 'PROCESSING' || tx.status === 'processing') ? 'text-amber-400' : 'text-green-400'">{{ tx.status || $t('balance.txCompleted') }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-else class="text-center py-8 text-xs text-zinc-400">{{ $t('balance.noTxRecords') }}</div>
+        <div v-if="txLoading" class="card divide-y divide-n8">
+          <div v-for="i in 4" :key="i" class="flex items-center gap-3 px-4 py-3">
+            <div class="skeleton h-10 w-10" />
+            <div class="flex-1">
+              <div class="skeleton h-4 w-32" />
+              <div class="skeleton mt-1.5 h-3 w-44" />
+            </div>
+            <div class="skeleton h-4 w-16" />
           </div>
         </div>
+
+        <div v-else-if="txList.length" class="card divide-y divide-n8">
+          <div v-for="tx in txList" :key="tx.id" class="flex items-center gap-3 px-4 py-3">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8"
+              :class="tx.direction === 'in' ? 'text-green' : 'text-n72'"
+            >
+              <UIcon :name="tx.direction === 'in' ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" class="size-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-bold text-white">{{ bizTypeLabel(tx.bizType) }}</div>
+              <div class="truncate text-xs text-n56">
+                <span v-if="tx.relatedNo" class="font-mono">{{ tx.relatedNo }}</span>
+                <span v-if="tx.relatedNo"> · </span>
+                <span>{{ formatDateTime(tx.createdAt) }}</span>
+              </div>
+            </div>
+            <div class="shrink-0 text-right">
+              <div
+                class="font-extrabold tabular-nums tracking-tight"
+                :class="tx.direction === 'in' ? 'text-green' : 'text-white'"
+              >
+                {{ tx.direction === 'in' ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || 'USD') }}
+              </div>
+              <div class="text-xs text-n56 tabular-nums">
+                {{ $t('balance.balanceAfter') }} {{ formatMoney(tx.balanceAfter, 'USD') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
+          <UIcon name="i-lucide-receipt" class="mb-3 size-8 text-n32" />
+          <div class="text-sm font-bold text-white">{{ $t('balance.noTxRecords') }}</div>
+        </div>
+      </section>
+
+      <!-- Recharge orders -->
+      <section>
+        <SectionHeading :title="$t('balance.rechargeRecords')" />
+
+        <div v-if="rechargeLoading" class="card divide-y divide-n8">
+          <div v-for="i in 3" :key="i" class="flex items-center gap-3 px-4 py-3">
+            <div class="skeleton h-10 w-10" />
+            <div class="flex-1">
+              <div class="skeleton h-4 w-32" />
+              <div class="skeleton mt-1.5 h-3 w-24" />
+            </div>
+            <div class="skeleton h-4 w-16" />
+          </div>
+        </div>
+
+        <div v-else-if="rechargeOrders.length" class="card divide-y divide-n8">
+          <div v-for="o in rechargeOrders" :key="o.rechargeNo" class="flex items-center gap-3 px-4 py-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-n72">
+              <UIcon name="i-lucide-wallet" class="size-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="truncate font-mono text-sm font-bold text-white">{{ o.rechargeNo }}</span>
+                <span class="badge shrink-0" :class="rechargeStatusBadge(o.status)">{{ rechargeStatusLabel(o.status) }}</span>
+              </div>
+              <div class="text-xs text-n56">{{ formatDateTime(o.paidAt || o.createdAt) }}</div>
+            </div>
+            <div class="shrink-0 text-right">
+              <div
+                class="font-extrabold tabular-nums tracking-tight"
+                :class="isRechargeSucceeded(o.status) ? 'text-white' : 'text-n56'"
+              >
+                {{ formatMoney(o.creditedAmount, o.creditedCurrency || 'USD') }}
+              </div>
+              <div class="text-xs text-n56 tabular-nums">
+                {{ $t('balance.payAmount') }} {{ formatMoney(o.payAmount, o.payCurrency || 'USD') }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
+          <UIcon name="i-lucide-wallet" class="mb-3 size-8 text-n32" />
+          <div class="text-sm font-bold text-white">{{ $t('balance.noTxRecords') }}</div>
+          <button class="btn btn--tonal btn--sm mt-5" @click="openRechargeModal">{{ $t('balance.recharge') }}</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Recharge modal -->
+    <UModal v-model:open="showRechargeModal" :title="$t('balance.rechargeModalTitle')" :ui="{ content: 'max-w-lg' }">
+      <template #body>
+        <!-- Waiting for payment -->
+        <div v-if="rechargeStage === 'polling'" class="flex flex-col items-center py-10 text-center">
+          <UIcon name="i-lucide-loader-circle" class="mb-4 size-8 animate-spin text-accent" />
+          <div class="text-sm font-bold text-white">{{ $t('balance.waitingPayment') }}</div>
+          <div class="mt-1 text-xs font-semibold text-n56">
+            {{ $t('balance.rechargeNo') }} <span class="font-mono">{{ rechargeResult.orderNo }}</span>
+          </div>
+        </div>
+
+        <!-- Success -->
+        <div v-else-if="rechargeStage === 'success'" class="flex flex-col items-center py-4 text-center">
+          <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-16 text-green">
+            <UIcon name="i-lucide-check" class="size-7" />
+          </span>
+          <div class="text-base font-extrabold tracking-tight text-white">{{ $t('balance.rechargeSuccess') }}</div>
+          <div class="mt-1 text-2xl font-extrabold tabular-nums tracking-tighter text-green">
+            +{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}
+          </div>
+
+          <div class="surface mt-5 flex w-full flex-col gap-2 p-4 text-left text-sm">
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.rechargeNo') }}</span>
+              <span class="font-mono font-semibold text-white">{{ rechargeResult.orderNo }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.payMethod') }}</span>
+              <span class="font-semibold text-white">{{ rechargeResult.payMethodName }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.payAmount') }}</span>
+              <span class="font-semibold tabular-nums text-white">{{ formatMoney(rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
+            </div>
+            <div class="divider" />
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.creditedUsd') }}</span>
+              <span class="font-extrabold tabular-nums text-white">{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Failed -->
+        <div v-else-if="rechargeStage === 'failed'" class="flex flex-col items-center py-6 text-center">
+          <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-16 text-red-hover">
+            <UIcon name="i-lucide-x" class="size-7" />
+          </span>
+          <div class="text-base font-extrabold tracking-tight text-white">{{ $t('balance.paymentFailed') }}</div>
+          <div class="mt-1 text-xs font-semibold text-n56">
+            {{ $t('balance.rechargeNo') }} <span class="font-mono">{{ rechargeResult.orderNo }}</span>
+          </div>
+        </div>
+
+        <!-- Form -->
+        <div v-else class="flex flex-col gap-5">
+          <!-- Amount -->
+          <div>
+            <label class="label">{{ $t('balance.selectRechargeAmount') }}</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                v-for="amt in presets"
+                :key="amt"
+                type="button"
+                class="rounded-xl py-3 text-sm font-bold tabular-nums ring-1 ring-inset transition-colors duration-150"
+                :class="selectedAmount === amt && !customAmountInput
+                  ? 'bg-accent-16 text-accent ring-accent-56'
+                  : 'bg-n4 text-white ring-n8 hover:bg-n8'"
+                @click="selectPresetAmount(amt)"
+              >
+                {{ formatMoney(amt, 'USD') }}
+              </button>
+            </div>
+            <div class="relative mt-2">
+              <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-n56">$</span>
+              <input
+                v-model="customAmountInput"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="1"
+                class="field pl-8 tabular-nums"
+                :placeholder="$t('balance.customAmountPlaceholder')"
+                @input="handleCustomInput"
+              />
+            </div>
+            <div class="mt-1.5 text-xs font-semibold text-n56">
+              {{ $t('balance.minAmountTip', { amount: formatMoney(minAmount, 'USD') }) }}
+            </div>
+          </div>
+
+          <!-- Country -->
+          <div>
+            <label class="label" for="recharge-country">{{ $t('balance.selectRegionTitle') }}</label>
+            <div class="relative">
+              <select id="recharge-country" v-model="selectedCountry" class="field appearance-none pr-10" @change="onCountryChange">
+                <option v-for="r in regionOptions" :key="r.code" :value="r.code">{{ r.name }} · {{ r.currency }}</option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+            </div>
+          </div>
+
+          <!-- Pay method -->
+          <div>
+            <label class="label">{{ $t('balance.selectPaymentChannel') }}</label>
+            <div v-if="payMethodLoading" class="flex flex-col gap-2">
+              <div v-for="i in 2" :key="i" class="skeleton h-16" />
+            </div>
+            <div v-else-if="currentPaymentMethods.length" class="flex flex-col gap-2">
+              <button
+                v-for="pm in currentPaymentMethods"
+                :key="pm.methodCode"
+                type="button"
+                class="flex items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+                :class="selectedPaymentMethod === pm.methodCode
+                  ? 'bg-accent-16 ring-accent-56'
+                  : 'bg-n4 ring-n8 hover:bg-n8'"
+                @click="selectedPaymentMethod = pm.methodCode"
+              >
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-n72">
+                  <img v-if="pm.icon?.url" :src="pm.icon.url" alt="" class="h-6 w-6 object-contain" />
+                  <UIcon v-else :name="payMethodIcon(pm.methodCode)" class="size-5" />
+                </span>
+                <span
+                  class="flex-1 truncate text-sm font-bold"
+                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent' : 'text-white'"
+                >
+                  {{ pm.name || payMethodLabel(pm.methodCode) }}
+                </span>
+                <span class="badge badge--neutral">{{ pm.payCurrency }}</span>
+                <UIcon
+                  :name="selectedPaymentMethod === pm.methodCode ? 'i-lucide-circle-check' : 'i-lucide-circle'"
+                  class="size-5 shrink-0"
+                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent' : 'text-n32'"
+                />
+              </button>
+            </div>
+            <div v-else class="surface px-4 py-6 text-center text-sm font-semibold text-n56">
+              {{ $t('balance.noPayMethods') }}
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="surface flex flex-col gap-2 p-4 text-sm">
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.creditedUsd') }}</span>
+              <span class="font-semibold tabular-nums text-white">{{ formatMoney(finalUsdMinor, 'USD') }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.payAmount') }}</span>
+              <span class="font-extrabold tabular-nums text-white">{{ estimatedPayAmount }}</span>
+            </div>
+            <div v-if="payCurrency !== 'USD'" class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.fxRate') }}</span>
+              <span class="font-semibold tabular-nums text-white">
+                {{ fxRate ? `1 USD ≈ ${fxRate.toFixed(4)} ${payCurrency}` : '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <template v-if="rechargeStage === 'form'">
+          <button
+            class="btn btn--filled btn--lg w-full"
+            :disabled="submitting || !selectedPaymentMethod || finalUsdMinor <= 0"
+            @click="submitRecharge"
+          >
+            <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-5 animate-spin" />
+            {{ $t('balance.confirmPay') }}
+          </button>
+        </template>
+        <template v-else-if="rechargeStage === 'failed'">
+          <button class="btn btn--tonal btn--md flex-1" @click="showRechargeModal = false">{{ $t('common.close') }}</button>
+          <button class="btn btn--filled btn--md flex-1" @click="rechargeStage = 'form'">{{ $t('common.retry') }}</button>
+        </template>
+        <template v-else-if="rechargeStage === 'success'">
+          <button class="btn btn--filled btn--md w-full" @click="showRechargeModal = false">{{ $t('balance.doneAndClose') }}</button>
+        </template>
+        <template v-else>
+          <button class="btn btn--tonal btn--md w-full" @click="showRechargeModal = false">{{ $t('common.close') }}</button>
+        </template>
       </template>
     </UModal>
   </div>
 </template>
 
 <script setup lang="ts">
+import type {
+  ConsumerPayMethodItem,
+  ConsumerRechargeOrderItem,
+  ConsumerWalletTransactionItem,
+} from '~/generated/api/consumer_bff.pb'
+
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
@@ -563,114 +355,94 @@ const toast = useToast()
 const loading = ref(true)
 const error = ref('')
 
-const totalUsdBalance = ref<number>(55454.00)
-const showRechargeModal = ref(false)
-const currentStep = ref(1)
+// Balance (USD minor units)
+const balanceAmount = ref('0')
+const frozenAmount = ref('0')
 
-const steps = computed(() => [
-  { step: 1, label: t('balance.step1') },
-  { step: 2, label: t('balance.step2') },
-  { step: 3, label: t('balance.step3') },
-  { step: 4, label: t('balance.step4') },
-  { step: 5, label: t('balance.step5') },
+// Recharge options (USD minor units, API driven with fallback)
+const presets = ref<number[]>([1000, 2000, 5000, 10000, 20000, 50000])
+const minAmount = ref(500)
+
+// Countries (API driven with fallback)
+const regionOptions = ref<{ code: string; name: string; currency: string }[]>([
+  { code: 'HK', name: 'Hong Kong', currency: 'HKD' },
+  { code: 'SG', name: 'Singapore', currency: 'SGD' },
+  { code: 'MY', name: 'Malaysia', currency: 'MYR' },
+  { code: 'PH', name: 'Philippines', currency: 'PHP' },
+  { code: 'US', name: 'United States', currency: 'USD' },
 ])
+const selectedCountry = ref(regionOptions.value[0]!.code)
+let countryTouched = false
+const selectedRegion = computed(() => regionOptions.value.find(r => r.code === selectedCountry.value) ?? regionOptions.value[0]!)
 
-// Multi-currency balances
-const currencyBalances = ref([
-  { flag: '🇺🇸', name: 'USD', code: 'USD', symbol: '$', amount: 12500.00, usdRate: 1, usdEquivalent: 12500.00 },
-  { flag: '🇨🇳', name: 'CNY', code: 'CNY', symbol: '¥', amount: 50000.00, usdRate: 0.1389, usdEquivalent: 6945.00 },
-  { flag: '🇪🇺', name: 'EUR', code: 'EUR', symbol: '€', amount: 8200.00, usdRate: 1.08, usdEquivalent: 8856.00 },
-  { flag: '🇯🇵', name: 'JPY', code: 'JPY', symbol: '¥', amount: 380000, usdRate: 0.0065, usdEquivalent: 2470.00 },
-  { flag: '🇬🇧', name: 'GBP', code: 'GBP', symbol: '£', amount: 5800.00, usdRate: 1.27, usdEquivalent: 7366.00 },
-  { flag: '🇸🇬', name: 'SGD', code: 'SGD', symbol: 'S$', amount: 3200.00, usdRate: 0.74, usdEquivalent: 2368.00 },
-  { flag: '🇦🇺', name: 'AUD', code: 'AUD', symbol: 'A$', amount: 4500.00, usdRate: 0.66, usdEquivalent: 2970.00 },
-  { flag: '🇨🇦', name: 'CAD', code: 'CAD', symbol: 'C$', amount: 4800.00, usdRate: 0.74, usdEquivalent: 3552.00 },
-])
+// FX rates: USD → currency
+const fxRates = ref<Record<string, number>>({})
 
-// Region options (API driven with fallback)
-const regionOptions = ref([
-  { code: 'US', name: 'United States', flag: '🇺🇸', currency: 'USD', currencyName: 'USD', symbol: '$', rate: 1, presets: [10, 20, 50, 100, 200, 500] },
-  { code: 'CN', name: 'China', flag: '🇨🇳', currency: 'CNY', currencyName: 'CNY', symbol: '¥', rate: 0.1389, presets: [100, 200, 500, 1000, 2000, 5000] },
-  { code: 'HK', name: 'Hong Kong', flag: '🇭🇰', currency: 'HKD', currencyName: 'HKD', symbol: 'HK$', rate: 0.128, presets: [200, 500, 1000, 2000, 5000, 10000] },
-  { code: 'SG', name: 'Singapore', flag: '🇸🇬', currency: 'SGD', currencyName: 'SGD', symbol: 'S$', rate: 0.74, presets: [50, 100, 200, 500, 1000, 2000] },
-  { code: 'JP', name: 'Japan', flag: '🇯🇵', currency: 'JPY', currencyName: 'JPY', symbol: '¥', rate: 0.0065, presets: [5000, 10000, 20000, 50000, 100000, 200000] },
-  { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', currency: 'GBP', currencyName: 'GBP', symbol: '£', rate: 1.27, presets: [25, 50, 100, 250, 500, 1000] },
-  { code: 'DE', name: 'Germany', flag: '🇩🇪', currency: 'EUR', currencyName: 'EUR', symbol: '€', rate: 1.08, presets: [50, 100, 200, 500, 1000, 2000] },
-  { code: 'AU', name: 'Australia', flag: '🇦🇺', currency: 'AUD', currencyName: 'AUD', symbol: 'A$', rate: 0.66, presets: [50, 100, 200, 500, 1000, 2000] },
-  { code: 'CA', name: 'Canada', flag: '🇨🇦', currency: 'CAD', currencyName: 'CAD', symbol: 'C$', rate: 0.74, presets: [50, 100, 200, 500, 1000, 2000] },
-])
-
-const selectedRegion = ref(regionOptions.value[0]!)
-const selectedAmount = ref<number>(100)
-const customAmountInput = ref('')
-const regionSearchKeyword = ref('')
-
-const filteredRegions = computed(() => {
-  if (!regionSearchKeyword.value.trim()) return regionOptions.value
-  const kw = regionSearchKeyword.value.toLowerCase().trim()
-  return regionOptions.value.filter(r =>
-    r.name.toLowerCase().includes(kw) ||
-    r.code.toLowerCase().includes(kw) ||
-    r.currency.toLowerCase().includes(kw)
-  )
-})
-
-// Dynamic Payment Methods list from API
-// 全部字段来自后端：name 是运营在后台按语言配好的展示名、icon 是 resource 域签发的
-// 图片 URL。**不再按方式码查本地预设表**——预设表按小写码建而后端返的是大写码，本来
-// 就查不中；运营新配的方式更不可能在表里。
-const dynamicPayMethods = ref<Array<{ id: string; name: string; desc: string; icon: string; isImageIcon: boolean }>>([])
+// Pay methods
+const payMethods = ref<ConsumerPayMethodItem[]>([])
 const payMethodLoading = ref(false)
-
-// 取不到方式表就是没有可用方式，宁可空着提示用户换个地区，也不要摆几个写死的假方式
-// ——用户选了必然在创建充值单那一步被后端打回，还看不出为什么。
 const selectedPaymentMethod = ref('')
-const agreeAgreement = ref(true)
+// 充值是往余额里打钱，所以不能再用「从余额扣款」的方式来付——那是拿自己的钱补自己。
+// 判据用 requiresPaymentPassword 而不是方式码：方式码由运营在路由总台自由填写（后端只校验
+// 形如 ^[A-Z][\dA-Z_]{0,49}$），写死 'balance' 既漏掉大写 BALANCE，也拦不住运营新建的
+// 其它从账户直接扣款的方式。这个字段是后端按 Provider.RequiresPayerAuth() 给的，跟着能力走。
+const currentPaymentMethods = computed(() => payMethods.value.filter(m => !m.requiresPaymentPassword))
+const selectedMethod = computed(() => currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value))
+const payCurrency = computed(() => selectedMethod.value?.payCurrency || selectedRegion.value.currency || 'USD')
+const fxRate = computed(() => (payCurrency.value === 'USD' ? 1 : fxRates.value[payCurrency.value] ?? 0))
 
-// Verification step
-const verifyType = ref<'sms' | 'password'>('sms')
-const smsCode = ref('')
-const smsCountdown = ref(0)
-let smsTimer: any = null
-const payPassword = ref('')
-const submitting = ref(false)
+const payMethodNames: Record<string, string> = {
+  alipay: 'Alipay',
+  alipay_hk: 'Alipay HK',
+  wechat: 'WeChat Pay',
+  wechat_pay: 'WeChat Pay',
+  card: 'Credit / Debit Card',
+  stripe: 'Stripe',
+  paypal: 'PayPal',
+  paynow: 'PayNow',
+  fpx: 'FPX',
+  gcash: 'GCash',
+  maya: 'Maya',
+  applepay: 'Apple Pay',
+  googlepay: 'Google Pay',
+}
 
-// Result
-const rechargeResult = reactive({
-  orderNo: '',
-  region: '',
-  currency: '',
-  payMethodName: '',
-  time: '',
-})
+// 兜底用：后端没给 name 时才走这张表。方式名是运营在后台逐语言配的**业务内容**
+// （契约 ConsumerPayMethodItem.name 已按请求语言取好），优先用它——运营新配的方式
+// 不可能出现在这张写死的表里，只查表的话会显示成一串裸方式码。
+function payMethodLabel(code: string) {
+  return payMethodNames[code.toLowerCase()] ?? code.replace(/_/g, ' ').toUpperCase()
+}
 
-// Transaction History Modal
-const showTxHistoryModal = ref(false)
-const txFilter = ref('all')
-const txLoading = ref(false)
-const txList = ref<any[]>([])
+function payMethodIcon(code: string) {
+  const c = code.toLowerCase()
+  if (c === 'card' || c === 'stripe') return 'i-lucide-credit-card'
+  if (c === 'applepay' || c === 'googlepay' || c.includes('pay')) return 'i-lucide-smartphone'
+  return 'i-lucide-wallet'
+}
 
-// Calculations
-const finalAmount = computed(() => {
+// Amount (USD minor units)
+const selectedAmount = ref(0)
+const customAmountInput = ref('')
+
+const finalUsdMinor = computed(() => {
   if (customAmountInput.value) {
     const val = parseFloat(customAmountInput.value)
-    return isNaN(val) || val <= 0 ? 0 : val
+    return isNaN(val) || val <= 0 ? 0 : Math.round(val * 100)
   }
   return selectedAmount.value
 })
 
-const finalUsdAmount = computed(() => {
-  return finalAmount.value * selectedRegion.value.rate
+const estimatedPayAmount = computed(() => {
+  if (payCurrency.value === 'USD') return formatMoney(finalUsdMinor.value, 'USD')
+  if (!fxRate.value) return '—'
+  const major = toMajor(finalUsdMinor.value, 'USD') * fxRate.value
+  try {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: payCurrency.value, currencyDisplay: 'narrowSymbol' }).format(major)
+  } catch {
+    return `${payCurrency.value} ${major.toFixed(2)}`
+  }
 })
-
-// Formatters
-function formatNumber(val: number) {
-  return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function formatUsdBalance(val: number) {
-  return `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`
-}
 
 function selectPresetAmount(amt: number) {
   selectedAmount.value = amt
@@ -678,147 +450,171 @@ function selectPresetAmount(amt: number) {
 }
 
 function handleCustomInput() {
-  if (customAmountInput.value) {
-    selectedAmount.value = 0
-  }
+  if (customAmountInput.value) selectedAmount.value = 0
 }
+
+// Recharge modal
+const showRechargeModal = ref(false)
+const rechargeStage = ref<'form' | 'polling' | 'success' | 'failed'>('form')
+const submitting = ref(false)
+const rechargeResult = reactive({
+  orderNo: '',
+  paymentNo: '',
+  payAmount: '',
+  payCurrency: 'USD',
+  creditedAmount: '',
+  payMethodName: '',
+})
+
+let pollTimer: ReturnType<typeof setTimeout> | null = null
+let pollStartedAt = 0
+const POLL_INTERVAL = 2000
+const POLL_TIMEOUT = 120_000
 
 async function fetchPayMethodsForCountry(countryCode: string) {
   payMethodLoading.value = true
   try {
     const res = await orderApi.listPayMethods(countryCode)
-    dynamicPayMethods.value = (res?.items || [])
-      // 从平台账户直接扣款的方式（余额）不能用来给余额充值——钱从这边出、
-      // 又充到这边，充了等于没充。按属性过滤，不按方式码，运营新建同类方式自动覆盖。
-      .filter(item => !item.requiresPaymentPassword)
-      .map(item => ({
-        id: item.methodCode,
-        // 名称取后端按 Accept-Language 取好的那个（运营在后台配的多语言名），
-        // 没配才退回方式码，不再拿方式码去猜中文名。
-        name: item.name || item.methodCode,
-        desc: item.payCurrency || '',
-        // 图标是 resource 域签发的 URL；没配图的用首字母占位。
-        icon: item.icon?.url || (item.name || item.methodCode).charAt(0),
-        isImageIcon: !!item.icon?.url,
-      }))
-    // 地区一换，上一个地区选中的方式未必还在新列表里，不重选会拿着一个
-    // 本地区不支持的方式码去创建充值单。
-    if (!dynamicPayMethods.value.some(m => m.id === selectedPaymentMethod.value)) {
-      selectedPaymentMethod.value = dynamicPayMethods.value[0]?.id || ''
-    }
+    payMethods.value = res?.items ?? []
   } catch {
-    // 取不到就维持原样，下面的空态会提示用户
+    payMethods.value = []
   } finally {
     payMethodLoading.value = false
+    if (!currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value)) {
+      selectedPaymentMethod.value = currentPaymentMethods.value[0]?.methodCode ?? ''
+    }
   }
 }
 
-function selectRegion(reg: typeof regionOptions.value[0]) {
-  selectedRegion.value = reg
-  selectedAmount.value = reg.presets[1] || 100
-  customAmountInput.value = ''
-  fetchPayMethodsForCountry(reg.code)
+function onCountryChange() {
+  countryTouched = true
+  fetchPayMethodsForCountry(selectedCountry.value)
 }
 
 function openRechargeModal() {
-  currentStep.value = 1
+  rechargeStage.value = 'form'
+  if (!selectedAmount.value && !customAmountInput.value) {
+    selectedAmount.value = presets.value[1] ?? presets.value[0] ?? 0
+  }
   showRechargeModal.value = true
-  fetchPayMethodsForCountry(selectedRegion.value.code)
+  fetchPayMethodsForCountry(selectedCountry.value)
 }
 
-function goToStep(step: number) {
-  if (step === 2 && finalAmount.value <= 0) {
-    toast.add({ title: t('balance.inputValidAmountToast'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
-    return
-  }
-  if (step === 4 && !agreeAgreement.value) {
-    toast.add({ title: t('balance.agreeAgreementToast'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
-    return
-  }
-  if (step === 4 && verifyType.value === 'sms' && smsCountdown.value === 0) {
-    sendSms()
-  }
-  currentStep.value = step
+function stopPolling() {
+  if (pollTimer) clearTimeout(pollTimer)
+  pollTimer = null
 }
 
-function sendSms() {
-  if (smsCountdown.value > 0) return
-  smsCountdown.value = 60
-  if (smsTimer) clearInterval(smsTimer)
-  smsTimer = setInterval(() => {
-    smsCountdown.value--
-    if (smsCountdown.value <= 0) {
-      clearInterval(smsTimer)
-      smsTimer = null
+function startPolling() {
+  stopPolling()
+  pollStartedAt = Date.now()
+  const tick = async () => {
+    if (rechargeStage.value !== 'polling' || !showRechargeModal.value) return
+    try {
+      const res = await orderApi.queryPaymentStatus(rechargeResult.paymentNo)
+      if (res.status === 'succeeded') {
+        rechargeStage.value = 'success'
+        refreshAll()
+        return
+      }
+      if (['failed', 'expired', 'canceled', 'cancelled'].includes(res.status)) {
+        rechargeStage.value = 'failed'
+        fetchRechargeOrders()
+        return
+      }
+    } catch {
+      // Keep polling until timeout
     }
-  }, 1000)
+    if (Date.now() - pollStartedAt > POLL_TIMEOUT) {
+      rechargeStage.value = 'failed'
+      fetchRechargeOrders()
+      return
+    }
+    pollTimer = setTimeout(tick, POLL_INTERVAL)
+  }
+  pollTimer = setTimeout(tick, POLL_INTERVAL)
 }
 
 async function submitRecharge() {
-  // 方式列表可能是空的（本地区没配可用方式），空着提交等于送一个空 methodCode 给后端
+  if (finalUsdMinor.value <= 0 || finalUsdMinor.value < minAmount.value) {
+    toast.add({ title: t('balance.inputValidAmountToast'), description: t('balance.minAmountTip', { amount: formatMoney(minAmount.value, 'USD') }), color: 'warning', icon: 'i-lucide-triangle-alert' })
+    return
+  }
   if (!selectedPaymentMethod.value) {
-    toast.add({ title: t('balance.noPayMethod'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('balance.noPayMethods'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
 
-  if (verifyType.value === 'sms') {
-    if (!smsCode.value || smsCode.value.length !== 6) {
-      toast.add({ title: t('balance.input6DigitSmsToast'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
-      return
-    }
-  } else {
-    if (!payPassword.value || payPassword.value.length !== 6) {
-      toast.add({ title: t('balance.input6DigitPwdToast'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
-      return
-    }
-  }
-
   submitting.value = true
-
   try {
-    const usdCents = Math.round(finalUsdAmount.value * 100).toString()
-
     const res = await balanceApi.createRecharge({
-      usdAmount: usdCents,
-      countryCode: selectedRegion.value.code,
+      usdAmount: String(finalUsdMinor.value),
+      countryCode: selectedCountry.value,
       methodCode: selectedPaymentMethod.value,
       returnUrl: window.location.href,
     })
 
-    if (res) {
-      // Third-party cashier redirect (Stripe / PayPal / Cashier URL)
-      if (res.clientActionType === 'redirect' && res.clientActionPayload) {
-        window.location.href = res.clientActionPayload
-        return
-      }
+    // Third-party cashier redirect (Stripe / PayPal / Cashier URL)
+    if (res.clientActionType === 'redirect' && res.clientActionPayload) {
+      window.location.href = res.clientActionPayload
+      return
+    }
 
-      const now = new Date()
-      const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+    rechargeResult.orderNo = res.rechargeNo
+    rechargeResult.paymentNo = res.paymentNo
+    rechargeResult.payAmount = res.payAmount || String(finalUsdMinor.value)
+    rechargeResult.payCurrency = res.payCurrency || payCurrency.value
+    rechargeResult.creditedAmount = String(finalUsdMinor.value)
+    rechargeResult.payMethodName = selectedMethod.value?.name || payMethodLabel(selectedPaymentMethod.value)
 
-      rechargeResult.orderNo = res.rechargeNo || `RC${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${Math.floor(10000 + Math.random() * 90000)}`
-      rechargeResult.region = selectedRegion.value.name
-      rechargeResult.currency = res.payCurrency || selectedRegion.value.currency
-      const pmObj = dynamicPayMethods.value.find(p => p.id === selectedPaymentMethod.value)
-      rechargeResult.payMethodName = pmObj?.name || selectedPaymentMethod.value
-      rechargeResult.time = timeStr
-
-      // Refresh balance from API
-      fetchData()
-      currentStep.value = 5
+    if (res.paymentNo) {
+      rechargeStage.value = 'polling'
+      startPolling()
+    } else {
+      rechargeStage.value = 'success'
+      refreshAll()
     }
   } catch (err: any) {
-    toast.add({ title: t('balance.rechargeFailedToast'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('balance.rechargeFailedToast'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
     submitting.value = false
   }
 }
 
-async function openTxHistoryModal() {
-  showTxHistoryModal.value = true
-  fetchTxList()
+watch(showRechargeModal, (open) => {
+  if (open) return
+  stopPolling()
+  if (rechargeStage.value !== 'form') {
+    fetchRechargeOrders()
+    rechargeStage.value = 'form'
+    customAmountInput.value = ''
+  }
+})
+
+// Transactions
+const txFilter = ref('all')
+const txLoading = ref(false)
+const txList = ref<ConsumerWalletTransactionItem[]>([])
+
+const txTabs = computed(() => [
+  { key: 'all', label: t('common.all') },
+  { key: 'recharge', label: t('balance.typeRecharge') },
+  { key: 'consume', label: t('balance.typeConsume') },
+  { key: 'refund', label: t('balance.typeRefund') },
+])
+
+const bizTypeKeys: Record<string, string> = {
+  recharge: 'balance.typeRecharge',
+  consume: 'balance.typeConsume',
+  refund: 'balance.typeRefund',
 }
 
-async function switchTxFilter(filter: string) {
+function bizTypeLabel(type: string) {
+  const key = bizTypeKeys[type]
+  return key ? t(key) : type || t('balance.allDetails')
+}
+
+function switchTxFilter(filter: string) {
   txFilter.value = filter
   fetchTxList()
 }
@@ -826,33 +622,8 @@ async function switchTxFilter(filter: string) {
 async function fetchTxList() {
   txLoading.value = true
   try {
-    if (txFilter.value === 'recharge') {
-      const res = await balanceApi.listRechargeOrders({ page: 1, pageSize: 50 })
-      if (res && res.items) {
-        txList.value = res.items.map((tItem: any) => ({
-          time: (tItem.createdAt || '').replace('T', ' ').slice(0, 16),
-          title: `RC (${tItem.rechargeNo || ''})`,
-          amount: `+$${(Number(tItem.creditedAmount || tItem.payAmount || 0) / 100).toFixed(2)}`,
-          status: tItem.status === 'completed' || tItem.status === 'paid' ? t('balance.txCompleted') : t('balance.txProcessing'),
-          type: 'recharge'
-        }))
-      } else {
-        txList.value = []
-      }
-    } else {
-      const res = await balanceApi.listWalletTransactions({ tab: txFilter.value as any })
-      if (res && res.items) {
-        txList.value = res.items.map((tItem: any) => ({
-          time: (tItem.createdAt || '').replace('T', ' ').slice(0, 16),
-          title: tItem.summary || tItem.bizType || t('balance.allDetails'),
-          amount: `${tItem.direction === 'in' ? '+' : '-'}$${(Number(tItem.amount || 0) / 100).toFixed(2)}`,
-          status: t('balance.txCompleted'),
-          type: tItem.direction === 'in' ? 'recharge' : 'expense'
-        }))
-      } else {
-        txList.value = []
-      }
-    }
+    const res = await balanceApi.listWalletTransactions({ tab: txFilter.value, page: 1, pageSize: 50 })
+    txList.value = res?.items ?? []
   } catch {
     txList.value = []
   } finally {
@@ -860,104 +631,108 @@ async function fetchTxList() {
   }
 }
 
+// Recharge orders
+const rechargeOrders = ref<ConsumerRechargeOrderItem[]>([])
+const rechargeLoading = ref(false)
+
+function isRechargeSucceeded(status: string) {
+  return ['succeeded', 'completed', 'paid'].includes(status)
+}
+
+function rechargeStatusBadge(status: string) {
+  if (isRechargeSucceeded(status)) return 'badge--green'
+  if (status === 'pending' || status === 'created' || status === 'processing') return 'badge--yellow'
+  if (status === 'failed') return 'badge--red'
+  return 'badge--neutral'
+}
+
+function rechargeStatusLabel(status: string) {
+  if (isRechargeSucceeded(status)) return t('balance.txCompleted')
+  if (status === 'pending' || status === 'created' || status === 'processing') return t('balance.txProcessing')
+  if (status === 'failed') return t('balance.statusFailed')
+  if (status === 'expired') return t('balance.statusExpired')
+  if (status === 'canceled' || status === 'cancelled') return t('balance.statusCanceled')
+  return status
+}
+
+async function fetchRechargeOrders() {
+  rechargeLoading.value = true
+  try {
+    const res = await balanceApi.listRechargeOrders({ page: 1, pageSize: 20 })
+    rechargeOrders.value = res?.items ?? []
+  } catch {
+    rechargeOrders.value = []
+  } finally {
+    rechargeLoading.value = false
+  }
+}
+
+async function fetchBalance() {
+  const bal = await balanceApi.getBalance()
+  balanceAmount.value = bal?.balanceAmount ?? '0'
+  frozenAmount.value = bal?.frozenAmount ?? '0'
+}
+
+function refreshAll() {
+  fetchBalance().catch(() => {})
+  fetchTxList()
+  fetchRechargeOrders()
+}
+
 async function fetchData() {
   loading.value = true
   error.value = ''
   try {
-    const bal = await balanceApi.getBalance()
-    if (bal && (bal as any).balanceAmount !== undefined) {
-      totalUsdBalance.value = Number((bal as any).balanceAmount) / 100
-      const usdItem = currencyBalances.value.find(c => c.code === 'USD')
-      if (usdItem) {
-        usdItem.amount = totalUsdBalance.value
-        usdItem.usdEquivalent = totalUsdBalance.value
-      }
-    }
-  } catch {
-    // Fallback
+    await fetchBalance()
+  } catch (err: any) {
+    error.value = err?.message || t('common.networkError')
   }
 
-  // Load dynamic recharge presets
+  // Recharge presets & minimum
   try {
     const opts = await balanceApi.getRechargeOptions()
-    if (opts && opts.presets && opts.presets.length > 0) {
-      const presetsInUsd = opts.presets.map(p => Number(p) / 100)
-      regionOptions.value.forEach(r => {
-        r.presets = presetsInUsd
-      })
-    }
+    if (opts?.presets?.length) presets.value = opts.presets.map(p => Number(p)).filter(n => n > 0)
+    if (opts?.minAmount) minAmount.value = Number(opts.minAmount) || minAmount.value
   } catch {}
 
-  // Load dynamic regions list
+  // Countries
   try {
     const regRes = await globalApi.listRegions()
-    if (regRes && regRes.items && regRes.items.length > 0) {
-      const mapped = regRes.items.map(r => {
-        const existing = regionOptions.value.find(ex => ex.code === r.code)
-        return {
-          code: r.code,
-          name: r.name,
-          flag: existing?.flag || '🌐',
-          currency: r.currency || 'USD',
-          currencyName: r.currency || 'USD',
-          symbol: existing?.symbol || '$',
-          rate: existing?.rate || 1,
-          presets: existing?.presets || [10, 20, 50, 100, 200, 500]
-        }
-      })
-      regionOptions.value = mapped
-      if (!selectedRegion.value || !mapped.find(m => m.code === selectedRegion.value.code)) {
-        selectedRegion.value = mapped[0]!
+    if (regRes?.items?.length) {
+      regionOptions.value = regRes.items.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
+      const preferred = regionOptions.value.find(r => r.code === regionLangStore.region)
+      if (preferred && !countryTouched) {
+        selectedCountry.value = preferred.code
+      } else if (!regionOptions.value.find(r => r.code === selectedCountry.value)) {
+        selectedCountry.value = regionOptions.value[0]!.code
       }
     }
   } catch {}
 
-  // Load real-time FX rates from API
+  // FX rates
   try {
     const fxRes = await globalApi.getFxRates()
-    if (fxRes && fxRes.items && fxRes.items.length > 0) {
-      currencyBalances.value.forEach(curItem => {
-        if (curItem.code === 'USD') {
-          curItem.usdRate = 1
-          curItem.usdEquivalent = curItem.amount
-          return
-        }
-
-        const directFx = fxRes.items.find(f => f.fromCurrency === curItem.code && f.toCurrency === 'USD')
-        if (directFx) {
-          const rate = Number(directFx.rateE8 || 0) / 1e8
-          if (rate > 0) {
-            curItem.usdRate = rate
-            curItem.usdEquivalent = curItem.amount * rate
-            const regItem = regionOptions.value.find(r => r.currency === curItem.code)
-            if (regItem) regItem.rate = rate
-          }
-          return
-        }
-
-        const inverseFx = fxRes.items.find(f => f.fromCurrency === 'USD' && f.toCurrency === curItem.code)
-        if (inverseFx) {
-          const rateToCur = Number(inverseFx.rateE8 || 0) / 1e8
-          if (rateToCur > 0) {
-            const usdRate = 1 / rateToCur
-            curItem.usdRate = usdRate
-            curItem.usdEquivalent = curItem.amount * usdRate
-            const regItem = regionOptions.value.find(r => r.currency === curItem.code)
-            if (regItem) regItem.rate = usdRate
-          }
-        }
-      })
+    const map: Record<string, number> = {}
+    for (const f of fxRes?.items ?? []) {
+      const rate = Number(f.rateE8 || 0) / 1e8
+      if (rate <= 0) continue
+      if (f.fromCurrency === 'USD') map[f.toCurrency] = rate
+      else if (f.toCurrency === 'USD' && !map[f.fromCurrency]) map[f.fromCurrency] = 1 / rate
     }
+    fxRates.value = map
   } catch {}
 
   loading.value = false
 }
 
 onMounted(() => {
-  if (regionLangStore.region) {
-    const match = regionOptions.value.find(r => r.code === regionLangStore.region)
-    if (match) selectedRegion.value = match
+  if (regionLangStore.region && regionOptions.value.find(r => r.code === regionLangStore.region)) {
+    selectedCountry.value = regionLangStore.region
   }
   fetchData()
+  fetchTxList()
+  fetchRechargeOrders()
 })
+
+onBeforeUnmount(stopPolling)
 </script>

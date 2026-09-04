@@ -1,341 +1,237 @@
 <template>
-  <div class="pb-24">
-    <AppHeader />
-    <div class="max-w-300 mx-auto px-5 pt-5">
-
-      <!-- ── Banner ──────────────────────────────────────────────────────── -->
-      <!-- Skeleton -->
-      <div
-        v-if="bannersLoading"
-        class="mb-7 rounded-[20px] overflow-hidden border border-gold-400/15 h-65 bg-white/3 animate-pulse"
-      />
-      <!-- Real banners -->
-      <UCarousel
-        v-else-if="banners.length"
-        loop
-        arrows
-        dots
-        :autoplay="{ delay: 4200 }"
-        :items="banners"
-        :prev="{ variant: 'solid' }"
-        :next="{ variant: 'solid' }"
-        :ui="{
-          prev: 'sm:start-8',
-          next: 'sm:end-8',
-          dots: 'sm:bottom-4',
-        }"
-        class="relative mb-7 rounded-[20px] overflow-hidden border border-gold-400/15"
-      >
-        <template #default="{ item }">
-          <section class="min-h-65 bg-linear-to-br from-dark-300 via-dark-400 to-blue-900 p-7 relative overflow-hidden">
-            <!-- Background image -->
-            <img
-              v-if="item.imageUrl"
-              :src="item.imageUrl"
-              :alt="item.title"
-              class="absolute inset-0 w-full h-full object-cover opacity-40"
-            />
-            <div
-              class="absolute -top-1/2 -right-1/2 w-[200%] h-[200%] bg-[radial-gradient(circle,rgba(255,215,0,0.08)_0%,transparent_60%)] animate-pulse"
-            />
-            <div class="relative z-1 flex h-full flex-col justify-between gap-6">
-              <div>
-                <div v-if="item.badgeText" class="text-xs font-bold tracking-[3px] text-gold-400 mb-2 uppercase">
-                  {{ item.badgeText }}
-                </div>
-                <div class="text-3xl font-black uppercase leading-tight mb-4">
-                  {{ item.title }}
-                </div>
-              </div>
-              <div class="flex items-center gap-3">
-                <UButton
-                  v-if="item.ctaUrl"
-                  size="lg"
-                  class="bg-linear-to-br from-gold-400 to-gold-500 text-dark-100 font-extrabold uppercase tracking-wider rounded-[14px] px-8 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] transition-all"
-                  @click="() => { navigateTo(item.ctaUrl) }"
-                >
-                  {{ $t('home.viewNow') }}
-                </UButton>
-              </div>
-            </div>
-          </section>
-        </template>
-      </UCarousel>
-      <!-- Fallback: static slides when API unavailable -->
-      <UCarousel
-        v-else
-        loop
-        arrows
-        dots
-        :autoplay="{ delay: 4200 }"
-        :items="fallbackSlides"
-        :prev="{ variant: 'solid' }"
-        :next="{ variant: 'solid' }"
-        :ui="{
-          prev: 'sm:start-8',
-          next: 'sm:end-8',
-          dots: 'sm:bottom-4',
-        }"
-        class="relative mb-7 rounded-[20px] overflow-hidden border border-gold-400/15"
-      >
-        <template #default="{ item }">
-          <section
-            class="min-h-65 bg-linear-to-br from-dark-300 via-dark-400 to-blue-900 p-7 relative overflow-hidden"
-            :class="item.wrapperClass"
-          >
-            <div
-              class="absolute -top-1/2 -right-1/2 w-[200%] h-[200%] bg-[radial-gradient(circle,rgba(255,215,0,0.08)_0%,transparent_60%)] animate-pulse"
-            />
-            <div class="relative z-1 flex h-full flex-col justify-between gap-6">
-              <div>
-                <div class="text-xs font-bold tracking-[3px] text-gold-400 mb-2 uppercase">{{ item.kicker }}</div>
-                <div class="text-3xl font-black uppercase leading-tight mb-4" v-html="item.title"></div>
-                <p class="max-w-[18rem] text-sm leading-6 text-white/72">{{ item.description }}</p>
-              </div>
-              <div class="flex items-center gap-3">
-                <UButton
-                  size="lg"
-                  class="bg-linear-to-br from-gold-400 to-gold-500 text-dark-100 font-extrabold uppercase tracking-wider rounded-[14px] px-8 hover:scale-105 hover:shadow-[0_0_30px_rgba(255,215,0,0.4)] transition-all"
-                  @click="() => { navigateTo(item.link) }"
-                >
-                  {{ item.buttonText }}
-                </UButton>
-                <span class="hidden sm:inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[11px] font-bold tracking-[2px] text-white/70 uppercase">
-                  {{ item.badge }}
-                </span>
-              </div>
-            </div>
-          </section>
-        </template>
-      </UCarousel>
-
-      <!-- ── Product Sections ──────────────────────────────────────────── -->
-
-      <!-- Skeleton sections while loading -->
-      <template v-if="sectionsLoading">
-        <section v-for="n in 2" :key="n" class="mb-8 animate-pulse">
-          <div class="h-6 bg-white/5 rounded w-32 mb-4"></div>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div v-for="m in 4" :key="m" class="bg-white/3 border border-white/6 rounded-2xl h-52"></div>
+  <div class="flex flex-col gap-10 desk:gap-14">
+    <!-- ── Hero ─────────────────────────────────────────────────────────── -->
+    <section class="hero relative overflow-hidden">
+      <div class="grid items-center gap-6 p-5 tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10">
+        <div class="flex flex-col items-start gap-4">
+          <span class="badge badge--accent h-6 px-2">{{ $t('home.heroKicker') }}</span>
+          <h1 class="title-gradient text-[32px] font-extrabold leading-10 tracking-tighter tab:text-4xl desk:text-5xl desk:leading-[56px]">
+            {{ $t('home.heroTitle') }}
+          </h1>
+          <p class="max-w-md text-sm font-semibold leading-5 text-n72 desk:text-base desk:leading-6">
+            {{ $t('home.heroSubtitle') }}
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <NuxtLink to="/products" class="btn btn--filled btn--lg no-underline">{{ $t('home.heroCta') }}</NuxtLink>
+            <a href="#how" class="btn btn--tonal btn--lg no-underline">{{ $t('home.heroSecondary') }}</a>
           </div>
-        </section>
-      </template>
+        </div>
 
-      <!-- Dynamic sections from API -->
-      <template v-else>
-        <section
-          v-for="section in productSections"
-          :key="section.sectionId"
-          class="mb-8"
+        <!-- Illustration: product covers -->
+        <div class="relative hidden h-56 tab:block desk:h-64">
+          <img
+            v-for="(img, i) in heroCovers"
+            :key="img"
+            :src="img"
+            alt=""
+            class="absolute h-36 w-36 rounded-2xl object-cover ring-1 ring-n16 shadow-[0_24px_48px_rgba(0,0,0,0.5)] desk:h-44 desk:w-44"
+            :class="heroCoverPos[i]"
+          />
+        </div>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="grid grid-cols-3 divide-x divide-n8 border-t border-n8 bg-ink/40">
+        <div v-for="s in stats" :key="s.label" class="px-5 py-4 tab:px-8">
+          <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
+          <div class="text-xs font-semibold text-n56">{{ s.label }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Promo banners ────────────────────────────────────────────────── -->
+    <section v-if="loading || banners.length">
+      <div class="grid gap-3 tab:grid-cols-3">
+        <template v-if="loading">
+          <div v-for="n in 3" :key="n" class="skeleton h-24" />
+        </template>
+        <NuxtLink
+          v-for="b in banners"
+          v-else
+          :key="b.id"
+          :to="b.linkUrl || '/products'"
+          class="card card--hover flex items-center gap-4 p-3 no-underline"
         >
-          <div class="flex justify-between items-center mb-4">
-            <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-              <span class="w-1 h-4.5 bg-gold-400 rounded-sm" />
-              {{ localeName(section.name) }}
-            </h2>
-            <span
-              class="text-xs text-gold-400 cursor-pointer hover:text-gold-300 transition-colors inline-flex items-center gap-0.5"
-              @click="() => { navigateTo('/products') }"
-            >
-              {{ $t('common.viewMore') }}
-              <UIcon name="i-lucide-chevron-right" class="w-3.5 h-3.5" />
+          <img v-if="b.imageUrl" :src="b.imageUrl" :alt="b.altText || b.title" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-bold tracking-tight text-white">{{ b.title }}</div>
+            <div class="mt-0.5 line-clamp-2 text-xs font-semibold leading-4 text-n56">{{ b.subtitle }}</div>
+          </div>
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-n8 text-n72">
+            <UIcon name="i-lucide-arrow-right" class="size-4" />
+          </span>
+        </NuxtLink>
+      </div>
+    </section>
+
+    <!-- ── Categories ───────────────────────────────────────────────────── -->
+    <section v-if="categories.length">
+      <SectionHeading :title="$t('home.browseByCategory')" />
+      <div class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:flex-wrap tab:px-0">
+        <NuxtLink
+          v-for="c in categories"
+          :key="c.id"
+          :to="`/products?category=${c.id}`"
+          class="chip h-11 shrink-0 gap-2 px-4 no-underline"
+        >
+          <UIcon :name="c.icon || 'i-lucide-tag'" class="size-4" />
+          {{ c.name }}
+          <span class="text-xs text-n56">{{ c.productCount }}</span>
+        </NuxtLink>
+      </div>
+    </section>
+
+    <!-- ── Product sections ─────────────────────────────────────────────── -->
+    <template v-if="loading">
+      <section v-for="n in 2" :key="n">
+        <div class="skeleton mb-4 h-7 w-40" />
+        <div class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
+          <div v-for="m in 4" :key="m" class="skeleton aspect-[3/4]" />
+        </div>
+      </section>
+    </template>
+
+    <template v-else>
+      <section v-for="section in productSections" :key="section.sectionId">
+        <SectionHeading :title="section.name">
+          <NuxtLink to="/products" class="btn btn--ghost btn--sm gap-1 no-underline">
+            {{ $t('home.shopAll') }}
+            <UIcon name="i-lucide-chevron-right" class="size-4" />
+          </NuxtLink>
+        </SectionHeading>
+
+        <div v-if="section.products?.length" class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
+          <ProductCard v-for="p in section.products" :key="p.productId" :product="p" major />
+        </div>
+        <div v-else class="card flex flex-col items-center justify-center py-10 text-center">
+          <UIcon name="i-lucide-package-open" class="mb-2 size-7 text-n32" />
+          <div class="text-sm font-semibold text-n56">{{ $t('home.noSectionProducts') }}</div>
+        </div>
+      </section>
+
+      <section v-if="!productSections.length" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
+        <UIcon name="i-lucide-package-open" class="mb-3 size-8 text-n32" />
+        <h3 class="text-base font-bold text-white">{{ $t('home.noRecommendations') }}</h3>
+        <p class="mt-1 max-w-sm text-sm font-medium text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
+        <NuxtLink to="/products" class="btn btn--filled btn--md mt-5 no-underline">{{ $t('home.browseAll') }}</NuxtLink>
+      </section>
+    </template>
+
+    <!-- ── Perks ─────────────────────────────────────────────────────────── -->
+    <section>
+      <SectionHeading :title="$t('home.perksTitle')" />
+      <div class="grid gap-3 tab:grid-cols-2 desk:grid-cols-4">
+        <div v-for="p in perks" :key="p.title" class="card flex flex-col gap-3 p-5">
+          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-16 text-accent">
+            <UIcon :name="p.icon" class="size-5" />
+          </span>
+          <div>
+            <div class="h-card text-white">{{ p.title }}</div>
+            <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ p.desc }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── How it works ─────────────────────────────────────────────────── -->
+    <section id="how" class="scroll-mt-20">
+      <SectionHeading :title="$t('home.howTitle')" :subtitle="$t('home.howSubtitle')" />
+      <div class="grid gap-3 tab:grid-cols-3">
+        <div v-for="(s, i) in steps" :key="s.title" class="card relative overflow-hidden p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <span class="badge badge--neutral">Step {{ i + 1 }}</span>
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-n8 text-white">
+              <UIcon :name="s.icon" class="size-5" />
             </span>
           </div>
-
-          <!-- Products for this section -->
-          <div v-if="getSectionProducts(section.sectionId).length > 0" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div
-              v-for="p in getSectionProducts(section.sectionId)"
-              :key="p.productId"
-              class="bg-white/3 border border-white/6 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:border-gold-400/20 hover:shadow-xl"
-              @click="() => { navigateTo(`/product-detail/${p.productId}`) }"
-            >
-              <div class="h-40 relative overflow-hidden flex items-center justify-center bg-dark-600">
-                <img
-                  v-if="p.coverImageUrl"
-                  :src="p.coverImageUrl"
-                  :alt="localeName(p.name)"
-                  class="w-full h-full object-cover"
-                />
-                <UIcon v-else name="i-heroicons-sparkles" class="w-10 h-10 text-gold-400/50" />
-                <UBadge
-                  v-if="p.tags?.length"
-                  color="primary"
-                  size="xs"
-                  class="absolute top-2.5 left-2.5 uppercase font-bold"
-                >
-                  {{ p.tags[0] }}
-                </UBadge>
-              </div>
-              <div class="p-3.5">
-                <div class="text-[13px] font-bold text-white leading-tight mb-1 truncate">
-                  {{ localeName(p.name) }}
-                </div>
-                <div class="text-[11px] text-gray-500 leading-tight mb-2.5">{{ p.category }}</div>
-                <div class="flex justify-between items-center">
-                  <span class="text-lg font-black text-red-400">
-                    <small class="text-[11px]">{{ p.priceCurrency }}</small>{{ p.priceAmount }}
-                  </span>
-                  <span v-if="p.soldOut" class="text-[10px] text-zinc-500">{{ $t('common.soldOut') }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <!-- Section Empty State -->
-          <div v-else class="py-10 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center flex flex-col items-center justify-center">
-            <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-2.5 text-gold-400">
-              <UIcon name="i-heroicons-shopping-bag" class="w-6 h-6" />
-            </div>
-            <div class="text-xs font-medium text-zinc-400">{{ $t('home.noSectionProducts') }}</div>
-          </div>
-        </section>
-
-        <!-- Empty state when no sections returned -->
-        <div v-if="productSections.length === 0" class="my-8 py-16 px-4 border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-center flex flex-col items-center justify-center">
-          <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-gold-400">
-            <UIcon name="i-heroicons-sparkles" class="w-8 h-8" />
-          </div>
-          <h3 class="text-base font-bold text-white mb-1.5">{{ $t('home.noRecommendations') }}</h3>
-          <p class="text-xs text-zinc-400 max-w-sm mb-6">{{ $t('home.noRecommendationsDesc') }}</p>
-          <UButton
-            to="/products"
-            color="primary"
-            size="md"
-            class="rounded-xl font-bold px-6"
-          >
-            {{ $t('home.browseAll') }}
-          </UButton>
+          <div class="h-card text-white">{{ s.title }}</div>
+          <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ s.desc }}</p>
         </div>
-      </template>
+      </div>
+    </section>
 
-    </div>
-    <AppFooter />
+    <!-- ── FAQ ───────────────────────────────────────────────────────────── -->
+    <section v-if="faqItems.length">
+      <SectionHeading :title="$t('home.faqTitle')" :subtitle="$t('home.faqSubtitle')">
+        <NuxtLink to="/customer-service" class="btn btn--tonal btn--sm no-underline">{{ $t('home.faqMore') }}</NuxtLink>
+      </SectionHeading>
+      <FaqAccordion :items="faqItems" />
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { HomepageSection, HomeProduct } from '~/generated/api/consumer_bff.pb'
+import type { BannerItem, HomepageSection, ConsumerCategoryItem, FaqItem } from '~/generated/api/consumer_bff.pb'
 
+const { t } = useI18n()
 const homeApi = useHomeApi()
-const { t, locale } = useI18n()
+const productApi = useProductApi()
+const ticketApi = useTicketApi()
 
-// ─── Banners ──────────────────────────────────────────────────────────────
-const banners = ref<{ id: string; imageUrl: string; title: string; ctaUrl: string; badgeText: string }[]>([])
-const bannersLoading = ref(true)
-
-// ─── Sections ─────────────────────────────────────────────────────────────
+const loading = ref(true)
+const banners = ref<BannerItem[]>([])
 const productSections = ref<HomepageSection[]>([])
-const sectionsLoading = ref(true)
+const categories = ref<ConsumerCategoryItem[]>([])
+const faqItems = ref<FaqItem[]>([])
 
-/** sectionId → products */
-const sectionProducts = ref<Record<string, HomeProduct[]>>({})
+const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
+const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
 
-/** 安全获取板块商品列表，防止 TS 对象未定义类型报错 */
-function getSectionProducts(sectionId: string): HomeProduct[] {
-  return sectionProducts.value[sectionId] || []
-}
-
-/** 后端已按请求语言投影为单语言串，直接返回 */
-function localeName(name: string | { [k: string]: string } | undefined): string {
-  if (!name) return ''
-  if (typeof name === 'string') return name
-  return name[locale.value] || name['zh-CN'] || name['en-US'] || Object.values(name)[0] || ''
-}
-
-// ─── Data fetching ─────────────────────────────────────────────────────────
-
-/**
- * 单一聚合接口：一次返回 banner + 板块 + 板块内商品
- * GET /v1/consumer/homepage
- */
-async function loadHomepage() {
-  bannersLoading.value = true
-  sectionsLoading.value = true
-  try {
-    const res = await homeApi.getHomepage()
-
-    // 映射 BannerItem 字段（linkUrl → ctaUrl）
-    banners.value = (res.banners ?? []).map(b => ({
-      id: b.id,
-      imageUrl: b.imageUrl,
-      title: b.title,
-      ctaUrl: b.linkUrl,
-      badgeText: b.subtitle || b.ctaText || '',
-    }))
-
-    // sections 内已含 products（≤50 条），直接填入，无需二次请求
-    const sortedSections = (res.sections ?? []).sort((a, b) => a.sortOrder - b.sortOrder)
-    productSections.value = sortedSections
-    for (const section of sortedSections) {
-      sectionProducts.value[section.sectionId] = section.products ?? []
-    }
-
-    // 如果接口未配置或未返回任何板块，兜底查询商品列表展示“热门推荐”
-    if (productSections.value.length === 0) {
-      try {
-        const productApi = useProductApi()
-        const prodRes = await productApi.listProducts({ page: 1, pageSize: 8 })
-        if (prodRes.items && prodRes.items.length > 0) {
-          const fallbackSectionId = 'fallback-hot-products'
-          const fallbackProducts: HomeProduct[] = prodRes.items.map(item => ({
-            productId: item.productId,
-            name: item.name,
-            category: item.category,
-            coverImageUrl: item.coverImageUrl,
-            priceAmount: (Number(item.priceAmount || 0) / 100).toFixed(2),
-            priceCurrency: item.priceCurrency || 'USD',
-            tags: item.tags || [],
-            soldOut: item.soldOut || false,
-          }))
-
-          const fallbackSection: HomepageSection = {
-            sectionId: fallbackSectionId,
-            name: t('home.hotPicks'),
-            sectionType: 'hot_game',
-            sortOrder: 1,
-            activityUrl: '',
-            customContent: '',
-            productCount: fallbackProducts.length,
-            products: fallbackProducts,
-          }
-          productSections.value = [fallbackSection]
-          sectionProducts.value[fallbackSectionId] = fallbackProducts
-        }
-      } catch {}
-    }
-  } catch {
-    banners.value = []
-    productSections.value = []
-  } finally {
-    bannersLoading.value = false
-    sectionsLoading.value = false
-  }
-}
-
-// ─── Fallback static slides ────────────────────────────────────────────────
-const fallbackSlides = computed(() => [
-  {
-    kicker: t('home.limitedDeal'),
-    title: `${t('home.limitedDeal')}<span class="text-gold-400"></span><br />${t('home.instantTopup')}`,
-    description: '',
-    buttonText: t('home.buyNow'),
-    badge: t('home.bestDeal'),
-    link: '/products',
-    wrapperClass: 'sm:px-8',
-  },
-  {
-    kicker: t('home.hotPicksBadge'),
-    title: `${t('home.hotPicksBadge')}<span class="text-gold-400"></span><br />${t('home.fastDelivery')}`,
-    description: '',
-    buttonText: t('home.viewRecommendation'),
-    badge: t('home.hotPicksBadge'),
-    link: '/products',
-    wrapperClass: 'sm:px-8',
-  },
+const stats = computed(() => [
+  { value: '200+', label: t('home.stat1') },
+  { value: '1.2M', label: t('home.stat2') },
+  { value: '< 2 min', label: t('home.stat3') },
 ])
 
-// ─── Init ──────────────────────────────────────────────────────────────────
-onMounted(() => {
-  loadHomepage()
-})
+const perks = computed(() => [
+  { icon: 'i-lucide-badge-check', title: t('home.perk1'), desc: t('home.perk1Desc') },
+  { icon: 'i-lucide-coins', title: t('home.perk2'), desc: t('home.perk2Desc') },
+  { icon: 'i-lucide-shield-check', title: t('home.perk3'), desc: t('home.perk3Desc') },
+  { icon: 'i-lucide-wallet', title: t('home.perk4'), desc: t('home.perk4Desc') },
+])
+
+const steps = computed(() => [
+  { icon: 'i-lucide-mouse-pointer-click', title: t('home.step1'), desc: t('home.step1Desc') },
+  { icon: 'i-lucide-clipboard-pen', title: t('home.step2'), desc: t('home.step2Desc') },
+  { icon: 'i-lucide-zap', title: t('home.step3'), desc: t('home.step3Desc') },
+])
+
+async function load() {
+  loading.value = true
+  const [home, cats, faq] = await Promise.allSettled([
+    homeApi.getHomepage(),
+    productApi.listCategories(),
+    ticketApi.getFaq(),
+  ])
+
+  if (home.status === 'fulfilled') {
+    banners.value = [...(home.value.banners ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 3)
+    productSections.value = [...(home.value.sections ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
+  }
+  if (cats.status === 'fulfilled') {
+    categories.value = [...(cats.value.items ?? [])].filter(c => !c.parentId).sort((a, b) => a.sort - b.sort)
+  }
+  if (faq.status === 'fulfilled') faqItems.value = (faq.value.items ?? []).slice(0, 5)
+
+  // Fallback: no configured sections → show a "hot picks" block from the catalog
+  if (!productSections.value.length) {
+    try {
+      const res = await productApi.listProducts({ page: 1, pageSize: 8, sort: 'sales_desc' })
+      if (res.items?.length) {
+        productSections.value = [{
+          sectionId: 'fallback', name: t('home.hotPicks'), sectionType: 'hot_game', sortOrder: 1,
+          activityUrl: '', customContent: '', productCount: res.items.length,
+          products: res.items.map(i => ({
+            productId: i.productId, name: i.name, coverImageUrl: i.coverImageUrl,
+            priceAmount: (Number(i.priceAmount || 0) / 100).toFixed(2), priceCurrency: i.priceCurrency || 'USD',
+            category: i.category, tags: i.tags || [], soldOut: i.soldOut,
+          })),
+        }]
+      }
+    } catch {}
+  }
+  loading.value = false
+}
+
+onMounted(load)
 </script>

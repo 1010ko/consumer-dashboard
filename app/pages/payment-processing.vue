@@ -1,106 +1,49 @@
 <template>
-  <div class="min-h-screen bg-[#0a0a0f] flex items-center justify-center p-5 relative overflow-hidden">
-    <!-- Decorative glow orbs -->
-    <div class="absolute -top-[100px] -right-[100px] w-[400px] h-[400px] rounded-full bg-[radial-gradient(circle,rgba(255,215,0,0.06),transparent_70%)]" />
-    <div class="absolute -bottom-[80px] -left-[80px] w-[300px] h-[300px] rounded-full bg-[radial-gradient(circle,rgba(255,215,0,0.06),transparent_70%)]" />
+  <div class="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10 text-center">
+    <NuxtLink to="/" class="mb-10 inline-flex no-underline">
+      <img src="/logo.png" alt="FuloMax" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-auto" />
+    </NuxtLink>
 
-    <div class="w-full max-w-[520px] relative z-[1] text-center">
-      <!-- ── Step Indicator ── -->
-      <div class="flex items-center justify-center mb-10">
-        <div class="flex flex-col items-center gap-2">
-          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-emerald-500 border-emerald-500 text-white">
-            ✓
-          </div>
-          <span class="text-xs text-white/50">{{ $t('paymentProcessing.stepSubmit') }}</span>
+    <UIcon name="i-lucide-loader-circle" class="size-10 animate-spin text-accent" />
+
+    <h1 class="h-section mt-6 text-white">{{ $t('paymentProcessing.title') }}</h1>
+    <p class="sub mt-2 max-w-sm">{{ $t('paymentProcessing.subTitle') }}</p>
+
+    <span v-if="orderNo" class="badge badge--neutral mt-4 h-6 px-2 font-mono text-xs">{{ orderNo }}</span>
+
+    <!-- Order summary -->
+    <div v-if="orderDetail" class="card mt-6 w-full max-w-sm p-4 text-left">
+      <div class="flex flex-col gap-2 text-sm">
+        <div class="flex justify-between gap-4">
+          <span class="text-n56">{{ $t('paymentProcessing.productName') }}</span>
+          <span class="truncate font-semibold text-white">{{ productName }}</span>
         </div>
-
-        <div class="w-15 h-0.5 bg-gold-400 mx-2 mb-6" />
-
-        <div class="flex flex-col items-center gap-2">
-          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-gold-400/20 border-gold-400 text-gold-400 shadow-[0_0_20px_rgba(255,215,0,0.3)]">
-            2
-          </div>
-          <span class="text-xs text-gold-400">{{ $t('paymentProcessing.stepWaiting') }}</span>
+        <div class="flex justify-between gap-4">
+          <span class="text-n56">{{ $t('paymentProcessing.payAmount') }}</span>
+          <span class="font-extrabold tabular-nums tracking-tight text-white">{{ payCurrencySymbol }}{{ payAmountFormatted }}</span>
         </div>
-
-        <div class="w-15 h-0.5 bg-white/10 mx-2 mb-6" />
-
-        <div class="flex flex-col items-center gap-2">
-          <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 bg-white/8 border-white/15 text-white/50">
-            3
-          </div>
-          <span class="text-xs text-white/50">{{ $t('paymentProcessing.stepDone') }}</span>
+        <div class="flex justify-between gap-4">
+          <span class="text-n56">{{ $t('paymentProcessing.accountInfo') }}</span>
+          <span class="truncate font-semibold text-white">{{ orderDetail.accountInfo || $t('paymentProcessing.none') }}</span>
         </div>
       </div>
+    </div>
 
-      <!-- Spinner -->
-      <div class="w-[120px] h-[120px] relative mx-auto mb-6">
-        <div class="absolute inset-0 rounded-full border-[3px] border-transparent border-t-gold-400 animate-[spin_1s_linear_infinite]" />
-        <div class="absolute inset-3 rounded-full border-[3px] border-transparent border-b-gold-400 animate-[spin_1.5s_linear_infinite_reverse]" />
-        <div class="absolute inset-6 rounded-full border-[3px] border-transparent border-l-gold-400 animate-[spin_2s_linear_infinite]" />
-        <div class="absolute inset-9 flex items-center justify-center text-xl font-black text-gold-400">
-          <UIcon name="i-heroicons-credit-card" class="w-8 h-8 text-gold-400" />
-        </div>
-      </div>
+    <p class="mt-6 max-w-sm text-xs font-semibold leading-4 text-n56">{{ $t('paymentProcessing.paidTip') }}</p>
 
-      <div class="text-xl font-bold text-white mb-2">{{ $t('paymentProcessing.title') }}</div>
-      <div class="text-sm text-white/50 mb-6">{{ $t('paymentProcessing.subTitle') }}</div>
-
-      <!-- Real Order Info -->
-      <div v-if="orderDetail" class="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4 text-left mb-6 space-y-2 text-xs">
-        <div class="flex justify-between text-zinc-400">
-          <span>{{ $t('paymentProcessing.orderNo') }}</span>
-          <span class="text-white font-mono font-bold">{{ orderNo }}</span>
-        </div>
-        <div class="flex justify-between text-zinc-400">
-          <span>{{ $t('paymentProcessing.productName') }}</span>
-          <span class="text-white font-medium truncate max-w-[200px]">{{ productName }}</span>
-        </div>
-        <div class="flex justify-between text-zinc-400">
-          <span>{{ $t('paymentProcessing.payAmount') }}</span>
-          <span class="text-gold-400 font-extrabold text-sm">{{ payCurrencySymbol }} {{ payAmountFormatted }}</span>
-        </div>
-        <div class="flex justify-between text-zinc-400">
-          <span>{{ $t('paymentProcessing.accountInfo') }}</span>
-          <span class="text-white font-medium">{{ orderDetail.accountInfo || $t('paymentProcessing.none') }}</span>
-        </div>
-      </div>
-
-      <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs text-amber-400 mb-6">
-        {{ $t('paymentProcessing.paidTip') }}
-      </div>
-
-      <!-- Actions -->
-      <div class="space-y-3">
-        <UButton
-          block
-          size="lg"
-          class="bg-gradient-to-br from-gold-400 to-[#ffaa00] text-[#0a0a0f] font-extrabold rounded-xl cursor-pointer shadow-lg"
-          @click="handleGoToCashier"
-        >
-          {{ $t('paymentProcessing.goToCashier') }}
-        </UButton>
-        <UButton
-          block
-          variant="outline"
-          color="neutral"
-          size="lg"
-          class="rounded-xl cursor-pointer text-white border-white/20"
-          @click="checkStatusManual(true)"
-        >
-          {{ $t('paymentProcessing.refreshStatus') }}
-        </UButton>
-        <UButton
-          block
-          variant="subtle"
-          color="neutral"
-          size="lg"
-          class="rounded-xl cursor-pointer"
-          @click="handleCancelPay"
-        >
-          {{ $t('paymentProcessing.cancelPay') }}
-        </UButton>
-      </div>
+    <!-- Actions -->
+    <div class="mt-6 flex w-full max-w-sm flex-col gap-2">
+      <button type="button" class="btn btn--tonal btn--md w-full" @click="handleGoToCashier">
+        <UIcon name="i-lucide-external-link" class="size-4" />
+        {{ $t('paymentProcessing.goToCashier') }}
+      </button>
+      <button type="button" class="btn btn--tonal btn--md w-full" @click="checkStatusManual(true)">
+        <UIcon name="i-lucide-refresh-cw" class="size-4" />
+        {{ $t('paymentProcessing.refreshStatus') }}
+      </button>
+      <button type="button" class="btn btn--ghost btn--md w-full" @click="handleCancelPay">
+        {{ $t('paymentProcessing.cancelPay') }}
+      </button>
     </div>
   </div>
 </template>
@@ -127,9 +70,10 @@ const currencySymbolMap: Record<string, string> = {
 
 const productName = computed(() => {
   if (orderDetail.value?.items && orderDetail.value.items.length > 0) {
-    return orderDetail.value.items[0].name || orderDetail.value.items[0].title || t('common.details')
+    const first = orderDetail.value.items[0]
+    return first.productName || first.name || first.title || t('common.details')
   }
-  return orderDetail.value?.brief?.name || t('common.details')
+  return orderDetail.value?.brief?.productName || orderDetail.value?.brief?.name || t('common.details')
 })
 
 const payAmountFormatted = computed(() => {
@@ -235,6 +179,3 @@ onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
 })
 </script>
-
-<style scoped>
-</style>

@@ -16,6 +16,7 @@ export function useApi() {
     path: string,
     options: Parameters<typeof $fetch>[1] = {},
   ): Promise<T> {
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(options.headers as Record<string, string> | undefined),

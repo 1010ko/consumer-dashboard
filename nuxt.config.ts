@@ -6,18 +6,27 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL,
+      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL ?? "",
     },
   },
   app: {
     pageTransition: { name: "page", mode: "out-in" },
     layoutTransition: { name: "layout", mode: "out-in" },
     head: {
+      htmlAttrs: { lang: "zh-CN" },
+      title: "FuloMax",
       meta: [
+        { name: "theme-color", content: "#070708" },
         {
           name: "viewport",
           content:
             "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+        },
+      ],
+      style: [
+        {
+          textContent:
+            "html, body { background-color: #070708 !important; color: #ffffff !important; }\nimg[src*='logo'] { width: 32px !important; height: 32px !important; max-width: 32px !important; max-height: 32px !important; object-fit: contain !important; }\n.iconify { width: 1.25rem; height: 1.25rem; display: inline-block; vertical-align: middle; }",
         },
       ],
     },

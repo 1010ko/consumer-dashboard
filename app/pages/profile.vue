@@ -1,918 +1,705 @@
 <template>
-  <div class="profile-page min-h-screen bg-[#0a0a0f] text-white pb-16">
+  <div class="flex flex-col gap-4">
     <PageHeader :title="$t('profile.title')" back="/" />
 
-    <!-- Loading skeleton -->
-    <div v-if="loading" class="max-w-4xl mx-auto px-4 py-6 animate-pulse space-y-6">
-      <div class="h-24 bg-white/3 border border-white/6 rounded-2xl"></div>
-      <div class="h-36 bg-white/3 border border-white/6 rounded-2xl"></div>
-      <div class="h-48 bg-white/3 border border-white/6 rounded-2xl"></div>
+    <!-- Loading -->
+    <template v-if="loading">
+      <div class="skeleton h-24" />
+      <div class="grid grid-cols-2 gap-3 tab:grid-cols-4">
+        <div v-for="n in 4" :key="n" class="skeleton h-[72px]" />
+      </div>
+      <div class="skeleton h-72" />
+      <div class="skeleton h-48" />
+    </template>
+
+    <!-- Error -->
+    <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
+      <UIcon name="i-lucide-circle-alert" class="mb-3 size-8 text-n32" />
+      <div class="text-sm font-bold text-white">{{ error }}</div>
+      <button class="btn btn--tonal btn--sm mt-5" @click="fetchData">{{ $t('profile.reload') }}</button>
     </div>
 
-    <!-- Error state -->
-    <div v-else-if="error" class="max-w-4xl mx-auto px-4 py-12 text-center">
-      <div class="text-4xl mb-4">⚠️</div>
-      <div class="text-zinc-400 text-sm mb-4">{{ error }}</div>
-      <UButton color="primary" size="sm" class="bg-[#ffd700] text-black font-semibold hover:bg-[#e6a800]" @click="fetchData">
-        {{ $t('profile.reload') }}
-      </UButton>
-    </div>
-
-    <!-- Main Content -->
-    <div v-else class="max-w-4xl mx-auto px-4 py-6 space-y-5">
-      <!-- 1. Header User Info Row -->
-      <div class="flex items-center justify-between bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 backdrop-blur-md">
-        <div class="flex items-center gap-4">
-          <!-- Avatar -->
-          <div class="relative w-16 h-16 rounded-full bg-gradient-to-br from-[#ffd700] to-[#ffaa00] flex items-center justify-center text-2xl font-extrabold text-[#0a0a0f] shrink-0 border-2 border-white/10 shadow-lg">
-            {{ profile?.avatarInitial || profile?.nickname?.charAt(0) || authStore.user?.nickname?.charAt(0) || '?' }}
+    <template v-else>
+      <!-- ── Identity ─────────────────────────────────────────────────────── -->
+      <section class="card flex flex-col gap-5 p-5 desk:flex-row desk:items-center desk:justify-between">
+        <div class="flex min-w-0 items-center gap-4">
+          <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent text-xl font-extrabold text-ink">
+            {{ avatarInitial }}
           </div>
-
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="text-xl font-bold tracking-tight text-white">{{ profile?.nickname || authStore.user?.nickname || ('profile.user') }}</span>
-              <!-- VIP Level Badge -->
-              <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border bg-gradient-to-r from-[#ffd700]/15 to-[#ffaa00]/10 border-[#ffd700]/30 text-[#ffd700]">
-                <UIcon name="i-heroicons-sparkles" class="w-3 h-3" />
-                {{ profile?.memberLevel || 'VIP 1' }}
-              </span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="h-card truncate text-white">{{ displayName }}</span>
+              <span class="badge badge--accent">{{ profile?.memberLevel || 'VIP 1' }}</span>
             </div>
-
-            <div class="text-xs text-zinc-400 flex items-center gap-3">
-              <span v-if="(authStore.user as any)?.email || (profile as any)?.email">{{ (authStore.user as any)?.email || (profile as any)?.email }}</span>
-              <span v-if="(authStore.user as any)?.phone || (profile as any)?.phone">{{ (authStore.user as any)?.phone || (profile as any)?.phone }}</span>
+            <div class="mt-0.5 flex flex-wrap gap-x-3 text-sm text-n56">
+              <span v-if="userEmail" class="truncate">{{ userEmail }}</span>
+              <span v-if="userPhone" class="tabular-nums">{{ userPhone }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Settings Gear Button -->
-        <button
-          class="w-10 h-10 rounded-full bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-zinc-300 hover:text-[#ffd700] hover:bg-[#ffd700]/10 hover:border-[#ffd700]/30 transition-all cursor-pointer"
-          :title="$t('profile.systemSettings')"
-          @click="showSettingsModal = true"
+        <div class="grid grid-cols-5 gap-2 border-t border-n8 pt-4 desk:flex desk:gap-8 desk:border-0 desk:pt-0">
+          <NuxtLink
+            v-for="s in stats"
+            :key="s.label"
+            :to="s.to"
+            class="group flex flex-col items-center no-underline desk:items-end"
+          >
+            <span class="text-lg font-extrabold tabular-nums tracking-tight text-white transition-colors duration-150 group-hover:text-accent">{{ s.value }}</span>
+            <span class="text-xs font-semibold text-n56">{{ s.label }}</span>
+          </NuxtLink>
+        </div>
+      </section>
+
+      <!-- ── Quick links ──────────────────────────────────────────────────── -->
+      <div class="grid grid-cols-2 gap-3 tab:grid-cols-4">
+        <NuxtLink
+          v-for="q in quickLinks"
+          :key="q.to"
+          :to="q.to"
+          class="card card--hover flex items-center gap-3 p-4 no-underline"
         >
-          <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5" />
-        </button>
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+            <UIcon :name="q.icon" class="size-5" />
+          </span>
+          <div class="min-w-0">
+            <div class="truncate text-sm font-bold tracking-tight text-white">{{ q.label }}</div>
+            <div v-if="q.sub" class="truncate text-xs font-semibold text-n56">{{ q.sub }}</div>
+          </div>
+        </NuxtLink>
       </div>
 
-      <!-- 2. Order Stats Section -->
-      <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5 backdrop-blur-md">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-clipboard-document-list" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('profile.myOrders') }}
-          </h2>
-          <NuxtLink to="/orders?tab=all" class="text-xs text-zinc-400 hover:text-[#ffd700] flex items-center gap-0.5 transition-colors">
-            {{ $t('profile.allOrders') }}
-            <UIcon name="i-heroicons-chevron-right" class="w-3.5 h-3.5" />
-          </NuxtLink>
-        </div>
-
-        <div class="grid grid-cols-4 gap-3">
-          <button
-            class="stat-card group"
-            @click="navigateTo('/orders?tab=all')"
-          >
-            <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ totalOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statAll') }}</span>
-          </button>
-
-          <button
-            class="stat-card group"
-            @click="navigateTo('/orders?tab=pending_payment')"
-          >
-            <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ pendingOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statPending') }}</span>
-          </button>
-
-          <button
-            class="stat-card group relative"
-            @click="navigateTo('/orders?tab=paid')"
-          >
-            <!-- Pulsing red dot if active -->
-            <span v-if="processingOrdersCount > 0" class="absolute top-2 right-4 w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-            <span v-if="processingOrdersCount > 0" class="absolute top-2 right-4 w-2 h-2 rounded-full bg-red-500"></span>
-            <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ processingOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statProcessing') }}</span>
-          </button>
-
-          <button
-            class="stat-card group"
-            @click="navigateTo('/orders?tab=completed')"
-          >
-            <span class="text-xl font-extrabold text-[#ffd700] group-hover:scale-105 transition-transform">{{ completedOrdersCount }}</span>
-            <span class="text-xs text-zinc-400 mt-1">{{ $t('profile.statCompleted') }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 3. Categorized Menu Navigation -->
-      <!-- Section 1: 交易与服务 -->
-      <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md">
-        <div class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">
-          {{ $t('profile.groupTrading') }}
-        </div>
-        <div class="divide-y divide-white/[0.05]">
-          <!-- 我的余额 -->
-          <NuxtLink to="/balance" class="menu-item group">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-wallet" class="w-5 h-5 text-[#ffd700]" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.myBalance') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.approx') }} {{ displayBalance }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-          </NuxtLink>
-
-          <!-- 我的优惠券 -->
-          <NuxtLink to="/coupons" class="menu-item group">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-ticket" class="w-5 h-5 text-[#ffd700]" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.myCoupons') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.couponsAvailable', { count: availableCouponsCount }) }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-          </NuxtLink>
-
-          <!-- 交易记录 -->
-          <div class="menu-item group" @click="openTxHistoryModal">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-clock" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.txHistory') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.txHistorySub') }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
+      <!-- ── Account security ─────────────────────────────────────────────── -->
+      <section class="card">
+        <div class="flex items-center justify-between border-b border-n8 px-5 py-4">
+          <div>
+            <h2 class="h-card text-white">{{ $t('profile.accountSecurity') }}</h2>
+            <p class="text-xs font-semibold text-n56">{{ $t('profile.accountSecuritySub') }}</p>
           </div>
         </div>
-      </div>
-
-      <!-- Section 2: 个人中心 -->
-      <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md">
-        <div class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">
-          {{ $t('profile.groupPersonal') }}
-        </div>
-        <div class="divide-y divide-white/[0.05]">
-          <!-- 使用管理 -->
-          <div class="menu-item group" @click="showRedeemModal = true">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-gift" class="w-5 h-5 text-[#ffd700]" />
+        <div class="divide-y divide-n8">
+          <!-- Login password -->
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.loginPassword') }}</div>
+              <div class="text-xs text-n56">{{ $t('profile.loginPasswordTip') }}</div>
             </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.redeemManagement') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.redeemManagementSub') }}</div>
+            <div class="ml-auto flex items-center gap-3">
+              <span class="text-sm font-semibold tracking-widest text-n72">••••••</span>
+              <button class="btn btn--tonal btn--sm" @click="showChangePwdModal = true">{{ $t('profile.modify') }}</button>
             </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
           </div>
 
-          <!-- 收货管理 -->
-          <div class="menu-item group" @click="openReceivingModal">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-envelope" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
+          <!-- Payment password -->
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.payPassword') }}</div>
+              <div class="text-xs text-n56">{{ hasPaymentPassword ? $t('profile.payPasswordSetDesc') : $t('profile.payPasswordUnsetDesc') }}</div>
             </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.receivingManagement') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.receivingManagementSub') }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-
-          <!-- 我的收藏 -->
-          <div class="menu-item group" @click="openFavoritesModal">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-heart" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.myFavorites') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.favoritesCount', { count: favoritesList.length }) }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Section 3: 账户与帮助 -->
-      <div class="bg-white/[0.03] border border-white/[0.07] rounded-2xl overflow-hidden backdrop-blur-md">
-        <div class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">
-          {{ $t('profile.groupAccount') }}
-        </div>
-        <div class="divide-y divide-white/[0.05]">
-          <!-- 账号安全 -->
-          <div class="menu-item group" @click="showSecurityModal = true">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-shield-check" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.accountSecurity') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.accountSecuritySub') }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-
-          <!-- 帮助中心 -->
-          <NuxtLink to="/customer-service" class="menu-item group">
-            <div class="menu-icon-wrap">
-              <UIcon name="i-heroicons-question-mark-circle" class="w-5 h-5 text-zinc-300 group-hover:text-[#ffd700]" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white group-hover:text-[#ffd700] transition-colors">{{ $t('profile.helpCenter') }}</div>
-              <div class="text-xs text-zinc-400">{{ $t('profile.helpCenterSub') }}</div>
-            </div>
-            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-0.5 transition-transform" />
-          </NuxtLink>
-        </div>
-      </div>
-
-      <!-- 4. Logout Button -->
-      <button
-        class="w-full py-3.5 rounded-2xl border border-red-500/20 bg-red-500/5 text-red-400 font-semibold text-sm hover:bg-red-500/10 hover:border-red-500/40 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
-        @click="showLogoutConfirm = true"
-      >
-        <UIcon name="i-heroicons-arrow-right-on-rectangle" class="w-5 h-5" />
-        {{ $t('profile.logout') }}
-      </button>
-    </div>
-
-    <!-- ==================== MODALS ==================== -->
-    <!-- 1. 使用管理 Modal -->
-    <UModal v-model:open="showRedeemModal" :ui="{ content: 'max-w-lg' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold flex items-center gap-2 text-[#ffd700]">
-            <UIcon name="i-heroicons-gift" class="w-5 h-5" />
-            {{ $t('profile.redeemModalTitle') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showRedeemModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-      <template #body>
-        <div class="space-y-4">
-          <!-- 兑换码输入框 -->
-          <div class="space-y-2">
-            <div class="flex gap-2">
-              <input
-                v-model="redeemCode"
-                type="text"
-                :placeholder="$t('profile.redeemPlaceholder')"
-                class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#ffd700]"
-              />
+            <div class="ml-auto flex items-center gap-3">
+              <span v-if="hasPaymentPassword" class="text-sm font-semibold tracking-widest text-n72">••••••</span>
               <button
-                class="px-5 py-2.5 bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-sm rounded-xl hover:opacity-90 active:scale-95 transition-all cursor-pointer"
-                @click="submitRedeemCode"
+                v-if="hasPaymentPassword"
+                class="btn btn--tonal btn--sm"
+                @click="showChangePayPwdModal = true"
               >
-                {{ $t('profile.redeemBtn') }}
+                {{ $t('profile.modify') }}
               </button>
-            </div>
-            <div class="text-xs text-zinc-400 flex items-center gap-1">
-              <UIcon name="i-heroicons-information-circle" class="w-4 h-4 text-[#ffd700]" />
-              {{ $t('profile.redeemDesc') }}
-            </div>
-          </div>
-
-          <!-- Tabs: 可使用 vs 使用记录 -->
-          <div class="flex gap-2 border-b border-white/10 pb-2">
-            <button
-              class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer"
-              :class="redeemTab === 'available' ? 'bg-[#ffd700]/15 text-[#ffd700]' : 'text-zinc-400 hover:text-white'"
-              @click="redeemTab = 'available'"
-            >
-              {{ $t('profile.redeemAvailableTab', { count: redeemAvailableList.length }) }}
-            </button>
-            <button
-              class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer"
-              :class="redeemTab === 'history' ? 'bg-[#ffd700]/15 text-[#ffd700]' : 'text-zinc-400 hover:text-white'"
-              @click="redeemTab = 'history'"
-            >
-              {{ $t('profile.redeemHistoryTab') }}
-            </button>
-          </div>
-
-          <!-- Tab Content -->
-          <div v-if="redeemTab === 'available'" class="space-y-3 max-h-72 overflow-y-auto pr-1">
-            <div v-for="item in redeemAvailableList" :key="item.id" class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-[#ffd700]/10 flex items-center justify-center text-xl text-[#ffd700]">
-                  {{ item.icon }}
-                </div>
-                <div>
-                  <div class="text-sm font-bold text-white flex items-center gap-2">
-                    {{ item.name }}
-                    <span
-                      class="text-[10px] px-2 py-0.5 rounded font-medium"
-                      :class="item.type === 'direct' ? 'bg-green-500/15 text-green-400' : 'bg-[#ffd700]/15 text-[#ffd700]'"
-                    >
-                      {{ item.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
-                    </span>
-                  </div>
-                  <div class="text-xs text-zinc-400 mt-0.5">{{ item.desc }}</div>
-                </div>
-              </div>
-              <button
-                class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] transition-colors cursor-pointer"
-                @click="openDirectRecharge(item)"
-              >
-                {{ $t('profile.useNow') }}
+              <button v-else class="btn btn--accent-soft btn--sm" @click="showSetPayPwdModal = true">
+                {{ $t('profile.set') }}
               </button>
             </div>
           </div>
 
-          <div v-else class="max-h-72 overflow-y-auto pr-1">
-            <table class="w-full text-xs text-left">
-              <thead class="text-zinc-400 border-b border-white/10">
-                <tr>
-                  <th class="py-2">{{ $t('profile.redeemTime') }}</th>
-                  <th class="py-2">{{ $t('profile.redeemProduct') }}</th>
-                  <th class="py-2">{{ $t('profile.redeemType') }}</th>
-                  <th class="py-2 text-right">{{ $t('profile.redeemStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5">
-                <tr v-for="(h, idx) in redeemHistoryList" :key="idx" class="text-zinc-300">
-                  <td class="py-2.5">{{ h.time }}</td>
-                  <td class="py-2.5 font-medium text-white">{{ h.name }}</td>
-                  <td class="py-2.5">
-                    <span :class="h.type === 'direct' ? 'text-green-400' : 'text-[#ffd700]'">{{ h.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}</span>
-                  </td>
-                  <td class="py-2.5 text-right font-semibold" :class="h.status === 'used' ? 'text-green-400' : 'text-red-400'">{{ h.status === 'used' ? $t('profile.statusUsed') : $t('profile.statusExpired') }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </template>
-    </UModal>
-
-    <!-- 2. 直充使用弹窗 -->
-    <UModal v-model:open="showDirectRechargeModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-bolt" class="w-5 h-5 text-green-400" />
-            {{ $t('profile.useNowTitle', { name: activeRechargeItem?.name }) }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showDirectRechargeModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-      <template #body>
-        <div class="space-y-4">
-          <div class="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs text-zinc-300 flex items-start gap-2">
-            <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
-            <span>{{ $t('profile.directWarning') }}</span>
-          </div>
-
-          <div class="space-y-3 bg-white/5 border border-white/10 rounded-xl p-4">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400 font-medium">{{ $t('profile.accountType') }} <span class="text-red-400">*</span></label>
-              <div class="flex gap-2">
-                <button
-                  class="flex-1 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-                  :class="rechargeForm.accountType === 'qq' ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400'"
-                  @click="rechargeForm.accountType = 'qq'"
-                >
-                  {{ $t('profile.accountTypeQQ') }}
-                </button>
-                <button
-                  class="flex-1 py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer"
-                  :class="rechargeForm.accountType === 'wechat' ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400'"
-                  @click="rechargeForm.accountType = 'wechat'"
-                >
-                  {{ $t('profile.accountTypeWechat') }}
-                </button>
-              </div>
+          <!-- Phone -->
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.phoneBinding') }}</div>
+              <div class="text-xs text-n56">{{ userPhone ? $t('profile.bound') : $t('profile.unbound') }}</div>
             </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400 font-medium">{{ $t('profile.directAccountLabel') }} <span class="text-red-400">*</span></label>
-              <input
-                v-model="rechargeForm.account"
-                type="text"
-                :placeholder="$t('profile.rechargePlaceholder')"
-                class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
-              />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-400 font-medium">{{ $t('profile.gameRegion') }} <span class="text-red-400">*</span></label>
-              <USelect
-                v-model="rechargeForm.region"
-                value-key="value"
-                :items="[
-                  { label: $t('profile.qqIos'), value: 'ios-qq' },
-                  { label: $t('profile.qqAndroid'), value: 'android-qq' },
-                  { label: $t('profile.wechatIos'), value: 'ios-wechat' },
-                  { label: $t('profile.wechatAndroid'), value: 'android-wechat' }
-                ]"
-                class="w-full"
-              />
+            <div class="ml-auto flex items-center gap-3">
+              <span v-if="userPhone" class="text-sm font-semibold tabular-nums text-n72">{{ maskedPhone }}</span>
+              <button class="btn btn--sm" :class="userPhone ? 'btn--ghost' : 'btn--tonal'" @click="showBindPhoneModal = true">
+                {{ userPhone ? $t('profile.replace') : $t('profile.bind') }}
+              </button>
             </div>
           </div>
-        </div>
-      </template>
-      <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDirectRechargeModal = false">
-            {{ $t('profile.cancel') }}
-          </button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 active:scale-95 cursor-pointer" @click="submitDirectRecharge">
-            {{ $t('profile.confirmRecharge') }}
-          </button>
-        </div>
-      </template>
-    </UModal>
 
-    <!-- 3. 交易记录 Modal -->
-    <UModal v-model:open="showTxHistoryModal" :ui="{ content: 'max-w-xl' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-clock" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('profile.txHistory') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showTxHistoryModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-      <template #body>
-        <div class="space-y-4">
-          <div class="flex gap-2">
-            <button
-              v-for="filter in ['all', 'recharge', 'expense']"
-              :key="filter"
-              class="px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer"
-              :class="txFilter === filter ? 'bg-[#ffd700]/15 border-[#ffd700] text-[#ffd700]' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'"
-              @click="switchTxFilter(filter)"
-            >
-              {{ filter === 'all' ? ('profile.txStatementAll') : filter === 'recharge' ? ('profile.txStatementRecharge') : ('profile.txStatementExpense') }}
-            </button>
+          <!-- Email -->
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.emailBinding') }}</div>
+              <div class="text-xs text-n56">{{ userEmail ? $t('profile.bound') : $t('profile.unbound') }}</div>
+            </div>
+            <div class="ml-auto flex items-center gap-3">
+              <span v-if="userEmail" class="text-sm font-semibold text-n72">{{ maskedEmail }}</span>
+              <button class="btn btn--sm" :class="userEmail ? 'btn--ghost' : 'btn--tonal'" @click="showBindEmailModal = true">
+                {{ userEmail ? $t('profile.replace') : $t('profile.bind') }}
+              </button>
+            </div>
           </div>
 
-          <div class="max-h-80 overflow-y-auto pr-1">
-            <div v-if="txLoading" class="text-center py-8 text-xs text-zinc-400">{{ $t('common.loading') }}</div>
-            <table v-else-if="txList.length > 0" class="w-full text-xs text-left">
-              <thead class="text-zinc-400 border-b border-white/10">
-                <tr>
-                  <th class="py-2">{{ $t('profile.txTime') }}</th>
-                  <th class="py-2">{{ $t('profile.txType') }}</th>
-                  <th class="py-2">{{ $t('profile.txAmount') }}</th>
-                  <th class="py-2 text-right">{{ $t('profile.txStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5">
-                <tr v-for="(tx, idx) in txList" :key="idx" class="text-zinc-300">
-                  <td class="py-2.5">{{ tx.time }}</td>
-                  <td class="py-2.5 font-medium text-white">{{ tx.title }}</td>
-                  <td class="py-2.5 font-bold" :class="tx.amount.startsWith('+') ? 'text-green-400' : 'text-zinc-200'">{{ tx.amount }}</td>
-                  <td class="py-2.5 text-right font-semibold text-green-400">{{ $t('profile.txCompleted') }}</td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-else class="text-center py-8 text-xs text-zinc-400">{{ $t('profile.noTxHistory') }}</div>
+          <!-- Real-name verification -->
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.realnameAuth') }}</div>
+              <div class="text-xs text-n56">{{ $t('profile.realnameAuthDesc') }}</div>
+            </div>
+            <span class="badge badge--green ml-auto gap-1">
+              <UIcon name="i-lucide-badge-check" class="size-3" />
+              {{ $t('profile.verified') }}
+            </span>
           </div>
         </div>
-      </template>
-    </UModal>
+      </section>
 
-    <!-- 4. 收货管理（接收账号簿） Modal -->
-    <UModal v-model:open="showReceivingModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-inbox-stack" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('profile.receivingManagementHeader') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showReceivingModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
+      <!-- ── Receiving accounts ───────────────────────────────────────────── -->
+      <section class="card">
+        <div class="flex items-center justify-between gap-3 border-b border-n8 px-5 py-4">
+          <div class="min-w-0">
+            <h2 class="h-card text-white">{{ $t('profile.receivingManagement') }}</h2>
+            <p class="truncate text-xs font-semibold text-n56">{{ $t('profile.receivingManagementSub') }}</p>
+          </div>
+          <button class="btn btn--tonal btn--sm shrink-0 gap-1" @click="openAddReceiving">
+            <UIcon name="i-lucide-plus" class="size-4" />
+            {{ $t('profile.addReceiving') }}
           </button>
         </div>
-      </template>
-      <template #body>
-        <div class="space-y-4">
-          <div v-if="receivingAccountsLoading" class="text-center py-6 text-xs text-zinc-400">{{ $t('profile.loadingReceiving') }}</div>
 
-          <div v-else class="space-y-3 max-h-72 overflow-y-auto pr-1">
-            <div
-              v-for="acc in receivingAccountsList"
-              :key="acc.id || acc.content"
-              class="p-3.5 bg-white/5 border border-white/10 rounded-xl flex items-center justify-between hover:bg-white/10 transition-all"
-            >
-              <div class="space-y-0.5">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-white">{{ acc.label || (acc.accountType === 'email' ? ('profile.receivingEmailLabel') : ('profile.receivingPhoneLabel')) }}</span>
-                  <span v-if="acc.isDefault" class="text-[10px] px-2 py-0.5 rounded-full bg-[#ffd700]/15 text-[#ffd700] border border-[#ffd700]/30 font-semibold">
-                    {{ $t('profile.defaultBadge') }}
-                  </span>
-                </div>
-                <div class="text-xs font-mono text-zinc-400">{{ acc.content }}</div>
-              </div>
+        <div v-if="receivingAccountsLoading" class="flex flex-col gap-3 p-5">
+          <div v-for="n in 2" :key="n" class="skeleton h-10" />
+        </div>
 
+        <div v-else-if="receivingAccountsList.length" class="divide-y divide-n8">
+          <div
+            v-for="acc in receivingAccountsList"
+            :key="acc.id || acc.content"
+            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5"
+          >
+            <div class="min-w-[11rem] flex-1">
               <div class="flex items-center gap-2">
+                <span class="truncate text-sm font-bold text-white">
+                  {{ acc.label || (acc.accountType === 'email' ? $t('profile.receivingEmailLabel') : $t('profile.receivingPhoneLabel')) }}
+                </span>
+                <span v-if="acc.isDefault" class="badge badge--accent">{{ $t('profile.defaultBadge') }}</span>
+              </div>
+              <div class="text-xs text-n56">
+                {{ acc.accountType === 'email' ? $t('profile.accountTypeEmail') : $t('profile.accountTypePhone') }}
+              </div>
+            </div>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <span class="text-sm font-semibold tabular-nums text-n72">{{ acc.content }}</span>
+              <div class="flex items-center gap-1">
                 <button
                   v-if="!acc.isDefault && acc.id"
-                  class="text-xs text-zinc-400 hover:text-[#ffd700] cursor-pointer"
+                  class="btn btn--ghost btn--sm"
                   @click="handleSetDefaultReceivingAccount(acc.id)"
                 >
                   {{ $t('profile.setDefault') }}
                 </button>
+                <button v-if="!acc.readOnly && acc.id" class="btn btn--ghost btn--sm" @click="openEditReceiving(acc)">
+                  {{ $t('common.edit') }}
+                </button>
                 <button
                   v-if="!acc.readOnly && acc.id"
-                  class="text-xs text-red-400 hover:underline cursor-pointer"
+                  class="btn btn--ghost btn--sm text-red-hover hover:text-red-hover"
                   @click="handleDeleteReceivingAccount(acc.id)"
                 >
                   {{ $t('profile.delete') }}
                 </button>
               </div>
             </div>
+          </div>
+        </div>
 
-            <div v-if="receivingAccountsList.length === 0" class="text-center py-6 text-xs text-zinc-400">
-              {{ $t('profile.noReceiving') }}
+        <div v-else class="flex flex-col items-center justify-center px-4 py-10 text-center">
+          <UIcon name="i-lucide-inbox" class="mb-2 size-7 text-n32" />
+          <div class="text-sm font-semibold text-n56">{{ $t('profile.noReceiving') }}</div>
+        </div>
+      </section>
+
+      <!-- ── Services ─────────────────────────────────────────────────────── -->
+      <section class="card">
+        <div class="border-b border-n8 px-5 py-4">
+          <h2 class="h-card text-white">{{ $t('profile.groupTrading') }}</h2>
+        </div>
+        <div class="divide-y divide-n8">
+          <button
+            v-for="item in serviceItems"
+            :key="item.label"
+            class="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-n4"
+            @click="item.action()"
+          >
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+              <UIcon :name="item.icon" class="size-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white">{{ item.label }}</div>
+              <div class="truncate text-xs text-n56">{{ item.sub }}</div>
+            </div>
+            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
+          </button>
+          <NuxtLink
+            to="/customer-service"
+            class="flex w-full items-center gap-4 px-5 py-3.5 no-underline transition-colors duration-150 hover:bg-n4"
+          >
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+              <UIcon name="i-lucide-circle-help" class="size-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.helpCenter') }}</div>
+              <div class="truncate text-xs text-n56">{{ $t('profile.helpCenterSub') }}</div>
+            </div>
+            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
+          </NuxtLink>
+        </div>
+      </section>
+
+      <!-- ── Settings ─────────────────────────────────────────────────────── -->
+      <section class="card">
+        <div class="flex items-center justify-between gap-3 border-b border-n8 px-5 py-4">
+          <h2 class="h-card text-white">{{ $t('profile.systemSettings') }}</h2>
+          <button class="btn btn--filled btn--sm shrink-0" @click="submitSaveSettings">{{ $t('profile.saveSettings') }}</button>
+        </div>
+        <div class="divide-y divide-n8">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.languageSetting') }}</div>
+              <div class="text-xs text-n56">{{ currentSelectedLangName }}</div>
+            </div>
+            <div class="relative ml-auto">
+              <select v-model="settingsForm.language" class="field field--sm w-auto min-w-44 appearance-none pr-9">
+                <option v-for="loc in availableLanguages" :key="loc.code" :value="loc.code">
+                  {{ loc.name }} ({{ loc.code }})
+                </option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-n56" />
             </div>
           </div>
-        </div>
-      </template>
-      <template #footer>
-        <div class="w-full">
-          <button
-            class="w-full py-2.5 bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] font-bold text-xs rounded-xl hover:bg-[#ffd700]/25 cursor-pointer transition-all flex items-center justify-center gap-1.5"
-            @click="showAddReceivingModal = true"
+
+          <div
+            v-for="tg in toggleSettings"
+            :key="tg.key"
+            class="flex items-center justify-between gap-4 px-5 py-3.5"
           >
-            <UIcon name="i-heroicons-plus" class="w-4 h-4" />
-            {{ $t('profile.addNewReceiving') }}
-          </button>
-        </div>
-      </template>
-    </UModal>
-
-    <!-- 4.1 新增接收账号 Modal -->
-    <UModal v-model:open="showAddReceivingModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ $t('profile.addReceivingModalTitle') }}</h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showAddReceivingModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-      <template #body>
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.accountLabelTitle') }}</label>
-            <input v-model="addReceivingForm.label" type="text" :placeholder="$t('profile.accountLabelPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+            <div class="min-w-0 flex-1 text-sm font-bold text-white">{{ tg.label }}</div>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="settingsForm[tg.key]"
+              class="relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150"
+              :class="settingsForm[tg.key] ? 'bg-accent' : 'bg-n12'"
+              @click="settingsForm[tg.key] = !settingsForm[tg.key]"
+            >
+              <span
+                class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-150"
+                :class="settingsForm[tg.key] ? 'translate-x-5' : 'translate-x-0'"
+              />
+            </button>
           </div>
+        </div>
+      </section>
 
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.accountTypeTitle') }}</label>
-            <USelect
-              v-model="addReceivingForm.accountType"
-              value-key="value"
-              :items="[
-                { label: $t('profile.accountTypeEmailOpt'), value: 'email' },
-                { label: $t('profile.accountTypePhoneOpt'), value: 'phone' }
-              ]"
-              class="w-full"
+      <!-- ── Danger zone ──────────────────────────────────────────────────── -->
+      <section class="card">
+        <div class="border-b border-n8 px-5 py-4">
+          <h2 class="h-card text-white">{{ $t('profile.dangerZone') }}</h2>
+        </div>
+        <div class="divide-y divide-n8">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.logout') }}</div>
+              <div class="text-xs text-n56">{{ $t('profile.logoutConfirmSub') }}</div>
+            </div>
+            <button class="btn btn--tonal btn--sm ml-auto gap-1" @click="showLogoutConfirm = true">
+              <UIcon name="i-lucide-log-out" class="size-4" />
+              {{ $t('profile.logout') }}
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+            <div class="min-w-[11rem] flex-1">
+              <div class="text-sm font-bold text-white">{{ $t('profile.deactivateAccount') }}</div>
+              <div class="text-xs text-n56">{{ $t('profile.deactivateDesc') }}</div>
+            </div>
+            <button class="btn btn--danger btn--sm ml-auto" @click="showDeleteAccountModal = true">
+              {{ $t('profile.deactivateBtn') }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Redeem management -->
+    <UModal v-model:open="showRedeemModal" :title="$t('profile.redeemModalTitle')" :description="$t('profile.redeemDesc')">
+      <template #body>
+        <div class="flex flex-col gap-4">
+          <div class="flex gap-2">
+            <input
+              v-model="redeemCode"
+              type="text"
+              class="field field--sm flex-1"
+              :placeholder="$t('profile.redeemPlaceholder')"
+              @keyup.enter="submitRedeemCode"
             />
+            <button class="btn btn--filled btn--md shrink-0" @click="submitRedeemCode">{{ $t('profile.redeemBtn') }}</button>
           </div>
 
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.accountContentTitle') }}</label>
-            <input v-model="addReceivingForm.content" type="text" :placeholder="addReceivingForm.accountType === 'email' ? $t('profile.accountEmailPlaceholder') : $t('profile.accountPhonePlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+          <div class="tabs w-full">
+            <button class="tab flex-1" :class="{ 'tab--active': redeemTab === 'available' }" @click="redeemTab = 'available'">
+              {{ $t('profile.redeemAvailableTab', { count: redeemAvailableList.length }) }}
+            </button>
+            <button class="tab flex-1" :class="{ 'tab--active': redeemTab === 'history' }" @click="redeemTab = 'history'">
+              {{ $t('profile.redeemHistoryTab') }}
+            </button>
           </div>
-        </div>
-      </template>
-      <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showAddReceivingModal = false">{{ $t('profile.cancel') }}</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitAddReceivingAccount">{{ $t('profile.submitSave') }}</button>
+
+          <div v-if="redeemTab === 'available'" class="flex max-h-72 flex-col gap-2 overflow-y-auto">
+            <div v-for="item in redeemAvailableList" :key="item.id" class="surface flex items-center gap-3 p-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n12 text-white">
+                <UIcon :name="item.icon" class="size-5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="truncate text-sm font-bold text-white">{{ item.name }}</span>
+                  <span class="badge" :class="item.type === 'direct' ? 'badge--green' : 'badge--accent'">
+                    {{ item.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
+                  </span>
+                </div>
+                <div class="truncate text-xs text-n56">{{ item.desc }}</div>
+              </div>
+              <button class="btn btn--tonal btn--sm shrink-0" @click="openDirectRecharge(item)">{{ $t('profile.useNow') }}</button>
+            </div>
+          </div>
+
+          <div v-else class="max-h-72 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-n56">
+                <tr>
+                  <th class="pb-2 font-bold">{{ $t('profile.redeemTime') }}</th>
+                  <th class="pb-2 font-bold">{{ $t('profile.redeemProduct') }}</th>
+                  <th class="pb-2 font-bold">{{ $t('profile.redeemType') }}</th>
+                  <th class="pb-2 text-right font-bold">{{ $t('profile.redeemStatus') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-n8">
+                <tr v-for="(h, idx) in redeemHistoryList" :key="idx">
+                  <td class="py-2.5 tabular-nums text-n56">{{ h.time }}</td>
+                  <td class="py-2.5 font-semibold text-white">{{ h.name }}</td>
+                  <td class="py-2.5">
+                    <span class="badge" :class="h.type === 'direct' ? 'badge--green' : 'badge--accent'">
+                      {{ h.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
+                    </span>
+                  </td>
+                  <td class="py-2.5 text-right">
+                    <span class="badge" :class="h.status === 'used' ? 'badge--green' : 'badge--neutral'">
+                      {{ h.status === 'used' ? $t('profile.statusUsed') : $t('profile.statusExpired') }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </template>
     </UModal>
 
-    <!-- 5. 我的收藏 Modal -->
-    <UModal v-model:open="showFavoritesModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-heart" class="w-5 h-5 text-red-500" />
-            {{ $t('profile.favoritesModalTitle') }} ({{ favoritesList.length }})
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showFavoritesModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Direct recharge -->
+    <UModal
+      v-model:open="showDirectRechargeModal"
+      :title="$t('profile.useNowTitle', { name: activeRechargeItem?.name || '' })"
+      :ui="{ content: 'max-w-md' }"
+    >
       <template #body>
-        <div class="space-y-4">
-          <div v-if="favLoading" class="text-center py-8 text-xs text-zinc-400">{{ $t('common.loading') }}</div>
-          <div v-else-if="favoritesList.length > 0" class="space-y-3 max-h-72 overflow-y-auto pr-1">
-            <div v-for="fav in favoritesList" :key="fav.id" class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-all">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl overflow-hidden">
-                  <img v-if="fav.image" :src="fav.image" class="w-full h-full object-cover" />
-                  <span v-else>{{ fav.icon || '🎮' }}</span>
-                </div>
-                <div>
-                  <div class="text-sm font-bold text-white">{{ fav.name }}</div>
-                  <div class="text-xs text-[#ffd700] font-semibold mt-0.5">{{ fav.price }}</div>
-                </div>
-              </div>
-              <button class="px-3.5 py-1.5 bg-[#ffd700] text-[#0a0a0f] font-bold text-xs rounded-lg hover:bg-[#e6a800] cursor-pointer" @click="navigateTo(`/product-detail/${fav.id}`)">
-                {{ $t('profile.goToBuy') }}
+        <div class="flex flex-col gap-4">
+          <div class="flex items-start gap-2 rounded-xl bg-yellow-16 p-3 text-xs font-semibold leading-4 text-yellow">
+            <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" />
+            <span>{{ $t('profile.directWarning') }}</span>
+          </div>
+
+          <div>
+            <label class="label">{{ $t('profile.accountType') }} <span class="text-red-hover">*</span></label>
+            <div class="tabs w-full">
+              <button class="tab flex-1" :class="{ 'tab--active': rechargeForm.accountType === 'qq' }" @click="rechargeForm.accountType = 'qq'">
+                {{ $t('profile.accountTypeQQ') }}
+              </button>
+              <button class="tab flex-1" :class="{ 'tab--active': rechargeForm.accountType === 'wechat' }" @click="rechargeForm.accountType = 'wechat'">
+                {{ $t('profile.accountTypeWechat') }}
               </button>
             </div>
           </div>
-          <div v-else class="text-center py-8 text-xs text-zinc-400">{{ $t('profile.noFavorites') }}</div>
+
+          <div>
+            <label class="label">{{ $t('profile.directAccountLabel') }} <span class="text-red-hover">*</span></label>
+            <input v-model="rechargeForm.account" type="text" class="field" :placeholder="$t('profile.rechargePlaceholder')" />
+          </div>
+
+          <div>
+            <label class="label">{{ $t('profile.gameRegion') }} <span class="text-red-hover">*</span></label>
+            <div class="relative">
+              <select v-model="rechargeForm.region" class="field appearance-none pr-10">
+                <option value="ios-qq">{{ $t('profile.qqIos') }}</option>
+                <option value="android-qq">{{ $t('profile.qqAndroid') }}</option>
+                <option value="ios-wechat">{{ $t('profile.wechatIos') }}</option>
+                <option value="android-wechat">{{ $t('profile.wechatAndroid') }}</option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+            </div>
+          </div>
         </div>
+      </template>
+      <template #footer>
+        <button class="btn btn--tonal btn--md flex-1" @click="showDirectRechargeModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="submitDirectRecharge">{{ $t('profile.confirmRecharge') }}</button>
       </template>
     </UModal>
 
-    <!-- 6. 账号安全 Modal -->
-    <UModal v-model:open="showSecurityModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-shield-check" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('profile.securityModalTitle') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSecurityModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Transaction history -->
+    <UModal v-model:open="showTxHistoryModal" :title="$t('profile.txHistory')" :description="$t('profile.txHistorySub')" :ui="{ content: 'max-w-xl' }">
       <template #body>
-        <div class="space-y-3">
-          <!-- 1. 登录密码 -->
-          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
-                <UIcon name="i-heroicons-lock-closed" class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-xs font-bold text-white">{{ $t('profile.loginPassword') }}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $t('profile.loginPasswordTip') }}</div>
-              </div>
-            </div>
-            <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showChangePwdModal = true">
-              {{ $t('profile.modify') }}
-            </button>
-          </div>
-
-          <!-- 2. 支付密码 -->
-          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
-                <UIcon name="i-heroicons-credit-card" class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-xs font-bold text-white">{{ $t('profile.payPassword') }}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $t('profile.payPasswordTip') }}</div>
-              </div>
-            </div>
+        <div class="flex flex-col gap-4">
+          <div class="flex gap-2">
             <button
-              class="px-3 py-1 rounded-lg text-xs cursor-pointer font-semibold transition-all"
-              :class="hasPaymentPassword ? 'bg-white/10 border border-white/15 text-white hover:bg-white/15' : 'bg-[#ffd700]/15 border border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
-              @click="hasPaymentPassword ? (showChangePayPwdModal = true) : (showSetPayPwdModal = true)"
+              v-for="filter in txFilters"
+              :key="filter.key"
+              class="chip h-8 px-3 text-xs"
+              :class="{ 'chip--active': txFilter === filter.key }"
+              @click="switchTxFilter(filter.key)"
             >
-              {{ hasPaymentPassword ? ('profile.modify') : ('profile.set') }}
+              {{ filter.label }}
             </button>
           </div>
 
-          <!-- 3. 绑定手机 -->
-          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
-                <UIcon name="i-heroicons-device-phone-mobile" class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-xs font-bold text-white">{{ $t('profile.phoneBinding') }}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedPhone }}</div>
-              </div>
+          <div class="max-h-80 overflow-y-auto">
+            <div v-if="txLoading" class="flex justify-center py-10">
+              <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin text-n56" />
             </div>
-            <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindPhoneModal = true">
-              {{ userPhone ? ('profile.replace') : ('profile.bind') }}
-            </button>
+            <table v-else-if="txList.length > 0" class="w-full text-left text-xs">
+              <thead class="text-n56">
+                <tr>
+                  <th class="pb-2 font-bold">{{ $t('profile.txTime') }}</th>
+                  <th class="pb-2 font-bold">{{ $t('profile.txType') }}</th>
+                  <th class="pb-2 font-bold">{{ $t('profile.txAmount') }}</th>
+                  <th class="pb-2 text-right font-bold">{{ $t('profile.txStatus') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-n8">
+                <tr v-for="(tx, idx) in txList" :key="idx">
+                  <td class="py-2.5 tabular-nums text-n56">{{ tx.time }}</td>
+                  <td class="py-2.5 font-semibold text-white">{{ tx.title }}</td>
+                  <td class="py-2.5 font-extrabold tabular-nums tracking-tight" :class="tx.type === 'recharge' ? 'text-green' : 'text-white'">{{ tx.amount }}</td>
+                  <td class="py-2.5 text-right"><span class="badge badge--green">{{ $t('profile.txCompleted') }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-else class="flex flex-col items-center justify-center py-10 text-center">
+              <UIcon name="i-lucide-receipt" class="mb-2 size-7 text-n32" />
+              <div class="text-sm font-semibold text-n56">{{ $t('profile.noTxHistory') }}</div>
+            </div>
           </div>
+        </div>
+      </template>
+    </UModal>
 
-          <!-- 4. 绑定邮箱 -->
-          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
-                <UIcon name="i-heroicons-envelope" class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-xs font-bold text-white">{{ $t('profile.emailBinding') }}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5 font-mono">{{ maskedEmail }}</div>
-              </div>
-            </div>
-            <button class="px-3 py-1 bg-white/10 border border-white/15 rounded-lg text-xs text-white hover:bg-white/15 cursor-pointer" @click="showBindEmailModal = true">
-              {{ userEmail ? ('profile.replace') : ('profile.bind') }}
-            </button>
+    <!-- Add / edit receiving account -->
+    <UModal
+      v-model:open="showAddReceivingModal"
+      :title="editingReceivingId ? $t('profile.editReceivingModalTitle') : $t('profile.addReceivingModalTitle')"
+      :ui="{ content: 'max-w-md' }"
+    >
+      <template #body>
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="label">{{ $t('profile.accountLabelTitle') }}</label>
+            <input v-model="addReceivingForm.label" type="text" class="field" :placeholder="$t('profile.accountLabelPlaceholder')" />
           </div>
-
-          <!-- 5. 实名认证 -->
-          <div class="p-3.5 bg-white/[0.03] border border-white/[0.08] rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-lg bg-[#ffd700]/10 flex items-center justify-center text-[#ffd700]">
-                <UIcon name="i-heroicons-user-check" class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-xs font-bold text-white">{{ $t('profile.realnameAuth') }}</div>
-                <div class="text-[11px] text-zinc-400 mt-0.5">{{ $t('profile.realnameAuthDesc') }}</div>
-              </div>
+          <div>
+            <label class="label">{{ $t('profile.accountTypeTitle') }}</label>
+            <div class="relative">
+              <select v-model="addReceivingForm.accountType" class="field appearance-none pr-10" :disabled="!!editingReceivingId">
+                <option value="email">{{ $t('profile.accountTypeEmailOpt') }}</option>
+                <option value="phone">{{ $t('profile.accountTypePhoneOpt') }}</option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
             </div>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center gap-1">
-              <UIcon name="i-heroicons-check-circle" class="w-3.5 h-3.5" />
-              {{ $t('profile.verified') }}
+          </div>
+          <div>
+            <label class="label">{{ $t('profile.accountContentTitle') }}</label>
+            <input
+              v-model="addReceivingForm.content"
+              :type="addReceivingForm.accountType === 'email' ? 'email' : 'tel'"
+              class="field"
+              :placeholder="addReceivingForm.accountType === 'email' ? $t('profile.accountEmailPlaceholder') : $t('profile.accountPhonePlaceholder')"
+              @keyup.enter="submitAddReceivingAccount"
+            />
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <button class="btn btn--tonal btn--md flex-1" @click="showAddReceivingModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="submitAddReceivingAccount">{{ $t('profile.submitSave') }}</button>
+      </template>
+    </UModal>
+
+    <!-- Favorites -->
+    <UModal v-model:open="showFavoritesModal" :title="`${$t('profile.favoritesModalTitle')} (${favoritesList.length})`" :ui="{ content: 'max-w-md' }">
+      <template #body>
+        <div v-if="favLoading" class="flex justify-center py-10">
+          <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin text-n56" />
+        </div>
+        <div v-else-if="favoritesList.length > 0" class="flex max-h-80 flex-col gap-2 overflow-y-auto">
+          <div v-for="fav in favoritesList" :key="fav.id" class="surface flex items-center gap-3 p-3">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-n12 text-white">
+              <img v-if="fav.image" :src="fav.image" :alt="fav.name" class="h-full w-full object-cover" />
+              <UIcon v-else :name="fav.icon" class="size-5" />
             </span>
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-bold text-white">{{ fav.name }}</div>
+              <div class="text-sm font-extrabold tabular-nums tracking-tight text-white">{{ fav.price }}</div>
+            </div>
+            <button class="btn btn--tonal btn--sm shrink-0" @click="navigateTo(`/product-detail/${fav.id}`)">{{ $t('profile.goToBuy') }}</button>
           </div>
         </div>
-      </template>
-      <template #footer>
-        <div class="w-full">
-          <button
-            class="w-full py-2.5 border border-red-500/40 bg-red-500/10 text-red-400 font-bold text-xs rounded-xl hover:bg-red-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
-            @click="showDeleteAccountModal = true"
-          >
-            <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-            {{ $t('profile.deactivateAccount') }}
-          </button>
+        <div v-else class="flex flex-col items-center justify-center py-10 text-center">
+          <UIcon name="i-lucide-heart" class="mb-2 size-7 text-n32" />
+          <div class="text-sm font-semibold text-n56">{{ $t('profile.noFavorites') }}</div>
         </div>
       </template>
     </UModal>
 
-    <!-- Sub-Modal A: 修改登录密码 -->
-    <UModal v-model:open="showChangePwdModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ $t('profile.changePassword') }}</h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showChangePwdModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Change login password -->
+    <UModal v-model:open="showChangePwdModal" :title="$t('profile.changePassword')" :ui="{ content: 'max-w-md' }">
       <template #body>
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.oldPassword') }}</label>
-            <input v-model="changePwdForm.oldPassword" type="password" :placeholder="$t('profile.oldPasswordPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="label">{{ $t('profile.oldPassword') }}</label>
+            <input v-model="changePwdForm.oldPassword" type="password" class="field" :placeholder="$t('profile.oldPasswordPlaceholder')" />
           </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.newPassword') }}</label>
-            <input v-model="changePwdForm.newPassword" type="password" :placeholder="$t('profile.newPasswordPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+          <div>
+            <label class="label">{{ $t('profile.newPassword') }}</label>
+            <input
+              v-model="changePwdForm.newPassword"
+              type="password"
+              class="field"
+              :placeholder="$t('profile.newPasswordPlaceholder')"
+              @keyup.enter="submitChangePassword"
+            />
           </div>
         </div>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePwdModal = false">{{ $t('profile.cancel') }}</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitChangePassword">{{ $t('profile.submitChange') }}</button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showChangePwdModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="submitChangePassword">{{ $t('profile.submitChange') }}</button>
       </template>
     </UModal>
 
-    <!-- Sub-Modal B: 首次设置支付密码 -->
-    <UModal v-model:open="showSetPayPwdModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ $t('profile.setPayPwdModalTitle') }}</h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSetPayPwdModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Set payment password -->
+    <UModal v-model:open="showSetPayPwdModal" :title="$t('profile.setPayPwdModalTitle')" :ui="{ content: 'max-w-md' }">
       <template #body>
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.payPinLabel') }}</label>
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="label">{{ $t('profile.payPinLabel') }}</label>
             <input
               v-model="setPayPwdForm.password"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
+              class="field tracking-widest"
               :placeholder="$t('profile.enter6DigitPin')"
-              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitSetPayPassword"
             />
           </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.confirmPayPinLabel') }}</label>
+          <div>
+            <label class="label">{{ $t('profile.confirmPayPinLabel') }}</label>
             <input
               v-model="setPayPwdForm.confirmPassword"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
+              class="field tracking-widest"
               :placeholder="$t('profile.confirm6DigitPin')"
-              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitSetPayPassword"
             />
           </div>
         </div>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSetPayPwdModal = false">{{ $t('profile.cancel') }}</button>
-          <button
-            class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-            :disabled="setPayPwdLoading"
-            @click="submitSetPayPassword"
-          >
-            <UIcon v-if="setPayPwdLoading" name="i-heroicons-arrow-path" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ $t('profile.confirmSet') }}</span>
-          </button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showSetPayPwdModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" :disabled="setPayPwdLoading" @click="submitSetPayPassword">
+          <UIcon v-if="setPayPwdLoading" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          {{ $t('profile.confirmSet') }}
+        </button>
       </template>
     </UModal>
 
-    <!-- Sub-Modal C: 修改支付密码 -->
-    <UModal v-model:open="showChangePayPwdModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ $t('profile.changePayPwdModalTitle') }}</h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showChangePayPwdModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Change payment password -->
+    <UModal v-model:open="showChangePayPwdModal" :title="$t('profile.changePayPwdModalTitle')" :ui="{ content: 'max-w-md' }">
       <template #body>
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.oldPayPinLabel') }}</label>
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="label">{{ $t('profile.oldPayPinLabel') }}</label>
             <input
               v-model="changePayPwdForm.oldPassword"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
+              class="field tracking-widest"
               :placeholder="$t('profile.old6DigitPin')"
-              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitChangePayPassword"
             />
           </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.newPayPinLabel') }}</label>
+          <div>
+            <label class="label">{{ $t('profile.newPayPinLabel') }}</label>
             <input
               v-model="changePayPwdForm.newPassword"
               type="password"
               maxlength="6"
               inputmode="numeric"
               pattern="[0-9]*"
+              class="field tracking-widest"
               :placeholder="$t('profile.new6DigitPin')"
-              class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]"
               @keyup.enter="submitChangePayPassword"
             />
           </div>
         </div>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showChangePayPwdModal = false">{{ $t('profile.cancel') }}</button>
-          <button
-            class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-            :disabled="changePayPwdLoading"
-            @click="submitChangePayPassword"
-          >
-            <UIcon v-if="changePayPwdLoading" name="i-heroicons-arrow-path" class="w-3.5 h-3.5 animate-spin" />
-            <span>{{ $t('profile.confirmChange') }}</span>
-          </button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showChangePayPwdModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" :disabled="changePayPwdLoading" @click="submitChangePayPassword">
+          <UIcon v-if="changePayPwdLoading" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          {{ $t('profile.confirmChange') }}
+        </button>
       </template>
     </UModal>
 
-    <!-- Sub-Modal D: 绑定/换绑手机 -->
-    <UModal v-model:open="showBindPhoneModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ userPhone ? ('profile.changeBindPhoneModalTitle') : ('profile.bindPhoneModalTitle') }}</h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showBindPhoneModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Bind / change phone -->
+    <UModal
+      v-model:open="showBindPhoneModal"
+      :title="userPhone ? $t('profile.changeBindPhoneModalTitle') : $t('profile.bindPhoneModalTitle')"
+      :ui="{ content: 'max-w-md' }"
+    >
       <template #body>
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.newPhoneLabel') }}</label>
-            <input v-model="bindPhoneForm.phone" type="tel" :placeholder="$t('profile.phonePlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="label">{{ $t('profile.newPhoneLabel') }}</label>
+            <input v-model="bindPhoneForm.phone" type="tel" class="field" :placeholder="$t('profile.phonePlaceholder')" />
           </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.smsCode') }}</label>
+          <div>
+            <label class="label">{{ $t('profile.smsCode') }}</label>
             <div class="flex gap-2">
-              <input v-model="bindPhoneForm.code" type="text" :placeholder="$t('profile.codePlaceholder')" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-              <button
-                class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
-                :class="phoneCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
-                :disabled="phoneCodeCooldown > 0"
-                @click="sendPhoneSmsCode"
-              >
+              <input
+                v-model="bindPhoneForm.code"
+                type="text"
+                inputmode="numeric"
+                class="field flex-1"
+                :placeholder="$t('profile.codePlaceholder')"
+                @keyup.enter="submitBindPhone"
+              />
+              <button class="btn btn--tonal btn--lg shrink-0 tabular-nums" :disabled="phoneCodeCooldown > 0" @click="sendPhoneSmsCode">
                 {{ phoneCodeCooldown > 0 ? $t('profile.resendCode', { cooldown: phoneCodeCooldown }) : $t('profile.getCode') }}
               </button>
             </div>
@@ -920,39 +707,35 @@
         </div>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindPhoneModal = false">{{ $t('profile.cancel') }}</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindPhone">{{ $t('profile.confirmBind') }}</button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showBindPhoneModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="submitBindPhone">{{ $t('profile.confirmBind') }}</button>
       </template>
     </UModal>
 
-    <!-- Sub-Modal E: 绑定/换绑邮箱 -->
-    <UModal v-model:open="showBindEmailModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white">{{ userEmail ? $t('profile.changeBindEmailModalTitle') : $t('profile.bindEmailModalTitle') }}</h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showBindEmailModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Bind / change email -->
+    <UModal
+      v-model:open="showBindEmailModal"
+      :title="userEmail ? $t('profile.changeBindEmailModalTitle') : $t('profile.bindEmailModalTitle')"
+      :ui="{ content: 'max-w-md' }"
+    >
       <template #body>
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.newEmailLabel') }}</label>
-            <input v-model="bindEmailForm.email" type="email" :placeholder="$t('profile.emailPlaceholder')" class="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="label">{{ $t('profile.newEmailLabel') }}</label>
+            <input v-model="bindEmailForm.email" type="email" class="field" :placeholder="$t('profile.emailPlaceholder')" />
           </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-400">{{ $t('profile.emailCode') }}</label>
+          <div>
+            <label class="label">{{ $t('profile.emailCode') }}</label>
             <div class="flex gap-2">
-              <input v-model="bindEmailForm.code" type="text" :placeholder="$t('profile.codePlaceholder')" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#ffd700]" />
-              <button
-                class="px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer border transition-all"
-                :class="emailCodeCooldown > 0 ? 'bg-white/5 border-white/10 text-zinc-500 cursor-not-allowed' : 'bg-[#ffd700]/15 border-[#ffd700]/30 text-[#ffd700] hover:bg-[#ffd700]/25'"
-                :disabled="emailCodeCooldown > 0"
-                @click="sendEmailVerifyCode"
-              >
+              <input
+                v-model="bindEmailForm.code"
+                type="text"
+                inputmode="numeric"
+                class="field flex-1"
+                :placeholder="$t('profile.codePlaceholder')"
+                @keyup.enter="submitBindEmail"
+              />
+              <button class="btn btn--tonal btn--lg shrink-0 tabular-nums" :disabled="emailCodeCooldown > 0" @click="sendEmailVerifyCode">
                 {{ emailCodeCooldown > 0 ? $t('profile.resendCode', { cooldown: emailCodeCooldown }) : $t('profile.getCode') }}
               </button>
             </div>
@@ -960,130 +743,39 @@
         </div>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showBindEmailModal = false">{{ $t('profile.cancel') }}</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitBindEmail">{{ $t('profile.confirmBind') }}</button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showBindEmailModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="submitBindEmail">{{ $t('profile.confirmBind') }}</button>
       </template>
     </UModal>
 
-    <!-- Sub-Modal F: 注销账号 Confirm -->
-    <UModal v-model:open="showDeleteAccountModal" :ui="{ content: 'max-w-sm border-red-500/40' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-red-400 flex items-center gap-2">
-            <UIcon name="i-heroicons-exclamation-triangle" class="w-5 h-5 text-red-500" />
-            {{ $t('profile.deactivateConfirmTitle') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showDeleteAccountModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Delete account confirm -->
+    <UModal v-model:open="showDeleteAccountModal" :title="$t('profile.deactivateConfirmTitle')" :ui="{ content: 'max-w-sm' }">
       <template #body>
-        <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
-          <p>{{ $t('profile.deactivateWarning1') }}<span class="text-red-400 font-bold">{{ $t('profile.deactivateWarningHighlight') }}</span>。</p>
-          <p class="text-zinc-400">{{ $t('profile.deactivateWarning2') }}</p>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-start gap-3 rounded-xl bg-red-16 p-3">
+            <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red-hover" />
+            <p class="text-sm font-semibold leading-5 text-white">
+              {{ $t('profile.deactivateWarning1') }}<span class="font-extrabold text-red-hover">{{ $t('profile.deactivateWarningHighlight') }}</span>。
+            </p>
+          </div>
+          <p class="text-xs font-semibold leading-4 text-n56">{{ $t('profile.deactivateWarning2') }}</p>
         </div>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showDeleteAccountModal = false">
-            {{ $t('profile.cancel') }}
-          </button>
-          <button class="px-5 py-2 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 active:scale-95 transition-all cursor-pointer" @click="submitDeleteAccount">
-            {{ $t('profile.confirmDeactivate') }}
-          </button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showDeleteAccountModal = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--danger btn--md flex-1" @click="submitDeleteAccount">{{ $t('profile.confirmDeactivate') }}</button>
       </template>
     </UModal>
 
-    <!-- 7. 系统设置 Modal -->
-    <UModal v-model:open="showSettingsModal" :ui="{ content: 'max-w-md' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-cog-6-tooth" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('profile.settingsModalTitle') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showSettingsModal = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
+    <!-- Logout confirm -->
+    <UModal v-model:open="showLogoutConfirm" :title="$t('profile.logoutConfirmTitle')" :ui="{ content: 'max-w-sm' }">
       <template #body>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between p-3.5 bg-white/5 border border-white/10 rounded-xl">
-            <div>
-              <div class="text-xs font-medium text-white">{{ $t('profile.languageSetting') }}</div>
-              <div class="text-[11px] text-zinc-400 mt-0.5">{{ currentSelectedLangName }}</div>
-            </div>
-            
-            <div class="relative">
-              <select
-                v-model="settingsForm.language"
-                class="bg-white/10 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white appearance-none pr-8 cursor-pointer focus:outline-none focus:border-[#ffd700] hover:bg-white/15 transition-all"
-              >
-                <option
-                  v-for="loc in availableLanguages"
-                  :key="loc.code"
-                  :value="loc.code"
-                  class="bg-[#14141e] text-white py-1"
-                >
-                  {{ loc.name }} ({{ loc.code }})
-                </option>
-              </select>
-              <UIcon name="i-heroicons-chevron-up-down" class="w-4 h-4 text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
-            <span class="text-xs font-medium text-white">{{ $t('profile.orderPushNotification') }}</span>
-            <USwitch v-model="settingsForm.pushNotification" color="primary" />
-          </div>
-
-          <div class="flex items-center justify-between p-3 bg-white/5 border border-white/10 rounded-xl">
-            <span class="text-xs font-medium text-white">{{ $t('profile.smsNotification') }}</span>
-            <USwitch v-model="settingsForm.smsNotification" color="primary" />
-          </div>
-        </div>
+        <p class="text-sm font-bold text-white">{{ $t('profile.logoutConfirmMessage') }}</p>
+        <p class="mt-1 text-xs font-semibold leading-4 text-n56">{{ $t('profile.logoutConfirmSub') }}</p>
       </template>
       <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showSettingsModal = false">{{ $t('profile.cancel') }}</button>
-          <button class="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd700] to-[#f59e0b] text-[#0a0a0f] font-bold text-xs hover:opacity-90 cursor-pointer" @click="submitSaveSettings">{{ $t('profile.saveSettings') }}</button>
-        </div>
-      </template>
-    </UModal>
-
-    <!-- 9. 退出登录 Confirm Modal -->
-    <UModal v-model:open="showLogoutConfirm" :ui="{ content: 'max-w-sm border-red-500/30' }">
-      <template #header>
-        <div class="flex items-center justify-between w-full">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <UIcon name="i-heroicons-arrow-left-on-rectangle" class="w-5 h-5 text-[#ffd700]" />
-            {{ $t('profile.logoutConfirmTitle') }}
-          </h3>
-          <button class="w-7 h-7 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer" @click="showLogoutConfirm = false">
-            <UIcon name="i-heroicons-x-mark" class="w-4 h-4" />
-          </button>
-        </div>
-      </template>
-      <template #body>
-        <div class="space-y-2 text-xs text-zinc-300">
-          <p class="font-semibold text-white text-sm">{{ $t('profile.logoutConfirmMessage') }}</p>
-          <p class="text-zinc-400">{{ $t('profile.logoutConfirmSub') }}</p>
-        </div>
-      </template>
-      <template #footer>
-        <div class="flex justify-end gap-2.5 w-full">
-          <button class="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-300 hover:bg-white/10 cursor-pointer" @click="showLogoutConfirm = false">
-            {{ $t('profile.cancel') }}
-          </button>
-          <button class="px-5 py-2 rounded-xl bg-red-500 text-white font-bold text-xs hover:bg-red-600 active:scale-95 transition-all cursor-pointer" @click="handleLogout">
-            {{ $t('profile.confirmLogout') }}
-          </button>
-        </div>
+        <button class="btn btn--tonal btn--md flex-1" @click="showLogoutConfirm = false">{{ $t('profile.cancel') }}</button>
+        <button class="btn btn--filled btn--md flex-1" @click="handleLogout">{{ $t('profile.confirmLogout') }}</button>
       </template>
     </UModal>
   </div>
@@ -1092,6 +784,7 @@
 <script setup lang="ts">
 import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
+import { formatDateTime } from '~/utils/money'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -1147,10 +840,7 @@ const error = ref('')
 const showRedeemModal = ref(false)
 const showDirectRechargeModal = ref(false)
 const showTxHistoryModal = ref(false)
-const showReceivingModal = ref(false)
 const showFavoritesModal = ref(false)
-const showSecurityModal = ref(false)
-const showSettingsModal = ref(false)
 const showBalanceModal = ref(false)
 const showLogoutConfirm = ref(false)
 
@@ -1158,6 +848,7 @@ const showLogoutConfirm = ref(false)
 const receivingAccountsLoading = ref(false)
 const receivingAccountsList = ref<any[]>([])
 const showAddReceivingModal = ref(false)
+const editingReceivingId = ref('')
 const addReceivingForm = reactive({
   label: '',
   accountType: 'email',
@@ -1199,6 +890,10 @@ let emailTimer: any = null
 // User Computed
 const userPhone = computed(() => authStore.user?.phone || (profile.value as any)?.phone || '')
 const userEmail = computed(() => authStore.user?.email || (profile.value as any)?.email || '')
+const displayName = computed(() => profile.value?.nickname || authStore.user?.nickname || t('profile.user'))
+const avatarInitial = computed(() =>
+  profile.value?.avatarInitial || profile.value?.nickname?.charAt(0) || authStore.user?.nickname?.charAt(0) || '?',
+)
 
 const maskedPhone = computed(() => {
   if (!userPhone.value) return t('profile.unbound')
@@ -1212,6 +907,38 @@ const maskedEmail = computed(() => {
   const maskedName = name.length > 2 ? name.slice(0, 2) + '***' : name + '***'
   return `${maskedName}@${domain}`
 })
+
+const stats = computed(() => [
+  { value: availableCouponsCount.value, label: t('profile.statCoupons'), to: '/coupons' },
+  { value: totalOrdersCount.value, label: t('profile.statOrders'), to: '/orders?tab=all' },
+  { value: pendingOrdersCount.value, label: t('profile.statPending'), to: '/orders?tab=pending_payment' },
+  { value: processingOrdersCount.value, label: t('profile.statProcessing'), to: '/orders?tab=paid' },
+  { value: completedOrdersCount.value, label: t('profile.statCompleted'), to: '/orders?tab=completed' },
+])
+
+const quickLinks = computed(() => [
+  { to: '/orders', icon: 'i-lucide-package', label: t('profile.myOrders'), sub: t('profile.allOrders') },
+  { to: '/coupons', icon: 'i-lucide-ticket', label: t('profile.myCoupons'), sub: t('profile.couponsAvailable', { count: availableCouponsCount.value }) },
+  { to: '/balance', icon: 'i-lucide-wallet', label: t('profile.myBalance'), sub: `${t('profile.approx')} ${displayBalance.value}` },
+  { to: '/after-sale', icon: 'i-lucide-life-buoy', label: t('nav.afterSale'), sub: t('profile.helpCenterSub') },
+])
+
+const serviceItems = computed(() => [
+  { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => { showRedeemModal.value = true } },
+  { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
+  { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesList.value.length }), action: openFavoritesModal },
+])
+
+const toggleSettings = computed(() => [
+  { key: 'pushNotification' as const, label: t('profile.orderPushNotification') },
+  { key: 'smsNotification' as const, label: t('profile.smsNotification') },
+])
+
+const txFilters = computed(() => [
+  { key: 'all', label: t('profile.txStatementAll') },
+  { key: 'recharge', label: t('profile.txStatementRecharge') },
+  { key: 'expense', label: t('profile.txStatementExpense') },
+])
 
 // Security Forms
 const changePwdForm = reactive({ oldPassword: '', newPassword: '' })
@@ -1252,11 +979,11 @@ const securityForm = reactive({
 
 // Mock lists fallback
 const redeemAvailableList = [
-  { id: '1', name: '王者荣耀点券直充', icon: '🎮', type: 'direct', desc: '企业福利 · 价值 ¥68 · 直接充入游戏账号' },
-  { id: '2', name: '视频VIP月卡', icon: '🎬', type: 'card', desc: '企业福利 · 价值 ¥30 · 卡密使用' },
-  { id: '3', name: '音乐会员季卡', icon: '🎵', type: 'card', desc: '企业福利 · 价值 ¥45 · 卡密使用' },
-  { id: '4', name: '外卖会员月卡', icon: '🍔', type: 'direct', desc: '企业福利 · 价值 ¥25 · 手机号直充' },
-  { id: '5', name: 'Steam充值卡 ¥50', icon: '🎮', type: 'card', desc: '企业福利 · 价值 ¥50 · 卡密使用' },
+  { id: '1', name: '王者荣耀点券直充', icon: 'i-lucide-gamepad-2', type: 'direct', desc: '企业福利 · 价值 ¥68 · 直接充入游戏账号' },
+  { id: '2', name: '视频VIP月卡', icon: 'i-lucide-clapperboard', type: 'card', desc: '企业福利 · 价值 ¥30 · 卡密使用' },
+  { id: '3', name: '音乐会员季卡', icon: 'i-lucide-music', type: 'card', desc: '企业福利 · 价值 ¥45 · 卡密使用' },
+  { id: '4', name: '外卖会员月卡', icon: 'i-lucide-utensils', type: 'direct', desc: '企业福利 · 价值 ¥25 · 手机号直充' },
+  { id: '5', name: 'Steam充值卡 ¥50', icon: 'i-lucide-gamepad-2', type: 'card', desc: '企业福利 · 价值 ¥50 · 卡密使用' },
 ]
 
 const redeemHistoryList = [
@@ -1359,11 +1086,11 @@ async function fetchTxList() {
   try {
     const res = await balanceApi.listWalletTransactions({ tab: txFilter.value as any })
     if (res.items) {
-      txList.value = res.items.map((t: any) => ({
-        time: (t.createdAt || '').replace('T', ' ').slice(0, 16),
-        title: t.summary || t.bizType || t('profile.defaultTxTitle'),
-        amount: `${t.direction === 'in' ? '+' : '-'}$${(Number(t.amount || 0) / 100).toFixed(2)}`,
-        type: t.direction === 'in' ? 'recharge' : 'expense'
+      txList.value = res.items.map((tx: any) => ({
+        time: formatDateTime(tx.createdAt),
+        title: tx.summary || tx.bizType || t('profile.defaultTxTitle'),
+        amount: `${tx.direction === 'in' ? '+' : '-'}$${(Number(tx.amount || 0) / 100).toFixed(2)}`,
+        type: tx.direction === 'in' ? 'recharge' : 'expense'
       }))
     } else {
       txList.value = []
@@ -1386,7 +1113,7 @@ async function openFavoritesModal() {
         name: f.title || f.name || t('profile.defaultFavName'),
         price: `$${(Number(f.minPrice || 0) / 100).toFixed(2)}`,
         image: f.coverImage,
-        icon: '🎮'
+        icon: 'i-lucide-package'
       }))
     } else {
       favoritesList.value = []
@@ -1400,14 +1127,14 @@ async function openFavoritesModal() {
 
 function submitRedeemCode() {
   if (!redeemCode.value) return
-  toast.add({ title: t('profile.toastRedeemSuccess'), description: t('profile.toastRedeemSuccessDesc', { code: redeemCode.value }), color: 'success', icon: 'i-heroicons-check-circle' })
+  toast.add({ title: t('profile.toastRedeemSuccess'), description: t('profile.toastRedeemSuccessDesc', { code: redeemCode.value }), color: 'success', icon: 'i-lucide-circle-check' })
   redeemCode.value = ''
 }
 
 function openDirectRecharge(item: any) {
   if (item.type === 'card') {
     const code = `XXXX-XXXX-XXXX-${Math.floor(1000 + Math.random() * 9000)}`
-    toast.add({ title: t('profile.toastCardSent'), description: t('profile.toastCardSentDesc', { code }), color: 'success', icon: 'i-heroicons-key' })
+    toast.add({ title: t('profile.toastCardSent'), description: t('profile.toastCardSentDesc', { code }), color: 'success', icon: 'i-lucide-key-round' })
     return
   }
   activeRechargeItem.value = item
@@ -1416,48 +1143,48 @@ function openDirectRecharge(item: any) {
 
 function submitDirectRecharge() {
   if (!rechargeForm.account) {
-    toast.add({ title: t('profile.toastEnterAccount'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterAccount'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
-  toast.add({ title: t('profile.toastRechargeSubmitted'), description: t('profile.toastRechargeSubmittedDesc', { account: rechargeForm.account }), color: 'success', icon: 'i-heroicons-check-circle' })
+  toast.add({ title: t('profile.toastRechargeSubmitted'), description: t('profile.toastRechargeSubmittedDesc', { account: rechargeForm.account }), color: 'success', icon: 'i-lucide-circle-check' })
   showDirectRechargeModal.value = false
 }
 
 async function submitChangePassword() {
   if (!changePwdForm.oldPassword || !changePwdForm.newPassword) {
-    toast.add({ title: t('profile.toastFillPasswords'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillPasswords'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   try {
     await authApi.changePassword({ oldPassword: changePwdForm.oldPassword, newPassword: changePwdForm.newPassword })
-    toast.add({ title: t('profile.toastPasswordChanged'), description: t('profile.toastPasswordChangedDesc'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPasswordChanged'), description: t('profile.toastPasswordChangedDesc'), color: 'success', icon: 'i-lucide-circle-check' })
     showChangePwdModal.value = false
     changePwdForm.oldPassword = ''
     changePwdForm.newPassword = ''
   } catch (err: any) {
-    toast.add({ title: t('profile.toastPasswordChangeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPasswordChangeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
 async function submitSetPayPassword() {
   if (!setPayPwdForm.password || setPayPwdForm.password.length !== 6 || !/^\d{6}$/.test(setPayPwdForm.password)) {
-    toast.add({ title: t('profile.toastEnter6DigitPin'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnter6DigitPin'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   if (setPayPwdForm.password !== setPayPwdForm.confirmPassword) {
-    toast.add({ title: t('profile.toastPinMismatch'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastPinMismatch'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   setPayPwdLoading.value = true
   try {
     await authApi.setPaymentPassword({ password: setPayPwdForm.password })
-    toast.add({ title: t('profile.toastPinSet'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPinSet'), color: 'success', icon: 'i-lucide-circle-check' })
     hasPaymentPassword.value = true
     showSetPayPwdModal.value = false
     setPayPwdForm.password = ''
     setPayPwdForm.confirmPassword = ''
   } catch (err: any) {
-    toast.add({ title: t('profile.toastPinSetFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPinSetFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
     setPayPwdLoading.value = false
   }
@@ -1465,22 +1192,22 @@ async function submitSetPayPassword() {
 
 async function submitChangePayPassword() {
   if (!changePayPwdForm.oldPassword || changePayPwdForm.oldPassword.length !== 6 || !/^\d{6}$/.test(changePayPwdForm.oldPassword)) {
-    toast.add({ title: t('profile.toastEnterOldPin'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterOldPin'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   if (!changePayPwdForm.newPassword || changePayPwdForm.newPassword.length !== 6 || !/^\d{6}$/.test(changePayPwdForm.newPassword)) {
-    toast.add({ title: t('profile.toastEnterNewPin'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterNewPin'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   changePayPwdLoading.value = true
   try {
     await authApi.changePaymentPassword({ oldPassword: changePayPwdForm.oldPassword, newPassword: changePayPwdForm.newPassword })
-    toast.add({ title: t('profile.toastPinChanged'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPinChanged'), color: 'success', icon: 'i-lucide-circle-check' })
     showChangePayPwdModal.value = false
     changePayPwdForm.oldPassword = ''
     changePayPwdForm.newPassword = ''
   } catch (err: any) {
-    toast.add({ title: t('profile.toastPinChangeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPinChangeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
     changePayPwdLoading.value = false
   }
@@ -1488,82 +1215,82 @@ async function submitChangePayPassword() {
 
 async function sendPhoneSmsCode() {
   if (!bindPhoneForm.phone) {
-    toast.add({ title: t('profile.toastEnterPhone'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterPhone'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   try {
     await authApi.sendSmsCode({ phone: bindPhoneForm.phone, scene: 'payment' })
-    toast.add({ title: t('profile.toastCodeSentPhone'), color: 'info', icon: 'i-heroicons-paper-airplane' })
+    toast.add({ title: t('profile.toastCodeSentPhone'), color: 'info', icon: 'i-lucide-send' })
     phoneCodeCooldown.value = 60
     phoneTimer = setInterval(() => {
       phoneCodeCooldown.value--
       if (phoneCodeCooldown.value <= 0) clearInterval(phoneTimer)
     }, 1000)
   } catch (err: any) {
-    toast.add({ title: t('profile.toastSendCodeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSendCodeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
 async function submitBindPhone() {
   if (!bindPhoneForm.phone || !bindPhoneForm.code) {
-    toast.add({ title: t('profile.toastFillPhoneAndCode'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillPhoneAndCode'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   try {
     await authApi.bindPhone({ phone: bindPhoneForm.phone, code: bindPhoneForm.code })
-    toast.add({ title: t('profile.toastPhoneBound'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastPhoneBound'), color: 'success', icon: 'i-lucide-circle-check' })
     showBindPhoneModal.value = false
     bindPhoneForm.phone = ''
     bindPhoneForm.code = ''
     fetchData()
   } catch (err: any) {
-    toast.add({ title: t('profile.toastPhoneBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastPhoneBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
 async function sendEmailVerifyCode() {
   if (!bindEmailForm.email) {
-    toast.add({ title: t('profile.toastEnterEmail'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastEnterEmail'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   try {
     await authApi.sendEmailCode({ email: bindEmailForm.email, scene: 'bind_email' })
-    toast.add({ title: t('profile.toastCodeSentEmail'), color: 'info', icon: 'i-heroicons-paper-airplane' })
+    toast.add({ title: t('profile.toastCodeSentEmail'), color: 'info', icon: 'i-lucide-send' })
     emailCodeCooldown.value = 60
     emailTimer = setInterval(() => {
       emailCodeCooldown.value--
       if (emailCodeCooldown.value <= 0) clearInterval(emailTimer)
     }, 1000)
   } catch (err: any) {
-    toast.add({ title: t('profile.toastSendCodeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSendCodeFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
 async function submitBindEmail() {
   if (!bindEmailForm.email || !bindEmailForm.code) {
-    toast.add({ title: t('profile.toastFillEmailAndCode'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillEmailAndCode'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
   try {
     await authApi.bindEmail({ email: bindEmailForm.email, code: bindEmailForm.code })
-    toast.add({ title: t('profile.toastEmailBound'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastEmailBound'), color: 'success', icon: 'i-lucide-circle-check' })
     showBindEmailModal.value = false
     bindEmailForm.email = ''
     bindEmailForm.code = ''
     fetchData()
   } catch (err: any) {
-    toast.add({ title: t('profile.toastEmailBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastEmailBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
 async function submitDeleteAccount() {
   try {
     await authApi.deleteAccount()
-    toast.add({ title: t('profile.toastDeactivated'), description: t('profile.toastDeactivatedDesc'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastDeactivated'), description: t('profile.toastDeactivatedDesc'), color: 'success', icon: 'i-lucide-circle-check' })
     authStore.logout()
     router.push('/login')
   } catch (err: any) {
-    toast.add({ title: t('profile.toastDeactivateFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastDeactivateFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
     showDeleteAccountModal.value = false
   }
 }
@@ -1581,16 +1308,10 @@ async function submitSaveSettings() {
     if (normLang && normLang !== locale.value) {
       await setLocale(normLang as any)
     }
-    toast.add({ title: t('profile.toastSettingsSaved'), color: 'success', icon: 'i-heroicons-check-circle' })
-    showSettingsModal.value = false
+    toast.add({ title: t('profile.toastSettingsSaved'), color: 'success', icon: 'i-lucide-circle-check' })
   } catch (err: any) {
-    toast.add({ title: t('profile.toastSaveFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSaveFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
-}
-
-async function openReceivingModal() {
-  showReceivingModal.value = true
-  fetchReceivingAccounts()
 }
 
 function getFallbackReceivingAccounts() {
@@ -1640,10 +1361,10 @@ async function handleSetDefaultReceivingAccount(id: string) {
   if (!id) return
   try {
     await authApi.setDefaultReceivingAccount(id)
-    toast.add({ title: t('profile.toastDefaultAccountSet'), color: 'success', icon: 'i-heroicons-check-circle' })
+    toast.add({ title: t('profile.toastDefaultAccountSet'), color: 'success', icon: 'i-lucide-circle-check' })
     fetchReceivingAccounts()
   } catch (err: any) {
-    toast.add({ title: t('profile.toastSetDefaultFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastSetDefaultFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
@@ -1652,31 +1373,54 @@ async function handleDeleteReceivingAccount(id: string) {
   if (!confirm(t('profile.confirmDeleteAccount'))) return
   try {
     await authApi.deleteReceivingAccount(id)
-    toast.add({ title: t('profile.toastAccountDeleted'), color: 'neutral', icon: 'i-heroicons-trash' })
+    toast.add({ title: t('profile.toastAccountDeleted'), color: 'neutral', icon: 'i-lucide-trash-2' })
     fetchReceivingAccounts()
   } catch (err: any) {
-    toast.add({ title: t('profile.toastDeleteFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastDeleteFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
+}
+
+function openAddReceiving() {
+  editingReceivingId.value = ''
+  addReceivingForm.label = ''
+  addReceivingForm.accountType = 'email'
+  addReceivingForm.content = ''
+  showAddReceivingModal.value = true
+}
+
+function openEditReceiving(acc: any) {
+  editingReceivingId.value = acc.id
+  addReceivingForm.label = acc.label || ''
+  addReceivingForm.accountType = acc.accountType || 'email'
+  addReceivingForm.content = acc.content || ''
+  showAddReceivingModal.value = true
 }
 
 async function submitAddReceivingAccount() {
   if (!addReceivingForm.content) {
-    toast.add({ title: t('profile.toastFillAccountContent'), color: 'warning', icon: 'i-heroicons-exclamation-triangle' })
+    toast.add({ title: t('profile.toastFillAccountContent'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
   }
+  const label = addReceivingForm.label || (addReceivingForm.accountType === 'email' ? t('profile.receivingEmailLabel') : t('profile.receivingPhoneLabel'))
   try {
-    await authApi.createReceivingAccount({
-      label: addReceivingForm.label || (addReceivingForm.accountType === 'email' ? t('profile.receivingEmailLabel') : t('profile.receivingPhoneLabel')),
-      accountType: addReceivingForm.accountType,
-      content: addReceivingForm.content,
-    })
-    toast.add({ title: t('profile.toastAccountAdded'), color: 'success', icon: 'i-heroicons-check-circle' })
+    if (editingReceivingId.value) {
+      await authApi.updateReceivingAccount(editingReceivingId.value, { label, content: addReceivingForm.content })
+      toast.add({ title: t('common.operationSuccess'), color: 'success', icon: 'i-lucide-circle-check' })
+    } else {
+      await authApi.createReceivingAccount({
+        label,
+        accountType: addReceivingForm.accountType,
+        content: addReceivingForm.content,
+      })
+      toast.add({ title: t('profile.toastAccountAdded'), color: 'success', icon: 'i-lucide-circle-check' })
+    }
     showAddReceivingModal.value = false
+    editingReceivingId.value = ''
     addReceivingForm.label = ''
     addReceivingForm.content = ''
     fetchReceivingAccounts()
   } catch (err: any) {
-    toast.add({ title: t('profile.toastAddFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-heroicons-x-circle' })
+    toast.add({ title: t('profile.toastAddFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
   }
 }
 
@@ -1687,54 +1431,9 @@ function handleLogout() {
 
 onMounted(() => {
   fetchData()
+  fetchReceivingAccounts()
   if (authStore.token && !authStore.user) {
     authApi.getMe().then(me => authStore.setUser(me)).catch(() => {})
   }
 })
 </script>
-
-<style scoped>
-.stat-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 14px 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
-  border-radius: 14px;
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-.stat-card:hover {
-  background: rgba(255, 215, 0, 0.08);
-  border-color: rgba(255, 215, 0, 0.2);
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 20px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-  text-decoration: none;
-}
-.menu-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.menu-icon-wrap {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-.menu-item:hover .menu-icon-wrap {
-  background: rgba(255, 215, 0, 0.12);
-}
-</style>

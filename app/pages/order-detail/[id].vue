@@ -1,226 +1,258 @@
 <template>
-  <div class="pb-[100px]">
-    <PageHeader :title="$t('orderDetail.title')" back="/orders">
+  <div>
+    <PageHeader :title="$t('orderDetail.title')" :subtitle="orderDetail?.brief?.orderNo" back="/orders">
       <template #right>
-        <NuxtLink
-          to="/orders"
-          class="w-9 h-9 flex items-center justify-center bg-white/5 border border-white/10 rounded-xl text-white/70 hover:text-white hover:border-white/20 no-underline hover:bg-white/10 transition-all"
-        >
-          <UIcon name="i-heroicons-clipboard-document-list" class="w-4 h-4" />
-        </NuxtLink>
+        <span v-if="orderDetail?.brief" class="badge" :class="statusBadgeClass">{{ statusText }}</span>
       </template>
     </PageHeader>
 
-    <!-- Loading Skeleton -->
-    <div v-if="loading" class="max-w-[720px] mx-auto p-5 animate-pulse space-y-4">
-      <div class="h-28 bg-white/5 rounded-2xl"></div>
-      <div class="h-20 bg-white/5 rounded-2xl"></div>
-      <div class="h-40 bg-white/5 rounded-2xl"></div>
+    <!-- Loading -->
+    <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_360px]">
+      <div class="flex flex-col gap-4">
+        <div class="skeleton h-28 rounded-2xl" />
+        <div class="skeleton h-40 rounded-2xl" />
+        <div class="skeleton h-56 rounded-2xl" />
+      </div>
+      <div class="skeleton h-72 rounded-2xl" />
     </div>
 
-    <div v-else-if="orderDetail && orderDetail.brief" class="max-w-[720px] mx-auto p-5">
-      <!-- Status Banner -->
-      <div
-        :class="[
-          'rounded-2xl p-6 mb-4 relative overflow-hidden border',
-          statusBannerClass,
-        ]"
-      >
-        <div class="flex items-center gap-3 mb-1">
-          <span class="text-xl font-extrabold text-white">{{ statusTextMap[orderDetail.brief.status] || orderDetail.brief.status }}</span>
-          <UBadge
-            :color="badgeColor"
-            variant="subtle"
-            size="md"
-          >
-            {{ orderDetail.brief.status }}
-          </UBadge>
-        </div>
-        <div class="text-[13px] text-gray-400">{{ statusDesc }}</div>
-      </div>
-
-      <!-- Timeline -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4 overflow-x-auto">
-        <div class="flex min-w-max">
-          <div
-            v-for="(step, idx) in timelineSteps"
-            :key="idx"
-            class="relative flex flex-col items-center min-w-[100px]"
-          >
-            <!-- Connecting line -->
-            <div
-              v-if="idx < timelineSteps.length - 1"
-              :class="[
-                'absolute top-2 left-1/2 w-full h-[2px] z-0',
-                step.state === 'completed' ? 'bg-gold-400' : 'bg-white/10',
-              ]"
-            />
-            <!-- Dot -->
-            <div
-              :class="[
-                'w-4 h-4 rounded-full border-2 mb-2 relative z-1',
-                step.state === 'completed'
-                  ? 'bg-gold-400 border-gold-400'
-                  : step.state === 'active'
-                    ? 'bg-gold-400 border-gold-400 animate-pulse'
-                    : 'bg-white/10 border-white/20',
-              ]"
-            />
-            <!-- Label -->
-            <span
-              :class="[
-                'text-xs mb-1',
-                step.state === 'completed'
-                  ? 'text-gold-400'
-                  : step.state === 'active'
-                    ? 'text-gold-400 font-semibold'
-                    : 'text-gray-500',
-              ]"
-            >
-              {{ step.label }}
+    <div v-else-if="orderDetail && orderDetail.brief" class="grid gap-4 desk:grid-cols-[1fr_360px] desk:items-start">
+      <!-- ── Left column ─────────────────────────────────────────────── -->
+      <div class="flex flex-col gap-4">
+        <!-- Status + progress -->
+        <div class="card p-5">
+          <div class="flex items-start gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+              <UIcon :name="statusIcon" class="size-5" />
             </span>
-            <!-- Time -->
-            <span class="text-[11px] text-gray-600">{{ step.time }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Product Info -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderDetail.productInfoTitle') }}</div>
-        <div
-          v-for="(item, idx) in (orderDetail.items && orderDetail.items.length > 0 ? orderDetail.items : [{ itemId: '', productName: orderDetail.brief.productName, skuName: orderDetail.brief.skuSpec, qty: orderDetail.brief.quantity, unitPrice: orderDetail.brief.totalAmount, currency: orderDetail.brief.totalCurrency, cardSecretViewStatus: '' }])"
-          :key="item.itemId || idx"
-          class="flex flex-col gap-3 py-2 border-b border-white/6 last:border-b-0"
-        >
-          <div class="flex items-center gap-3.5">
-            <div class="w-[72px] h-[72px] rounded-[10px] overflow-hidden flex-shrink-0">
-              <img :src="orderDetail.brief.productImage" class="w-full h-full object-cover" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-white mb-1 truncate">{{ item.productName || orderDetail.brief.productName }}</div>
-              <div class="text-xs text-gray-500">{{ item.skuName || orderDetail.brief.skuSpec }}</div>
-            </div>
-            <div class="text-right flex-shrink-0">
-              <span class="block text-sm font-bold text-gold-400">{{ formatAmount(item.unitPrice || orderDetail.brief.totalAmount, item.currency || orderDetail.brief.totalCurrency) }}</span>
-              <span class="text-xs text-gray-600">×{{ item.qty || orderDetail.brief.quantity }}</span>
+            <div class="min-w-0 flex-1">
+              <div class="h-card text-white">{{ statusText }}</div>
+              <p class="mt-0.5 text-sm font-medium text-n56">{{ statusDesc }}</p>
             </div>
           </div>
 
-          <!-- 卡密展示区块 -->
-          <div v-if="item.cardSecretViewStatus" class="bg-gold-400/10 border border-gold-400/20 rounded-xl p-3 flex justify-between items-center">
-            <div class="text-xs text-gray-300">
-              <span class="text-gray-400">{{ $t('orderDetail.cardSecretLabel') }} </span>
-              <strong class="text-gold-400 font-mono">{{ cardSecrets[item.itemId] || (item.cardSecretViewStatus === 'unviewed' ? $t('orderDetail.cardSecretClickToView') : $t('orderDetail.cardSecretViewed')) }}</strong>
-            </div>
-            <UButton
-              v-if="item.cardSecretViewStatus === 'unviewed' && !cardSecrets[item.itemId]"
-              size="xs"
-              color="primary"
-              :loading="cardLoading[item.itemId]"
-              @click="viewCardSecret(item.itemId)"
+          <div class="mt-5 flex">
+            <div
+              v-for="(step, idx) in timelineSteps"
+              :key="idx"
+              class="relative flex flex-1 flex-col items-center text-center"
             >
-              {{ $t('orderDetail.viewCardSecret') }}
-            </UButton>
+              <span
+                v-if="idx < timelineSteps.length - 1"
+                class="absolute left-1/2 top-1.5 h-px w-full"
+                :class="step.state === 'completed' ? 'bg-accent' : 'bg-n12'"
+              />
+              <span
+                class="relative z-10 block size-3 rounded-full"
+                :class="step.state === 'completed' || step.state === 'active' ? 'bg-accent' : 'bg-n16'"
+              />
+              <span
+                class="mt-2 px-1 text-xs font-bold tracking-tight"
+                :class="step.state ? 'text-white' : 'text-n56'"
+              >
+                {{ step.label }}
+              </span>
+              <span v-if="step.time" class="mt-0.5 text-[11px] font-semibold tabular-nums text-n56">{{ step.time }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div class="card">
+          <div class="px-5 pb-1 pt-5">
+            <div class="h-card text-white">{{ $t('orderDetail.productInfoTitle') }}</div>
+          </div>
+          <div class="divide-y divide-n8 px-5">
+            <div
+              v-for="(item, idx) in displayItems"
+              :key="item.itemId || idx"
+              class="flex items-center gap-3 py-4"
+            >
+              <img
+                v-if="orderDetail.brief.productImage"
+                :src="orderDetail.brief.productImage"
+                :alt="item.productName || orderDetail.brief.productName"
+                class="h-16 w-16 shrink-0 rounded-xl object-cover"
+              />
+              <div v-else class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-n8 text-n32">
+                <UIcon name="i-lucide-image" class="size-6" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-bold tracking-tight text-white">{{ item.productName || orderDetail.brief.productName }}</div>
+                <div class="mt-0.5 text-xs font-semibold text-n56">{{ item.skuName || orderDetail.brief.skuSpec || $t('common.standardSpec') }}</div>
+                <button
+                  v-if="item.cardSecretViewStatus"
+                  class="btn btn--tonal btn--sm mt-2 gap-1.5"
+                  @click="openSecretDialog(item)"
+                >
+                  <UIcon name="i-lucide-key-round" class="size-3.5" />
+                  {{ $t('orderDetail.viewCardSecret') }}
+                </button>
+              </div>
+              <div class="shrink-0 text-right">
+                <div class="text-sm font-extrabold tabular-nums tracking-tight text-white">
+                  {{ formatMoney(item.unitPrice || orderDetail.brief.totalAmount, item.currency || orderDetail.brief.totalCurrency) }}
+                </div>
+                <div class="text-xs font-semibold tabular-nums text-n56">×{{ item.qty || orderDetail.brief.quantity }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order info -->
+        <div class="card p-5">
+          <div class="h-card mb-3 text-white">{{ $t('orderDetail.orderInfoTitle') }}</div>
+          <div class="flex flex-col gap-2.5 text-sm">
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-n56">{{ $t('orderDetail.orderNo') }}</span>
+              <span class="flex items-center gap-1">
+                <span class="font-semibold tabular-nums text-white">{{ orderDetail.brief.orderNo }}</span>
+                <button
+                  class="btn btn--ghost btn--icon h-8 w-8"
+                  :aria-label="$t('common.copy')"
+                  @click="copyText(orderDetail.brief.orderNo)"
+                >
+                  <UIcon name="i-lucide-copy" class="size-4" />
+                </button>
+              </span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('orderDetail.orderTime') }}</span>
+              <span class="font-semibold tabular-nums text-white">{{ formatDateTime(orderDetail.brief.createdAt) }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('orderDetail.payMethod') }}</span>
+              <span class="font-semibold text-white">{{ orderDetail.paymentMethod || $t('orderDetail.unpaid') }}</span>
+            </div>
+            <div v-if="orderDetail.region" class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('orderDetail.region') }}</span>
+              <span class="font-semibold text-white">{{ orderDetail.region }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="shrink-0 text-n56">{{ $t('orderDetail.receiverAccount') }}</span>
+              <span class="truncate font-semibold text-white">{{ orderDetail.accountInfo || '—' }}</span>
+            </div>
+            <div v-if="orderDetail.remark" class="flex justify-between gap-4">
+              <span class="shrink-0 text-n56">{{ $t('orderDetail.remark') }}</span>
+              <span class="text-right font-semibold text-white">{{ orderDetail.remark }}</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Order Info -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderDetail.orderInfoTitle') }}</div>
-        <div class="grid grid-cols-[120px_1fr] gap-3 text-[13px]">
-          <div class="text-gray-500">{{ $t('orderDetail.orderNo') }}</div>
-          <div class="text-white font-mono">{{ orderDetail.brief.orderNo }}</div>
+      <!-- ── Right column: summary ───────────────────────────────────── -->
+      <aside class="desk:sticky desk:top-20">
+        <div class="card flex flex-col gap-4 p-5">
+          <div class="h-card text-white">{{ $t('orderDetail.priceDetailTitle') }}</div>
 
-          <div class="text-gray-500">{{ $t('orderDetail.orderTime') }}</div>
-          <div class="text-white">{{ formatDate(orderDetail.brief.createdAt) }}</div>
+          <div class="flex flex-col gap-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-n56">{{ $t('orderDetail.productTotal') }}</span>
+              <span class="font-semibold tabular-nums text-white">{{ formatMoney(orderDetail.brief.totalAmount, orderDetail.brief.totalCurrency) }}</span>
+            </div>
+            <div v-if="discountMinor > 0" class="flex justify-between">
+              <span class="text-n56">{{ $t('orderDetail.couponDiscount') }}</span>
+              <span class="font-semibold tabular-nums text-green">-{{ formatMoney(discountMinor, orderDetail.brief.totalCurrency) }}</span>
+            </div>
+            <div v-if="showPaidRow" class="flex justify-between">
+              <span class="text-n56">{{ $t('orderDetail.paidAmount') }}</span>
+              <span class="font-semibold tabular-nums text-white">{{ formatMoney(orderDetail.payAmount, orderDetail.payCurrency) }}</span>
+            </div>
+          </div>
 
-          <div class="text-gray-500">{{ $t('orderDetail.receiverAccount') }}</div>
-          <div class="text-white">{{ orderDetail.accountInfo || '-' }}</div>
+          <div class="divider" />
 
-          <div class="text-gray-500">{{ $t('orderDetail.payMethod') }}</div>
-          <div class="text-white">{{ orderDetail.paymentMethod || $t('orderDetail.unpaid') }}</div>
+          <div class="flex items-end justify-between gap-3">
+            <span class="text-sm font-bold text-n72">{{ $t('orderDetail.payableAmount') }}</span>
+            <span class="text-2xl font-extrabold tabular-nums tracking-tight text-white">
+              {{ formatMoney(payableMinor, orderDetail.brief.totalCurrency) }}
+            </span>
+          </div>
+
+          <div v-if="isWaitPay && countdown" class="flex justify-end">
+            <span class="badge badge--yellow h-6 gap-1 px-2">
+              <UIcon name="i-lucide-timer" class="size-3.5" />
+              {{ $t('orderDetail.payCountdown', { time: countdown }) }}
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <button v-if="isWaitPay" class="btn btn--filled btn--lg w-full" @click="handlePayNow">
+              {{ $t('orders.btnPayNow') }}
+            </button>
+            <button v-if="isCompleted" class="btn btn--tonal btn--md w-full" @click="handleBuyAgain">
+              {{ $t('orders.btnBuyAgain') }}
+            </button>
+            <button v-if="isCompleted" class="btn btn--tonal btn--md w-full" @click="handleApplyAfterSale">
+              {{ $t('orders.btnApplyAfterSale') }}
+            </button>
+            <button class="btn btn--ghost btn--md w-full" @click="handleContactCS">
+              {{ $t('orders.btnContactService') }}
+            </button>
+            <button v-if="isWaitPay" class="btn btn--danger btn--md w-full" @click="handleCancelOrder">
+              {{ $t('orders.btnCancelOrder') }}
+            </button>
+          </div>
         </div>
-      </div>
-
-      <!-- Price Detail -->
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-2xl p-5 mb-4">
-        <div class="text-[15px] font-bold text-white mb-4">{{ $t('orderDetail.priceDetailTitle') }}</div>
-
-        <div class="flex justify-between py-2 text-sm text-gray-500">
-          <span>{{ $t('orderDetail.productTotal') }}</span>
-          <span>{{ formatAmount(orderDetail.brief.totalAmount, orderDetail.brief.totalCurrency) }}</span>
-        </div>
-        <div v-if="Number(orderDetail.couponDiscountAmount) > 0" class="flex justify-between py-2 text-sm text-amber-400">
-          <span>{{ $t('orderDetail.couponDiscount') }}</span>
-          <span>-{{ formatAmount(orderDetail.couponDiscountAmount, orderDetail.brief.totalCurrency) }}</span>
-        </div>
-
-        <div class="flex justify-between pt-4 mt-2 text-sm border-t-2 border-gold-400/20">
-          <span class="text-gray-500">{{ $t('orderDetail.payableAmount') }}</span>
-          <span class="text-[22px] font-extrabold text-gold-400">
-            {{ formatAmount(orderDetail.payAmount || orderDetail.brief.totalAmount, orderDetail.payCurrency || orderDetail.brief.totalCurrency) }}
-          </span>
-        </div>
-      </div>
+      </aside>
     </div>
 
-    <!-- Bottom Actions -->
-    <div
-      v-if="orderDetail && orderDetail.brief"
-      class="fixed bottom-0 left-0 right-0 bg-dark-700/95 backdrop-blur-xl border-t border-white/[0.08] flex gap-3 justify-end px-5 py-4 z-90"
+    <!-- Not found -->
+    <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
+      <UIcon name="i-lucide-receipt-text" class="mb-3 size-8 text-n32" />
+      <div class="text-sm font-bold text-white">{{ $t('orderDetail.fetchDetailFailed') }}</div>
+      <NuxtLink to="/orders" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('common.back') }}</NuxtLink>
+    </div>
+
+    <!-- Card secret dialog -->
+    <UModal
+      v-model:open="secretDialogOpen"
+      :title="$t('orderDetail.viewCardSecret')"
+      :description="secretRevealed ? $t('orderDetail.cardSecretViewed') : $t('orderDetail.cardSecretClickToView')"
+      :ui="{ content: 'max-w-md' }"
     >
-      <UButton
-        v-if="isWaitPay"
-        variant="solid"
-        color="primary"
-        size="md"
-        class="bg-gold-400 text-dark-800 font-bold"
-        @click="handlePayNow"
-      >
-        {{ $t('orders.btnPayNow') }}
-      </UButton>
-      <UButton
-        v-if="isWaitPay"
-        variant="outline"
-        color="error"
-        size="md"
-        @click="handleCancelOrder"
-      >
-        {{ $t('orders.btnCancelOrder') }}
-      </UButton>
-      <UButton
-        v-if="isCompleted"
-        variant="solid"
-        size="md"
-        @click="handleBuyAgain"
-      >
-        {{ $t('orders.btnBuyAgain') }}
-      </UButton>
-      <UButton
-        v-if="isCompleted"
-        variant="outline"
-        color="warning"
-        size="md"
-        @click="handleApplyAfterSale"
-      >
-        {{ $t('orders.btnApplyAfterSale') }}
-      </UButton>
-      <UButton
-        variant="outline"
-        color="neutral"
-        size="md"
-        @click="handleContactCS"
-      >
-        {{ $t('orders.btnContactService') }}
-      </UButton>
-    </div>
+      <template #body>
+        <div v-if="activeSecretItem" class="flex flex-col gap-3">
+          <div class="text-xs font-semibold text-n56">
+            {{ $t('orderDetail.cardSecretLabel') }} {{ activeSecretItem.productName || orderDetail?.brief?.productName }}
+          </div>
+          <div
+            class="surface select-all p-4 text-center font-mono text-lg tracking-wider break-all"
+            :class="secretRevealed ? 'text-white' : 'text-n56'"
+          >
+            {{ secretRevealed ? cardSecrets[activeSecretItem.itemId] : '••••• - ••••• - •••••' }}
+          </div>
+          <p v-if="!secretRevealed && activeSecretItem.cardSecretViewStatus !== 'unviewed'" class="text-xs font-semibold text-n56">
+            {{ $t('orderDetail.cardSecretViewed') }}
+          </p>
+        </div>
+      </template>
+      <template #footer>
+        <button class="btn btn--tonal btn--md flex-1" @click="secretDialogOpen = false">{{ $t('common.close') }}</button>
+        <button
+          v-if="activeSecretItem && !secretRevealed && activeSecretItem.cardSecretViewStatus === 'unviewed'"
+          class="btn btn--filled btn--md flex-1 gap-1.5"
+          :disabled="cardLoading[activeSecretItem.itemId]"
+          @click="viewCardSecret(activeSecretItem.itemId)"
+        >
+          <UIcon v-if="cardLoading[activeSecretItem.itemId]" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          {{ $t('orderDetail.viewCardSecret') }}
+        </button>
+        <button
+          v-else-if="activeSecretItem && secretRevealed"
+          class="btn btn--filled btn--md flex-1 gap-1.5"
+          @click="copyText(cardSecrets[activeSecretItem.itemId] || '')"
+        >
+          <UIcon name="i-lucide-copy" class="size-4" />
+          {{ $t('common.copy') }}
+        </button>
+      </template>
+    </UModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ConsumerPayMethodItem, OrderDetailReply } from '~/generated/api/consumer_bff.pb'
+import type { ConsumerOrderItem, ConsumerPayMethodItem, OrderDetailReply } from '~/generated/api/consumer_bff.pb'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -237,6 +269,27 @@ const loading = ref(true)
 // 卡密逻辑
 const cardSecrets = ref<Record<string, string>>({})
 const cardLoading = ref<Record<string, boolean>>({})
+const secretDialogOpen = ref(false)
+const activeSecretItem = ref<ConsumerOrderItem | null>(null)
+const secretRevealed = computed(() => !!activeSecretItem.value && !!cardSecrets.value[activeSecretItem.value.itemId])
+
+// Items to render: API items, or a single synthetic row built from the brief
+const displayItems = computed<ConsumerOrderItem[]>(() => {
+  const d = orderDetail.value
+  if (!d?.brief) return []
+  if (d.items && d.items.length > 0) return d.items
+  return [{
+    itemId: '', cardSecretViewStatus: '', productId: '', productName: d.brief.productName, skuId: '',
+    skuName: d.brief.skuSpec, qty: d.brief.quantity, unitPrice: d.brief.totalAmount, currency: d.brief.totalCurrency, elementValues: '',
+  }]
+})
+
+const discountMinor = computed(() => Number(orderDetail.value?.couponDiscountAmount || orderDetail.value?.discountAmount || 0))
+const payableMinor = computed(() => Math.max(0, Number(orderDetail.value?.brief?.totalAmount || 0) - discountMinor.value))
+const showPaidRow = computed(() => {
+  const d = orderDetail.value
+  return !!d?.payAmount && !!d.payCurrency && d.payCurrency !== d.brief?.totalCurrency
+})
 
 const statusDesc = computed(() => {
   if (!orderDetail.value?.brief) return ''
@@ -261,32 +314,38 @@ const statusTextMap = computed<Record<string, string>>(() => ({
   refunded: t('afterSale.statusRefunded'),
 }))
 
-const statusBannerClass = computed(() => {
-  if (!orderDetail.value?.brief) return ''
-  const s = orderDetail.value.brief.status
-  const map: Record<string, string> = {
-    wait_pay: 'bg-amber-500/15 border-amber-500/30',
-    paid: 'bg-green-500/15 border-green-500/30',
-    completed: 'bg-gray-500/15 border-gray-500/30',
-    cancelled: 'bg-red-500/15 border-red-500/30',
-    refunding: 'bg-orange-500/15 border-orange-500/30',
-    refunded: 'bg-purple-500/15 border-purple-500/30',
-  }
-  return map[s] || 'bg-white/5 border-white/10'
+const statusText = computed(() => {
+  const s = orderDetail.value?.brief?.status || ''
+  return statusTextMap.value[s] || s
 })
 
-const badgeColor = computed(() => {
-  if (!orderDetail.value?.brief) return 'neutral'
-  const s = orderDetail.value.brief.status
-  const map: Record<string, "warning" | "success" | "neutral" | "error" | "info"> = {
-    wait_pay: 'warning',
-    paid: 'info',
-    completed: 'success',
-    cancelled: 'error',
-    refunding: 'warning',
-    refunded: 'neutral',
+const statusBadgeClass = computed(() => {
+  const s = orderDetail.value?.brief?.status || ''
+  const map: Record<string, string> = {
+    wait_pay: 'badge--yellow',
+    paid: 'badge--violet',
+    processing: 'badge--violet',
+    completed: 'badge--green',
+    refunding: 'badge--yellow',
+    refunded: 'badge--neutral',
+    cancelled: 'badge--neutral',
+    failed: 'badge--red',
   }
-  return map[s] || 'neutral'
+  return map[s] || 'badge--neutral'
+})
+
+const statusIcon = computed(() => {
+  const s = orderDetail.value?.brief?.status || ''
+  const map: Record<string, string> = {
+    wait_pay: 'i-lucide-timer',
+    paid: 'i-lucide-package',
+    completed: 'i-lucide-circle-check',
+    cancelled: 'i-lucide-circle-x',
+    refunding: 'i-lucide-rotate-ccw',
+    refunded: 'i-lucide-undo-2',
+    failed: 'i-lucide-circle-alert',
+  }
+  return map[s] || 'i-lucide-receipt-text'
 })
 
 const timelineSteps = computed(() => {
@@ -294,11 +353,27 @@ const timelineSteps = computed(() => {
   const brief = orderDetail.value.brief
   const s = brief.status
   return [
-    { label: t('orderDetail.stepSubmit'), time: formatDate(brief.createdAt), state: 'completed' },
-    { label: t('orderDetail.stepPayConfirm'), time: orderDetail.value.payExpireAt ? formatDate(orderDetail.value.payExpireAt) : '', state: s === 'wait_pay' ? 'active' : 'completed' },
+    { label: t('orderDetail.stepSubmit'), time: formatDateTime(brief.createdAt), state: 'completed' },
+    { label: t('orderDetail.stepPayConfirm'), time: orderDetail.value.payExpireAt ? formatDateTime(orderDetail.value.payExpireAt) : '', state: s === 'wait_pay' ? 'active' : 'completed' },
     { label: t('orderDetail.stepFulfillment'), time: '', state: ['paid', 'completed'].includes(s) ? (s === 'completed' ? 'completed' : 'active') : '' },
     { label: t('orderDetail.stepCompleted'), time: '', state: s === 'completed' ? 'completed' : '' },
   ]
+})
+
+// Wait-pay countdown (based on payExpireAt)
+const now = ref(Date.now())
+let countdownTimer: ReturnType<typeof setInterval> | undefined
+const countdown = computed(() => {
+  const exp = orderDetail.value?.payExpireAt
+  if (!exp) return ''
+  const end = new Date(exp).getTime()
+  if (Number.isNaN(end)) return ''
+  const total = Math.max(0, Math.floor((end - now.value) / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const sec = total % 60
+  const p = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`
 })
 
 async function fetchOrderDetail() {
@@ -313,6 +388,11 @@ async function fetchOrderDetail() {
   }
 }
 
+function openSecretDialog(item: ConsumerOrderItem) {
+  activeSecretItem.value = item
+  secretDialogOpen.value = true
+}
+
 async function viewCardSecret(itemId: string) {
   if (cardLoading.value[itemId]) return
   cardLoading.value[itemId] = true
@@ -323,6 +403,16 @@ async function viewCardSecret(itemId: string) {
     toast.add({ title: err.message || t('orderDetail.getCardFailed'), color: 'error' })
   } finally {
     cardLoading.value[itemId] = false
+  }
+}
+
+async function copyText(text: string) {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.add({ title: t('common.copied'), color: 'success', icon: 'i-lucide-circle-check' })
+  } catch {
+    toast.add({ title: t('common.networkError'), color: 'error' })
   }
 }
 
@@ -458,18 +548,12 @@ function handleApplyAfterSale() {
   navigateTo({ path: '/after-sale', query: { afterSaleOrderId: oId } })
 }
 
-function formatAmount(amount?: string, currency?: string): string {
-  if (!amount) return '0.00'
-  const num = Number(amount) / 100
-  return `${currency ?? '$'} ${num.toFixed(2)}`
-}
-
-function formatDate(dateStr?: string): string {
-  if (!dateStr) return '-'
-  return dateStr.replace('T', ' ').slice(0, 16)
-}
-
 onMounted(() => {
   fetchOrderDetail()
+  countdownTimer = setInterval(() => { now.value = Date.now() }, 1000)
+})
+
+onUnmounted(() => {
+  if (countdownTimer) clearInterval(countdownTimer)
 })
 </script>

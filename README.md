@@ -1,6 +1,6 @@
-# Merchant Dashboard
+# FuloMax Consumer Dashboard
 
-Nuxt 4 project scaffold.
+消费端（Nuxt 4 + Tailwind v4 + @nuxt/ui）。
 
 ## Setup
 
@@ -14,8 +14,30 @@ pnpm install
 pnpm dev
 ```
 
+本地 dev 默认启用 **mock 接口**（`app/mock/`），不依赖后端即可跑通首页、商品、下单、支付、
+钱包、优惠券、售后、工单等全部流程。要连真实后端：
+
+```bash
+NUXT_PUBLIC_USE_MOCK=false NUXT_PUBLIC_API_BASE_URL=http://<bff-host>:8005 pnpm dev
+```
+
+mock 账号：任意账号 + 任意 ≥6 位密码均可登录。
+
 ## Build
 
 ```bash
 pnpm build
 ```
+
+生产环境 mock 默认关闭（`NUXT_PUBLIC_USE_MOCK` 未设或为 `false`），API 地址留空 = 同源相对路径走网关，
+见 `deploy/README.md`。
+
+## 目录
+
+- `app/assets/css/main.css` — 设计令牌与组件基类（`btn` / `card` / `field` / `chip` / `tabs` / `badge` / `menu-item` …）。
+  近黑底色 `#070708`，冷灰中性层 `n2…n72`，唯一强调色为品牌黄 `accent`。
+- `app/layouts/default.vue` — 固定 64px 顶栏 + 左侧 232px 菜单（可折叠 / 移动端抽屉）+ 内容容器 + 页脚 + 移动端底栏。
+- `app/components/` — `AppHeader` / `AppSidebar` / `SidebarItem` / `AppFooter` / `MobileNav` / `PageHeader` /
+  `SectionHeading` / `ProductCard` / `FaqAccordion` / `SearchDropdown` / `RegionLangModal` / `ServiceModal`。
+- `app/mock/` — `data.ts` 静态种子数据（商品 / 分类 / banner / 地区 / 支付方式 / FAQ），`index.ts` 路由分发与内存态（订单 / 钱包 / 券 / 工单）。
+- `app/composables/useApi.ts` — 请求封装；`runtimeConfig.public.useMock` 为真时转发到 mock。

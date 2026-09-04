@@ -1,28 +1,26 @@
 <template>
-  <header class="sticky top-0 z-100 flex items-center gap-4 px-5 py-3.5 bg-gradient-to-b from-dark-800 to-[#0f0f19] border-b border-white/6 backdrop-blur-sm">
+  <div class="mb-5 flex items-center gap-2.5">
     <button
-      class="w-9 h-9 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-white/70 cursor-pointer transition-all hover:bg-white/10 hover:text-white hover:border-white/20 shrink-0"
+      class="btn btn--tonal btn--icon h-9 w-9 rounded-lg"
+      :aria-label="$t('common.back')"
       @click="handleBack"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
+      <UIcon name="i-lucide-chevron-left" class="size-5" />
     </button>
-
-    <h1 class="flex-1 text-center text-[17px] font-bold text-white truncate m-0">
-      {{ title }}
-    </h1>
-
-    <!-- Right slot: optional action button -->
-    <div class="w-9 shrink-0 flex justify-end">
+    <div class="min-w-0 flex-1">
+      <h1 class="truncate text-xl font-extrabold tracking-tighter text-white desk:text-2xl">{{ title }}</h1>
+      <p v-if="subtitle" class="mt-0.5 truncate text-sm font-semibold text-n56">{{ subtitle }}</p>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
       <slot name="right" />
     </div>
-  </header>
+  </div>
 </template>
 
 <script setup lang="ts">
 const props = defineProps<{
   title: string
+  subtitle?: string
   back?: string
 }>()
 
