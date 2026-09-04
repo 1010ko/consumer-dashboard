@@ -467,9 +467,7 @@
     "payAmount": "实付金额",
     "fxNote": "按实时汇率折算，实付以支付页为准",
     "payPasswordTitle": "输入支付密码",
-    "payPasswordHint": "该支付方式从你的账户直接扣款，需要验证支付密码",
-    "payPasswordPlaceholder": "6 位支付密码",
-    "payPasswordConfirm": "确认支付",
+    "payPasswordDesc": "该支付方式从你的账户直接扣款，需要验证支付密码",
     "payPasswordInvalid": "请输入 6 位数字支付密码",
     "noImage": "暂无图片"
   },

@@ -467,9 +467,7 @@
     "payAmount": "Pay amount",
     "fxNote": "Converted at the live rate; the final charge is shown on the payment page",
     "payPasswordTitle": "Enter payment password",
-    "payPasswordHint": "This method debits your account directly, so we need your payment password",
-    "payPasswordPlaceholder": "6-digit payment password",
-    "payPasswordConfirm": "Confirm payment",
+    "payPasswordDesc": "This method debits your account directly, so we need your payment password",
     "payPasswordInvalid": "Please enter a 6-digit payment password",
     "noImage": "No image"
   },
