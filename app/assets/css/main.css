@@ -230,11 +230,37 @@ img[src*="logo"] {
   .badge--green { @apply bg-green-16 text-green; }
   .badge--violet { @apply bg-violet-16 text-violet; }
 
-  /* Sidebar menu */
-  .menu-group { @apply relative flex flex-col gap-0.5 rounded-10 bg-n8 p-1; }
-  .menu-item {
-    @apply relative flex min-h-10 items-center rounded-10 text-white transition-colors duration-100 hover:bg-n12 cursor-pointer no-underline;
+  /* ── Sidebar menu ──────────────────────────────────────────────────────
+   * Motion system (qzino-style): 100ms colour, 300ms fold, 500ms shine sweep.
+   * ──────────────────────────────────────────────────────────────────────── */
+  .menu-group {
+    @apply relative flex flex-col gap-0.5 rounded-10 bg-n8 p-1;
+    --g: 0;
+    transition: background-color 0.1s ease-in-out;
   }
+  .menu-group--flat { @apply bg-transparent p-0; }
+  .menu-group--open { @apply bg-n12; }
+
+  .menu-item {
+    @apply relative flex min-h-10 items-center rounded-10 text-white cursor-pointer select-none no-underline;
+    transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out;
+  }
+  .menu-item:hover { @apply bg-n12; }
+  .menu-group--open > .menu-item:hover { @apply bg-n16; }
+  .menu-item__link { @apply flex h-full min-w-0 flex-1 items-center rounded-[inherit] text-inherit no-underline; }
+
+  /* Hover: a skewed highlight band sweeps across the item once */
+  .menu-item__shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .menu-item__shine::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  }
+  .menu-item:hover > .menu-item__shine::before { animation: menu-shine 0.5s ease-out forwards; }
+
+  /* Active: 4px accent bar on the sidebar edge, icon tinted accent */
   .menu-item--active { @apply bg-n12; }
   .menu-item--active::before {
     content: "";
@@ -245,10 +271,120 @@ img[src*="logo"] {
     width: 4px;
     border-radius: 0 6px 6px 0;
     background: var(--color-accent);
+    animation: menu-bar-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .menu-item__icon { @apply flex h-10 w-10 shrink-0 items-center justify-center text-n56 transition-colors duration-100; }
-  .menu-item:hover .menu-item__icon, .menu-item--active .menu-item__icon { @apply text-white; }
-  .menu-item__label { @apply flex-1 truncate pr-2 text-left text-sm font-bold tracking-tight; }
+  .menu-group--flat > .menu-item--active::before { left: -12px; }
+
+  .menu-item__icon {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center text-n56;
+    transition: color 0.1s ease-in-out;
+  }
+  .menu-item:hover .menu-item__icon { @apply text-white; }
+  .menu-item--active .menu-item__icon, .menu-item--active:hover .menu-item__icon { color: var(--color-accent); }
+
+  .menu-item__label {
+    @apply min-w-0 flex-1 truncate pr-2 text-left text-sm font-bold tracking-tight;
+    transition: opacity 0.1s ease-in-out;
+  }
+  .menu-item__trailing { @apply mr-2 shrink-0; transition: opacity 0.1s ease-in-out; }
+  .sidebar--compact .menu-item__label,
+  .sidebar--compact .menu-item__trailing { opacity: 0; padding: 0; margin: 0; width: 0; }
+
+  /* Fold arrow (group header) */
+  .menu-item__arrow {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-10 text-n72 cursor-pointer;
+    transition: background-color 0.1s ease-in-out, opacity 0.1s ease-in-out;
+  }
+  .menu-item__arrow:hover { @apply bg-n8 text-white; }
+  .menu-item__arrow > * { transition: transform 0.15s ease-in-out; }
+  .menu-group--open .menu-item__arrow > * { transform: rotate(180deg); }
+  .sidebar--compact .menu-item__arrow { display: none; }
+  /* hairline under the header while unfolded */
+  .menu-group--open > .menu-item::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -1px;
+    height: 1px;
+    background: var(--color-n8);
+  }
+
+  /* Fold body: animate grid rows 0fr → 1fr */
+  .menu-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease-in-out; }
+  .menu-fold--open { grid-template-rows: 1fr; }
+  .menu-fold > div { min-height: 0; overflow: hidden; }
+  .menu-fold__body { @apply flex flex-col gap-0.5 pt-0.5; }
+
+  /* Compact-mode tooltip, slides in from the icon */
+  .menu-item__tip {
+    @apply pointer-events-none fixed z-[60] whitespace-nowrap rounded-10 px-3.5 py-2 text-sm font-bold text-n72;
+    left: calc(var(--sidebar-w-compact) - 8px);
+    top: var(--tip-top, 0px);
+    background: #15151a;
+    box-shadow: 0 0 0 1px var(--color-n8), 0 12px 32px rgb(0 0 0 / 0.5);
+    transform: translate(-5px, -50%);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.1s ease-in-out, transform 0.1s ease-in-out, visibility 0.1s ease-in-out;
+  }
+  .menu-item:hover > .menu-item__tip { transform: translate(0, -50%); opacity: 1; visibility: visible; }
+
+  /* Promo item (gradient wash, like qzino "Free Money") */
+  .menu-item--promo {
+    background: linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 56%, transparent 100%), var(--color-n8);
+  }
+  .menu-item--promo:hover {
+    background: linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 56%, transparent 100%), var(--color-n12);
+  }
+  .menu-item--promo .menu-item__icon { color: var(--color-accent); }
+
+  /* Install-app entry (sidebar bottom) */
+  .install-app { @apply relative no-underline; }
+  .install-app--btn { @apply h-12 w-12 justify-center rounded-10 bg-n8; }
+  .install-app--btn:hover { @apply bg-n12; }
+  .install-app--link {
+    @apply grid w-full items-center gap-x-2 gap-y-0.5 overflow-hidden rounded-xl pr-3;
+    grid-template-columns: 56px 1fr auto;
+    background:
+      linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 50%, transparent 100%),
+      var(--color-n8);
+    box-shadow: inset 0 1px 0 0 var(--color-n8);
+    transition: box-shadow 0.1s ease-in-out;
+  }
+  .install-app--link:hover, .install-app--active { box-shadow: inset 0 1px 0 0 var(--color-accent-32); }
+  .install-app__img { grid-row: 1 / 3; @apply h-10 w-10 justify-self-center self-center rounded-[10px]; }
+  .install-app__text { @apply self-end text-xs font-bold leading-4 tracking-tight text-white; }
+  .install-app__icons { grid-column: 2 / 3; @apply flex items-center gap-1.5 self-start text-n56; }
+  .install-app__icon {
+    grid-row: 1 / 3; grid-column: 3 / 4;
+    @apply flex h-8 w-8 items-center justify-center self-center text-n56;
+    transition: color 0.1s ease-in-out, transform 0.15s ease-in-out;
+  }
+  .install-app--link:hover .install-app__icon { color: var(--color-accent); transform: translateX(2px); }
+  .install-app--link .install-app__img,
+  .install-app--link .install-app__text,
+  .install-app--link .install-app__icons,
+  .install-app--link .install-app__icon { position: relative; z-index: 1; }
+
+  /* Staggered reveal on mount: group offset (--g) + position in group */
+  .menu-reveal {
+    animation: menu-reveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--g) * 60ms + var(--n, 0) * 30ms);
+  }
+  .menu-reveal:nth-child(2) { --n: 1; }
+  .menu-reveal:nth-child(3) { --n: 2; }
+  .menu-reveal:nth-child(4) { --n: 3; }
+  .menu-reveal:nth-child(5) { --n: 4; }
+  .menu-reveal:nth-child(6) { --n: 5; }
+  .menu-reveal:nth-child(7) { --n: 6; }
+  .menu-reveal:nth-child(8) { --n: 7; }
+  .menu-fold__body > .menu-reveal { --n: 1; }
+  .menu-fold__body > .menu-reveal:nth-child(2) { --n: 2; }
+  .menu-fold__body > .menu-reveal:nth-child(3) { --n: 3; }
+  .menu-fold__body > .menu-reveal:nth-child(4) { --n: 4; }
+  .menu-fold__body > .menu-reveal:nth-child(5) { --n: 5; }
+  .menu-fold__body > .menu-reveal:nth-child(6) { --n: 6; }
 
   /* Skeleton with shimmer effect */
   .skeleton {

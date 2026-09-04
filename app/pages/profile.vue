@@ -1288,7 +1288,7 @@ async function submitDeleteAccount() {
     await authApi.deleteAccount()
     toast.add({ title: t('profile.toastDeactivated'), description: t('profile.toastDeactivatedDesc'), color: 'success', icon: 'i-lucide-circle-check' })
     authStore.logout()
-    router.push('/login')
+    router.push('/')
   } catch (err: any) {
     toast.add({ title: t('profile.toastDeactivateFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
     showDeleteAccountModal.value = false
@@ -1426,7 +1426,7 @@ async function submitAddReceivingAccount() {
 
 function handleLogout() {
   authStore.logout()
-  router.push('/login')
+  router.push('/')
 }
 
 onMounted(() => {

@@ -122,9 +122,9 @@
           <div v-if="!isLoggedIn" class="flex flex-col items-center px-5 pb-6 pt-2 text-center">
             <UIcon name="i-lucide-lock" class="mb-2 size-7 text-n32" />
             <div class="text-sm font-semibold text-n56">{{ $t('customerService.loginToViewTickets') }}</div>
-            <NuxtLink :to="`/login?redirect=${encodeURIComponent('/customer-service')}`" class="btn btn--tonal btn--sm mt-4 no-underline">
+            <button type="button" class="btn btn--tonal btn--sm mt-4" @click="openLogin()">
               {{ $t('customerService.loginNow') }}
-            </NuxtLink>
+            </button>
           </div>
 
           <div v-else-if="ticketsLoading" class="flex flex-col gap-2 px-5 pb-5">
@@ -264,6 +264,10 @@ const toast = useToast()
 const { supportOpen } = useSidebar()
 
 const isLoggedIn = computed(() => !!authStore.token)
+const { openLogin } = useAuthModal()
+
+// 弹窗内登录成功后在当前页直接拉取工单
+watch(isLoggedIn, (v) => { if (v) fetchTickets() })
 
 // ── Policy documents ──────────────────────────────────────────────────────
 const POLICY_KEYS = ['terms', 'privacy', 'refund', 'cookie']
@@ -389,7 +393,7 @@ const ticketForm = reactive({ category: 'order', subject: '', orderNo: '', descr
 
 function openCreateTicket() {
   if (!isLoggedIn.value) {
-    navigateTo(`/login?redirect=${encodeURIComponent('/customer-service')}`)
+    openLogin()
     return
   }
   showCreateTicket.value = true

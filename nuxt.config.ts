@@ -15,8 +15,17 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: "zh-CN" },
       title: "FuloMax",
+      link: [
+        { rel: "manifest", href: "/manifest.json" },
+        { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      ],
       meta: [
         { name: "theme-color", content: "#070708" },
+        { name: "application-name", content: "FuloMax" },
+        { name: "mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-title", content: "FuloMax" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
         {
           name: "viewport",
           content:

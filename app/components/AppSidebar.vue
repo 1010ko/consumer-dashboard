@@ -8,22 +8,24 @@
     />
   </Transition>
 
+  <!-- No transform on desktop: compact tooltips are position:fixed and must escape the nav's overflow -->
   <aside
-    class="fixed top-16 bottom-0 left-0 z-50 flex flex-col border-r border-n8 bg-bg transition-[transform,width] duration-100 ease-in-out tab:sticky tab:z-30 tab:h-[calc(100vh-var(--header-h))] tab:translate-x-0"
+    class="sidebar fixed top-16 bottom-0 left-0 z-50 flex flex-col border-r border-n8 bg-bg transition-[transform,width] duration-150 ease-in-out tab:sticky tab:z-30 tab:h-[calc(100vh-var(--header-h))] tab:duration-100"
     :class="[
+      isCompact ? 'sidebar--compact' : '',
       collapsed ? 'tab:w-[var(--sidebar-w-compact)]' : 'tab:w-[var(--sidebar-w)]',
-      mobileOpen ? 'translate-x-0 w-[min(84vw,320px)]' : '-translate-x-full w-[min(84vw,320px)]',
+      mobileOpen ? 'max-tab:translate-x-0' : 'max-tab:-translate-x-full',
+      'max-tab:w-[min(84vw,320px)]',
     ]"
   >
-    <nav class="no-scrollbar flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-3" :class="collapsed ? 'tab:px-3' : ''">
+    <nav :key="revealKey" class="no-scrollbar flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-3">
       <!-- Home -->
-      <div class="menu-group bg-transparent p-0">
+      <div class="menu-group menu-group--flat" style="--g: 0">
         <SidebarItem to="/" icon="i-lucide-house" :label="$t('nav.home')" :compact="isCompact" exact />
       </div>
 
-      <!-- Shop -->
-      <div class="menu-group">
-        <SidebarItem to="/products" icon="i-lucide-layout-grid" :label="$t('nav.products')" :compact="isCompact" exact />
+      <!-- Shop: header links to all products, children are categories -->
+      <SidebarGroup id="shop" to="/products" icon="i-lucide-layout-grid" :label="$t('nav.products')" :compact="isCompact" :group-index="1" exact>
         <SidebarItem
           v-for="c in categoryLinks"
           :key="c.id"
@@ -33,67 +35,55 @@
           :compact="isCompact"
           :active="route.path === '/products' && route.query.category === c.id"
         />
-      </div>
+      </SidebarGroup>
 
       <!-- Account -->
-      <div class="menu-group">
+      <SidebarGroup id="account" to="/profile" icon="i-lucide-user" :label="$t('nav.account')" :compact="isCompact" :group-index="2">
         <SidebarItem to="/orders" icon="i-lucide-receipt-text" :label="$t('nav.orders')" :compact="isCompact" />
-        <SidebarItem to="/coupons" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" />
+        <SidebarItem to="/coupons" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" promo />
         <SidebarItem to="/balance" icon="i-lucide-wallet" :label="$t('nav.balance')" :compact="isCompact" />
         <SidebarItem to="/after-sale" icon="i-lucide-shield-check" :label="$t('nav.afterSale')" :compact="isCompact" />
-      </div>
+      </SidebarGroup>
 
       <!-- Help -->
-      <div class="menu-group">
+      <div class="menu-group" style="--g: 3">
         <SidebarItem to="/customer-service" icon="i-lucide-circle-help" :label="$t('nav.help')" :compact="isCompact" />
         <SidebarItem icon="i-lucide-headset" :label="$t('nav.support')" :compact="isCompact" @click="supportOpen = true" />
       </div>
 
-      <!-- Language / region -->
-      <div class="menu-group mt-auto">
-        <SidebarItem
-          icon="i-lucide-globe"
-          :label="`${regionLangStore.flag} ${langName}`"
-          :compact="isCompact"
-          @click="showRegionModal = true"
-        />
+      <!-- Install app -->
+      <div class="menu-reveal mt-auto flex" :class="isCompact ? 'justify-center' : ''" style="--g: 4">
+        <InstallAppButton :compact="isCompact" />
       </div>
     </nav>
 
     <!-- Collapse toggle (desktop) -->
     <div class="hidden border-t border-n8 p-3 tab:block">
       <button
+        type="button"
         class="menu-item w-full"
         :title="collapsed ? $t('nav.expand') : $t('nav.collapse')"
         @click="toggleCollapsed"
       >
         <span class="menu-item__icon">
-          <UIcon :name="collapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'" class="size-5" />
+          <UIcon name="i-lucide-chevrons-left" class="size-5 transition-transform duration-150 ease-in-out" :class="{ 'rotate-180': collapsed }" />
         </span>
-        <span v-if="!collapsed" class="menu-item__label text-n72">{{ $t('nav.collapse') }}</span>
+        <span class="menu-item__label text-n72">{{ $t('nav.collapse') }}</span>
+        <span class="menu-item__shine" aria-hidden="true" />
       </button>
     </div>
 
-    <RegionLangModal
-      v-if="showRegionModal"
-      :current-region="regionLangStore.region"
-      :current-lang="regionLangStore.lang"
-      @close="showRegionModal = false"
-      @confirm="onRegionConfirm"
-    />
   </aside>
 </template>
 
 <script setup lang="ts">
 import type { ConsumerCategoryItem } from '~/generated/api/consumer_bff.pb'
 
-const { t, setLocale } = useI18n()
 const route = useRoute()
 const regionLangStore = useRegionLangStore()
 const productApi = useProductApi()
 const { collapsed, mobileOpen, supportOpen, toggleCollapsed, closeMobile } = useSidebar()
 
-const showRegionModal = ref(false)
 const categories = useState<ConsumerCategoryItem[]>('global-categories', () => [])
 
 function getCategoryIcon(name: string, icon?: string): string {
@@ -137,21 +127,16 @@ onMounted(() => {
 
 watch(() => route.fullPath, closeMobile)
 
-const langName = computed(() => (regionLangStore.lang === 'en-US' ? 'English' : '简体中文'))
+/* Re-mount the nav when the drawer opens so the staggered reveal replays */
+const revealKey = ref(0)
+watch(mobileOpen, (v) => { if (v) revealKey.value++ })
 
 watch(() => [regionLangStore.region, regionLangStore.lang], () => {
   fetchCategories()
 })
-
-async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
-  regionLangStore.setRegionAndLang(data)
-  showRegionModal.value = false
-  try { await setLocale(data.lang as any) } catch {}
-  if (typeof window !== 'undefined') window.location.reload()
-}
 </script>
 
 <style scoped>
-.fade-enter-active, .fade-leave-active { transition: opacity 0.15s ease; }
+.fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
 </style>
