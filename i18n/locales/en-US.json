@@ -602,6 +602,25 @@
     "registerSubtitle": "Create your account in under a minute.",
     "forgotSubtitle": "Enter your email to receive a verification code."
   },
+  "verifyEmail": {
+    "verifyingTitle": "Activating your account…",
+    "verifyingDesc": "Hold on while we check the activation link",
+    "successTitle": "Account activated",
+    "successDesc": "Your email is verified. You can sign in now.",
+    "expiredTitle": "Activation link expired",
+    "expiredDesc": "Links are time-limited. Enter your email and we'll send a fresh one.",
+    "failedTitle": "Activation failed",
+    "failedDesc": "This link can't complete activation — it may already be used, or incomplete. Enter your email to get a new one.",
+    "missingToken": "The link has no activation token — it may have been cut off when copied",
+    "resendLabel": "Registered email",
+    "resendPlaceholder": "Enter the email you signed up with",
+    "resend": "Resend activation email",
+    "resendSent": "Activation email sent — please check your inbox",
+    "resendFailed": "Couldn't resend. Please try again later.",
+    "gotoLogin": "Sign in",
+    "backHome": "Back to home",
+    "securityNote": "Activation links are single-use — don't forward them"
+  },
   "productDetail": {
     "title": "Product Details",
     "defaultDesc": "Official recharge, instant delivery, multi-platform support, safe & secure.",
