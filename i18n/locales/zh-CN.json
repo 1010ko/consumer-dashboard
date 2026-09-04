@@ -548,7 +548,8 @@
     "paymentFailed": "支付未完成",
     "statusFailed": "失败",
     "statusExpired": "已过期",
-    "statusCanceled": "已取消"
+    "statusCanceled": "已取消",
+    "statusUnknown": "处理中"
   },
   "login": {
     "backHome": "返回首页",

@@ -548,7 +548,8 @@
     "paymentFailed": "Payment was not completed",
     "statusFailed": "Failed",
     "statusExpired": "Expired",
-    "statusCanceled": "Cancelled"
+    "statusCanceled": "Cancelled",
+    "statusUnknown": "Processing"
   },
   "login": {
     "backHome": "Back to Home",

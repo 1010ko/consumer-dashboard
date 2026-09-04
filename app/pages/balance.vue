@@ -635,8 +635,11 @@ async function fetchTxList() {
 const rechargeOrders = ref<ConsumerRechargeOrderItem[]>([])
 const rechargeLoading = ref(false)
 
+// 'success' 是充值单实际落库的值（payment.recharge_orders.status），漏了它会让
+// 充值成功的记录走到下面 rechargeStatusLabel 的兜底 return status，把枚举原值直接
+// 印到页面上（违反「后端只返枚举原值、展示文案全在前端语言包」）。
 function isRechargeSucceeded(status: string) {
-  return ['succeeded', 'completed', 'paid'].includes(status)
+  return ['success', 'succeeded', 'completed', 'paid'].includes(status)
 }
 
 function rechargeStatusBadge(status: string) {
@@ -652,7 +655,9 @@ function rechargeStatusLabel(status: string) {
   if (status === 'failed') return t('balance.statusFailed')
   if (status === 'expired') return t('balance.statusExpired')
   if (status === 'canceled' || status === 'cancelled') return t('balance.statusCanceled')
-  return status
+  // 兜底不能 return status：那是把后端枚举原值印到界面上。后端加一个没覆盖到的状态时，
+  // 用户看到的应该是一句人话，而不是 'partially_refunded' 这种码。
+  return t('balance.statusUnknown')
 }
 
 async function fetchRechargeOrders() {
