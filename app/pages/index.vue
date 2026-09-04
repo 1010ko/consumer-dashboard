@@ -39,8 +39,12 @@
       </div>
     </section>
 
-    <!-- ── Promo banners ────────────────────────────────────────────────── -->
-    <section v-if="loading || banners.length">
+    <!-- ── Promo banners ──────────────────────────────────────────────────
+         暂时隐藏：运营配的 linkUrl（/promotion/*、/category/*）在消费端还没有对应页面，
+         点进去是死链。等这些落地页做出来，或改成指向 /products?category=xxx 之后再放开。
+         —— 只隐藏展示，banner 数据与后台配置照旧，不动数据层。
+    -->
+    <section v-if="false && (loading || banners.length)">
       <div class="grid gap-3 tab:grid-cols-3">
         <template v-if="loading">
           <div v-for="n in 3" :key="n" class="skeleton h-24" />
