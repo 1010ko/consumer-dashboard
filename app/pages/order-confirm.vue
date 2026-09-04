@@ -751,8 +751,38 @@ async function fetchOrderCoupons() {
   }
 }
 
+/** 带 orderNo 进来 = 复用一张已建好的订单（从订单详情「去支付」跳回来的），不是新下单 */
+const isExistingOrder = computed(() => !!(route.query.orderNo || route.query.orderId))
+
+/**
+ * 已建订单：金额直接取订单自己的，不重算。
+ *
+ * 【为什么不能重算】previewCheckout 是拿 items + 当前选中的券现算的，而这张单下单时用的
+ * 券、汇率、当时的价格都已经定死在订单上了。重算出来的数会跟实际扣款对不上——用了券的
+ * 订单尤其明显：页面显示原价、实际按折后价扣，用户会以为被多扣了。
+ * 钱是按 orderNo 扣的、不会扣错，但展示不能骗人。
+ */
+async function loadExistingOrderAmounts(orderNo: string) {
+  try {
+    const d: any = await orderApi.getOrderDetail(orderNo)
+    previewResult.value = {
+      subtotalAmount: d?.brief?.totalAmount,
+      discountAmount: d?.discountAmount ?? d?.couponDiscountAmount ?? 0,
+      payableAmount: d?.brief?.totalAmount,
+      currency: d?.brief?.totalCurrency,
+      payAmount: d?.payAmount,
+      payCurrency: d?.payCurrency,
+    }
+  } catch {
+    // 拿不到就退回重算——比整页没有金额强，差异只在用了券的单上。
+    await triggerPreviewCheckout()
+  }
+}
+
 /** 4. 结算预览 API (previewCheckout) */
 async function triggerPreviewCheckout() {
+  // 已建订单的金额已经定死，不能用当前选中的券去重算（见 loadExistingOrderAmounts）。
+  if (isExistingOrder.value) return
   if (items.value.length === 0) return
   try {
     const res = await orderApi.previewCheckout({
@@ -907,8 +937,9 @@ async function loadData() {
     } catch {}
   }
 
-  // 执行第一次只读结算预览
-  await triggerPreviewCheckout()
+  // 金额：已建订单直接用它自己的（下单时定死的券/汇率/价格），新单才走结算预览重算。
+  const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || ''
+  await (existingNo ? loadExistingOrderAmounts(existingNo) : triggerPreviewCheckout())
 
   loading.value = false
 }
