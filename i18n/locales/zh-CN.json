@@ -12,6 +12,7 @@
     "clear": "清除",
     "copy": "复制",
     "copied": "已复制",
+    "copyFailed": "复制失败，请手动选中并复制",
     "submit": "提交",
     "status": "状态",
     "all": "全部",

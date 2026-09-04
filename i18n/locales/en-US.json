@@ -12,6 +12,7 @@
     "clear": "Clear",
     "copy": "Copy",
     "copied": "Copied",
+    "copyFailed": "Copy failed — please select and copy manually",
     "submit": "Submit",
     "status": "Status",
     "all": "All",

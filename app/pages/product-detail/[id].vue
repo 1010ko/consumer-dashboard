@@ -206,8 +206,11 @@
             </div>
           </div>
 
-          <!-- Fallback inputs when no descriptor fields are returned -->
-          <div v-else class="flex flex-col gap-4">
+          <!--
+            账号输入框**只在描述符没取到时**兜底出现。
+            商品本身没有下单要素（卡密类 COMBO_NONE）时不该显示它——买一张礼品卡不需要游戏账号。
+          -->
+          <div v-else-if="descriptorFailed" class="flex flex-col gap-4">
             <div>
               <label class="label" for="el-fallback-account">
                 {{ $t('productDetail.gameAccount') }} <span class="text-red-hover">*</span>
@@ -221,17 +224,19 @@
               />
               <p class="mt-1.5 text-xs font-semibold text-n56">{{ $t('productDetail.accountNotice') }}</p>
             </div>
-            <div>
-              <label class="label" for="el-fallback-email">{{ $t('productDetail.emailOptional') }}</label>
-              <input
-                id="el-fallback-email"
-                v-model="emailInput"
-                type="email"
-                :placeholder="$t('productDetail.emailPlaceholder')"
-                class="field"
-              />
-              <p class="mt-1.5 text-xs font-semibold text-n56">{{ $t('productDetail.emailNotice') }}</p>
-            </div>
+          </div>
+
+          <!-- 接收邮箱与要素无关：卡密/兑换码要发到这里，任何形态的商品都该能填 -->
+          <div class="mt-4">
+            <label class="label" for="el-fallback-email">{{ $t('productDetail.emailOptional') }}</label>
+            <input
+              id="el-fallback-email"
+              v-model="emailInput"
+              type="email"
+              :placeholder="$t('productDetail.emailPlaceholder')"
+              class="field"
+            />
+            <p class="mt-1.5 text-xs font-semibold text-n56">{{ $t('productDetail.emailNotice') }}</p>
           </div>
 
           <!-- Actions -->
@@ -303,6 +308,14 @@ const favLoading = ref(false)
 
 // 动态下单要素描述符 state (getOrderElementDescriptor & getElementOptions)
 const descriptorFields = ref<DescriptorField[]>([])
+/**
+ * 描述符**没取到**（接口失败），区别于「商品本来就没有下单要素」。
+ *
+ * 两者都表现为 descriptorFields 为空，但该有的界面完全不同：卡密类商品（COMBO_NONE）
+ * 没有要素是正常的，逼用户填「游戏账号」毫无意义——买一张 Amazon 礼品卡填什么游戏账号；
+ * 而接口真挂了时才需要退回写死的账号输入框兜底，免得该填的信息没地方填。
+ */
+const descriptorFailed = ref(false)
 const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
 const dynamicElementValues = ref<Record<string, string>>({})
 
@@ -418,7 +431,9 @@ async function fetchDetail() {
     isFavorited.value = detailRes.isFavorited ?? false
     selectedSkuIndex.value = 0
 
-    // 处理动态要素描述符 (getOrderElementDescriptor)
+    // 处理动态要素描述符 (getOrderElementDescriptor)。
+    // elementDescRes === null 说明上面那个 catch 兜住了接口失败，与「返回了但没有要素」区分开。
+    descriptorFailed.value = elementDescRes === null
     if (elementDescRes && elementDescRes.fields && elementDescRes.fields.length > 0) {
       descriptorFields.value = elementDescRes.fields
 

@@ -348,15 +348,31 @@ const statusIcon = computed(() => {
   return map[s] || 'i-lucide-receipt-text'
 })
 
+/**
+ * 履约是否已经发出货。
+ *
+ * 订单状态与履约状态是**两条独立状态机**：发货只推进 fulfillment_status
+ * （pending_confirmation → assigned → shipped），而 order_status 一路停在 paid，
+ * 要等买家确认收货才变 completed。时间轴此前只看 order_status，于是卡密都发到手了、
+ * 买家也看过了，「履约处理」那一步还亮着「进行中」。
+ */
+const isFulfilled = computed(() => {
+  const f = orderDetail.value?.fulfillmentStatus || ''
+  return ['shipped', 'delivered', 'fulfilled', 'completed'].includes(f)
+})
+
 const timelineSteps = computed(() => {
   if (!orderDetail.value?.brief) return []
   const brief = orderDetail.value.brief
   const s = brief.status
+  const paid = ['paid', 'completed'].includes(s)
   return [
     { label: t('orderDetail.stepSubmit'), time: formatDateTime(brief.createdAt), state: 'completed' },
     { label: t('orderDetail.stepPayConfirm'), time: orderDetail.value.payExpireAt ? formatDateTime(orderDetail.value.payExpireAt) : '', state: s === 'wait_pay' ? 'active' : 'completed' },
-    { label: t('orderDetail.stepFulfillment'), time: '', state: ['paid', 'completed'].includes(s) ? (s === 'completed' ? 'completed' : 'active') : '' },
-    { label: t('orderDetail.stepCompleted'), time: '', state: s === 'completed' ? 'completed' : '' },
+    // 已发货 = 这一步完成；已付款但还没发货 = 进行中；没付款 = 还没轮到
+    { label: t('orderDetail.stepFulfillment'), time: '', state: isFulfilled.value ? 'completed' : (paid ? 'active' : '') },
+    // 「已完成」仍以订单状态为准：卡密发出之后还有确认收货/售后期，不能一发货就当整单结束
+    { label: t('orderDetail.stepCompleted'), time: '', state: s === 'completed' ? 'completed' : (isFulfilled.value ? 'active' : '') },
   ]
 })
 
@@ -406,13 +422,38 @@ async function viewCardSecret(itemId: string) {
   }
 }
 
+/**
+ * 复制到剪贴板。
+ *
+ * 【为什么不能只用 navigator.clipboard】它只在**安全上下文**（HTTPS 或 localhost）里存在。
+ * 站点跑在 http 域名下时 navigator.clipboard 是 undefined，调用直接抛异常——
+ * 而这里原先把异常一律报成「网络请求失败」，把用户指向一个根本不存在的网络问题
+ * （实测：测试机 http 下点复制订单号，提示网络错误，实际是没有 HTTPS）。
+ *
+ * 所以 http 下退回 execCommand('copy')：老 API、已废弃，但正是它在非安全上下文里还能用。
+ */
 async function copyText(text: string) {
   if (!text) return
   try {
-    await navigator.clipboard.writeText(text)
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      // 放在视口外并只读，避免页面跳动与手机端弹出键盘
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.top = '-9999px'
+      document.body.appendChild(ta)
+      ta.select()
+      const ok = document.execCommand('copy')
+      document.body.removeChild(ta)
+      if (!ok) throw new Error('execCommand copy failed')
+    }
     toast.add({ title: t('common.copied'), color: 'success', icon: 'i-lucide-circle-check' })
   } catch {
-    toast.add({ title: t('common.networkError'), color: 'error' })
+    // 两条路都不通时才提示失败，且别再谎称是网络问题
+    toast.add({ title: t('common.copyFailed'), color: 'error' })
   }
 }
 
