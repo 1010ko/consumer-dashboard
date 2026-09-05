@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ProductCard as ProductCardModel, ConsumerCategoryItem } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -75,7 +75,8 @@ const router = useRouter()
 const productApi = useProductApi()
 
 const products = ref<ProductCardModel[]>([])
-const categories = ref<ConsumerCategoryItem[]>([])
+// 筛选用的分类与侧边栏共用同一份（useAppShell，layout 已在服务端取），别再单独拉一遍
+const { categories } = useAppShell()
 const loading = ref(true)
 const totalCount = ref(0)
 const searchQuery = ref(String(route.query.search ?? ''))
@@ -136,11 +137,7 @@ async function fetchProducts() {
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   fetchProducts()
-  try {
-    const res = await productApi.listCategories()
-    categories.value = (res.items ?? []).filter(c => !c.parentId).sort((a, b) => a.sort - b.sort)
-  } catch {}
 })
 </script>

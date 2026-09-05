@@ -144,16 +144,10 @@ const currentLang = computed(() => regionLangStore.lang)
 const showRegionModal = ref(false)
 
 // ─── Balance ──────────────────────────────────────────────────────────────
-const balance = ref<number | null>(null)
+// 余额与热搜词都出自 useAppShell —— 由 layouts/default.vue 在服务端取一次，
+// 这里只消费；登录态变了才单独重取（见下方 watch authStore.token）。
+const { balance, hotSearches, fetchBalance } = useAppShell()
 const balanceText = computed(() => (balance.value === null ? '$ —' : `$${(balance.value / 100).toFixed(2)}`))
-
-async function loadBalance() {
-  if (!authStore.token) return
-  try {
-    const res = await useBalanceApi().getBalance()
-    balance.value = Number(res.balanceAmount || 0)
-  } catch {}
-}
 
 // ─── Search ───────────────────────────────────────────────────────────────
 const HISTORY_KEY = 'search_history'
@@ -163,7 +157,6 @@ const mobileSearch = ref(false)
 const searchWrap = ref<HTMLElement>()
 const mobileInput = ref<HTMLInputElement>()
 const searchHistory = ref<string[]>([])
-const hotSearches = ref<string[]>([])
 const suggestions = ref<string[]>([])
 
 let suggestTimer: ReturnType<typeof setTimeout>
@@ -201,6 +194,8 @@ function onDocClick(e: MouseEvent) {
   if (searchWrap.value && !searchWrap.value.contains(e.target as Node)) showDropdown.value = false
 }
 
+// 只剩必须在浏览器里做的事：绑定文档点击、读本地搜索历史、补一次用户资料。
+// 余额与热搜词已由 layouts/default.vue 在服务端取好。
 onMounted(async () => {
   document.addEventListener('click', onDocClick)
   try { searchHistory.value = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') } catch {}
@@ -208,15 +203,10 @@ onMounted(async () => {
   if (authStore.token && !authStore.user) {
     try { authStore.setUser(await authApi.getMe()) } catch { authStore.logout() }
   }
-  loadBalance()
-
-  try {
-    const res = await useHomeApi().getSearchSuggestions()
-    if (res?.hotKeywords?.length) hotSearches.value = res.hotKeywords
-  } catch {}
 })
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
-watch(() => authStore.token, (tk) => { if (tk) loadBalance(); else balance.value = null })
+// 登录 / 登出后余额必须跟着变，这一条不能省 —— 服务端那次取的是当时的登录态
+watch(() => authStore.token, (tk) => { if (tk) fetchBalance(); else balance.value = null })
 
 // ─── Region / language ────────────────────────────────────────────────────
 async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {

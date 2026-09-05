@@ -4,10 +4,12 @@
          配了轮播就用配的（这才是"轮播图"该出现的位置），一张也没配才回落到写死文案的
          Hero —— 否则运营配了半天，前台显示的还是前端硬编码的宣传语。
 
-         【为什么要有骨架这一档】首页数据是 onMounted 才拉的，SSR 那一版 banners 必然
-         是空的。若此时直接渲染写死 Hero，接口一回来就被轮播顶掉，首屏会明晃晃闪一张
-         「开始选购」的卡片再换掉（实际撞到过，看着像跳了另一个页面）。骨架与轮播等高，
-         替换时不跳版；stats 只写一份，三种状态下那一条纹丝不动。
+         【骨架这一档为什么留着】数据现已在服务端取好（见下方 useAsyncData），首屏直接
+         就是最终形态，正常路径下走不到骨架。留它是给取数还没完成的边缘情形兜底 ——
+         早先数据在 onMounted 才拉，SSR 那版 banners 必然是空的，于是首屏先渲染写死
+         Hero、接口一回来又被轮播顶掉，明晃晃闪一张「开始选购」的卡片（实际撞到过，
+         看着像跳了另一个页面）。骨架与轮播等高，替换时不跳版；stats 只写一份，
+         三种状态下那一条纹丝不动。
     -->
     <section class="hero relative overflow-hidden">
       <div v-if="loading" class="h-[200px] p-4 tab:h-[300px] tab:p-6 desk:h-[340px]">
@@ -202,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import type { BannerItem, HomepageSection, ConsumerCategoryItem, FaqItem } from '~/generated/api/consumer_bff.pb'
+import type { BannerItem, HomepageSection, FaqItem } from '~/generated/api/consumer_bff.pb'
 
 const { t } = useI18n()
 const homeApi = useHomeApi()
@@ -220,8 +222,9 @@ const banners = useState<BannerItem[]>('home-banners', () => [])
 const activeBanner = ref(0)
 let bannerTimer: ReturnType<typeof setInterval> | undefined
 const productSections = useState<HomepageSection[]>('home-sections', () => [])
-const categories = useState<ConsumerCategoryItem[]>('home-categories', () => [])
 const faqItems = useState<FaqItem[]>('home-faq', () => [])
+// 分类与侧边栏共用同一份（useAppShell，由 layout 在服务端取），别再单独拉一遍
+const { categories } = useAppShell()
 
 const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
 const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
@@ -247,18 +250,15 @@ const steps = computed(() => [
 
 async function load() {
   loading.value = true
-  const [home, cats, faq] = await Promise.allSettled([
+  // 分类不在这里取 —— 它归 useAppShell，侧边栏也要用，layout 已在服务端取过一次
+  const [home, faq] = await Promise.allSettled([
     homeApi.getHomepage(),
-    productApi.listCategories(),
     ticketApi.getFaq(),
   ])
 
   if (home.status === 'fulfilled') {
     banners.value = [...(home.value.banners ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 3)
     productSections.value = [...(home.value.sections ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
-  }
-  if (cats.status === 'fulfilled') {
-    categories.value = [...(cats.value.items ?? [])].filter(c => !c.parentId).sort((a, b) => a.sort - b.sort)
   }
   if (faq.status === 'fulfilled') faqItems.value = (faq.value.items ?? []).slice(0, 5)
 

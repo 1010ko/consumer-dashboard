@@ -77,14 +77,14 @@
 </template>
 
 <script setup lang="ts">
-import type { ConsumerCategoryItem } from '~/generated/api/consumer_bff.pb'
 
 const route = useRoute()
 const regionLangStore = useRegionLangStore()
-const productApi = useProductApi()
 const { collapsed, mobileOpen, supportOpen, toggleCollapsed, closeMobile } = useSidebar()
 
-const categories = useState<ConsumerCategoryItem[]>('global-categories', () => [])
+// 分类出自 useAppShell —— layouts/default.vue 已在服务端取好，这里只消费。
+// 早先这里和首页各存一份（global-categories / home-categories），同一个接口打两遍。
+const { categories, fetchCategories } = useAppShell()
 
 function getCategoryIcon(name: string, icon?: string): string {
   if (icon && icon.startsWith('i-')) return icon
@@ -94,13 +94,6 @@ function getCategoryIcon(name: string, icon?: string): string {
   if (n.includes('话') || n.includes('phone') || n.includes('费')) return 'i-lucide-smartphone'
   if (n.includes('影') || n.includes('音') || n.includes('video') || n.includes('music')) return 'i-lucide-clapperboard'
   return 'i-lucide-tag'
-}
-
-async function fetchCategories() {
-  try {
-    const res = await productApi.listCategories()
-    categories.value = (res.items ?? []).filter(c => !c.parentId).sort((a, b) => a.sort - b.sort)
-  } catch {}
 }
 
 const categoryLinks = computed(() => {
@@ -121,8 +114,6 @@ onMounted(() => {
   apply()
   mq.addEventListener('change', apply)
   onBeforeUnmount(() => mq.removeEventListener('change', apply))
-
-  fetchCategories()
 })
 
 watch(() => route.fullPath, closeMobile)
