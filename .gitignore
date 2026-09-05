@@ -26,3 +26,6 @@ plan
 
 # 部署日志（运行期产物）
 deploy/webhook/logs/
+
+# 上一版构建产物暂存（deploy.sh 的 prev-nuxt 重叠期兜底，不入库）
+deploy/webhook/prev-nuxt/

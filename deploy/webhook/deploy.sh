@@ -24,6 +24,8 @@ export PATH
 COMPOSE_FILE=deploy/docker-compose.yml
 TAG=deployed
 LOG_DIR=deploy/webhook/logs
+# 上一版构建产物的暂存处（见 stash_prev_nuxt / merge_prev_nuxt）
+PREV_NUXT=deploy/webhook/prev-nuxt
 # 本地实测 nuxt build 峰值 RSS 约 2.8G。测试机内存有限，给 3G 上限靠更早的 GC 换稳定。
 NODE_HEAP=${FULOMAX_CONSUMER_NODE_HEAP:-3072}
 
@@ -88,6 +90,30 @@ ensure_deps() {
 	fi
 }
 
+# 【给部署留一个版本的重叠期】
+# nuxt build 会清空 .output，新产物的文件名全换指纹；容器是整个替换的，所以旧的
+# _nuxt/*.css / *.js 在新容器上线那一刻就 404 了。此时浏览器里还开着的页面（或缓存住
+# 的旧 HTML）一刷新就拿不到样式，先摊出一屏没样式的 DOM —— 侧边栏在 main 前面，
+# 一列裸菜单加末尾那张「安装 App」卡，看着像跳进了 /install-app，等 Nuxt 的 chunk
+# 加载失败触发重载才回到首页。
+#
+# 把上一版的 _nuxt 并进新产物就没这个窗口了（同名不覆盖，新版永远优先）。只留一代，
+# 够覆盖「部署完马上刷新」；连续部署两次以上的旧版本不管——那已经不是同一次部署的窗口。
+stash_prev_nuxt() {
+	[ -d .output/public/_nuxt ] || return 0
+	rm -rf "$PREV_NUXT"
+	mkdir -p "$(dirname "$PREV_NUXT")"
+	cp -r .output/public/_nuxt "$PREV_NUXT" || { log "⚠️ 暂存上一版 _nuxt 失败，跳过（不影响本次部署）"; rm -rf "$PREV_NUXT"; }
+}
+
+merge_prev_nuxt() {
+	[ -d "$PREV_NUXT" ] || return 0
+	[ -d .output/public/_nuxt ] || return 0
+	# -n：同名文件不覆盖，本次构建的产物优先
+	cp -rn "$PREV_NUXT"/. .output/public/_nuxt/ 2>/dev/null || true
+	log "已并入上一版 _nuxt（$(find "$PREV_NUXT" -type f | wc -l) 个文件），旧 HTML 刷新期间不会裸奔"
+}
+
 detect() {
 	local ref
 	ref=$(base_ref)
@@ -112,6 +138,8 @@ run_fg() {
 
 	ensure_deps "$ref"
 
+	stash_prev_nuxt # 必须在 build 之前 —— nuxt build 会把 .output 清空
+
 	log "构建：nuxt build（堆上限 ${NODE_HEAP}m）"
 	if ! NODE_OPTIONS="--max-old-space-size=$NODE_HEAP" pnpm build >"$LOG_DIR/build.log" 2>&1; then
 		log "❌ 构建失败，中止（不前移 tag）"
@@ -126,6 +154,8 @@ run_fg() {
 		log "❌ .output/server/index.mjs 不存在或为空，中止（不前移 tag）"
 		return 1
 	fi
+
+	merge_prev_nuxt # 必须在打镜像之前 —— Dockerfile COPY 的就是 .output
 
 	log "重建容器"
 	: >"$LOG_DIR/docker.log" # 本轮清空：下面是追加写，不清的话 dump_tail 会把上次的报错当本次的
