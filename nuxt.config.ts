@@ -60,6 +60,9 @@ export default defineNuxtConfig({
   routeRules: {
     // 指纹文件可以长缓存 —— 这条要显式写，否则被下面的 /** 覆盖掉
     "/_nuxt/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+    // 语言包（/_i18n/<hash>/<locale>/messages.json）也带内容 hash，但**不能在这里配** ——
+    // @nuxtjs/i18n 的 handler 自己 setHeader，跑在 routeRules 之后、会把它盖掉（实测过）。
+    // 改成在 server/plugins/i18n-cache-header.ts 的 beforeResponse 钩子里覆盖。
     // 其余（HTML 与无指纹的 public 静态文件）每次回源校验
     "/**": { headers: { "cache-control": "no-cache" } },
   },
