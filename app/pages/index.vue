@@ -1,11 +1,20 @@
 <template>
   <div class="flex flex-col gap-10 desk:gap-14">
-    <!-- ── 轮播：运营在后台配的 banner ────────────────────────────────────
-         配了就用配的（这才是"轮播图"该出现的位置），一张也没配才回落到下面那个
-         写死文案的 Hero —— 否则运营配了半天，前台显示的还是前端硬编码的宣传语。
+    <!-- ── Hero 区：骨架 / 轮播 / 写死文案 三选一，共用同一个外壳与下方 stats ──
+         配了轮播就用配的（这才是"轮播图"该出现的位置），一张也没配才回落到写死文案的
+         Hero —— 否则运营配了半天，前台显示的还是前端硬编码的宣传语。
+
+         【为什么要有骨架这一档】首页数据是 onMounted 才拉的，SSR 那一版 banners 必然
+         是空的。若此时直接渲染写死 Hero，接口一回来就被轮播顶掉，首屏会明晃晃闪一张
+         「开始选购」的卡片再换掉（实际撞到过，看着像跳了另一个页面）。骨架与轮播等高，
+         替换时不跳版；stats 只写一份，三种状态下那一条纹丝不动。
     -->
-    <section v-if="banners.length" class="hero relative overflow-hidden">
-      <div class="relative">
+    <section class="hero relative overflow-hidden">
+      <div v-if="loading" class="h-[200px] p-4 tab:h-[300px] tab:p-6 desk:h-[340px]">
+        <div class="skeleton h-full w-full" />
+      </div>
+
+      <div v-else-if="banners.length" class="relative">
         <!-- 图铺满整块，文案叠在上面。
              图本身不含文字（由 seed 生成的纯视觉背景），所以不会和这里的文案重复；
              文案走 i18n，跟着界面语言走。
@@ -58,18 +67,8 @@
         </div>
       </div>
 
-      <!-- Stats strip -->
-      <div class="grid grid-cols-3 divide-x divide-n8 border-t border-n8 bg-ink/40">
-        <div v-for="s in stats" :key="s.label" class="px-5 py-4 tab:px-8">
-          <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
-          <div class="text-xs font-semibold text-n56">{{ s.label }}</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Hero（没有配轮播时的兜底）───────────────────────────────────── -->
-    <section v-else class="hero relative overflow-hidden">
-      <div class="grid items-center gap-6 p-5 tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10">
+      <!-- 一张轮播也没配时的兜底文案 -->
+      <div v-else class="grid items-center gap-6 p-5 tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10">
         <div class="flex flex-col items-start gap-4">
           <span class="badge badge--accent h-6 px-2">{{ $t('home.heroKicker') }}</span>
           <h1 class="title-gradient text-[32px] font-extrabold leading-10 tracking-tighter tab:text-4xl desk:text-5xl desk:leading-[56px]">
@@ -97,7 +96,7 @@
         </div>
       </div>
 
-      <!-- Stats strip -->
+      <!-- Stats strip：骨架 / 轮播 / 兜底文案三种状态共用，Hero 换掉时这一条不动 -->
       <div class="grid grid-cols-3 divide-x divide-n8 border-t border-n8 bg-ink/40">
         <div v-for="s in stats" :key="s.label" class="px-5 py-4 tab:px-8">
           <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
