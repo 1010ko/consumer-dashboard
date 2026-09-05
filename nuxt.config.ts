@@ -5,6 +5,17 @@ export default defineNuxtConfig({
     port: 3000,
   },
   runtimeConfig: {
+    // 【服务端专用 API 地址】不进 public，浏览器拿不到。
+    //
+    // public.apiBaseUrl 在部署时是**空串**（同源相对路径，浏览器发 /v1/consumer/xxx 由
+    // traefik 按 PathPrefix 转给 consumer-bff）。可 SSR 那一侧没有"当前页面地址"这个概念，
+    // 相对路径会被解析到 Nitro 自己身上、必然 404 —— 于是数据只能等到浏览器里再拉，
+    // 开着 SSR 却渲染不出内容。这里给服务端一个走内网的绝对地址补上这一环。
+    //
+    // 取 traefik 而不是直连 consumer-bff：SSR 与浏览器走同一套路由规则，路径语义一致，
+    // 将来加别的 BFF 前缀也不用改前端。留空则回落到 public.apiBaseUrl（本地 dev 就是这样，
+    // .env 里配的是开发机地址，两侧都能直连）。
+    apiBaseUrlServer: process.env.NUXT_API_BASE_URL_SERVER ?? "",
     public: {
       apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL ?? "",
     },

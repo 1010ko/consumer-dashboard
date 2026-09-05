@@ -16,7 +16,10 @@ export function useApi() {
   // 在 setup 上下文里取一次；request() 可能在异步回调里跑，那时 useNuxtApp() 已不可用
   const nuxtApp = useNuxtApp()
 
-  const baseURL = config.public.apiBaseUrl as string
+  // 服务端渲染时相对路径没有 host 可解析（会打到 Nitro 自己身上），走内网绝对地址；
+  // 没配就回落到 public 那个（本地 dev 配的是开发机地址，两侧都直连得通）。
+  const baseURL = (import.meta.server && (config.apiBaseUrlServer as string))
+    || (config.public.apiBaseUrl as string)
 
   /** 命中语言包才返回文案，命不中返回 null（不把 key 漏给用户） */
   function translate(key: string, named?: Record<string, string>): string | null {

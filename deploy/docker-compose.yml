@@ -26,6 +26,13 @@ services:
       # 仓里 .env 写的 http://172.16.3.16:8005 是**开发机局域网地址**，只在本地 dev 有效，
       # 这里必须覆盖掉，否则测试机上的浏览器会去连一个连不通的内网 IP。
       NUXT_PUBLIC_API_BASE_URL: ""
+      # 【SSR 侧的取数地址】上面那个空串只对浏览器成立 —— 服务端渲染没有"当前页面地址"
+      # 这个概念，相对路径会被解析到 Nitro 自己身上、必然 404，数据就只能等到浏览器里
+      # 再拉：开着 SSR 却渲染不出内容，首屏先是空数据的兜底、接口回来再换掉，肉眼可见地闪。
+      #
+      # 走 traefik 而不是直连 fulomax-consumer-bff:8005：SSR 与浏览器共用同一套 PathPrefix
+      # 路由，路径语义完全一致，将来加别的 BFF 前缀也不用改前端。两者同在 fulomax_default。
+      NUXT_API_BASE_URL_SERVER: "http://fulomax-traefik"
       # 本地 mock 数据开关（app/mock）。生产恒 false；后端未就绪的演示环境可临时改 "true"。
       NUXT_PUBLIC_USE_MOCK: "false"
 

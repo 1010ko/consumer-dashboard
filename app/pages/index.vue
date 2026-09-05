@@ -209,14 +209,19 @@ const homeApi = useHomeApi()
 const productApi = useProductApi()
 const ticketApi = useTicketApi()
 
-const loading = ref(true)
-const banners = ref<BannerItem[]>([])
+/**
+ * 首页数据一律用 useState 而不是 ref —— 服务端渲染时取到的值要能进 payload
+ * 带给客户端。用普通 ref 的话客户端 hydration 拿到的是初始空值，会跟服务端渲染
+ * 出来的 DOM 对不上（hydration mismatch），还得在浏览器里再请求一次。
+ */
+const loading = useState('home-loading', () => true)
+const banners = useState<BannerItem[]>('home-banners', () => [])
 /** 当前展示第几张轮播 */
 const activeBanner = ref(0)
 let bannerTimer: ReturnType<typeof setInterval> | undefined
-const productSections = ref<HomepageSection[]>([])
-const categories = ref<ConsumerCategoryItem[]>([])
-const faqItems = ref<FaqItem[]>([])
+const productSections = useState<HomepageSection[]>('home-sections', () => [])
+const categories = useState<ConsumerCategoryItem[]>('home-categories', () => [])
+const faqItems = useState<FaqItem[]>('home-faq', () => [])
 
 const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
 const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
@@ -306,5 +311,18 @@ watch(banners, () => {
 
 onUnmounted(stopBannerLoop)
 
-onMounted(load)
+/**
+ * 在**服务端**取数：首屏 HTML 直接带着轮播/板块/分类出去，浏览器不必再请求一轮，
+ * 也就不会出现「先渲染一版空数据的兜底，接口回来再换掉」的闪烁。
+ *
+ * useAsyncData 会把这次调用记账到 payload 里，客户端 hydration 时不重复执行；
+ * load() 内部用的是 Promise.allSettled，后端挂了也不抛，退化成兜底 Hero。
+ */
+await useAsyncData('home-data', async () => {
+  await load()
+  return true // useAsyncData 要一个可序列化的返回值；数据本身在上面的 useState 里
+})
+
+// 客户端首次挂载时轮播定时器还没起过（服务端不跑 watch 的副作用），这里补一次
+onMounted(startBannerLoop)
 </script>
