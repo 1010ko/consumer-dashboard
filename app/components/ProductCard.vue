@@ -17,7 +17,7 @@
       <span v-if="product.tags?.length" class="badge absolute left-2 top-2 bg-accent text-ink">{{ product.tags[0] }}</span>
       <span v-if="product.soldOut" class="badge badge--neutral absolute right-2 top-2">{{ $t('common.soldOut') }}</span>
     </div>
-    <div class="flex flex-1 flex-col gap-1 p-3">
+    <div class="flex flex-1 flex-col gap-1 px-3.5 py-3">
       <div class="line-clamp-2 text-sm font-bold leading-5 tracking-tight text-white">{{ product.name }}</div>
       <div class="text-xs font-semibold text-n56">{{ product.category }}</div>
       <div class="mt-auto flex items-baseline gap-1 pt-1">

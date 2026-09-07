@@ -39,8 +39,12 @@
 
       <!-- Quick contact -->
       <div class="grid gap-3 tab:grid-cols-3">
-        <button type="button" class="card card--hover flex items-center gap-3 p-4 text-left" @click="supportOpen = true">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-16 text-accent">
+        <button
+          type="button"
+          class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 text-left"
+          @click="supportOpen = true"
+        >
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-16 text-accent">
             <UIcon name="i-lucide-message-circle" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
@@ -50,8 +54,11 @@
           <UIcon name="i-lucide-chevron-right" class="size-4 text-n56" />
         </button>
 
-        <a href="mailto:support@fulomax.com" class="card card--hover flex items-center gap-3 p-4 no-underline">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+        <a
+          href="mailto:support@fulomax.com"
+          class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 no-underline"
+        >
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-white">
             <UIcon name="i-lucide-mail" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
@@ -61,8 +68,11 @@
           <UIcon name="i-lucide-arrow-up-right" class="size-4 text-n56" />
         </a>
 
-        <a href="#faq" class="card card--hover flex items-center gap-3 p-4 no-underline">
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+        <a
+          href="#faq"
+          class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 no-underline"
+        >
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-white">
             <UIcon name="i-lucide-circle-help" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
@@ -73,12 +83,15 @@
         </a>
       </div>
 
-      <div class="mt-8 grid gap-8 desk:grid-cols-[1fr_380px] desk:items-start">
+      <div class="mt-8 grid gap-8 desk:grid-cols-[1fr_380px] desk:items-stretch">
         <!-- FAQ -->
-        <section id="faq" class="scroll-mt-20">
-          <SectionHeading :title="$t('customerService.faqTitle')" :subtitle="$t('customerService.faqDesc')" />
+        <section id="faq" class="card flex flex-col p-5 tab:p-6 scroll-mt-20">
+          <div class="mb-4">
+            <h2 class="h-card text-white">{{ $t('customerService.faqTitle') }}</h2>
+            <p class="mt-1 text-xs font-semibold text-n56">{{ $t('customerService.faqDesc') }}</p>
+          </div>
 
-          <div class="no-scrollbar -mx-4 mb-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+          <div class="no-scrollbar -mx-2 mb-4 overflow-x-auto px-2">
             <div class="tabs">
               <button
                 class="tab shrink-0"
@@ -99,18 +112,20 @@
             </div>
           </div>
 
-          <div v-if="faqsLoading" class="flex flex-col gap-2">
-            <div v-for="n in 4" :key="n" class="skeleton h-14" />
-          </div>
-          <FaqAccordion v-else-if="filteredFaqs.length" :key="activeFaqCategory" :items="filteredFaqs" />
-          <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
-            <UIcon name="i-lucide-search-x" class="mb-2 size-7 text-n32" />
-            <div class="text-sm font-semibold text-n56">{{ $t('common.noData') }}</div>
+          <div class="flex flex-1 flex-col justify-center">
+            <div v-if="faqsLoading" class="flex flex-col gap-2">
+              <div v-for="n in 4" :key="n" class="skeleton h-14" />
+            </div>
+            <FaqAccordion v-else-if="filteredFaqs.length" :key="activeFaqCategory" :items="filteredFaqs" />
+            <div v-else class="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+              <UIcon name="i-lucide-search-x" class="mb-2 size-7 text-n32" />
+              <div class="text-sm font-semibold text-n56">{{ $t('common.noData') }}</div>
+            </div>
           </div>
         </section>
 
         <!-- Tickets -->
-        <section class="card desk:sticky desk:top-20">
+        <section class="card flex flex-col">
           <div class="flex items-center justify-between gap-3 p-5 pb-4">
             <h2 class="h-card text-white">{{ $t('customerService.myTickets') }}</h2>
             <button v-if="isLoggedIn" type="button" class="btn btn--filled btn--sm" @click="openCreateTicket">
@@ -119,7 +134,7 @@
             </button>
           </div>
 
-          <div v-if="!isLoggedIn" class="flex flex-col items-center px-5 pb-6 pt-2 text-center">
+          <div v-if="!isLoggedIn" class="flex flex-1 flex-col items-center justify-center px-5 pb-6 pt-2 text-center">
             <UIcon name="i-lucide-lock" class="mb-2 size-7 text-n32" />
             <div class="text-sm font-semibold text-n56">{{ $t('customerService.loginToViewTickets') }}</div>
             <button type="button" class="btn btn--tonal btn--sm mt-4" @click="openLogin()">
@@ -127,7 +142,7 @@
             </button>
           </div>
 
-          <div v-else-if="ticketsLoading" class="flex flex-col gap-2 px-5 pb-5">
+          <div v-else-if="ticketsLoading" class="flex flex-1 flex-col gap-2 px-5 pb-5">
             <div v-for="n in 3" :key="n" class="skeleton h-14" />
           </div>
 
@@ -148,7 +163,7 @@
             </button>
           </div>
 
-          <div v-else class="flex flex-col items-center px-5 pb-6 pt-2 text-center">
+          <div v-else class="flex flex-1 flex-col items-center justify-center px-5 pb-6 pt-2 text-center">
             <UIcon name="i-lucide-inbox" class="mb-2 size-7 text-n32" />
             <div class="text-sm font-bold text-white">{{ $t('customerService.noTickets') }}</div>
             <div class="mt-1 text-xs font-semibold text-n56">{{ $t('customerService.noTicketsDesc') }}</div>

@@ -4,9 +4,9 @@
 
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col gap-6">
-      <div class="skeleton h-32 rounded-2xl" />
+      <div class="skeleton h-32 rounded-xl" />
       <div class="skeleton h-10 w-72" />
-      <div class="skeleton h-64 rounded-2xl" />
+      <div class="skeleton h-64 rounded-xl" />
     </div>
 
     <!-- Error -->

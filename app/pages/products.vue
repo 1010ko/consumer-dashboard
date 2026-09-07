@@ -30,7 +30,7 @@
           :class="{ 'chip--active': activeCategory === c.id }"
           @click="setCategory(c.id)"
         >
-          <UIcon v-if="c.icon" :name="c.icon" class="size-4" />
+          <!-- <UIcon v-if="c.icon" :name="c.icon" class="size-4" /> -->
           {{ c.name }}
         </button>
       </div>

@@ -92,7 +92,7 @@
             :key="img"
             :src="img"
             alt=""
-            class="absolute h-36 w-36 rounded-2xl object-cover ring-1 ring-n16 shadow-[0_24px_48px_rgba(0,0,0,0.5)] desk:h-44 desk:w-44"
+            class="absolute h-36 w-36 rounded-xl object-cover ring-1 ring-n16 shadow-[0_24px_48px_rgba(0,0,0,0.5)] desk:h-44 desk:w-44"
             :class="heroCoverPos[i]"
           />
         </div>
@@ -117,7 +117,7 @@
           :to="`/products?category=${c.id}`"
           class="chip h-11 shrink-0 gap-2 px-4 no-underline"
         >
-          <UIcon :name="c.icon || 'i-lucide-tag'" class="size-4" />
+          <!-- <UIcon :name="c.icon || 'i-lucide-tag'" class="size-4" /> -->
           {{ c.name }}
           <span class="text-xs text-n56">{{ c.productCount }}</span>
         </NuxtLink>

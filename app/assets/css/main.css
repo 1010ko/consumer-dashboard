@@ -152,6 +152,9 @@ img[src*="logo"] {
   /* Buttons */
   .btn {
     @apply relative inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-10 font-bold tracking-tight select-none cursor-pointer border-0 outline-none transition-[color,background-color,transform,box-shadow] duration-150 ease-in-out disabled:opacity-40 disabled:pointer-events-none;
+    transform: translateZ(0);
+    -webkit-font-smoothing: antialiased;
+    backface-visibility: hidden;
   }
   .btn--sm { @apply h-8 px-3 text-xs rounded-lg; }
   .btn--md { @apply h-10 px-4 text-sm; }
@@ -160,18 +163,43 @@ img[src*="logo"] {
 
   .btn--filled {
     color: var(--color-ink);
-    background: linear-gradient(to bottom, #fff27a 6%, #f5e44a 53%, #f6c53a);
+    /* 顶部高白光阶 + 鹅黄高光区 + 品牌黄核心 + 底部微反光全部融入渐变，单次裁剪无毛边 */
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #fff485 8%,
+      #f5e44a 48%,
+      #f6c53a 82%,
+      #ecae26 94%,
+      #fff3a1 100%
+    );
     box-shadow:
-      inset 0 1px 0.8px 0.4px #fffa9c,
-      inset 0 -2px 0.8px 1.2px #c48a12,
-      inset 0 -5px 0 0 #fff3c4;
+      0 3px 0 0 #c48a12,
+      0 4px 8px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
   }
   .btn--filled:hover {
-    background: linear-gradient(to bottom, #fff9a0 6%, #fcff65 53%, #fdd75a);
+    background: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #fff89e 8%,
+      #fcff65 48%,
+      #fdd75a 82%,
+      #f0b828 94%,
+      #fff9ba 100%
+    );
+    box-shadow:
+      0 3px 0 0 #c48a12,
+      0 6px 12px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
   }
   .btn--filled:active {
-    background: linear-gradient(to bottom, #e6b02e 6%, #f2d264);
-    box-shadow: inset 0 0 0 1px var(--color-ink), inset 0 -3px 0.8px 1px #9a6a0a;
+    transform: translateY(2px) translateZ(0);
+    background: linear-gradient(180deg, #f5e44a 0%, #e6b02e 100%);
+    box-shadow:
+      0 1px 0 0 #c48a12,
+      0 2px 4px rgba(0, 0, 0, 0.2),
+      inset 0 1px 2px rgba(0, 0, 0, 0.15);
   }
 
   .btn--tonal { @apply bg-n12 text-white hover:bg-n20 active:bg-n8; }
@@ -182,7 +210,7 @@ img[src*="logo"] {
   .btn--icon { @apply p-0 aspect-square; }
 
   /* Surfaces */
-  .card { @apply rounded-2xl bg-n4 ring-1 ring-inset ring-n8; }
+  .card { @apply rounded-md bg-n4 ring-1 ring-inset ring-n8; }
   .card--hover { @apply transition-colors duration-150 hover:bg-n8; }
   .surface { @apply rounded-xl bg-n8; }
   .divider { @apply h-px w-full bg-n8; }
@@ -264,39 +292,42 @@ img[src*="logo"] {
   }
   .menu-item:hover > .menu-item__shine::before { animation: menu-shine 0.5s ease-out forwards; }
 
-  /* Active: 4px accent bar on the sidebar edge, icon tinted accent */
-  .menu-item--active { @apply bg-n12; }
-  .menu-item--active::before {
-    content: "";
-    position: absolute;
-    left: -16px;
-    top: 4px;
-    bottom: 4px;
-    width: 4px;
-    border-radius: 0 6px 6px 0;
-    background: var(--color-accent);
-    animation: menu-bar-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Active item: golden amber gradient background & glowing accent icon */
+  .menu-item--active,
+  .menu-group--open > .menu-item--active {
+    background: linear-gradient(90deg, rgb(246 181 53 / 0.22) 0%, rgb(246 181 53 / 0.08) 60%, rgb(246 181 53 / 0.02) 100%);
   }
-  .menu-group--flat > .menu-item--active::before { left: -12px; }
+  .menu-item--active:hover,
+  .menu-group--open > .menu-item--active:hover {
+    background: linear-gradient(90deg, rgb(246 181 53 / 0.28) 0%, rgb(246 181 53 / 0.12) 60%, rgb(246 181 53 / 0.04) 100%);
+  }
 
   .menu-item__icon {
     @apply flex h-10 w-10 shrink-0 items-center justify-center text-n56;
     transition: color 0.1s ease-in-out;
   }
   .menu-item:hover .menu-item__icon { @apply text-white; }
-  .menu-item--active .menu-item__icon, .menu-item--active:hover .menu-item__icon { color: var(--color-accent); }
+  .menu-item--active .menu-item__icon,
+  .menu-item--active:hover .menu-item__icon {
+    color: var(--color-accent);
+  }
 
   .menu-item__label {
-    @apply min-w-0 flex-1 truncate pr-2 text-left text-sm font-bold tracking-tight;
-    transition: opacity 0.1s ease-in-out;
+    @apply min-w-0 flex-1 truncate pr-2 text-left text-sm font-bold tracking-tight text-n72;
+    transition: color 0.1s ease-in-out, opacity 0.1s ease-in-out;
+  }
+  .menu-item:hover .menu-item__label {
+    @apply text-white;
+  }
+  .menu-item--active .menu-item__label,
+  .menu-item--active:hover .menu-item__label {
+    @apply text-white;
   }
   .menu-item__trailing { @apply mr-2 shrink-0; transition: opacity 0.1s ease-in-out; }
   .sidebar--compact .menu-item__label,
   .sidebar--compact .menu-item__trailing { opacity: 0; padding: 0; margin: 0; width: 0; }
 
-  /* Fold arrow (group header)
-     flex-1 让按钮吃满标签右侧的所有空白 —— 箭头仍靠右显示（justify-end + pr-3），
-     但整条空白都是折叠热区，不必瞄准那个 16px 的图标。 */
+  /* Fold arrow (group header) */
   .menu-item__arrow {
     @apply flex h-10 min-w-10 flex-1 items-center justify-end rounded-10 pr-3 text-n72 cursor-pointer;
     transition: color 0.1s ease-in-out;
@@ -305,16 +336,6 @@ img[src*="logo"] {
   .menu-item__arrow > * { transition: transform 0.15s ease-in-out; }
   .menu-group--open .menu-item__arrow > * { transform: rotate(180deg); }
   .sidebar--compact .menu-item__arrow { display: none; }
-  /* hairline under the header while unfolded */
-  .menu-group--open > .menu-item::after {
-    content: "";
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: -1px;
-    height: 1px;
-    background: var(--color-n8);
-  }
 
   /* Fold body: animate grid rows 0fr → 1fr */
   .menu-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease-in-out; }
@@ -336,33 +357,6 @@ img[src*="logo"] {
   }
   .menu-item:hover > .menu-item__tip { transform: translate(0, -50%); opacity: 1; visibility: visible; }
 
-  /* Install-app entry (sidebar bottom) */
-  .install-app { @apply relative no-underline; }
-  .install-app--btn { @apply h-12 w-12 justify-center rounded-10 bg-n8; }
-  .install-app--btn:hover { @apply bg-n12; }
-  .install-app--link {
-    @apply grid w-full items-center gap-x-2 gap-y-0.5 overflow-hidden rounded-xl pr-3;
-    grid-template-columns: 56px 1fr auto;
-    background:
-      linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 50%, transparent 100%),
-      var(--color-n8);
-    box-shadow: inset 0 1px 0 0 var(--color-n8);
-    transition: box-shadow 0.1s ease-in-out;
-  }
-  .install-app--link:hover, .install-app--active { box-shadow: inset 0 1px 0 0 var(--color-accent-32); }
-  .install-app__img { grid-row: 1 / 3; @apply h-10 w-10 justify-self-center self-center rounded-[10px]; }
-  .install-app__text { @apply self-end text-xs font-bold leading-4 tracking-tight text-white; }
-  .install-app__icons { grid-column: 2 / 3; @apply flex items-center gap-1.5 self-start text-n56; }
-  .install-app__icon {
-    grid-row: 1 / 3; grid-column: 3 / 4;
-    @apply flex h-8 w-8 items-center justify-center self-center text-n56;
-    transition: color 0.1s ease-in-out, transform 0.15s ease-in-out;
-  }
-  .install-app--link:hover .install-app__icon { color: var(--color-accent); transform: translateX(2px); }
-  .install-app--link .install-app__img,
-  .install-app--link .install-app__text,
-  .install-app--link .install-app__icons,
-  .install-app--link .install-app__icon { position: relative; z-index: 1; }
 
   /* Staggered reveal on mount: group offset (--g) + position in group */
   .menu-reveal {
@@ -405,7 +399,7 @@ img[src*="logo"] {
 
   /* Hero block */
   .hero {
-    border-radius: 20px;
+    border-radius: 12px;
     background:
       linear-gradient(199deg, var(--color-yellow-pressed) 0%, var(--color-red-32) 37%, rgb(7 7 8 / 0) 85%),
       var(--color-n8);

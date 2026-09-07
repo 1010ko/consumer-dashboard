@@ -161,7 +161,7 @@
           <UIcon name="i-lucide-chevron-right" class="size-4" />
         </NuxtLink>
       </SectionHeading>
-      <div class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-6">
+      <div class="grid grid-cols-2 gap-4 tab:grid-cols-3 desk:grid-cols-4">
         <ProductCard v-for="fp in frequentProducts" :key="fp.productId" :product="fp" />
       </div>
     </section>

@@ -20,7 +20,7 @@
 
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col gap-3">
-      <div v-for="i in 3" :key="i" class="skeleton h-28 rounded-2xl" />
+      <div v-for="i in 3" :key="i" class="skeleton h-28 rounded-xl" />
     </div>
 
     <template v-else>

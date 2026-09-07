@@ -40,6 +40,8 @@ const isActive = computed(() => {
   if (!props.to) return false
   const path = props.to.split('?')[0]!
   if (props.exact) return route.path === path && !route.query.category
+  if (path === '/orders' && route.path.startsWith('/order-detail')) return true
+  if (path === '/products' && route.path.startsWith('/product-detail')) return true
   return route.path === path || route.path.startsWith(path + '/')
 })
 

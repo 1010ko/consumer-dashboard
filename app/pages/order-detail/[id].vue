@@ -9,11 +9,11 @@
     <!-- Loading -->
     <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_360px]">
       <div class="flex flex-col gap-4">
-        <div class="skeleton h-28 rounded-2xl" />
-        <div class="skeleton h-40 rounded-2xl" />
-        <div class="skeleton h-56 rounded-2xl" />
+        <div class="skeleton h-28 rounded-xl" />
+        <div class="skeleton h-40 rounded-xl" />
+        <div class="skeleton h-56 rounded-xl" />
       </div>
-      <div class="skeleton h-72 rounded-2xl" />
+      <div class="skeleton h-72 rounded-xl" />
     </div>
 
     <div v-else-if="orderDetail && orderDetail.brief" class="grid gap-4 desk:grid-cols-[1fr_360px] desk:items-start">

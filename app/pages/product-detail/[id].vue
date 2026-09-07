@@ -9,10 +9,10 @@
     <!-- Loading -->
     <div v-if="loading" class="grid gap-5 desk:grid-cols-[1fr_400px]">
       <div class="flex flex-col gap-5">
-        <div class="skeleton aspect-square rounded-2xl" />
-        <div class="skeleton h-40 rounded-2xl" />
+        <div class="skeleton aspect-square rounded-xl" />
+        <div class="skeleton h-40 rounded-xl" />
       </div>
-      <div class="skeleton h-[560px] rounded-2xl" />
+      <div class="skeleton h-[560px] rounded-xl" />
     </div>
 
     <!-- Detail -->
@@ -22,7 +22,7 @@
       <div class="contents desk:flex desk:min-w-0 desk:flex-col desk:gap-5">
         <!-- Gallery -->
         <div class="order-1 min-w-0">
-          <div class="relative aspect-square overflow-hidden rounded-2xl bg-n4">
+          <div class="relative aspect-square overflow-hidden rounded-xl bg-n4">
             <img
               v-if="activeImage"
               :src="activeImage"
@@ -32,7 +32,7 @@
             <div v-else class="flex h-full w-full items-center justify-center text-n32">
               <UIcon name="i-lucide-image" class="size-10" />
             </div>
-            <span class="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-n8" />
+            <span class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-n8" />
             <span v-if="product.tags?.[0]" class="badge absolute left-3 top-3 bg-accent text-ink">{{ product.tags[0] }}</span>
           </div>
 

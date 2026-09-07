@@ -63,7 +63,10 @@ function toggle() {
 
 const headActive = computed(() => {
   const path = props.to.split('?')[0]!
-  if (props.exact) return route.path === path && !route.query.category
+  if (props.exact) {
+    if (path === '/products' && route.path.startsWith('/product-detail')) return true
+    return route.path === path && !route.query.category
+  }
   return route.path === path || route.path.startsWith(path + '/')
 })
 

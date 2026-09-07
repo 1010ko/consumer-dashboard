@@ -1,5 +1,16 @@
 <template>
-  <UModal v-model:open="open" :title="cardTitle" :description="cardSubtitle" :ui="{ content: 'max-w-[440px]' }">
+  <UModal
+    v-model:open="open"
+    :title="cardTitle"
+    :description="cardSubtitle"
+    :ui="{
+      content: 'max-w-[440px]',
+      header: 'flex flex-col items-center text-center pt-6 pb-2 px-6 sm:px-8',
+      wrapper: 'w-full flex flex-col items-center text-center',
+      title: 'text-2xl font-bold tracking-tight text-white',
+      description: 'mt-1.5 text-sm font-normal text-n56 text-center',
+    }"
+  >
     <template #body>
       <!-- Tabs / back -->
       <div v-if="activeTab !== 'forgot'" class="tabs w-full">
