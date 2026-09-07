@@ -1,0 +1,22 @@
+iPhone 16 Pro Max frame: Mobile FIRST
+File: iphone-16-pro-max.png (388 x 800, unmodified)
+
+Source and asset-specific permission:
+https://www.webmobilefirst.com/en/mockups/apple-iphone-16-pro-max-2024/
+
+The source page permits personal and commercial use, including websites,
+client presentations and advertisements, without attribution or watermark.
+Resale of the standalone file is excluded. The device brands and models
+belong to their respective owners; this illustration implies no partnership.
+
+General terms:
+https://www.webmobilefirst.com/en/license-agreement/
+
+app-home-zh.webp and app-home-en.webp:
+First-party screenshots of the public FuloMax homepage, captured locally
+at 390 x 844 and cropped to the top 390 x 420 pixels. These contain no
+signed-in user data and are not iOS home-screen or Apple-provided images.
+Refresh these crops when the homepage design changes.
+
+The install artwork uses the reference banner's general composition only.
+No Qzino artwork, app screenshots, or branding is included.

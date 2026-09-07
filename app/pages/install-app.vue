@@ -1,23 +1,20 @@
 <template>
   <div class="flex flex-col gap-10 desk:gap-14">
     <!-- ── Hero ─────────────────────────────────────────────────────────── -->
-    <section class="hero hero--lime relative overflow-hidden">
-      <div class="grid items-center gap-8 p-5 tab:grid-cols-[1.15fr_1fr] tab:p-8 desk:grid-cols-[1.1fr_1fr] desk:p-10">
-        <div class="flex flex-col items-start gap-4">
+    <section class="install-banner">
+        <div class="install-banner__copy">
           <span v-if="installed" class="badge badge--green h-6 gap-1 px-2">
             <UIcon name="i-lucide-badge-check" class="size-3.5" />
             {{ $t('install.installedBadge') }}
           </span>
-          <span v-else class="badge badge--accent h-6 px-2">PWA · {{ $t('install.navHint') }}</span>
-
-          <h1 class="title-gradient--lime text-[32px] font-extrabold leading-10 tracking-tighter tab:text-4xl desk:text-5xl desk:leading-[56px]">
-            {{ $t('install.title') }}
+          <h1 class="install-banner__title">
+            {{ $t('install.heroLead') }} <span class="text-accent">FuloMax App</span>
           </h1>
-          <p class="max-w-md text-sm font-semibold leading-5 text-n72 desk:text-base desk:leading-6">
+          <p class="install-banner__description">
             {{ $t('install.subtitle') }}
           </p>
 
-          <div class="mt-2 flex flex-wrap gap-2">
+          <div class="mt-2 flex justify-center">
             <NuxtLink v-if="installed" to="/" class="btn btn--filled btn--lg no-underline">
               <UIcon name="i-lucide-rocket" class="size-4" />
               {{ $t('install.ctaInstalled') }}
@@ -26,18 +23,16 @@
               <UIcon :name="prompting ? 'i-lucide-loader-circle' : 'i-lucide-download'" class="size-4" :class="{ 'animate-spin': prompting }" />
               {{ $t('install.cta') }}
             </button>
-            <a href="#steps" class="btn btn--tonal btn--lg no-underline">{{ $t('install.ctaHow') }}</a>
           </div>
-          <p v-if="promptHint" class="text-xs font-semibold text-n56">{{ promptHint }}</p>
+          <div class="install-banner__platforms" :aria-label="$t('install.navHint')" role="img">
+            <UIcon name="i-simple-icons-apple" />
+            <UIcon name="i-simple-icons-android" />
+            <UIcon name="i-lucide-monitor" />
+          </div>
+          <p v-if="promptHint" role="status" class="text-xs font-semibold text-n56">{{ promptHint }}</p>
         </div>
 
-        <!-- Device mock-up -->
-        <div class="relative hidden h-[360px] tab:block desk:h-[420px]">
-          <div class="absolute left-1/2 top-6 -translate-x-1/2 -rotate-[4deg] desk:top-8">
-            <IphoneMockup :scale="0.7" />
-          </div>
-        </div>
-      </div>
+        <IphoneMockup :installed="installed" :pending="prompting" @install="onInstall" />
     </section>
 
     <!-- ── Benefits ─────────────────────────────────────────────────────── -->
@@ -57,15 +52,16 @@
     </section>
 
     <!-- ── Steps ────────────────────────────────────────────────────────── -->
-    <section id="steps" class="scroll-mt-20">
+    <section id="steps" ref="stepsSection" tabindex="-1" class="scroll-mt-20">
       <SectionHeading :title="$t('install.stepsTitle')" :subtitle="$t('install.stepsSubtitle')" />
-      <div class="tabs mb-4">
+      <div class="tabs mb-4" role="group" :aria-label="$t('install.stepsTitle')">
         <button
           v-for="p in platforms"
           :key="p.key"
           type="button"
           class="tab gap-1.5"
           :class="{ 'tab--active': activePlatform === p.key }"
+          :aria-pressed="activePlatform === p.key"
           @click="activePlatform = p.key"
         >
           <UIcon :name="p.icon" class="size-4" />
@@ -96,17 +92,25 @@ const { canPrompt, installed, platform, prompt } = useInstallApp()
 
 const prompting = ref(false)
 const promptHint = ref('')
+const stepsSection = ref<HTMLElement | null>(null)
 
 async function onInstall() {
   promptHint.value = ''
   if (!canPrompt.value) {
     promptHint.value = t('install.promptUnavailable')
-    document.getElementById('steps')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    stepsSection.value?.focus({ preventScroll: true })
+    stepsSection.value?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      block: 'start',
+    })
     return
   }
   prompting.value = true
   try {
     await prompt()
+  } catch (error) {
+    console.error('Failed to show the install prompt', error)
+    promptHint.value = t('install.promptFailed')
   } finally {
     prompting.value = false
   }
@@ -138,5 +142,34 @@ const steps = computed(() => {
 
 const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ question: t(`install.faq${n}Q`), answer: t(`install.faq${n}A`) })))
 
-useHead({ title: `${t('install.navLabel')} · FuloMax` })
+useHead(() => ({ title: `${t('install.navLabel')} · FuloMax` }))
 </script>
+
+<style scoped>
+.install-banner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 86% 110%, rgb(202 173 25 / 0.4), transparent 55%),
+    linear-gradient(110deg, #17181a 10%, #272917 60%, #514918);
+}
+.install-banner__copy { position: relative; z-index: 1; display: flex; align-items: center; flex-direction: column; gap: 14px; padding: 30px 24px; text-align: center; }
+.install-banner__title { font-size: 30px; line-height: 1.25; font-weight: 800; letter-spacing: -0.025em; }
+.install-banner__description { max-width: 430px; color: var(--color-n72); font-size: 14px; line-height: 1.8; font-weight: 600; text-wrap: pretty; }
+.install-banner__platforms { display: flex; gap: 12px; align-items: center; color: var(--color-n56); }
+.install-banner__platforms :deep(.iconify) { width: 18px; height: 18px; }
+@media (min-width: 720px) and (max-width: 1100px) {
+  .install-banner { grid-template-columns: 1.1fr 0.9fr; }
+  .install-banner__title { font-size: 26px; }
+  .install-banner__copy { padding-inline: 18px; }
+}
+@media (max-width: 719px) {
+  .install-banner { grid-template-columns: 1fr; }
+  .install-banner__copy { padding: 28px 20px 12px; }
+  .install-banner__title { font-size: 28px; }
+}
+</style>
