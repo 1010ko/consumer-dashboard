@@ -22,21 +22,23 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   to?: string
   icon: string
   label: string
   compact?: boolean
   exact?: boolean
-  active?: boolean
+  active?: boolean | null
   badge?: string | number
-}>()
+}>(), {
+  active: null,
+})
 const emit = defineEmits<{ click: [] }>()
 
 const route = useRoute()
 
 const isActive = computed(() => {
-  if (props.active !== undefined) return props.active
+  if (props.active !== null) return props.active
   if (!props.to) return false
   const path = props.to.split('?')[0]!
   if (props.exact) return route.path === path && !route.query.category

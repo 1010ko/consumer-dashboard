@@ -19,7 +19,7 @@
   <NuxtLink
     v-else
     to="/install-app"
-    class="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl py-2.5 pl-4 pr-3.5 no-underline shadow-[inset_0_1px_0_0_var(--color-n8)] transition-all duration-150 hover:shadow-[inset_0_1px_0_0_var(--color-accent-32)]"
+    class="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl py-2 pl-4 pr-3.5 no-underline shadow-[inset_0_1px_0_0_var(--color-n8)] transition-all duration-150 hover:shadow-[inset_0_1px_0_0_var(--color-accent-32)]"
     :class="{ 'shadow-[inset_0_1px_0_0_var(--color-accent-32)]': isActive }"
     style="background: linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 50%, transparent 100%), var(--color-n8);"
   >
@@ -27,18 +27,18 @@
     <img
       src="/icons/icon-192.png"
       alt=""
-      class="relative z-10 h-10 w-10 shrink-0 rounded-[8px] object-cover"
+      class="relative z-10 h-9 w-9 shrink-0 rounded-[8px] object-cover"
     />
 
     <!-- Text + Device glyphs -->
     <div class="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
-      <span class="text-md font-bold leading-4 tracking-tight text-white">
+      <span class="text-xs font-bold leading-4 tracking-tight text-white">
         {{ $t('install.navLabel') }}
       </span>
       <span class="flex items-center gap-1.5 text-n56">
-        <UIcon name="i-simple-icons-apple" class="size-3.5" />
-        <UIcon name="i-simple-icons-android" class="size-3.5" />
-        <UIcon name="i-lucide-monitor" class="size-3.5" />
+        <UIcon name="i-simple-icons-apple" class="!size-4" />
+        <UIcon name="i-simple-icons-android" class="!size-4" />
+        <UIcon name="i-lucide-monitor" class="!size-4" />
       </span>
     </div>
 
