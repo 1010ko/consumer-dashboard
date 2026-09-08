@@ -904,7 +904,7 @@ async function ensureOrderNo(): Promise<string> {
     quantity: items.value[0]?.quantity || 1,
     accountInfo: gameAccount.value || emailInput.value,
     email: emailInput.value || authStore.user?.email || '',
-    region: selectedCountry.value?.code || 'US',
+    region: regionLangStore.region,
     paymentMethod: selectedPayment.value,
     couponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',
     userCouponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',

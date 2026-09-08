@@ -535,6 +535,7 @@ async function handlePayNow() {
         methodCode,
         countryCode,
         returnUrl,
+        paymentPassword: '',
       })
     } catch {
       try {
@@ -543,6 +544,7 @@ async function handlePayNow() {
           methodCode,
           countryCode,
           returnUrl,
+          paymentPassword: '',
         })
       } catch (err: any) {
         // 兜底换方式时要排掉需要支付密码的方式：本页收不到密码，换过去必然还是失败，
@@ -555,6 +557,7 @@ async function handlePayNow() {
             methodCode,
             countryCode,
             returnUrl,
+            paymentPassword: '',
           })
         } else {
           throw err

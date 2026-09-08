@@ -124,6 +124,7 @@ async function handleGoToCashier() {
       methodCode,
       countryCode,
       returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
+      paymentPassword: '',
     })
     if (payInit && payInit.clientActionPayload) {
       window.open(payInit.clientActionPayload, '_blank')
