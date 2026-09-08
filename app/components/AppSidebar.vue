@@ -10,7 +10,7 @@
 
   <!-- No transform on desktop: compact tooltips are position:fixed and must escape the nav's overflow -->
   <aside
-    class="sidebar fixed top-16 bottom-0 left-0 z-50 flex flex-col border-r border-n8 bg-bg transition-[transform,width] duration-150 ease-in-out tab:sticky tab:z-30 tab:h-[calc(100vh-var(--header-h))] tab:duration-100"
+    class="sidebar fixed top-16 bottom-0 left-0 z-50 flex flex-col border-r border-n8 bg-bg overflow-x-hidden transition-[width,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] tab:sticky tab:z-30 tab:h-[calc(100vh-var(--header-h))]"
     :class="[
       isCompact ? 'sidebar--compact' : '',
       collapsed ? 'tab:w-[var(--sidebar-w-compact)]' : 'tab:w-[var(--sidebar-w)]',
@@ -64,12 +64,20 @@
         class="menu-item w-full"
         :title="collapsed ? $t('nav.expand') : $t('nav.collapse')"
         @click="toggleCollapsed"
+        @mouseenter="onToggleEnter"
       >
         <span class="menu-item__icon">
-          <UIcon name="i-lucide-chevrons-left" class="size-5 transition-transform duration-150 ease-in-out" :class="{ 'rotate-180': collapsed }" />
+          <UIcon
+            name="i-lucide-chevrons-left"
+            class="size-5 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+            :class="{ 'rotate-180': collapsed }"
+          />
         </span>
-        <span class="menu-item__label text-n72">{{ $t('nav.collapse') }}</span>
+        <span class="menu-item__label text-n72">{{ collapsed ? $t('nav.expand') : $t('nav.collapse') }}</span>
         <span class="menu-item__shine" aria-hidden="true" />
+        <span v-if="isCompact" class="menu-item__tip" :style="{ '--tip-top': tipTop }" role="tooltip">
+          {{ $t('nav.expand') }}
+        </span>
       </button>
     </div>
 
@@ -115,6 +123,13 @@ onMounted(() => {
   mq.addEventListener('change', apply)
   onBeforeUnmount(() => mq.removeEventListener('change', apply))
 })
+
+const tipTop = ref('0px')
+function onToggleEnter(e: MouseEvent) {
+  if (!isCompact.value) return
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  tipTop.value = `${Math.min(r.top + r.height / 2, window.innerHeight - 40)}px`
+}
 
 watch(() => route.fullPath, closeMobile)
 
