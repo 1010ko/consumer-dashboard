@@ -57,7 +57,7 @@
                 <input
                   type="number"
                   min="1"
-                  max="99"
+                  :max="item.purchaseLimit || undefined"
                   :value="item.quantity"
                   class="field field--sm w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   @change="onQtyInput(item, $event)"
@@ -65,13 +65,16 @@
                 <button
                   type="button"
                   class="btn btn--tonal btn--icon h-9 w-9"
-                  :disabled="item.quantity >= 99"
+                  :disabled="item.purchaseLimit > 0 && item.quantity >= item.purchaseLimit"
                   :aria-label="$t('common.qty')"
                   @click="setItemQty(item, item.quantity + 1)"
                 >
                   <UIcon name="i-lucide-plus" class="size-4" />
                 </button>
               </div>
+              <p v-if="item.purchaseLimit" class="mt-1 text-xs font-semibold text-n56">
+                {{ $t('orderConfirm.purchaseLimit', { count: item.purchaseLimit }) }}
+              </p>
             </div>
           </div>
         </div>
@@ -761,12 +764,17 @@ async function selectCoupon(coupon: any | null) {
 }
 
 async function setItemQty(item: any, qty: number) {
-  const next = Math.min(99, Math.max(1, Math.floor(Number(qty) || 1)))
+  const next = clampToPurchaseLimit(qty, item.purchaseLimit)
   if (next === item.quantity) return
   item.quantity = next
   pendingOrderNo.value = ''
   await fetchOrderCoupons()
   await triggerPreviewCheckout()
+}
+
+function clampToPurchaseLimit(qty: number, purchaseLimit: number): number {
+  const normalized = Math.max(1, Math.floor(Number(qty) || 1))
+  return purchaseLimit > 0 ? Math.min(purchaseLimit, normalized) : normalized
 }
 
 function onQtyInput(item: any, e: Event) {
@@ -838,7 +846,8 @@ async function loadData() {
           name: detail.name,
           spec: targetSku?.specName || t('common.standardSpec'),
           price: priceVal,
-          quantity: qty,
+          quantity: clampToPurchaseLimit(qty, targetSku ? Number(targetSku.purchaseLimit) : 0),
+          purchaseLimit: targetSku ? Number(targetSku.purchaseLimit) : 0,
           image: detail.coverImageUrl || '/logo.png',
         }
       ]

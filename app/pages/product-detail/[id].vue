@@ -90,6 +90,9 @@
                 {{ $t('productDetail.stock') }}: {{ currentSku.stock || $t('productDetail.stockAmple') }}
               </span>
             </div>
+            <p v-if="currentSku && Number(currentSku.purchaseLimit) > 0" class="mt-2 text-xs text-n56">
+              {{ $t('productDetail.purchaseLimit', { count: currentSku.purchaseLimit }) }}
+            </p>
           </div>
 
           <!-- SKU selector -->
@@ -137,13 +140,14 @@
                 v-model.number="quantity"
                 type="number"
                 min="1"
-                max="99"
+                :max="maxPurchase || undefined"
                 class="field field--sm h-9 w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 @blur="validateQuantity"
               />
               <button
                 type="button"
                 class="btn btn--tonal btn--icon h-9 w-9"
+                :disabled="maxPurchase > 0 && quantity >= maxPurchase"
                 :aria-label="$t('productDetail.quantity')"
                 @click="increaseQuantity"
               >
@@ -262,7 +266,6 @@
               <UIcon name="i-lucide-heart" class="size-5" />
             </button>
           </div>
-
           <!-- Service guarantees -->
           <ul class="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-n8 pt-4">
             <li v-for="g in guarantees" :key="g" class="flex items-center gap-2 text-xs font-semibold text-n72">
@@ -350,6 +353,7 @@ const emailInput = ref('')
 
 function selectSku(idx: number) {
   selectedSkuIndex.value = idx
+  quantity.value = clampQuantityToLimit(quantity.value)
 }
 
 function decreaseQuantity() {
@@ -357,13 +361,16 @@ function decreaseQuantity() {
 }
 
 function increaseQuantity() {
-  quantity.value++
+  if (!maxPurchase.value || quantity.value < maxPurchase.value) quantity.value++
 }
 
 function validateQuantity() {
-  if (!quantity.value || quantity.value < 1) {
-    quantity.value = 1
-  }
+  quantity.value = clampQuantityToLimit(quantity.value)
+}
+
+function clampQuantityToLimit(value: number): number {
+  const normalized = Math.max(1, Math.floor(Number(value) || 1))
+  return maxPurchase.value ? Math.min(maxPurchase.value, normalized) : normalized
 }
 
 function getFieldLabel(field: DescriptorField): string {
@@ -395,6 +402,10 @@ function getFieldPlaceholder(field: DescriptorField): string {
 const currentSku = computed<SkuInfo | undefined>(() => {
   if (!product.value?.skus || product.value.skus.length === 0) return undefined
   return product.value.skus[selectedSkuIndex.value] || product.value.skus[0]
+})
+const maxPurchase = computed(() => {
+  const limit = Number(currentSku.value?.purchaseLimit || 0)
+  return limit > 0 ? limit : 0
 })
 
 const activeImage = computed(() => {

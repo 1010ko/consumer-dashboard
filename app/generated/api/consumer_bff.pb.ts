@@ -1054,6 +1054,8 @@ export interface SkuInfo {
   soldOut: boolean;
   /** 规格名（如「100 USD 面额」，单语言串） */
   specName: string;
+  /** 单次购买上限；0=不限购 */
+  purchaseLimit: string;
 }
 
 export interface AddFavoriteRequest {
