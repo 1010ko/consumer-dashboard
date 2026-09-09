@@ -375,6 +375,7 @@
     "title": "Order Details",
     "waitPayDesc": "Please complete payment soon. Unpaid orders will expire automatically.",
     "paidDesc": "The merchant is processing your order, please wait patiently",
+    "awaitingReceiptDesc": "Your entitlement has been delivered. Please verify and confirm receipt.",
     "completedDesc": "Transaction completed, thank you for your purchase",
     "cancelledDesc": "Order cancelled",
     "refundingDesc": "Refund application is being processed",

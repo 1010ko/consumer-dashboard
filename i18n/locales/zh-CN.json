@@ -375,6 +375,7 @@
     "title": "订单详情",
     "waitPayDesc": "请尽快完成支付，超时订单将自动取消",
     "paidDesc": "商家正在处理您的订单，请耐心等待",
+    "awaitingReceiptDesc": "权益已交付，请核对后确认收货",
     "completedDesc": "交易已完成，感谢您的购买",
     "cancelledDesc": "订单已取消",
     "refundingDesc": "退款申请处理中",
