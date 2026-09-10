@@ -230,7 +230,16 @@
     "asRejected": "Rejected",
     "asRefunding": "Refunding",
     "asRefunded": "Refunded",
-    "noEligibleOrders": "No orders eligible for after-sale"
+    "noEligibleOrders": "No orders eligible for after-sale",
+    "detailTitle": "After-sale detail",
+    "detailFailed": "Failed to load after-sale detail",
+    "orderNo": "Order no.",
+    "statusLabel": "Status",
+    "refundAmount": "Refund amount",
+    "evidence": "Evidence",
+    "refundNo": "Refund no.",
+    "timeline": "Timeline",
+    "noTimeline": "No processing events yet"
   },
   "customerService": {
     "title": "Online Support",
@@ -409,7 +418,12 @@
     "getCardFailed": "Failed to get card code",
     "cancelOrderFailed": "Failed to cancel order",
     "payInitFailed": "Failed to initiate payment",
-    "noPayMethod": "No payment method is available for this region right now"
+    "noPayMethod": "No payment method is available for this region right now",
+    "afterSaleTitle": "After-sale processing",
+    "afterSaleDefaultDesc": "The platform is processing this order's after-sale request",
+    "viewAfterSale": "View after-sale detail",
+    "afterSaleUnavailableTitle": "After-sale information is unavailable",
+    "afterSaleUnavailableDesc": "You can still view this order. Refresh before submitting a new request."
   },
   "orderConfirm": {
     "title": "Confirm Order",

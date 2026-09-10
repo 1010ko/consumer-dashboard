@@ -79,6 +79,58 @@
               >
             </div>
           </div>
+
+          <div v-if="orderDetail.afterSale" class="card p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="h-card text-white">
+                  {{ $t("orderDetail.afterSaleTitle") }}
+                </div>
+                <p class="mt-1 text-xs font-semibold tabular-nums text-n56">
+                  {{ orderDetail.afterSale.afterSaleNo }}
+                </p>
+              </div>
+              <span
+                class="badge"
+                :class="afterSaleBadgeClass(orderDetail.afterSale.status)"
+              >
+                {{ afterSaleStatusText(orderDetail.afterSale.status) }}
+              </span>
+            </div>
+            <p class="mt-3 text-sm font-medium text-n72">
+              {{
+                orderDetail.afterSale.desc ||
+                $t("orderDetail.afterSaleDefaultDesc")
+              }}
+            </p>
+            <button
+              class="btn btn--tonal btn--md mt-4"
+              @click="openAfterSaleDetail"
+            >
+              {{ $t("orderDetail.viewAfterSale") }}
+              <UIcon name="i-lucide-arrow-right" class="size-4" />
+            </button>
+          </div>
+
+          <div
+            v-else-if="orderDetail.afterSaleUnavailable"
+            class="card border border-yellow-500/20 p-5"
+          >
+            <div class="flex items-start gap-3">
+              <UIcon
+                name="i-lucide-triangle-alert"
+                class="mt-0.5 size-5 shrink-0 text-yellow-400"
+              />
+              <div>
+                <div class="text-sm font-bold text-white">
+                  {{ $t("orderDetail.afterSaleUnavailableTitle") }}
+                </div>
+                <p class="mt-1 text-sm font-medium text-n56">
+                  {{ $t("orderDetail.afterSaleUnavailableDesc") }}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Items -->
@@ -360,7 +412,11 @@
               {{ $t("orders.btnBuyAgain") }}
             </button>
             <button
-              v-if="isCompleted"
+              v-if="
+                isCompleted &&
+                !hasActiveAfterSale &&
+                !orderDetail.afterSaleUnavailable
+              "
               class="btn btn--tonal btn--md w-full"
               @click="handleApplyAfterSale"
             >
@@ -722,6 +778,34 @@ const isConfirmable = computed(
     orderDetail.value?.fulfillmentStatus === "pending_complete",
 );
 
+const hasActiveAfterSale = computed(() =>
+  ["pending", "approved", "refunding"].includes(
+    orderDetail.value?.afterSale?.status || "",
+  ),
+);
+
+function afterSaleStatusText(status: string) {
+  const map: Record<string, string> = {
+    pending: t("afterSale.asPending"),
+    approved: t("afterSale.asApproved"),
+    rejected: t("afterSale.asRejected"),
+    refunding: t("afterSale.asRefunding"),
+    refunded: t("afterSale.asRefunded"),
+  };
+  return map[status] || status;
+}
+
+function afterSaleBadgeClass(status: string) {
+  const map: Record<string, string> = {
+    pending: "badge--yellow",
+    approved: "badge--green",
+    rejected: "badge--red",
+    refunding: "badge--violet",
+    refunded: "badge--green",
+  };
+  return map[status] || "badge--neutral";
+}
+
 const timelineSteps = computed(() => {
   if (!orderDetail.value?.brief) return [];
   const brief = orderDetail.value.brief;
@@ -999,6 +1083,13 @@ function handleApplyAfterSale() {
     orderDetail.value?.brief?.orderNo ||
     "";
   navigateTo({ path: "/after-sale", query: { afterSaleOrderId: oId } });
+}
+
+function openAfterSaleDetail() {
+  const id = orderDetail.value?.afterSale?.id;
+  if (id) {
+    navigateTo({ path: "/after-sale", query: { afterSaleId: id } });
+  }
 }
 
 onMounted(() => {

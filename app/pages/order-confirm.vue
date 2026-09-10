@@ -912,7 +912,7 @@ async function ensureOrderNo(): Promise<string> {
     clientToken: 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     countryCode: selectedCountry.value?.code || 'US',
     // notifyEmail：游客填写的通知邮箱；已登录用户可选填（空则后端取账号邮箱）
-    notifyEmail: notifyEmail.value.trim() || undefined,
+    notifyEmail: notifyEmail.value.trim(),
     items: items.value.map(i => ({
       productId: i.productId,
       skuId: i.skuId || i.productId,
@@ -986,7 +986,7 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
     methodCode: selectedPayment.value,
     countryCode: selectedCountry.value?.code || 'US',
     returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo + '&status=success',
-    ...(paymentPassword ? { paymentPassword } : {}),
+    paymentPassword: paymentPassword || '',
   })
 
   // 内部账户支付当场完成，没有 clientActionPayload：直接去结果页，不必走轮询。

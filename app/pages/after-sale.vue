@@ -182,6 +182,109 @@
         </section>
       </aside>
     </div>
+
+    <div
+      v-if="selectedAfterSale || detailLoading"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm tab:items-center tab:p-6"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="$t('afterSale.detailTitle')"
+      @click.self="closeDetail"
+    >
+      <section class="card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-b-none p-5 tab:rounded-xl">
+        <div class="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h2 class="h-card text-white">{{ $t('afterSale.detailTitle') }}</h2>
+            <p v-if="selectedAfterSale" class="mt-1 text-xs font-semibold tabular-nums text-n56">
+              {{ selectedAfterSale.afterSaleNo }}
+            </p>
+          </div>
+          <button class="btn btn--ghost btn--icon" :aria-label="$t('common.close')" @click="closeDetail">
+            <UIcon name="i-lucide-x" class="size-5" />
+          </button>
+        </div>
+
+        <div v-if="detailLoading" class="flex flex-col gap-3">
+          <div class="skeleton h-24" />
+          <div class="skeleton h-40" />
+        </div>
+
+        <div v-else-if="selectedAfterSale" class="flex flex-col gap-5">
+          <div class="surface grid grid-cols-2 gap-4 p-4">
+            <div>
+              <div class="text-xs font-semibold text-n56">{{ $t('afterSale.orderNo') }}</div>
+              <div class="mt-1 text-sm font-bold tabular-nums text-white">{{ selectedAfterSale.orderNo }}</div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-n56">{{ $t('afterSale.statusLabel') }}</div>
+              <span class="badge mt-1" :class="asStatus(selectedAfterSale.status).cls">
+                {{ asStatus(selectedAfterSale.status).label }}
+              </span>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-n56">{{ $t('afterSale.reason') }}</div>
+              <div class="mt-1 text-sm font-bold text-white">{{ reasonLabel(selectedAfterSale.reason) }}</div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-n56">{{ $t('afterSale.refundAmount') }}</div>
+              <div class="mt-1 text-sm font-extrabold tabular-nums text-white">
+                {{ formatMoney(selectedAfterSale.refundAmount, selectedAfterSale.refundCurrency || 'USD') }}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="label">{{ $t('afterSale.desc') }}</div>
+            <p class="text-sm font-medium leading-6 text-n72">{{ selectedAfterSale.desc || '—' }}</p>
+          </div>
+
+          <div v-if="selectedAfterSale.evidence?.length">
+            <div class="label">{{ $t('afterSale.evidence') }}</div>
+            <div class="flex flex-wrap gap-2">
+              <a
+                v-for="file in selectedAfterSale.evidence"
+                :key="file.fileId"
+                :href="file.url"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <img :src="file.url" alt="" class="h-24 w-24 rounded-xl object-cover" />
+              </a>
+            </div>
+          </div>
+
+          <div v-if="selectedAfterSale.refundNo">
+            <div class="label">{{ $t('afterSale.refundNo') }}</div>
+            <div class="font-mono text-sm text-white">{{ selectedAfterSale.refundNo }}</div>
+            <div v-if="selectedAfterSale.refundedAt" class="mt-1 text-xs font-semibold tabular-nums text-n56">
+              {{ formatDateTime(selectedAfterSale.refundedAt) }}
+            </div>
+          </div>
+
+          <div>
+            <div class="label">{{ $t('afterSale.timeline') }}</div>
+            <div v-if="selectedAfterSale.timeline?.length" class="flex flex-col">
+              <div
+                v-for="(event, idx) in selectedAfterSale.timeline"
+                :key="`${event.event}-${event.occurredAt}-${idx}`"
+                class="relative border-l border-n16 pb-5 pl-5 last:pb-0"
+              >
+                <span class="absolute -left-1.5 top-1 size-3 rounded-full bg-accent" />
+                <div class="text-sm font-bold text-white">{{ event.event }}</div>
+                <div v-if="event.description" class="mt-0.5 text-sm font-medium text-n72">
+                  {{ event.description }}
+                </div>
+                <div class="mt-1 text-xs font-semibold tabular-nums text-n56">
+                  {{ formatDateTime(event.occurredAt) }}
+                  <template v-if="event.operator"> · {{ event.operator }}</template>
+                </div>
+              </div>
+            </div>
+            <p v-else class="text-sm font-medium text-n56">{{ $t('afterSale.noTimeline') }}</p>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -210,6 +313,8 @@ const uploadedFileNames = ref<string[]>([])
 
 const afterSales = ref<AfterSaleReply[]>([])
 const loadingAfterSales = ref(true)
+const selectedAfterSale = ref<AfterSaleReply | null>(null)
+const detailLoading = ref(false)
 
 const form = reactive({
   orderId: '',
@@ -295,7 +400,12 @@ const AfterSaleList = defineComponent({
       }
       return h('ul', { class: 'divide-y divide-n8' }, props.items.map((a) => {
         const st = asStatus(a.status)
-        return h('li', { key: a.id, class: 'flex flex-col gap-1.5 px-5 py-3.5' }, [
+        return h('li', { key: a.id }, [
+          h('button', {
+            type: 'button',
+            class: 'flex w-full flex-col gap-1.5 px-5 py-3.5 text-left transition-colors hover:bg-n4',
+            onClick: () => openAfterSale(a.id),
+          }, [
           h('div', { class: 'flex items-center justify-between gap-3' }, [
             h('span', { class: 'text-xs font-bold text-n56 tabular-nums' }, a.afterSaleNo),
             h('span', { class: ['badge', st.cls] }, st.label),
@@ -310,11 +420,31 @@ const AfterSaleList = defineComponent({
                 h('span', { class: 'truncate' }, `${a.orderNo}${a.desc ? ' · ' + a.desc : ''}`),
                 h('span', { class: 'shrink-0 tabular-nums' }, formatDateTime(a.createdAt)),
               ]),
+          ]),
         ])
       }))
     }
   },
 })
+
+async function openAfterSale(id: string) {
+  detailLoading.value = true
+  selectedAfterSale.value = null
+  try {
+    selectedAfterSale.value = await afterSaleApi.getAfterSale(id)
+    await navigateTo({ query: { ...route.query, afterSaleId: id } }, { replace: true })
+  } catch (err: any) {
+    toast.add({ title: err?.message || t('afterSale.detailFailed'), color: 'error' })
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+async function closeDetail() {
+  selectedAfterSale.value = null
+  const { afterSaleId: _, ...query } = route.query
+  await navigateTo({ query }, { replace: true })
+}
 
 async function handleFileUpload(e: Event) {
   const target = e.target as HTMLInputElement
@@ -422,5 +552,7 @@ onMounted(async () => {
   }
   // Coming from the sidebar (no order in query) → show history first
   if (!preSelectedOrderId.value) showForm.value = false
+  const afterSaleId = route.query.afterSaleId as string
+  if (afterSaleId) await openAfterSale(afterSaleId)
 })
 </script>

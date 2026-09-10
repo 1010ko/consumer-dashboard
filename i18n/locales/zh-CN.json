@@ -230,7 +230,16 @@
     "asRejected": "已驳回",
     "asRefunding": "退款中",
     "asRefunded": "已退款",
-    "noEligibleOrders": "暂无可申请售后的订单"
+    "noEligibleOrders": "暂无可申请售后的订单",
+    "detailTitle": "售后详情",
+    "detailFailed": "获取售后详情失败",
+    "orderNo": "订单编号",
+    "statusLabel": "处理状态",
+    "refundAmount": "退款金额",
+    "evidence": "凭证",
+    "refundNo": "退款流水号",
+    "timeline": "处理时间线",
+    "noTimeline": "暂无处理记录"
   },
   "customerService": {
     "title": "在线客服",
@@ -409,7 +418,12 @@
     "getCardFailed": "获取卡密失败",
     "cancelOrderFailed": "取消订单失败",
     "payInitFailed": "发起支付失败",
-    "noPayMethod": "当前地区暂无可用的支付方式，请稍后再试"
+    "noPayMethod": "当前地区暂无可用的支付方式，请稍后再试",
+    "afterSaleTitle": "售后处理",
+    "afterSaleDefaultDesc": "平台正在处理该订单的售后申请",
+    "viewAfterSale": "查看售后详情",
+    "afterSaleUnavailableTitle": "售后信息暂不可用",
+    "afterSaleUnavailableDesc": "订单详情仍可查看，请稍后刷新后再申请售后"
   },
   "orderConfirm": {
     "title": "确认订单",

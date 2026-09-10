@@ -396,6 +396,7 @@ async function handleRegister() {
       password: regForm.password,
       nickname: regForm.nickname,
       agreementAccepted: regForm.agreementAccepted,
+      inviteToken: String(route.query.inviteToken || ''),
     })
     if (res.token) {
       authStore.setToken(res.token)
