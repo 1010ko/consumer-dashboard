@@ -383,10 +383,8 @@ const payMethods = ref<ConsumerPayMethodItem[]>([])
 const payMethodLoading = ref(false)
 const selectedPaymentMethod = ref('')
 // 充值是往余额里打钱，所以不能再用「从余额扣款」的方式来付——那是拿自己的钱补自己。
-// 判据用 requiresPaymentPassword 而不是方式码：方式码由运营在路由总台自由填写（后端只校验
-// 形如 ^[A-Z][\dA-Z_]{0,49}$），写死 'balance' 既漏掉大写 BALANCE，也拦不住运营新建的
-// 其它从账户直接扣款的方式。这个字段是后端按 Provider.RequiresPayerAuth() 给的，跟着能力走。
-const currentPaymentMethods = computed(() => payMethods.value.filter(m => !m.requiresPaymentPassword))
+// 是否验支付密码与是否扣余额是两件事，不能用 requiresPaymentPassword 代替方式类型。
+const currentPaymentMethods = computed(() => payMethods.value.filter(m => m.methodCode !== 'BALANCE'))
 const selectedMethod = computed(() => currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value))
 const payCurrency = computed(() => selectedMethod.value?.payCurrency || selectedRegion.value.currency || 'USD')
 const fxRate = computed(() => (payCurrency.value === 'USD' ? 1 : fxRates.value[payCurrency.value] ?? 0))

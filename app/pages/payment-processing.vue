@@ -109,8 +109,8 @@ async function handleGoToCashier() {
   if (!methodCode) {
     try {
       const res = await orderApi.listPayMethods(countryCode)
-      // 排掉要支付密码的方式（余额）：那类方式当场扣款、根本没有收银台可跳
-      methodCode = res?.items?.find(m => !m.requiresPaymentPassword)?.methodCode || ''
+      // 余额支付当场扣款，没有外部收银台；其它需要密码的方式仍可能有收银台。
+      methodCode = res?.items?.find(m => m.methodCode !== 'BALANCE')?.methodCode || ''
     } catch {}
   }
   if (!methodCode) {

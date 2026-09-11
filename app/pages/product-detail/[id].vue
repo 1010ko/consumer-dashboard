@@ -22,18 +22,31 @@
       <div class="contents desk:flex desk:min-w-0 desk:flex-col desk:gap-5">
         <!-- Gallery -->
         <div class="order-1 min-w-0">
-          <div class="relative aspect-square overflow-hidden rounded-xl bg-n4">
+          <div
+            class="relative aspect-square touch-pan-y select-none overflow-hidden rounded-xl bg-n4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            :class="imageCount > 1 ? 'cursor-pointer' : ''"
+            :tabindex="imageCount > 1 ? 0 : -1"
+            role="group"
+            :aria-label="$t('productDetail.imageGallery')"
+            @click="handleImageClick"
+            @keydown.left.prevent="changeImage(-1)"
+            @keydown.right.prevent="changeImage(1)"
+            @pointerdown="startImageSwipe"
+            @pointerup="finishImageSwipe"
+            @pointercancel="cancelImageSwipe"
+          >
             <img
               v-if="activeImage"
               :src="activeImage"
               :alt="product.name"
-              class="h-full w-full object-cover"
+              draggable="false"
+              class="pointer-events-none h-full w-full object-cover"
             />
             <div v-else class="flex h-full w-full items-center justify-center text-n32">
               <UIcon name="i-lucide-image" class="size-10" />
             </div>
             <span class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-n8" />
-            <span v-if="product.tags?.[0]" class="badge absolute left-3 top-3 bg-accent text-ink">{{ product.tags[0] }}</span>
+            <span v-if="product.tags?.[0]" class="badge pointer-events-none absolute left-3 top-3 bg-accent text-ink">{{ product.tags[0] }}</span>
           </div>
 
           <div v-if="product.images && product.images.length > 1" class="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
@@ -415,6 +428,43 @@ const activeImage = computed(() => {
   }
   return product.value.coverImageUrl || ''
 })
+const imageCount = computed(() => product.value?.images?.length ?? 0)
+let swipeStartX: number | null = null
+let swipePointerId: number | null = null
+let suppressClickUntil = 0
+
+function changeImage(offset: number) {
+  if (imageCount.value < 2) return
+  activeImageIndex.value = (activeImageIndex.value + offset + imageCount.value) % imageCount.value
+}
+
+function handleImageClick(event: MouseEvent) {
+  if (imageCount.value < 2 || Date.now() < suppressClickUntil) return
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  changeImage(event.clientX < rect.left + rect.width / 2 ? -1 : 1)
+}
+
+function startImageSwipe(event: PointerEvent) {
+  if (imageCount.value < 2 || !event.isPrimary) return
+  swipeStartX = event.clientX
+  swipePointerId = event.pointerId
+  const gallery = event.currentTarget as HTMLElement
+  gallery.setPointerCapture(event.pointerId)
+}
+
+function finishImageSwipe(event: PointerEvent) {
+  if (swipeStartX === null || swipePointerId !== event.pointerId) return
+  const distance = event.clientX - swipeStartX
+  cancelImageSwipe()
+  if (Math.abs(distance) < 48) return
+  suppressClickUntil = Date.now() + 500
+  changeImage(distance < 0 ? 1 : -1)
+}
+
+function cancelImageSwipe() {
+  swipeStartX = null
+  swipePointerId = null
+}
 
 const currentPrice = computed(() =>
   formatMoney(currentSku.value?.priceAmount ?? 0, currentSku.value?.priceCurrency || 'USD'),
@@ -441,6 +491,7 @@ async function fetchDetail() {
     relatedProducts.value = relatedRes.items ?? []
     isFavorited.value = detailRes.isFavorited ?? false
     selectedSkuIndex.value = 0
+    activeImageIndex.value = 0
 
     // 处理动态要素描述符 (getOrderElementDescriptor)。
     // elementDescRes === null 说明上面那个 catch 兜住了接口失败，与「返回了但没有要素」区分开。

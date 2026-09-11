@@ -460,8 +460,8 @@
     "doNotUseCoupon": "Do Not Use Coupon",
     "noAvailableCoupons": "No available coupons",
     "pleaseFillField": "Please fill in {label} first!",
-    "balancePayFailed": "Balance payment failed",
-    "balancePayFailedDesc": "Insufficient balance or invalid payment password",
+    "passwordPayFailed": "Payment failed",
+    "passwordPayFailedDesc": "The payment password is invalid or this payment method is temporarily unavailable",
     "createOrderFailed": "Failed to create order",
     "atomAccount": "Game Account",
     "atomServer": "Server",
@@ -484,7 +484,7 @@
     "payAmount": "Pay amount",
     "fxNote": "Converted at the live rate; the final charge is shown on the payment page",
     "payPasswordTitle": "Enter payment password",
-    "payPasswordDesc": "This method debits your account directly, so we need your payment password",
+    "payPasswordDesc": "This payment method requires your payment password before payment",
     "payPasswordInvalid": "Please enter a 6-digit payment password",
     "noImage": "No image"
   },
@@ -684,6 +684,7 @@
     "charNameAtomLabel": "Character Name",
     "playerTagAtomLabel": "Player Tag",
     "descriptionTitle": "Product Description",
+    "imageGallery": "Product images; click either side or swipe to navigate",
     "notFound": "Product not found",
     "notFoundDesc": "This product may have been removed or is no longer available.",
     "backToProducts": "Browse Products"

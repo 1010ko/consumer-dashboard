@@ -460,8 +460,8 @@
     "doNotUseCoupon": "不使用优惠券",
     "noAvailableCoupons": "暂无可用优惠券",
     "pleaseFillField": "请先填写 {label}！",
-    "balancePayFailed": "余额支付失败",
-    "balancePayFailedDesc": "余额不足或支付密码错误",
+    "passwordPayFailed": "支付失败",
+    "passwordPayFailedDesc": "支付密码错误或该支付方式暂不可用",
     "createOrderFailed": "提交订单失败",
     "atomAccount": "游戏充值账号",
     "atomServer": "区服选择",
@@ -484,7 +484,7 @@
     "payAmount": "实付金额",
     "fxNote": "按实时汇率折算，实付以支付页为准",
     "payPasswordTitle": "输入支付密码",
-    "payPasswordDesc": "该支付方式从你的账户直接扣款，需要验证支付密码",
+    "payPasswordDesc": "该支付方式需要在付款前验证支付密码",
     "payPasswordInvalid": "请输入 6 位数字支付密码",
     "noImage": "暂无图片"
   },
@@ -684,6 +684,7 @@
     "charNameAtomLabel": "角色名称",
     "playerTagAtomLabel": "玩家Tag",
     "descriptionTitle": "商品介绍",
+    "imageGallery": "商品图片；点击左右两侧或左右滑动切换",
     "notFound": "商品不存在",
     "notFoundDesc": "该商品可能已下架或不再可用。",
     "backToProducts": "浏览全部商品"

@@ -341,7 +341,7 @@
                 <UIcon
                   v-else
                   :name="
-                    method.requiresPaymentPassword
+                    method.methodCode === 'BALANCE'
                       ? 'i-lucide-wallet'
                       : 'i-lucide-credit-card'
                   "
@@ -574,7 +574,7 @@
           maxlength="6"
           autocomplete="off"
           class="field text-center font-mono text-2xl tracking-[0.5em]"
-          @keyup.enter="confirmBalancePay"
+          @keyup.enter="confirmPasswordPay"
         />
       </template>
       <template #footer>
@@ -589,7 +589,7 @@
           type="button"
           class="btn btn--filled btn--md flex-1"
           :disabled="payPassword.length !== 6 || paying"
-          @click="confirmBalancePay"
+          @click="confirmPasswordPay"
         >
           <UIcon
             v-if="paying"
@@ -1041,7 +1041,7 @@ async function doInitiatePayment(paymentPassword = "") {
   }
 }
 
-async function confirmBalancePay() {
+async function confirmPasswordPay() {
   if (payPassword.value.length !== 6) return;
   await doInitiatePayment(payPassword.value);
 }

@@ -195,13 +195,11 @@
             >
               <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8 text-white">
                 <img v-if="method.iconUrl" :src="method.iconUrl" :alt="method.name" class="h-full w-full object-cover" />
-                <UIcon v-else :name="method.requiresPaymentPassword ? 'i-lucide-wallet' : 'i-lucide-credit-card'" class="size-5" />
+                <UIcon v-else :name="method.key === 'BALANCE' ? 'i-lucide-wallet' : 'i-lucide-credit-card'" class="size-5" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-bold tracking-tight text-white">{{ method.name }}</span>
-                <!-- 从账户余额直接扣款的方式（requiresPaymentPassword）才提示余额，
-                     不按方式码判——后端返大写 BALANCE，判小写这行从来没显示过 -->
-                <span v-if="method.requiresPaymentPassword" class="block text-xs font-semibold text-n56">
+                <span v-if="method.key === 'BALANCE'" class="block text-xs font-semibold text-n56">
                   {{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}
                 </span>
               </span>
@@ -344,7 +342,7 @@
       </template>
     </UModal>
 
-    <!-- Payment password (pay by balance) -->
+    <!-- Payment password -->
     <UModal
       v-model:open="showPayPasswordModal"
       :title="$t('orderConfirm.payPasswordTitle')"
@@ -359,7 +357,7 @@
           maxlength="6"
           autocomplete="off"
           class="field text-center text-2xl tracking-[0.5em] font-mono"
-          @keyup.enter="confirmBalancePay"
+          @keyup.enter="confirmPasswordPay"
         />
         <div class="mt-3 flex items-center justify-between text-xs font-semibold text-n56">
           <span>{{ $t('orderConfirm.payAmount') }}</span>
@@ -371,10 +369,10 @@
         <button
           type="button"
           class="btn btn--filled btn--md flex-1"
-          :disabled="payPassword.length !== 6 || payingBalance"
-          @click="confirmBalancePay"
+          :disabled="payPassword.length !== 6 || payingWithPassword"
+          @click="confirmPasswordPay"
         >
-          <UIcon v-if="payingBalance" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          <UIcon v-if="payingWithPassword" name="i-lucide-loader-circle" class="size-4 animate-spin" />
           <span>{{ $t('common.confirm') }}</span>
         </button>
       </template>
@@ -428,10 +426,10 @@ const paymentMethods = ref<any[]>([])
 /** 当前选中的方式（要判它需不需要支付密码） */
 const currentMethod = computed(() => paymentMethods.value.find(m => m.key === selectedPayment.value))
 
-// Pay-by-balance password dialog
+// Payment password dialog
 const showPayPasswordModal = ref(false)
 const payPassword = ref('')
-const payingBalance = ref(false)
+const payingWithPassword = ref(false)
 /** 已创建但尚未支付的订单号（避免重复下单） */
 const pendingOrderNo = ref('')
 
@@ -931,7 +929,7 @@ async function ensureOrderNo(): Promise<string> {
   return orderNo
 }
 
-/** 5b. 确认支付：余额支付弹出支付密码框，其它方式发起三方支付 */
+/** 5b. 确认支付：需要验密的方式先弹支付密码框 */
 async function handleConfirmPay() {
   for (const field of activeFields.value) {
     if (field.required && !getFieldValue(field.atomCode)) {
@@ -998,8 +996,8 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
   router.push(`/payment-result?orderNo=${orderNo}&status=success`)
 }
 
-/** 5c. 密码弹窗确认：带着密码走同一条发起路径（旧的 payByBalance 专用端点已下线） */
-async function confirmBalancePay() {
+/** 5c. 密码弹窗确认：带着密码走同一条发起路径 */
+async function confirmPasswordPay() {
   if (payPassword.value.length !== 6) {
     toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning', icon: 'i-lucide-triangle-alert' })
     return
@@ -1007,16 +1005,16 @@ async function confirmBalancePay() {
   const orderNo = pendingOrderNo.value || (route.query.orderNo as string) || (route.query.orderId as string) || ''
   if (!orderNo) return
 
-  payingBalance.value = true
+  payingWithPassword.value = true
   try {
     await doInitiatePayment(orderNo, payPassword.value)
     showPayPasswordModal.value = false
   } catch (err: any) {
-    // 密码错 / 缺密码 / 锁定 / 余额不足的 reason 由后端给，
+    // 密码错 / 缺密码 / 锁定等 reason 由后端给，
     // useApi 已按 apiErrors.<REASON> 换成本地化文案，这里直接展示 err.message
-    toast.add({ title: t('orderConfirm.balancePayFailed'), description: err.message || t('orderConfirm.balancePayFailedDesc'), color: 'error', icon: 'i-lucide-circle-x' })
+    toast.add({ title: t('orderConfirm.passwordPayFailed'), description: err.message || t('orderConfirm.passwordPayFailedDesc'), color: 'error', icon: 'i-lucide-circle-x' })
   } finally {
-    payingBalance.value = false
+    payingWithPassword.value = false
   }
 }
 
