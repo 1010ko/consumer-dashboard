@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-bg text-white">
+  <div class="min-h-dvh bg-bg text-white">
     <AppHeader />
     <div class="flex pt-[var(--header-h)]">
       <AppSidebar />

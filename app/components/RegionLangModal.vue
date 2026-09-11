@@ -13,13 +13,13 @@
         </button>
       </div>
 
-      <div v-if="loading" class="grid grid-cols-3 gap-2">
+      <div v-if="loading" class="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3">
         <div v-for="n in 6" :key="n" class="skeleton h-20" />
       </div>
 
       <!-- Region -->
       <div v-else-if="activeTab === 'region'">
-        <div v-if="regions.length" class="grid grid-cols-3 gap-2">
+        <div v-if="regions.length" class="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3">
           <button
             v-for="r in regions"
             :key="r.code"

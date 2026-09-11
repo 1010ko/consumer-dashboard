@@ -1079,6 +1079,17 @@ export interface ConsumerProductDetailReply {
    * 独立端点保留（结算页、换商品重填仍要单独取）。
    */
   orderElements: DescriptorField[];
+  /** 礼包组成；空表示普通商品。子商品即使下架仍保留在清单中。 */
+  packageItems: PackageItem[];
+}
+
+export interface PackageItem {
+  productId: string;
+  skuId: string;
+  name: string;
+  specName: string;
+  coverImageUrl: string;
+  quantity: number;
 }
 
 export interface SkuInfo {

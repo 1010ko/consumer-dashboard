@@ -35,16 +35,18 @@
         </button>
       </div>
 
-      <div class="tabs self-start tab:self-auto">
-        <button
-          v-for="sort in sortOptions"
-          :key="sort.key"
-          class="tab"
-          :class="{ 'tab--active': currentSort === sort.key }"
-          @click="currentSort = sort.key"
-        >
-          {{ sort.label }}
-        </button>
+      <div class="no-scrollbar -mx-3 overflow-x-auto px-3 min-[360px]:-mx-4 min-[360px]:px-4 tab:mx-0 tab:px-0">
+        <div class="tabs w-max">
+          <button
+            v-for="sort in sortOptions"
+            :key="sort.key"
+            class="tab"
+            :class="{ 'tab--active': currentSort === sort.key }"
+            @click="currentSort = sort.key"
+          >
+            {{ sort.label }}
+          </button>
+        </div>
       </div>
     </div>
 

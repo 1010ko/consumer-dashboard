@@ -191,7 +191,7 @@
       :aria-label="$t('afterSale.detailTitle')"
       @click.self="closeDetail"
     >
-      <section class="card max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-b-none p-5 tab:rounded-xl">
+      <section class="card max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-2xl overflow-y-auto rounded-b-none p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] tab:max-h-[90dvh] tab:rounded-xl tab:pb-5">
         <div class="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 class="h-card text-white">{{ $t('afterSale.detailTitle') }}</h2>

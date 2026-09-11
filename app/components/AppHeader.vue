@@ -1,6 +1,6 @@
 <template>
-  <header class="fixed inset-x-0 top-0 z-50 h-16 border-b border-n8 bg-bg">
-    <div class="flex h-full items-center gap-2 px-3 tab:gap-3 tab:px-4">
+  <header class="fixed inset-x-0 top-0 z-50 h-[var(--header-h)] border-b border-n8 bg-bg pt-[env(safe-area-inset-top)]">
+    <div class="flex h-full items-center gap-1.5 px-2 min-[360px]:gap-2 min-[360px]:px-3 tab:gap-3 tab:px-4">
       <!-- Menu toggle -->
       <button
         class="btn btn--ghost btn--icon h-10 w-10 tab:hidden"
@@ -13,7 +13,7 @@
       <!-- Logo -->
       <NuxtLink to="/" class="flex shrink-0 items-center gap-2 no-underline">
         <img src="/logo.png" alt="FuloMax" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
-        <span class="text-[17px] font-extrabold tracking-tighter text-white">FuloMax</span>
+        <span class="hidden text-[17px] font-extrabold tracking-tighter text-white min-[390px]:inline">FuloMax</span>
       </NuxtLink>
 
       <!-- Search (desktop) -->

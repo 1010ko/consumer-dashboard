@@ -4,11 +4,12 @@
     :title="cardTitle"
     :description="cardSubtitle"
     :ui="{
-      content: 'max-w-[440px]',
-      header: 'flex flex-col items-center text-center pt-6 pb-2 px-6 sm:px-8',
+      content: 'w-[calc(100vw-3rem)] max-w-[320px] max-h-[calc(100dvh-1.5rem)] sm:w-full sm:max-w-[440px]',
+      header: 'flex flex-col items-center text-center px-3 pt-3 pb-0 sm:px-8 sm:pt-6 sm:pb-2',
+      body: 'overflow-y-auto px-3 py-2 [&_.btn--lg]:h-10 [&_.field]:h-10 [&_.label]:mb-1 [&_.tab]:h-9 sm:px-6 sm:py-4 sm:[&_.btn--lg]:h-12 sm:[&_.field]:h-12 sm:[&_.label]:mb-2',
       wrapper: 'w-full flex flex-col items-center text-center',
-      title: 'text-2xl font-bold tracking-tight text-white',
-      description: 'mt-1.5 text-sm font-normal text-n56 text-center',
+      title: 'text-lg font-bold tracking-tight text-white sm:text-2xl',
+      description: 'hidden sm:mt-1.5 sm:block sm:text-sm sm:font-normal sm:leading-5 sm:text-n56 sm:text-center',
     }"
   >
     <template #body>
@@ -38,12 +39,12 @@
         {{ $t('login.backToLogin') }}
       </button>
 
-      <p v-if="errorMsg" class="mt-4 text-xs font-semibold text-red-hover">{{ errorMsg }}</p>
-      <p v-else-if="successMsg" class="mt-4 text-xs font-semibold text-green">{{ successMsg }}</p>
+      <p v-if="errorMsg" class="mt-3 text-xs font-semibold text-red-hover sm:mt-4">{{ errorMsg }}</p>
+      <p v-else-if="successMsg" class="mt-3 text-xs font-semibold text-green sm:mt-4">{{ successMsg }}</p>
 
     <Transition name="fade-tab" mode="out-in">
       <!-- 1. Login -->
-      <form v-if="activeTab === 'login'" id="form-login" key="login" class="mt-5 flex flex-col gap-4" @submit.prevent="handleLogin">
+      <form v-if="activeTab === 'login'" id="form-login" key="login" class="mt-3 flex flex-col gap-2.5 sm:mt-5 sm:gap-4" @submit.prevent="handleLogin">
         <div>
           <label class="label" for="input-login-account">{{ $t('login.accountLabel') }}</label>
           <input
@@ -78,31 +79,24 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between">
-          <label class="flex items-center gap-2 text-sm font-semibold text-n72">
+        <div class="flex items-center justify-between gap-3">
+          <label class="flex items-center gap-2 text-xs font-semibold text-n72 sm:text-sm">
             <input v-model="loginForm.remember" type="checkbox" class="size-4 rounded accent-accent" />
             {{ $t('login.rememberMe') }}
           </label>
-          <button type="button" class="text-sm font-bold text-n72 transition-colors duration-150 hover:text-white" @click="activeTab = 'forgot'">
+          <button type="button" class="text-xs font-bold text-n72 transition-colors duration-150 hover:text-white sm:text-sm" @click="activeTab = 'forgot'">
             {{ $t('login.forgotPassword') }}
           </button>
         </div>
 
-        <button id="btn-login-submit" type="submit" class="btn btn--filled btn--lg mt-2 w-full" :disabled="loading">
+        <button id="btn-login-submit" type="submit" class="btn btn--filled btn--lg mt-1 w-full sm:mt-2" :disabled="loading">
           <UIcon v-if="loading" name="i-lucide-loader-circle" class="size-5 animate-spin" />
           <span v-else>{{ $t('login.loginBtn') }}</span>
         </button>
-
-        <p class="text-center text-sm font-semibold text-n56">
-          {{ $t('login.firstTime') }}
-          <button type="button" class="font-bold text-n72 transition-colors duration-150 hover:text-white" @click="activeTab = 'register'">
-            {{ $t('login.registerNow') }}
-          </button>
-        </p>
       </form>
 
       <!-- 2. Register -->
-      <form v-else-if="activeTab === 'register'" id="form-register" key="register" class="mt-5 flex flex-col gap-4" @submit.prevent="handleRegister">
+      <form v-else-if="activeTab === 'register'" id="form-register" key="register" class="mt-3 flex flex-col gap-2.5 sm:mt-5 sm:gap-4" @submit.prevent="handleRegister">
         <div>
           <label class="label" for="input-reg-email">{{ $t('login.emailLabel') }}</label>
           <input
@@ -163,7 +157,7 @@
           <p v-if="regMismatch" class="mt-1.5 text-xs font-semibold text-red-hover">{{ $t('login.passwordMismatch') }}</p>
         </div>
 
-        <label id="label-agreement" class="flex items-start gap-2 text-sm font-semibold text-n72">
+        <label id="label-agreement" class="flex items-start gap-2 text-[11px] font-semibold leading-4 text-n72 sm:text-sm sm:leading-5">
           <input v-model="regForm.agreementAccepted" type="checkbox" class="mt-0.5 size-4 shrink-0 rounded accent-accent" />
           <span>
             {{ $t('login.agreeTermsPrefix') }}
@@ -173,21 +167,14 @@
           </span>
         </label>
 
-        <button id="btn-register-submit" type="submit" class="btn btn--filled btn--lg mt-2 w-full" :disabled="loading">
+        <button id="btn-register-submit" type="submit" class="btn btn--filled btn--lg mt-1 w-full sm:mt-2" :disabled="loading">
           <UIcon v-if="loading" name="i-lucide-loader-circle" class="size-5 animate-spin" />
           <span v-else>{{ $t('login.registerBtn') }}</span>
         </button>
-
-        <p class="text-center text-sm font-semibold text-n56">
-          {{ $t('login.hasAccount') }}
-          <button type="button" class="font-bold text-n72 transition-colors duration-150 hover:text-white" @click="activeTab = 'login'">
-            {{ $t('login.tabLogin') }}
-          </button>
-        </p>
       </form>
 
       <!-- 3. Forgot password -->
-      <form v-else id="form-forgot" key="forgot" class="mt-5 flex flex-col gap-4" @submit.prevent="handleResetPassword">
+      <form v-else id="form-forgot" key="forgot" class="mt-3 flex flex-col gap-2.5 sm:mt-5 sm:gap-4" @submit.prevent="handleResetPassword">
         <div>
           <label class="label" for="input-forgot-email">{{ $t('login.forgotEmailLabel') }}</label>
           <input
@@ -215,7 +202,7 @@
             <button
               id="btn-send-forgot-code"
               type="button"
-              class="btn btn--tonal btn--md h-12 shrink-0 rounded-xl tabular-nums"
+              class="btn btn--tonal btn--md h-10 shrink-0 rounded-xl tabular-nums sm:h-12"
               :disabled="forgotCooldown > 0 || sendingForgotEmail"
               @click="handleSendForgotCode"
             >
@@ -261,7 +248,7 @@
           <p v-if="forgotMismatch" class="mt-1.5 text-xs font-semibold text-red-hover">{{ $t('login.passwordMismatch') }}</p>
         </div>
 
-        <button id="btn-forgot-submit" type="submit" class="btn btn--filled btn--lg mt-2 w-full" :disabled="loading">
+        <button id="btn-forgot-submit" type="submit" class="btn btn--filled btn--lg mt-1 w-full sm:mt-2" :disabled="loading">
           <UIcon v-if="loading" name="i-lucide-loader-circle" class="size-5 animate-spin" />
           <span v-else>{{ $t('login.resetPasswordBtn') }}</span>
         </button>
@@ -269,7 +256,7 @@
     </Transition>
 
       <!-- Legal -->
-      <p class="mt-5 text-center text-xs font-semibold text-n56">
+      <p v-if="activeTab !== 'register'" class="mt-3 text-center text-[11px] font-semibold text-n56 sm:mt-5 sm:text-xs">
         <NuxtLink to="/customer-service?doc=terms" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.termsOfUse') }}</NuxtLink>
         <span class="mx-2 text-n32">·</span>
         <NuxtLink to="/customer-service?doc=privacy" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.privacyPolicy') }}</NuxtLink>

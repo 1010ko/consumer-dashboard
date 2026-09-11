@@ -32,16 +32,24 @@
             @keydown.left.prevent="changeImage(-1)"
             @keydown.right.prevent="changeImage(1)"
             @pointerdown="startImageSwipe"
+            @pointermove="moveImageSwipe"
             @pointerup="finishImageSwipe"
             @pointercancel="cancelImageSwipe"
           >
-            <img
-              v-if="activeImage"
-              :src="activeImage"
-              :alt="product.name"
-              draggable="false"
-              class="pointer-events-none h-full w-full object-cover"
-            />
+            <div
+              v-if="galleryImages.length"
+              class="flex h-full w-full"
+              :style="galleryTrackStyle"
+            >
+              <img
+                v-for="(image, index) in galleryImages"
+                :key="`${image}-${index}`"
+                :src="image"
+                :alt="index === activeImageIndex ? product.name : ''"
+                draggable="false"
+                class="pointer-events-none h-full w-full shrink-0 object-cover"
+              />
+            </div>
             <div v-else class="flex h-full w-full items-center justify-center text-n32">
               <UIcon name="i-lucide-image" class="size-10" />
             </div>
@@ -67,8 +75,39 @@
           </div>
         </div>
 
+        <!-- Package contents -->
+        <section v-if="product.packageItems?.length" class="card order-3 min-w-0 p-5">
+          <h2 class="h-card mb-3 text-white">{{ $t('productDetail.packageContents') }}</h2>
+          <div class="grid gap-3 tab:grid-cols-2">
+            <div
+              v-for="item in product.packageItems"
+              :key="item.skuId"
+              class="flex min-w-0 items-center gap-3 rounded-xl bg-n4 p-3 ring-1 ring-inset ring-n8"
+            >
+              <div class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8">
+                <img
+                  v-if="item.coverImageUrl"
+                  :src="item.coverImageUrl"
+                  :alt="item.name"
+                  class="h-full w-full object-cover"
+                />
+                <UIcon v-else name="i-lucide-package" class="size-5 text-n32" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-bold text-white">{{ item.name }}</div>
+                <div v-if="item.specName" class="mt-0.5 truncate text-xs font-semibold text-n72">
+                  {{ item.specName }}
+                </div>
+                <div class="mt-1 text-xs font-semibold text-n56">
+                  {{ $t('productDetail.packageQuantity', { count: item.quantity }) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Description -->
-        <div class="card order-3 min-w-0 p-5">
+        <div class="card order-4 min-w-0 p-5">
           <h2 class="h-card mb-3 text-white">{{ $t('productDetail.descriptionTitle') }}</h2>
           <div
             v-if="product.description"
@@ -79,7 +118,7 @@
         </div>
 
         <!-- Related products -->
-        <section v-if="relatedProducts.length > 0" class="order-4 min-w-0">
+        <section v-if="relatedProducts.length > 0" class="order-5 min-w-0">
           <SectionHeading :title="$t('productDetail.relatedProducts')" />
           <div class="grid grid-cols-2 gap-3 tab:grid-cols-3">
             <ProductCard v-for="rp in relatedProducts" :key="rp.productId" :product="rp" />
@@ -304,6 +343,8 @@
 import type { ConsumerProductDetailReply, DescriptorField, ElementOption, ProductCard, SkuInfo } from '~/generated/api/consumer_bff.pb'
 import { formatMoney } from '~/utils/money'
 
+type ProductDetail = ConsumerProductDetailReply
+
 const { t } = useI18n()
 const route = useRoute()
 const productApi = useProductApi()
@@ -313,7 +354,7 @@ const toast = useToast()
 
 const productId = computed(() => route.params.id as string)
 
-const product = ref<ConsumerProductDetailReply | null>(null)
+const product = ref<ProductDetail | null>(null)
 const relatedProducts = ref<ProductCard[]>([])
 const loading = ref(true)
 const selectedSkuIndex = ref(0)
@@ -421,25 +462,33 @@ const maxPurchase = computed(() => {
   return limit > 0 ? limit : 0
 })
 
-const activeImage = computed(() => {
-  if (!product.value) return ''
-  if (product.value.images && product.value.images.length > activeImageIndex.value) {
-    return product.value.images[activeImageIndex.value]
-  }
-  return product.value.coverImageUrl || ''
+const galleryImages = computed(() => {
+  if (product.value?.images?.length) return product.value.images
+  return product.value?.coverImageUrl ? [product.value.coverImageUrl] : []
 })
-const imageCount = computed(() => product.value?.images?.length ?? 0)
+const imageCount = computed(() => galleryImages.value.length)
+const dragOffset = ref(0)
+const isDraggingImage = ref(false)
 let swipeStartX: number | null = null
+let swipeStartY: number | null = null
+let swipeStartAt = 0
 let swipePointerId: number | null = null
+let galleryWidth = 0
+let lastPointerType = 'mouse'
 let suppressClickUntil = 0
+
+const galleryTrackStyle = computed(() => ({
+  transform: `translate3d(calc(${-activeImageIndex.value * 100}% + ${dragOffset.value}px), 0, 0)`,
+  transition: isDraggingImage.value ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+}))
 
 function changeImage(offset: number) {
   if (imageCount.value < 2) return
-  activeImageIndex.value = (activeImageIndex.value + offset + imageCount.value) % imageCount.value
+  activeImageIndex.value = Math.min(imageCount.value - 1, Math.max(0, activeImageIndex.value + offset))
 }
 
 function handleImageClick(event: MouseEvent) {
-  if (imageCount.value < 2 || Date.now() < suppressClickUntil) return
+  if (imageCount.value < 2 || lastPointerType !== 'mouse' || Date.now() < suppressClickUntil) return
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   changeImage(event.clientX < rect.left + rect.width / 2 ? -1 : 1)
 }
@@ -447,23 +496,54 @@ function handleImageClick(event: MouseEvent) {
 function startImageSwipe(event: PointerEvent) {
   if (imageCount.value < 2 || !event.isPrimary) return
   swipeStartX = event.clientX
+  swipeStartY = event.clientY
+  swipeStartAt = Date.now()
   swipePointerId = event.pointerId
+  galleryWidth = (event.currentTarget as HTMLElement).clientWidth
+  lastPointerType = event.pointerType
   const gallery = event.currentTarget as HTMLElement
   gallery.setPointerCapture(event.pointerId)
+}
+
+function moveImageSwipe(event: PointerEvent) {
+  if (swipeStartX === null || swipeStartY === null || swipePointerId !== event.pointerId) return
+  const distanceX = event.clientX - swipeStartX
+  const distanceY = event.clientY - swipeStartY
+  if (!isDraggingImage.value) {
+    if (Math.max(Math.abs(distanceX), Math.abs(distanceY)) < 8) return
+    if (Math.abs(distanceY) > Math.abs(distanceX)) {
+      cancelImageSwipe()
+      return
+    }
+    isDraggingImage.value = true
+  }
+  event.preventDefault()
+  const atStart = activeImageIndex.value === 0 && distanceX > 0
+  const atEnd = activeImageIndex.value === imageCount.value - 1 && distanceX < 0
+  dragOffset.value = atStart || atEnd ? distanceX * 0.25 : distanceX
 }
 
 function finishImageSwipe(event: PointerEvent) {
   if (swipeStartX === null || swipePointerId !== event.pointerId) return
   const distance = event.clientX - swipeStartX
-  cancelImageSwipe()
-  if (Math.abs(distance) < 48) return
-  suppressClickUntil = Date.now() + 500
-  changeImage(distance < 0 ? 1 : -1)
+  const elapsed = Math.max(1, Date.now() - swipeStartAt)
+  const shouldTurn = isDraggingImage.value &&
+    (Math.abs(distance) >= Math.min(80, galleryWidth * 0.18) || Math.abs(distance) / elapsed > 0.5)
+  if (isDraggingImage.value) suppressClickUntil = Date.now() + 500
+  resetImageSwipe()
+  if (shouldTurn) changeImage(distance < 0 ? 1 : -1)
 }
 
 function cancelImageSwipe() {
+  resetImageSwipe()
+}
+
+function resetImageSwipe() {
   swipeStartX = null
+  swipeStartY = null
   swipePointerId = null
+  dragOffset.value = 0
+  isDraggingImage.value = false
 }
 
 const currentPrice = computed(() =>

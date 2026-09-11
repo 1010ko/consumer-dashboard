@@ -100,9 +100,9 @@
 
       <!-- Stats strip：骨架 / 轮播 / 兜底文案三种状态共用，Hero 换掉时这一条不动 -->
       <div class="grid grid-cols-3 divide-x divide-n8 border-t border-n8 bg-ink/40">
-        <div v-for="s in stats" :key="s.label" class="px-5 py-4 tab:px-8">
+        <div v-for="s in stats" :key="s.label" class="min-w-0 px-2 py-3 text-center min-[360px]:px-3 tab:px-8 tab:py-4 tab:text-left">
           <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
-          <div class="text-xs font-semibold text-n56">{{ s.label }}</div>
+          <div class="truncate text-[11px] font-semibold text-n56 min-[360px]:text-xs">{{ s.label }}</div>
         </div>
       </div>
     </section>

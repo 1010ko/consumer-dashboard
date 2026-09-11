@@ -684,6 +684,8 @@
     "charNameAtomLabel": "Character Name",
     "playerTagAtomLabel": "Player Tag",
     "descriptionTitle": "Product Description",
+    "packageContents": "Package Contents",
+    "packageQuantity": "Quantity × {count}",
     "imageGallery": "Product images; click either side or swipe to navigate",
     "notFound": "Product not found",
     "notFoundDesc": "This product may have been removed or is no longer available.",

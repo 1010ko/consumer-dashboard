@@ -1,14 +1,14 @@
 <template>
-  <nav class="fixed inset-x-0 bottom-0 z-40 grid h-[var(--bottom-nav-h)] grid-cols-5 border-t border-n8 bg-bg pb-[env(safe-area-inset-bottom)] tab:hidden">
+  <nav class="fixed inset-x-0 bottom-0 z-40 grid h-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] grid-cols-5 border-t border-n8 bg-bg pb-[env(safe-area-inset-bottom)] tab:hidden">
     <NuxtLink
       v-for="item in items"
       :key="item.label"
       :to="item.to"
-      class="flex flex-col items-center justify-center gap-1 no-underline"
+      class="flex min-w-0 flex-col items-center justify-center gap-1 px-1 no-underline"
       :class="isActive(item.to) ? 'text-accent' : 'text-n56'"
     >
       <UIcon :name="item.icon" class="size-5" />
-      <span class="text-[10px] font-bold leading-3">{{ item.label }}</span>
+      <span class="w-full truncate text-center text-[10px] font-bold leading-3">{{ item.label }}</span>
     </NuxtLink>
   </nav>
 </template>

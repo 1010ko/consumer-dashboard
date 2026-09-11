@@ -684,6 +684,8 @@
     "charNameAtomLabel": "角色名称",
     "playerTagAtomLabel": "玩家Tag",
     "descriptionTitle": "商品介绍",
+    "packageContents": "套餐包含",
+    "packageQuantity": "数量 × {count}",
     "imageGallery": "商品图片；点击左右两侧或左右滑动切换",
     "notFound": "商品不存在",
     "notFoundDesc": "该商品可能已下架或不再可用。",

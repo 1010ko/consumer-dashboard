@@ -38,7 +38,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-5 gap-2 border-t border-n8 pt-4 desk:flex desk:gap-8 desk:border-0 desk:pt-0">
+        <div class="grid grid-cols-5 gap-1 border-t border-n8 pt-4 min-[390px]:gap-2 desk:flex desk:gap-8 desk:border-0 desk:pt-0">
           <NuxtLink
             v-for="s in stats"
             :key="s.label"
@@ -46,7 +46,7 @@
             class="group flex flex-col items-center no-underline desk:items-end"
           >
             <span class="text-lg font-extrabold tabular-nums tracking-tight text-white transition-colors duration-150 group-hover:text-accent">{{ s.value }}</span>
-            <span class="text-xs font-semibold text-n56">{{ s.label }}</span>
+            <span class="w-full truncate text-center text-[11px] font-semibold text-n56 min-[390px]:text-xs desk:text-right">{{ s.label }}</span>
           </NuxtLink>
         </div>
       </section>

@@ -96,7 +96,7 @@
   --ui-border-inverted: #fff;
   --ui-container: 77rem;
 
-  --header-h: 64px;
+  --header-h: calc(64px + env(safe-area-inset-top));
   --sidebar-w: 232px;
   --sidebar-w-compact: 72px;
   --bottom-nav-h: 63px;
@@ -146,7 +146,7 @@ img[src*="logo"] {
  * ───────────────────────────────────────────────────────────────────────── */
 @layer components {
   .container-x {
-    @apply mx-auto w-full max-w-[1232px] px-4 tab:px-6 desk:px-12;
+    @apply mx-auto w-full max-w-[1232px] px-3 min-[360px]:px-4 tab:px-6 desk:px-12;
   }
 
   /* Buttons */
@@ -156,7 +156,7 @@ img[src*="logo"] {
     -webkit-font-smoothing: antialiased;
     backface-visibility: hidden;
   }
-  .btn--sm { @apply h-8 px-3 text-xs rounded-lg; }
+  .btn--sm { @apply h-10 px-3 text-xs rounded-lg tab:h-8; }
   .btn--md { @apply h-10 px-4 text-sm; }
   .btn--lg { @apply h-12 px-5 text-base rounded-xl; }
   .btn--xl { @apply h-14 px-6 text-base rounded-xl; }
@@ -246,7 +246,7 @@ img[src*="logo"] {
   .chip { @apply inline-flex h-9 items-center gap-1.5 rounded-10 px-3.5 text-sm font-bold tracking-tight text-n72 bg-n8 hover:bg-n12 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap; }
   .chip--active { @apply bg-white text-ink hover:bg-white hover:text-ink; }
   .tabs { @apply inline-flex gap-0.5 rounded-xl bg-n8 p-1; }
-  .tab { @apply h-9 px-4 rounded-lg text-sm font-bold tracking-tight text-n72 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap; }
+  .tab { @apply h-10 px-4 rounded-lg text-sm font-bold tracking-tight text-n72 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap tab:h-9; }
   .tab--active { @apply bg-n12 text-white; }
 
   /* Status badges */

@@ -10,7 +10,7 @@
 
   <!-- No transform on desktop: compact tooltips are position:fixed and must escape the nav's overflow -->
   <aside
-    class="sidebar fixed top-16 bottom-0 left-0 z-50 flex flex-col border-r border-n8 bg-bg overflow-x-hidden transition-[width,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] tab:sticky tab:z-30 tab:h-[calc(100vh-var(--header-h))]"
+    class="sidebar fixed top-[var(--header-h)] bottom-0 left-0 z-50 flex flex-col border-r border-n8 bg-bg overflow-x-hidden transition-[width,transform] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] tab:sticky tab:z-30 tab:h-[calc(100dvh-var(--header-h))]"
     :class="[
       isCompact ? 'sidebar--compact' : '',
       collapsed ? 'tab:w-[var(--sidebar-w-compact)]' : 'tab:w-[var(--sidebar-w)]',
