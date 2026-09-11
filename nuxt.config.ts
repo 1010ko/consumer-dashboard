@@ -27,7 +27,6 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: "zh-CN" },
       title: "FuloMax",
       link: [
-        { rel: "manifest", href: "/manifest.json" },
         { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       ],
       meta: [
@@ -68,7 +67,7 @@ export default defineNuxtConfig({
   },
   compatibilityDate: "2025-07-15",
   devtools: { enabled: false },
-  modules: ["@nuxtjs/i18n", "@nuxt/ui", "@pinia/nuxt"],
+  modules: ["@nuxtjs/i18n", "@nuxt/ui", "@pinia/nuxt", "@vite-pwa/nuxt"],
   ui: {
     colorMode: false,
     fonts: false,
@@ -88,6 +87,49 @@ export default defineNuxtConfig({
       redirectOn: "all",
       alwaysRedirect: true,
       fallbackLocale: "zh-CN",
+    },
+  },
+  pwa: {
+    registerType: "autoUpdate",
+    manifest: {
+      name: "FuloMax",
+      short_name: "FuloMax",
+      description: "Game top-ups, gift cards and digital subscriptions.",
+      theme_color: "#070708",
+      background_color: "#070708",
+      display: "standalone",
+      orientation: "portrait",
+      start_url: "/?source=pwa",
+      icons: [
+        {
+          src: "/icons/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+        },
+        {
+          src: "/icons/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+        },
+        {
+          src: "/icons/icon-512-maskable.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
+      ],
+    },
+    workbox: {
+      navigateFallback: undefined,
+      globPatterns: ["**/*.{js,css,png,svg,ico,json,webp,woff2}"],
+    },
+    client: {
+      installPrompt: true,
+      periodicSyncForUpdates: 3600,
+    },
+    devOptions: {
+      enabled: true,
+      type: "module",
     },
   },
 });

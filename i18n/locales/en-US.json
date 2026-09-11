@@ -1018,7 +1018,11 @@
     "faq5Q": "Do I have to log in again after installing?",
     "faq5A": "You sign in once the first time you open the app; after that you stay logged in. Orders, balance and coupons are fully in sync with the website.",
     "promptUnavailable": "One-tap install isn't available in this browser. Follow the steps below to add it manually.",
-    "promptFailed": "The install prompt could not open. Try again or follow the manual steps below."
+    "promptFailed": "Failed to show the install prompt. Please retry or follow the steps below to add it manually.",
+    "updateAvailable": "New update available",
+    "updateDesc": "Update to get the latest features and improvements",
+    "updateBtn": "Update Now",
+    "offlineReady": "App is ready to work offline"
   },
   "apiErrors": {
     "unknown": "Something went wrong. Please try again.",

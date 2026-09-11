@@ -5,14 +5,25 @@ interface BeforeInstallPromptEvent extends Event {
 
 /**
  * PWA install state shared across the app.
- * Captures Chrome's `beforeinstallprompt` so the Install page can trigger the
- * native dialog; falls back to manual instructions elsewhere (iOS, Firefox…).
+ * Integrates @vite-pwa/nuxt client capabilities ($pwa) with fallback detection
+ * for browsers/devices without programmatic install support (iOS, Firefox…).
  */
 export function useInstallApp() {
+  const nuxtApp = useNuxtApp()
+  const pwa = nuxtApp.$pwa
   const deferred = useState<BeforeInstallPromptEvent | null>('pwa-deferred-prompt', () => null)
-  const canPrompt = computed(() => !!deferred.value)
-  const installed = useState<boolean>('pwa-installed', () => false)
+  const isStandalone = useState<boolean>('pwa-standalone', () => false)
   const platform = useState<'ios' | 'android' | 'desktop'>('pwa-platform', () => 'desktop')
+
+  const canPrompt = computed(() => {
+    if (pwa?.showInstallPrompt) return true
+    return !!deferred.value
+  })
+
+  const installed = computed(() => {
+    if (pwa?.isPWAInstalled) return true
+    return isStandalone.value
+  })
 
   function detect() {
     if (typeof window === 'undefined') return
@@ -22,7 +33,7 @@ export function useInstallApp() {
     else if (/Android/i.test(ua)) platform.value = 'android'
     else platform.value = 'desktop'
 
-    installed.value =
+    isStandalone.value =
       window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as any).standalone === true
   }
@@ -32,24 +43,41 @@ export function useInstallApp() {
     if (typeof window === 'undefined') return
     detect()
     window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault()
-      deferred.value = e as BeforeInstallPromptEvent
+      if (!pwa?.showInstallPrompt) {
+        e.preventDefault()
+        deferred.value = e as BeforeInstallPromptEvent
+      }
     })
     window.addEventListener('appinstalled', () => {
-      installed.value = true
+      isStandalone.value = true
       deferred.value = null
+      if (pwa) {
+        pwa.isPWAInstalled = true
+      }
     })
   }
 
   /** Show the native install dialog. Resolves to true when accepted. */
   async function prompt(): Promise<boolean> {
+    if (pwa?.showInstallPrompt) {
+      const choice = await pwa.install()
+      if (choice?.outcome === 'accepted') {
+        isStandalone.value = true
+        return true
+      }
+      return false
+    }
     const ev = deferred.value
     if (!ev) return false
     await ev.prompt()
     const { outcome } = await ev.userChoice
     deferred.value = null
-    return outcome === 'accepted'
+    if (outcome === 'accepted') {
+      isStandalone.value = true
+      return true
+    }
+    return false
   }
 
-  return { canPrompt, installed, platform, listen, prompt }
+  return { canPrompt, installed, platform, listen, prompt, pwa }
 }
