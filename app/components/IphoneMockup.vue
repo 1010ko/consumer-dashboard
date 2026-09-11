@@ -24,7 +24,7 @@
       class="install-art__card"
       @click="!installed && emit('install')"
     >
-      <img src="/icons/icon-192.png" alt="" width="42" height="42" class="install-art__app-icon" />
+      <img src="/icons/icon-192.png" alt="" width="42" height="42" style="width: 42px; height: 42px; max-width: 42px; max-height: 42px; object-fit: cover;" class="install-art__app-icon" />
       <span class="install-art__card-copy">
         <span>{{ $t(installed ? 'install.ctaInstalled' : 'install.navLabel') }}</span>
         <span class="install-art__platforms" aria-hidden="true">

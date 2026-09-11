@@ -31,6 +31,9 @@
         <img
           src="/icons/icon-192.png"
           alt=""
+          width="36"
+          height="36"
+          style="width: 36px; height: 36px; max-width: 36px; max-height: 36px; object-fit: cover;"
           class="relative z-10 h-9 w-9 shrink-0 rounded-[8px] object-cover"
         />
 

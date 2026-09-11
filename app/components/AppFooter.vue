@@ -124,7 +124,13 @@ const socials = [
 async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
   regionLangStore.setRegionAndLang(data)
   showRegionModal.value = false
-  try { await setLocale(data.lang as any) } catch {}
-  if (typeof window !== 'undefined') window.location.reload()
+  try { await setLocale(data.lang as any) } catch (e) { console.error('Failed to set locale', e) }
+  try {
+    const { refreshAll } = useAppShell()
+    await Promise.all([
+      refreshNuxtData(),
+      refreshAll().catch(() => {}),
+    ])
+  } catch {}
 }
 </script>

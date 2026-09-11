@@ -169,22 +169,6 @@ async function fetchGlobalData() {
 
 onMounted(async () => {
   await fetchGlobalData()
-
-  // 首次访问无本地 Cookie 记录时，自动把默认第 1 个地区与语言同步更新到全局 Store
-  const regionCookie = useCookie('user_region')
-  if (!regionCookie.value && regions.value.length > 0) {
-    const firstReg = regions.value[0]!
-    const firstLang = languages.value[0]?.code || 'zh-CN'
-    selectedRegion.value = firstReg.code
-    selectedFlag.value = firstReg.flag
-    selectedLang.value = firstLang
-
-    regionLangStore.setRegionAndLang({
-      region: firstReg.code,
-      flag: firstReg.flag,
-      lang: firstLang,
-    })
-  }
 })
 
 const selectRegion = (r: { code: string; flag: string }) => {
