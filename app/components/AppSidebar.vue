@@ -113,7 +113,7 @@ const categoryLinks = computed(() => {
 })
 
 /* Compact mode only applies on desktop; the mobile drawer always shows labels. */
-const isDesktop = ref(false)
+const isDesktop = ref(import.meta.server ? true : false)
 const isCompact = computed(() => collapsed.value && isDesktop.value)
 
 onMounted(() => {

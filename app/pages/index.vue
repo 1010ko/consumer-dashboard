@@ -152,7 +152,7 @@
         </div>
       </section>
 
-      <section v-if="!productSections.length" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
+      <section v-if="!productSections?.length" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
         <UIcon name="i-lucide-package-open" class="mb-3 size-8 text-n32" />
         <h3 class="text-base font-bold text-white">{{ $t('home.noRecommendations') }}</h3>
         <p class="mt-1 max-w-sm text-sm font-medium text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
@@ -263,7 +263,7 @@ async function load() {
   if (faq.status === 'fulfilled') faqItems.value = (faq.value.items ?? []).slice(0, 5)
 
   // Fallback: no configured sections → show a "hot picks" block from the catalog
-  if (!productSections.value.length) {
+  if (!productSections.value?.length) {
     try {
       const res = await productApi.listProducts({ page: 1, pageSize: 8, sort: 'sales_desc' })
       if (res.items?.length) {
@@ -290,7 +290,7 @@ async function load() {
  */
 function startBannerLoop() {
   stopBannerLoop()
-  if (banners.value.length <= 1) return
+  if ((banners.value?.length ?? 0) <= 1) return
   const sec = Number(banners.value[0]?.displayDuration) || 5
   bannerTimer = setInterval(() => {
     activeBanner.value = (activeBanner.value + 1) % banners.value.length

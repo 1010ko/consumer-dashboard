@@ -42,7 +42,8 @@
       <p v-if="errorMsg" class="mt-3 text-xs font-semibold text-red-hover sm:mt-4">{{ errorMsg }}</p>
       <p v-else-if="successMsg" class="mt-3 text-xs font-semibold text-green sm:mt-4">{{ successMsg }}</p>
 
-    <Transition name="fade-tab" mode="out-in">
+      <!-- Form wrapper for smooth height animation -->
+      <div ref="formWrapperRef" class="form-height-wrapper">
       <!-- 1. Login -->
       <form v-if="activeTab === 'login'" id="form-login" key="login" class="mt-3 flex flex-col gap-2.5 sm:mt-5 sm:gap-4" @submit.prevent="handleLogin">
         <div>
@@ -253,7 +254,8 @@
           <span v-else>{{ $t('login.resetPasswordBtn') }}</span>
         </button>
       </form>
-    </Transition>
+      </div>
+
 
       <!-- Legal -->
       <p v-if="activeTab !== 'register'" class="mt-3 text-center text-[11px] font-semibold text-n56 sm:mt-5 sm:text-xs">
@@ -272,6 +274,34 @@ const authApi = useAuthApi()
 const router = useRouter()
 const route = useRoute()
 const { open, tab: activeTab, redirect, close } = useAuthModal()
+
+const formWrapperRef = ref<HTMLElement | null>(null)
+
+watch(activeTab, async () => {
+  const el = formWrapperRef.value
+  if (!el) return
+  // 记录当前高度
+  const fromHeight = el.offsetHeight
+  // 等 DOM 更新（v-if 切换完成）
+  await nextTick()
+  // 测量新高度
+  const toHeight = el.scrollHeight
+  if (fromHeight === toHeight) return
+  // 锁定当前高度并开启过渡
+  el.style.height = `${fromHeight}px`
+  el.style.overflow = 'hidden'
+  // 下一帧开始动画
+  requestAnimationFrame(() => {
+    el.style.transition = 'height 0.45s cubic-bezier(0.4, 0, 0.2, 1)'
+    el.style.height = `${toHeight}px`
+  })
+  // 动画结束后恢复 auto
+  setTimeout(() => {
+    el.style.height = ''
+    el.style.overflow = ''
+    el.style.transition = ''
+  }, 480)
+})
 
 const loading = ref(false)
 
@@ -547,8 +577,7 @@ onMounted(syncFromRoute)
 </script>
 
 <style scoped>
-.fade-tab-enter-active,
-.fade-tab-leave-active { transition: opacity 0.12s ease-in-out; }
-.fade-tab-enter-from,
-.fade-tab-leave-to { opacity: 0; }
+.form-height-wrapper {
+  will-change: height;
+}
 </style>

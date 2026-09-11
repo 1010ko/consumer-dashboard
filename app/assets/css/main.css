@@ -274,6 +274,16 @@ img[src*="logo"] {
   /* ── Sidebar menu ──────────────────────────────────────────────────────
    * Motion system (qzino-style): 100ms colour, 300ms fold, 500ms shine sweep.
    * ──────────────────────────────────────────────────────────────────────── */
+  /* ── Sidebar sizing & collapse ─────────────────────────────────────────── */
+  @media (min-width: 45rem) {
+    aside.sidebar {
+      width: var(--sidebar-w);
+    }
+    aside.sidebar.sidebar--compact {
+      width: var(--sidebar-w-compact);
+    }
+  }
+
   .menu-group {
     @apply relative flex flex-col gap-0.5 rounded-10 bg-n8 p-1;
     --g: 0;
@@ -291,8 +301,9 @@ img[src*="logo"] {
   /* 分组头里的链接**只占内容宽度**，标签右侧的空白全留给折叠按钮当热区。
      早先这里是 flex-1（链接吃满整行），折叠就只剩箭头那 40px 能点中。 */
   .menu-item__link { @apply flex h-full min-w-0 items-center rounded-[inherit] text-inherit no-underline; }
-  /* 收起态没有箭头，链接得把整行吃回来，否则图标不在原位 */
-  .sidebar--compact .menu-item__link { @apply flex-1; }
+  /* 收起态没有箭头，链接得把整行吃回来，并且居中显示图标 */
+  .sidebar--compact .menu-item__link { @apply flex-1 justify-center; }
+  .sidebar--compact .menu-item { @apply justify-center; }
 
   /* Hover: a skewed highlight band sweeps across the item once */
   .menu-item__shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
