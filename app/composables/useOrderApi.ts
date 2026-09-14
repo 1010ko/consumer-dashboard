@@ -6,7 +6,6 @@ import type {
   OrderDetailReply,
   CancelOrderRequest,
   OrderActionReply,
-  ConfirmReceiptRequest,
   CardSecretReply,
   PreviewCheckoutRequest,
   PreviewCheckoutReply,
@@ -29,7 +28,6 @@ import type {
  *   POST  /v1/consumer/orders                            提交订单
  *   GET   /v1/consumer/orders/{orderId}                  订单详情
  *   POST  /v1/consumer/orders/{orderId}/cancel           取消订单
- *   POST  /v1/consumer/orders/{orderId}/confirm          确认收货
  *   GET   /v1/consumer/orders/{orderId}/card-secret      查看卡密
  *   POST  /v1/consumer/checkout/preview                  结算预览（只读）
  *   GET   /v1/consumer/checkout/countries                (public) 支付国家选择器
@@ -65,11 +63,6 @@ export function useOrderApi() {
   /** 取消订单（仅待支付态可取消，已锁券自动放回） */
   function cancelOrder(orderId: string, body?: CancelOrderRequest): Promise<OrderActionReply> {
     return post<OrderActionReply>(`/v1/consumer/orders/${orderId}/cancel`, body ?? { orderId })
-  }
-
-  /** 确认收货 */
-  function confirmReceipt(orderId: string, body?: ConfirmReceiptRequest): Promise<OrderActionReply> {
-    return post<OrderActionReply>(`/v1/consumer/orders/${orderId}/confirm`, body ?? { orderId })
   }
 
   /** 查看卡密（一次性放行，取过即转 masked） */
@@ -122,7 +115,6 @@ export function useOrderApi() {
     createOrder,
     getOrderDetail,
     cancelOrder,
-    confirmReceipt,
     getCardSecret,
     previewCheckout,
     listCheckoutCountries,

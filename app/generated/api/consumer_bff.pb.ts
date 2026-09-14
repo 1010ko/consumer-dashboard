@@ -372,8 +372,10 @@ export interface ConsumerOrderBrief {
   status: string;
   /** 创建时间（UTC，RFC3339） */
   createdAt: string;
-  /** 当前可操作项，由状态推导：pay 去支付 / cancel 取消 / confirm 确认收货 / after_sale 申请售后 */
+  /** 当前可操作项，由状态推导：pay 去支付 / cancel 取消 / after_sale 申请售后 */
   actions: string[];
+  /** 使用有效期截止（UTC RFC3339）；交付进入 pending_complete 后有值 */
+  usageValidUntil: string;
 }
 
 export interface GetOrderDetailRequest {
@@ -422,6 +424,8 @@ export interface OrderDetailReply {
     | undefined;
   /** 售后投影暂不可用；订单主体仍可展示，但前端不得据“无售后”开放重复申请。 */
   afterSaleUnavailable: boolean;
+  /** 使用有效期截止（UTC RFC3339） */
+  usageValidUntil: string;
 }
 
 export interface ConsumerOrderItem {

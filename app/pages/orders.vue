@@ -145,6 +145,23 @@
           </div>
         </div>
 
+        <div
+          v-if="order.usageValidUntil"
+          class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
+          :class="
+            isValidityUrgent(order.usageValidUntil)
+              ? 'bg-yellow/10 text-yellow'
+              : 'bg-n8 text-n72'
+          "
+        >
+          <UIcon name="i-lucide-clock-3" class="size-3.5 shrink-0" />
+          {{
+            $t("orders.usageValidUntil", {
+              time: formatDateTime(order.usageValidUntil),
+            })
+          }}
+        </div>
+
         <!-- Footer actions -->
         <div class="flex justify-end gap-2">
           <template
@@ -168,7 +185,7 @@
             </button>
           </template>
 
-          <template v-else-if="order.actions?.includes('confirm')">
+          <template v-else-if="order.actions?.includes('after_sale')">
             <button
               class="btn btn--tonal btn--sm"
               @click.stop="
@@ -179,12 +196,6 @@
               "
             >
               {{ $t("orders.btnApplyAfterSale") }}
-            </button>
-            <button
-              class="btn btn--tonal btn--sm"
-              @click.stop="openReceiptModal(order)"
-            >
-              {{ $t("orders.btnConfirmReceipt") }}
             </button>
           </template>
 
@@ -328,34 +339,6 @@
       </template>
     </UModal>
 
-    <UModal
-      v-model:open="showReceiptModal"
-      :title="$t('orders.btnConfirmReceipt')"
-      :description="$t('orders.confirmReceiptPrompt')"
-      :ui="{ content: 'max-w-sm' }"
-    >
-      <template #footer>
-        <button
-          class="btn btn--tonal btn--md flex-1"
-          :disabled="confirmingReceipt"
-          @click="showReceiptModal = false"
-        >
-          {{ $t("common.cancel") }}
-        </button>
-        <button
-          class="btn btn--filled btn--md flex-1"
-          :disabled="confirmingReceipt"
-          @click="confirmReceipt"
-        >
-          <UIcon
-            v-if="confirmingReceipt"
-            name="i-lucide-loader-circle"
-            class="size-4 animate-spin"
-          />
-          {{ $t("common.confirm") }}
-        </button>
-      </template>
-    </UModal>
   </div>
 </template>
 
@@ -381,9 +364,6 @@ const loading = ref(true);
 // Modals
 const showRebuyModal = ref(false);
 const activeOrderForRebuy = ref<any>(null);
-const showReceiptModal = ref(false);
-const receiptTarget = ref<any>(null);
-const confirmingReceipt = ref(false);
 const toast = useToast();
 
 const tabs = computed(() => [
@@ -521,36 +501,6 @@ async function cancelOrder(order: any) {
   }
 }
 
-function openReceiptModal(order: any) {
-  receiptTarget.value = order;
-  showReceiptModal.value = true;
-}
-
-async function confirmReceipt() {
-  if (!receiptTarget.value) return;
-  confirmingReceipt.value = true;
-  try {
-    await orderApi.confirmReceipt(
-      receiptTarget.value.orderId || receiptTarget.value.orderNo,
-    );
-    receiptTarget.value.status = "completed";
-    receiptTarget.value.actions = ["after_sale"];
-    showReceiptModal.value = false;
-    toast.add({
-      title: t("orders.receiptConfirmedToast"),
-      color: "success",
-      icon: "i-lucide-circle-check",
-    });
-  } catch (err: any) {
-    toast.add({
-      title: err.message || t("common.networkError"),
-      color: "error",
-    });
-  } finally {
-    confirmingReceipt.value = false;
-  }
-}
-
 function openRebuyModal(order: any) {
   activeOrderForRebuy.value = order;
   showRebuyModal.value = true;
@@ -559,6 +509,11 @@ function openRebuyModal(order: any) {
 function confirmRebuy() {
   showRebuyModal.value = false;
   navigateTo("/order-confirm");
+}
+
+function isValidityUrgent(value: string): boolean {
+  const deadline = new Date(value).getTime();
+  return Number.isFinite(deadline) && deadline - Date.now() <= 24 * 60 * 60 * 1000;
 }
 
 async function fetchOrders() {
@@ -573,6 +528,7 @@ async function fetchOrders() {
         status: o.status,
         actions: o.actions || [],
         createdAt: o.createdAt,
+        usageValidUntil: o.usageValidUntil,
         totalAmount: Number(o.totalAmount || 0),
         totalCurrency: o.totalCurrency || "USD",
         items: [

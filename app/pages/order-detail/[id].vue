@@ -44,6 +44,22 @@
               <p class="mt-0.5 text-sm font-medium text-n56">
                 {{ statusDesc }}
               </p>
+              <div
+                v-if="orderDetail.usageValidUntil"
+                class="mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
+                :class="
+                  isValidityUrgent
+                    ? 'bg-yellow/10 text-yellow'
+                    : 'bg-n8 text-n72'
+                "
+              >
+                <UIcon name="i-lucide-clock-3" class="size-4 shrink-0" />
+                {{
+                  $t("orderDetail.usageValidUntil", {
+                    time: formatDateTime(orderDetail.usageValidUntil),
+                  })
+                }}
+              </div>
             </div>
           </div>
 
@@ -305,6 +321,20 @@
               {{ formatMoney(payableMinor, orderDetail.brief.totalCurrency) }}
             </span>
           </div>
+          <div
+            v-if="orderDetail.usageValidUntil"
+            class="flex justify-between gap-4"
+          >
+            <span class="text-n56">{{
+              $t("orderDetail.usageDeadline")
+            }}</span>
+            <span
+              class="text-right font-semibold tabular-nums"
+              :class="isValidityUrgent ? 'text-yellow' : 'text-white'"
+            >
+              {{ formatDateTime(orderDetail.usageValidUntil) }}
+            </span>
+          </div>
 
           <div v-if="isWaitPay && countdown" class="flex justify-end">
             <span class="badge badge--yellow h-6 gap-1 px-2">
@@ -390,19 +420,6 @@
                 class="size-4 animate-spin"
               />
               {{ $t("orders.btnPayNow") }}
-            </button>
-            <button
-              v-if="isConfirmable"
-              class="btn btn--filled btn--lg w-full"
-              :disabled="confirmingReceipt"
-              @click="confirmReceiptModalOpen = true"
-            >
-              <UIcon
-                v-if="confirmingReceipt"
-                name="i-lucide-loader-circle"
-                class="size-4 animate-spin"
-              />
-              {{ $t("orders.btnConfirmReceipt") }}
             </button>
             <button
               v-if="isCompleted"
@@ -530,37 +547,6 @@
     </UModal>
 
     <UModal
-      v-model:open="confirmReceiptModalOpen"
-      :title="$t('orders.btnConfirmReceipt')"
-      :description="$t('orders.confirmReceiptPrompt')"
-      :ui="{ content: 'max-w-sm' }"
-    >
-      <template #footer>
-        <button
-          type="button"
-          class="btn btn--tonal btn--md flex-1"
-          :disabled="confirmingReceipt"
-          @click="confirmReceiptModalOpen = false"
-        >
-          {{ $t("common.cancel") }}
-        </button>
-        <button
-          type="button"
-          class="btn btn--filled btn--md flex-1"
-          :disabled="confirmingReceipt"
-          @click="handleConfirmReceipt"
-        >
-          <UIcon
-            v-if="confirmingReceipt"
-            name="i-lucide-loader-circle"
-            class="size-4 animate-spin"
-          />
-          {{ $t("common.confirm") }}
-        </button>
-      </template>
-    </UModal>
-
-    <UModal
       v-model:open="showPayPasswordModal"
       :title="$t('orderConfirm.payPasswordTitle')"
       :description="$t('orderConfirm.payPasswordDesc')"
@@ -627,8 +613,6 @@ const selectedPayment = ref("");
 const showPayPasswordModal = ref(false);
 const payPassword = ref("");
 const paying = ref(false);
-const confirmingReceipt = ref(false);
-const confirmReceiptModalOpen = ref(false);
 const currentMethod = computed(() =>
   paymentMethods.value.find(
     (method) => method.methodCode === selectedPayment.value,
@@ -697,7 +681,7 @@ const showPaidRow = computed(() => {
 const statusDesc = computed(() => {
   if (!orderDetail.value?.brief) return "";
   if (orderDetail.value.fulfillmentStatus === "pending_complete")
-    return t("orderDetail.awaitingReceiptDesc");
+    return t("orderDetail.awaitingExpiryDesc");
   const s = orderDetail.value.brief.status;
   const map: Record<string, string> = {
     wait_pay: t("orderDetail.waitPayDesc"),
@@ -758,8 +742,7 @@ const statusIcon = computed(() => {
  *
  * 订单状态与履约状态是**两条独立状态机**：发货只推进 fulfillment_status
  * （pending_confirmation → assigned → shipped），而 order_status 一路停在 paid，
- * 要等买家确认收货才变 completed。时间轴此前只看 order_status，于是卡密都发到手了、
- * 买家也看过了，「履约处理」那一步还亮着「进行中」。
+ * 要等商品使用有效期结束才变 completed。
  */
 const isFulfilled = computed(() => {
   const f = orderDetail.value?.fulfillmentStatus || "";
@@ -772,11 +755,12 @@ const isFulfilled = computed(() => {
   ].includes(f);
 });
 
-const isConfirmable = computed(
-  () =>
-    orderDetail.value?.brief?.status === "paid" &&
-    orderDetail.value?.fulfillmentStatus === "pending_complete",
-);
+const isValidityUrgent = computed(() => {
+  const value = orderDetail.value?.usageValidUntil;
+  if (!value) return false;
+  const deadline = new Date(value).getTime();
+  return Number.isFinite(deadline) && deadline - now.value <= 24 * 60 * 60 * 1000;
+});
 
 const hasActiveAfterSale = computed(() =>
   ["pending", "approved", "refunding"].includes(
@@ -830,7 +814,7 @@ const timelineSteps = computed(() => {
       time: "",
       state: isFulfilled.value ? "completed" : paid ? "active" : "",
     },
-    // 「已完成」仍以订单状态为准：卡密发出之后还有确认收货/售后期，不能一发货就当整单结束
+    // 「已完成」仍以订单状态为准：卡密发出之后还有使用有效期，不能一发货就当整单结束
     {
       label: t("orderDetail.stepCompleted"),
       time: "",
@@ -1044,28 +1028,6 @@ async function doInitiatePayment(paymentPassword = "") {
 async function confirmPasswordPay() {
   if (payPassword.value.length !== 6) return;
   await doInitiatePayment(payPassword.value);
-}
-
-async function handleConfirmReceipt() {
-  if (!orderDetail.value?.brief) return;
-  confirmingReceipt.value = true;
-  try {
-    await orderApi.confirmReceipt(orderDetail.value.brief.orderId);
-    toast.add({
-      title: t("orders.receiptConfirmedToast"),
-      color: "success",
-      icon: "i-lucide-circle-check",
-    });
-    confirmReceiptModalOpen.value = false;
-    await fetchOrderDetail();
-  } catch (err: any) {
-    toast.add({
-      title: err.message || t("common.networkError"),
-      color: "error",
-    });
-  } finally {
-    confirmingReceipt.value = false;
-  }
 }
 
 function handleBuyAgain() {
