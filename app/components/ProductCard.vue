@@ -2,6 +2,7 @@
   <NuxtLink
     :to="`/product-detail/${product.productId}`"
     class="card card--hover group flex flex-col overflow-hidden no-underline"
+    @click="cacheCover"
   >
     <div class="relative aspect-square overflow-hidden bg-n4">
       <img
@@ -49,7 +50,14 @@ const props = withDefaults(defineProps<{
 }>(), { major: false, showFrom: true })
 
 const { locale } = useI18n()
+const productImageCache = useProductImageCache()
 const suffixFrom = computed(() => locale.value.startsWith('zh'))
+
+function cacheCover() {
+  productImageCache.remember(props.product.productId, props.product.coverImageUrl)
+}
+
+onMounted(cacheCover)
 
 const price = computed(() => {
   const raw = String(props.product.priceAmount ?? '0')

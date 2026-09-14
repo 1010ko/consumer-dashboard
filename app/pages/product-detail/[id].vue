@@ -9,7 +9,15 @@
     <!-- Loading -->
     <div v-if="loading" class="grid gap-5 desk:grid-cols-[1fr_400px]">
       <div class="flex flex-col gap-5">
-        <div class="skeleton aspect-square rounded-xl" />
+        <div class="aspect-square overflow-hidden rounded-xl bg-n4">
+          <img
+            v-if="cachedCoverImageUrl"
+            :src="cachedCoverImageUrl"
+            :alt="$t('productDetail.title')"
+            class="h-full w-full object-cover"
+          />
+          <div v-else class="skeleton h-full w-full" />
+        </div>
         <div class="skeleton h-40 rounded-xl" />
       </div>
       <div class="skeleton h-[560px] rounded-xl" />
@@ -348,11 +356,13 @@ type ProductDetail = ConsumerProductDetailReply
 const { t } = useI18n()
 const route = useRoute()
 const productApi = useProductApi()
+const productImageCache = useProductImageCache()
 const authStore = useAuthStore()
 const { openLogin } = useAuthModal()
 const toast = useToast()
 
 const productId = computed(() => route.params.id as string)
+const cachedCoverImageUrl = computed(() => productImageCache.get(productId.value))
 
 const product = ref<ProductDetail | null>(null)
 const relatedProducts = ref<ProductCard[]>([])
@@ -464,7 +474,8 @@ const maxPurchase = computed(() => {
 
 const galleryImages = computed(() => {
   if (product.value?.images?.length) return product.value.images
-  return product.value?.coverImageUrl ? [product.value.coverImageUrl] : []
+  const cover = cachedCoverImageUrl.value || product.value?.coverImageUrl
+  return cover ? [cover] : []
 })
 const imageCount = computed(() => galleryImages.value.length)
 const dragOffset = ref(0)
@@ -567,6 +578,7 @@ async function fetchDetail() {
       productApi.listRelatedProducts(productId.value),
       productApi.getOrderElementDescriptor(productId.value).catch(() => null),
     ])
+    productImageCache.remember(productId.value, detailRes.coverImageUrl)
     product.value = detailRes
     relatedProducts.value = relatedRes.items ?? []
     isFavorited.value = detailRes.isFavorited ?? false
