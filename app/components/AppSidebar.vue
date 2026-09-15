@@ -48,7 +48,6 @@
       <!-- Help -->
       <div class="menu-group" style="--g: 3">
         <SidebarItem to="/customer-service" icon="i-lucide-circle-help" :label="$t('nav.help')" :compact="isCompact" />
-        <SidebarItem icon="i-lucide-headset" :label="$t('nav.support')" :compact="isCompact" @click="supportOpen = true" />
       </div>
 
       <!-- Install app -->
@@ -88,7 +87,7 @@
 
 const route = useRoute()
 const regionLangStore = useRegionLangStore()
-const { collapsed, mobileOpen, supportOpen, toggleCollapsed, closeMobile } = useSidebar()
+const { collapsed, mobileOpen, toggleCollapsed, closeMobile } = useSidebar()
 
 // 分类出自 useAppShell —— layouts/default.vue 已在服务端取好，这里只消费。
 // 早先这里和首页各存一份（global-categories / home-categories），同一个接口打两遍。

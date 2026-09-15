@@ -79,8 +79,6 @@ const BUBBLED_THROUGH = [
   'RECHARGE_ORDER_NOT_FOUND',
   // 订单（order service/order.go，支付成功事件到达时订单已不可支付）
   'ORDER_NOT_PAYABLE',
-  // 工单（notification api/notification/v1/error_codes.go）
-  'INVALID_TICKET_TYPE',
   // 售后凭证上传直传 resource（app/resource/api/gen/go/v1/error_codes.go）
   'RESOURCE_POLICY_NOT_FOUND',
   'RESOURCE_CHECKSUM_REQUIRED',

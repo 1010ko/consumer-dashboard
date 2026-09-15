@@ -99,53 +99,6 @@
         </div>
       </section>
 
-      <!-- Recharge orders -->
-      <section>
-        <SectionHeading :title="$t('balance.rechargeRecords')" />
-
-        <div v-if="rechargeLoading" class="card divide-y divide-n8">
-          <div v-for="i in 3" :key="i" class="flex items-center gap-3 px-4 py-3">
-            <div class="skeleton h-10 w-10" />
-            <div class="flex-1">
-              <div class="skeleton h-4 w-32" />
-              <div class="skeleton mt-1.5 h-3 w-24" />
-            </div>
-            <div class="skeleton h-4 w-16" />
-          </div>
-        </div>
-
-        <div v-else-if="rechargeOrders.length" class="card divide-y divide-n8">
-          <div v-for="o in rechargeOrders" :key="o.rechargeNo" class="flex items-center gap-3 px-4 py-3">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-n72">
-              <UIcon name="i-lucide-wallet" class="size-5" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="truncate font-mono text-sm font-bold text-white">{{ o.rechargeNo }}</span>
-                <span class="badge shrink-0" :class="rechargeStatusBadge(o.status)">{{ rechargeStatusLabel(o.status) }}</span>
-              </div>
-              <div class="text-xs text-n56">{{ formatDateTime(o.paidAt || o.createdAt) }}</div>
-            </div>
-            <div class="shrink-0 text-right">
-              <div
-                class="font-extrabold tabular-nums tracking-tight"
-                :class="isRechargeSucceeded(o.status) ? 'text-white' : 'text-n56'"
-              >
-                {{ formatMoney(o.creditedAmount, o.creditedCurrency || 'USD') }}
-              </div>
-              <div class="text-xs text-n56 tabular-nums">
-                {{ $t('balance.payAmount') }} {{ formatMoney(o.payAmount, o.payCurrency || 'USD') }}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
-          <UIcon name="i-lucide-wallet" class="mb-3 size-8 text-n32" />
-          <div class="text-sm font-bold text-white">{{ $t('balance.noTxRecords') }}</div>
-          <button class="btn btn--tonal btn--sm mt-5" @click="openRechargeModal">{{ $t('balance.recharge') }}</button>
-        </div>
-      </section>
     </div>
 
     <!-- Recharge modal -->
@@ -339,7 +292,6 @@
 <script setup lang="ts">
 import type {
   ConsumerPayMethodItem,
-  ConsumerRechargeOrderItem,
   ConsumerWalletTransactionItem,
 } from '~/generated/api/consumer_bff.pb'
 
@@ -517,7 +469,6 @@ function startPolling() {
       }
       if (['failed', 'expired', 'canceled', 'cancelled'].includes(res.status)) {
         rechargeStage.value = 'failed'
-        fetchRechargeOrders()
         return
       }
     } catch {
@@ -525,7 +476,6 @@ function startPolling() {
     }
     if (Date.now() - pollStartedAt > POLL_TIMEOUT) {
       rechargeStage.value = 'failed'
-      fetchRechargeOrders()
       return
     }
     pollTimer = setTimeout(tick, POLL_INTERVAL)
@@ -583,7 +533,6 @@ watch(showRechargeModal, (open) => {
   if (open) return
   stopPolling()
   if (rechargeStage.value !== 'form') {
-    fetchRechargeOrders()
     rechargeStage.value = 'form'
     customAmountInput.value = ''
   }
@@ -629,47 +578,6 @@ async function fetchTxList() {
   }
 }
 
-// Recharge orders
-const rechargeOrders = ref<ConsumerRechargeOrderItem[]>([])
-const rechargeLoading = ref(false)
-
-// 'success' 是充值单实际落库的值（payment.recharge_orders.status），漏了它会让
-// 充值成功的记录走到下面 rechargeStatusLabel 的兜底 return status，把枚举原值直接
-// 印到页面上（违反「后端只返枚举原值、展示文案全在前端语言包」）。
-function isRechargeSucceeded(status: string) {
-  return ['success', 'succeeded', 'completed', 'paid'].includes(status)
-}
-
-function rechargeStatusBadge(status: string) {
-  if (isRechargeSucceeded(status)) return 'badge--green'
-  if (status === 'pending' || status === 'created' || status === 'processing') return 'badge--yellow'
-  if (status === 'failed') return 'badge--red'
-  return 'badge--neutral'
-}
-
-function rechargeStatusLabel(status: string) {
-  if (isRechargeSucceeded(status)) return t('balance.txCompleted')
-  if (status === 'pending' || status === 'created' || status === 'processing') return t('balance.txProcessing')
-  if (status === 'failed') return t('balance.statusFailed')
-  if (status === 'expired') return t('balance.statusExpired')
-  if (status === 'canceled' || status === 'cancelled') return t('balance.statusCanceled')
-  // 兜底不能 return status：那是把后端枚举原值印到界面上。后端加一个没覆盖到的状态时，
-  // 用户看到的应该是一句人话，而不是 'partially_refunded' 这种码。
-  return t('balance.statusUnknown')
-}
-
-async function fetchRechargeOrders() {
-  rechargeLoading.value = true
-  try {
-    const res = await balanceApi.listRechargeOrders({ page: 1, pageSize: 20 })
-    rechargeOrders.value = res?.items ?? []
-  } catch {
-    rechargeOrders.value = []
-  } finally {
-    rechargeLoading.value = false
-  }
-}
-
 async function fetchBalance() {
   const bal = await balanceApi.getBalance()
   balanceAmount.value = bal?.balanceAmount ?? '0'
@@ -679,7 +587,6 @@ async function fetchBalance() {
 function refreshAll() {
   fetchBalance().catch(() => {})
   fetchTxList()
-  fetchRechargeOrders()
 }
 
 async function fetchData() {
@@ -734,7 +641,6 @@ onMounted(() => {
   }
   fetchData()
   fetchTxList()
-  fetchRechargeOrders()
 })
 
 onBeforeUnmount(stopPolling)

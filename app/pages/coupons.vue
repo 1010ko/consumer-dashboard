@@ -68,44 +68,6 @@
         </div>
       </section>
 
-      <!-- Claim center -->
-      <section class="mb-10">
-        <SectionHeading :title="$t('coupons.claimCenter')" />
-
-        <div v-if="availableCoupons.length" class="grid gap-3 desk:grid-cols-2">
-          <div
-            v-for="item in availableCoupons"
-            :key="item.couponId"
-            class="card flex items-stretch gap-4 p-4"
-          >
-            <div class="flex w-28 shrink-0 flex-col items-center justify-center rounded-xl bg-accent-16 px-2 py-4 text-center text-accent">
-              <div class="text-2xl font-extrabold tabular-nums tracking-tighter">{{ formatValue(item) }}</div>
-              <div class="mt-1 text-[10px] font-bold uppercase tracking-tight">{{ typeLabel(item.type) }}</div>
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">
-              <div class="truncate text-sm font-bold text-white">{{ item.name || typeLabel(item.type) }}</div>
-              <div class="text-xs text-n56">{{ thresholdText(item) }}</div>
-              <div class="text-xs text-n56">{{ $t('coupons.validUntil') }} {{ formatDateTime(item.expiresAt, false) }}</div>
-              <div class="mt-1 flex items-center justify-between gap-2">
-                <span v-if="item.code" class="badge badge--neutral font-mono">{{ item.code }}</span>
-                <button
-                  class="btn btn--filled btn--sm ml-auto"
-                  :disabled="claimingId !== null"
-                  @click="claimCoupon(item.couponId)"
-                >
-                  <UIcon v-if="claimingId === item.couponId" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
-                  {{ $t('coupons.claim') }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
-          <UIcon name="i-lucide-ticket-percent" class="mb-3 size-8 text-n32" />
-          <div class="text-sm font-bold text-white">{{ $t('coupons.noMoreClaimable') }}</div>
-        </div>
-      </section>
     </template>
 
     <!-- Rules -->
@@ -128,13 +90,10 @@ definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
 const couponApi = useCouponApi()
-const toast = useToast()
 
 const activeTab = ref('available')
 const myCoupons = ref<CouponItem[]>([])
-const availableCoupons = ref<CouponItem[]>([])
 const loading = ref(true)
-const claimingId = ref<string | null>(null)
 
 // 计数（用于 tab 徽标）
 const availableCount = computed(() => myCoupons.value.filter(c => c.status === 'available').length)
@@ -175,34 +134,13 @@ function thresholdText(c: CouponItem): string {
     : t('coupons.noThreshold')
 }
 
-/** 领取优惠券 */
-async function claimCoupon(couponId: string) {
-  if (claimingId.value) return
-  claimingId.value = couponId
-  try {
-    await couponApi.claimCoupon(couponId)
-    toast.add({ title: t('coupons.claimSuccess'), color: 'success', icon: 'i-lucide-circle-check' })
-    // 刷新列表
-    await fetchCoupons()
-  } catch (err: any) {
-    toast.add({ title: err.message || t('coupons.claimFailed'), color: 'error', icon: 'i-lucide-circle-x' })
-  } finally {
-    claimingId.value = null
-  }
-}
-
 async function fetchCoupons() {
   loading.value = true
   try {
-    const [myRes, availRes] = await Promise.all([
-      couponApi.listCoupons(),
-      couponApi.listAvailableCoupons(),
-    ])
+    const myRes = await couponApi.listCoupons()
     myCoupons.value = myRes.items ?? []
-    availableCoupons.value = availRes.items ?? []
   } catch {
     myCoupons.value = []
-    availableCoupons.value = []
   } finally {
     loading.value = false
   }

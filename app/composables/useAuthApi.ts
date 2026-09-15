@@ -27,8 +27,6 @@ import type {
   ResendVerifyEmailRequest,
   SetConsumerPaymentPasswordRequest,
   ChangeConsumerPaymentPasswordRequest,
-  DeleteAccountRequest,
-  DeleteAccountReply,
   UpdateSettingsRequest,
   SettingsReply,
   UpdateDeliveryInfoRequest,
@@ -60,7 +58,6 @@ export type Empty = Record<string, never>
  *   PUT  /v1/consumer/auth/phone            (auth)    绑定/换绑手机
  *   POST /v1/consumer/profile/payment-password (auth)    首次设置支付密码
  *   PUT  /v1/consumer/profile/payment-password (auth)    修改支付密码
- *   DELETE /v1/consumer/auth/account        (auth)    注销账号
  *   GET  /v1/consumer/profile               (auth)    个人中心聚合
  */
 export function useAuthApi() {
@@ -187,14 +184,6 @@ export function useAuthApi() {
   }
 
   /**
-   * 注销账号
-   * rpc DeleteAccount (DeleteAccountRequest) returns (DeleteAccountReply)
-   */
-  function deleteAccount(payload?: DeleteAccountRequest): Promise<DeleteAccountReply> {
-    return del<DeleteAccountReply>('/v1/consumer/auth/account')
-  }
-
-  /**
    * 更新账号设置（语言、推送通知、短信通知、深色模式等）
    * rpc UpdateSettings (UpdateSettingsRequest) returns (SettingsReply)
    */
@@ -274,7 +263,6 @@ export function useAuthApi() {
     bindPhone,
     setPaymentPassword,
     changePaymentPassword,
-    deleteAccount,
     updateSettings,
     updateDeliveryInfo,
     listReceivingAccounts,

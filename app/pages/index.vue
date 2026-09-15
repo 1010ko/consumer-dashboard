@@ -231,7 +231,7 @@ const { t } = useI18n()
 const BannerLink = resolveComponent('NuxtLink')
 const homeApi = useHomeApi()
 const productApi = useProductApi()
-const ticketApi = useTicketApi()
+const faqApi = useFaqApi()
 
 /**
  * 首页数据一律用 useState 而不是 ref —— 服务端渲染时取到的值要能进 payload
@@ -276,7 +276,7 @@ async function load() {
   // 分类不在这里取 —— 它归 useAppShell，侧边栏也要用，layout 已在服务端取过一次
   const [home, faq] = await Promise.allSettled([
     homeApi.getHomepage(),
-    ticketApi.getFaq(),
+    faqApi.getFaq(),
   ])
 
   if (home.status === 'fulfilled') {

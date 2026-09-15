@@ -139,17 +139,6 @@
             </div>
           </div>
 
-          <!-- Real-name verification -->
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
-            <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.realnameAuth') }}</div>
-              <div class="text-xs text-n56">{{ $t('profile.realnameAuthDesc') }}</div>
-            </div>
-            <span class="badge badge--green ml-auto gap-1">
-              <UIcon name="i-lucide-badge-check" class="size-3" />
-              {{ $t('profile.verified') }}
-            </span>
-          </div>
         </div>
       </section>
 
@@ -314,15 +303,6 @@
             <button class="btn btn--tonal btn--sm ml-auto gap-1" @click="showLogoutConfirm = true">
               <UIcon name="i-lucide-log-out" class="size-4" />
               {{ $t('profile.logout') }}
-            </button>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
-            <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.deactivateAccount') }}</div>
-              <div class="text-xs text-n56">{{ $t('profile.deactivateDesc') }}</div>
-            </div>
-            <button class="btn btn--danger btn--sm ml-auto" @click="showDeleteAccountModal = true">
-              {{ $t('profile.deactivateBtn') }}
             </button>
           </div>
         </div>
@@ -748,25 +728,6 @@
       </template>
     </UModal>
 
-    <!-- Delete account confirm -->
-    <UModal v-model:open="showDeleteAccountModal" :title="$t('profile.deactivateConfirmTitle')" :ui="{ content: 'max-w-sm' }">
-      <template #body>
-        <div class="flex flex-col gap-3">
-          <div class="flex items-start gap-3 rounded-xl bg-red-16 p-3">
-            <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red-hover" />
-            <p class="text-sm font-semibold leading-5 text-white">
-              {{ $t('profile.deactivateWarning1') }}<span class="font-extrabold text-red-hover">{{ $t('profile.deactivateWarningHighlight') }}</span>。
-            </p>
-          </div>
-          <p class="text-xs font-semibold leading-4 text-n56">{{ $t('profile.deactivateWarning2') }}</p>
-        </div>
-      </template>
-      <template #footer>
-        <button class="btn btn--tonal btn--md flex-1" @click="showDeleteAccountModal = false">{{ $t('profile.cancel') }}</button>
-        <button class="btn btn--danger btn--md flex-1" @click="submitDeleteAccount">{{ $t('profile.confirmDeactivate') }}</button>
-      </template>
-    </UModal>
-
     <!-- Logout confirm -->
     <UModal v-model:open="showLogoutConfirm" :title="$t('profile.logoutConfirmTitle')" :ui="{ content: 'max-w-sm' }">
       <template #body>
@@ -861,7 +822,6 @@ const showSetPayPwdModal = ref(false)
 const showChangePayPwdModal = ref(false)
 const showBindPhoneModal = ref(false)
 const showBindEmailModal = ref(false)
-const showDeleteAccountModal = ref(false)
 
 const hasPaymentPassword = ref(false)
 const setPayPwdLoading = ref(false)
@@ -1280,18 +1240,6 @@ async function submitBindEmail() {
     fetchData()
   } catch (err: any) {
     toast.add({ title: t('profile.toastEmailBindFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
-  }
-}
-
-async function submitDeleteAccount() {
-  try {
-    await authApi.deleteAccount()
-    toast.add({ title: t('profile.toastDeactivated'), description: t('profile.toastDeactivatedDesc'), color: 'success', icon: 'i-lucide-circle-check' })
-    authStore.logout()
-    router.push('/')
-  } catch (err: any) {
-    toast.add({ title: t('profile.toastDeactivateFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
-    showDeleteAccountModal.value = false
   }
 }
 

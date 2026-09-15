@@ -827,79 +827,6 @@ export interface ReceivingAccountActionReply {
   success: boolean;
 }
 
-export interface CreateTicketRequest {
-  /** 复用为 ticket_type：product|order|payment|cardkey|refund|other */
-  category: string;
-  /** 工单标题 */
-  subject: string;
-  /** 问题描述 */
-  description: string;
-  /** 未接入领域模型（无优先级字段），本批不用 */
-  priority: string;
-  /** 可选关联订单号 */
-  orderNo: string;
-}
-
-export interface TicketReply {
-  /** 工单 ID */
-  ticketId: string;
-  /** 创建后的工单状态 */
-  status: string;
-  /** 创建时间（UTC，RFC3339） */
-  createdAt: string;
-}
-
-export interface ListTicketsRequest {
-}
-
-export interface ListTicketsReply {
-  /** 结果列表 */
-  items: TicketBrief[];
-  /** 匹配总条数（用于分页，不是本页条数） */
-  total: string;
-}
-
-export interface TicketBrief {
-  /** 工单 ID */
-  ticketId: string;
-  /** 工单标题 */
-  subject: string;
-  /** 工单状态 */
-  status: string;
-  /** 优先级 */
-  priority: string;
-  /** 创建时间（UTC，RFC3339） */
-  createdAt: string;
-}
-
-export interface GetTicketRequest {
-  /** 工单 ID */
-  ticketId: string;
-}
-
-export interface TicketDetailReply {
-  /** 工单 ID */
-  ticketId: string;
-  /** 工单编号 */
-  ticketNo: string;
-  /** 工单类型 */
-  ticketType: string;
-  /** 关联订单编号（无关联时为空） */
-  orderNo: string;
-  /** 工单标题 */
-  subject: string;
-  /** 问题描述 */
-  content: string;
-  /** 工单状态 */
-  status: string;
-  /** 客服回复内容；未回复为空 */
-  reply: string;
-  /** 创建时间（UTC，RFC3339） */
-  createdAt: string;
-  /** 回复时刻（UTC，RFC3339）；未回复为空 */
-  repliedAt: string;
-}
-
 export interface GetFaqRequest {
   /** 空=不限 */
   category: string;
@@ -1105,14 +1032,8 @@ export interface SkuInfo {
   priceAmount: string;
   /** 售价币种（ISO 4217） */
   priceCurrency: string;
-  /** 可售库存 */
-  stock: string;
-  /** 是否售罄 */
-  soldOut: boolean;
   /** 规格名（如「100 USD 面额」，单语言串） */
   specName: string;
-  /** 单次购买上限；0=不限购 */
-  purchaseLimit: string;
 }
 
 export interface AddFavoriteRequest {
@@ -2178,7 +2099,7 @@ export interface ConsumerBFF {
    * @tag 05 确认订单
    */
   ListOrderElementCombos(request: ListOrderElementCombosRequest): Promise<ListOrderElementCombosReply>;
-  /** 商品详情：只返上架商品。含 SKU 规格与四价、图集（URL 已回填）、同分类相关推荐。 */
+  /** 商品详情：只返上架商品。含 SKU 规格与商城价、图集（URL 已回填）、同分类相关推荐。 */
   GetProductDetail(request: GetConsumerProductDetailRequest): Promise<ConsumerProductDetailReply>;
   /**
    * 某商品的下单要素描述符：字段集 + 控件类型 + 校验规则 + 字段间依赖。
@@ -2343,12 +2264,6 @@ export interface ConsumerBFF {
   ListAvailableCoupons(request: ListAvailableCouponsRequest): Promise<ListAvailableCouponsReply>;
   /** 领券。下游错误码原样冒泡（COUPON_CLAIM_LIMIT_REACHED / COUPON_NOT_CLAIMABLE 等）。 */
   ClaimCoupon(request: ClaimCouponRequest): Promise<CouponItem>;
-  /** 提交客服工单。创建即由 notification 域发一条站内信。 */
-  CreateTicket(request: CreateTicketRequest): Promise<TicketReply>;
-  /** 我的工单列表（只返当前登录用户的）。 */
-  ListTickets(request: ListTicketsRequest): Promise<ListTicketsReply>;
-  /** 工单详情。按登录用户收窄——不存在或非本人一律 TICKET_NOT_FOUND。 */
-  GetTicket(request: GetTicketRequest): Promise<TicketDetailReply>;
   /** FAQ 列表（客服页 FAQ 区块，运营可配，public 只读）。 */
   GetFaq(request: GetFaqRequest): Promise<FaqReply>;
   /**

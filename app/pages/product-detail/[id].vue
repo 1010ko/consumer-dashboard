@@ -145,14 +145,7 @@
             </div>
             <div class="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span class="text-2xl font-extrabold tabular-nums tracking-tight text-white">{{ currentPrice }}</span>
-              <span v-if="currentSku?.soldOut" class="badge badge--red">{{ $t('productDetail.soldOut') }}</span>
-              <span v-else-if="currentSku" class="text-xs font-semibold text-n56">
-                {{ $t('productDetail.stock') }}: {{ currentSku.stock || $t('productDetail.stockAmple') }}
-              </span>
             </div>
-            <p v-if="currentSku && Number(currentSku.purchaseLimit) > 0" class="mt-2 text-xs text-n56">
-              {{ $t('productDetail.purchaseLimit', { count: currentSku.purchaseLimit }) }}
-            </p>
           </div>
 
           <!-- SKU selector -->
@@ -168,7 +161,6 @@
                   selectedSkuIndex === idx
                     ? 'bg-accent-16 ring-accent-56 text-accent'
                     : 'bg-n4 ring-n8 text-white hover:bg-n8',
-                  sku.soldOut ? 'opacity-40 line-through' : '',
                 ]"
                 @click="selectSku(idx)"
               >
@@ -200,14 +192,12 @@
                 v-model.number="quantity"
                 type="number"
                 min="1"
-                :max="maxPurchase || undefined"
                 class="field field--sm h-9 w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 @blur="validateQuantity"
               />
               <button
                 type="button"
                 class="btn btn--tonal btn--icon h-9 w-9"
-                :disabled="maxPurchase > 0 && quantity >= maxPurchase"
                 :aria-label="$t('productDetail.quantity')"
                 @click="increaseQuantity"
               >
@@ -308,10 +298,10 @@
             <button
               type="button"
               class="btn btn--filled btn--lg w-full min-w-0 flex-1"
-              :disabled="!currentSku || currentSku.soldOut"
+              :disabled="!currentSku"
               @click="handleBuyNow"
             >
-              {{ currentSku?.soldOut ? $t('productDetail.soldOut') : $t('productDetail.buyNow') }}
+              {{ $t('productDetail.buyNow') }}
             </button>
             <button
               type="button"
@@ -417,7 +407,7 @@ const emailInput = ref('')
 
 function selectSku(idx: number) {
   selectedSkuIndex.value = idx
-  quantity.value = clampQuantityToLimit(quantity.value)
+  quantity.value = normalizeQuantity(quantity.value)
 }
 
 function decreaseQuantity() {
@@ -425,16 +415,15 @@ function decreaseQuantity() {
 }
 
 function increaseQuantity() {
-  if (!maxPurchase.value || quantity.value < maxPurchase.value) quantity.value++
+  quantity.value++
 }
 
 function validateQuantity() {
-  quantity.value = clampQuantityToLimit(quantity.value)
+  quantity.value = normalizeQuantity(quantity.value)
 }
 
-function clampQuantityToLimit(value: number): number {
-  const normalized = Math.max(1, Math.floor(Number(value) || 1))
-  return maxPurchase.value ? Math.min(maxPurchase.value, normalized) : normalized
+function normalizeQuantity(value: number): number {
+  return Math.max(1, Math.floor(Number(value) || 1))
 }
 
 function getFieldLabel(field: DescriptorField): string {
@@ -467,11 +456,6 @@ const currentSku = computed<SkuInfo | undefined>(() => {
   if (!product.value?.skus || product.value.skus.length === 0) return undefined
   return product.value.skus[selectedSkuIndex.value] || product.value.skus[0]
 })
-const maxPurchase = computed(() => {
-  const limit = Number(currentSku.value?.purchaseLimit || 0)
-  return limit > 0 ? limit : 0
-})
-
 const galleryImages = computed(() => {
   if (product.value?.images?.length) return product.value.images
   const cover = cachedCoverImageUrl.value || product.value?.coverImageUrl

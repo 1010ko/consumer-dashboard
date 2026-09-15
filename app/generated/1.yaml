@@ -9,7 +9,9 @@ servers:
     - url: http://localhost:8005
       description: 本机开发栈 —— 直连 BFF 端口（本机未起网关路由到该端）
     - url: http://43.156.29.163
-      description: 测试机 —— 走 traefik 网关（只开 80，BFF 端口不对外）。路由由 consul catalog 按服务名自动推导 /v1/<端>，路径与本机一致。
+      description: 测试机 —— 走 traefik 网关（只开 80，BFF 端口不对外）。路由由 consul catalog 按服务名自动推导 /v1/<端>，路径与本机一致。用 IP 不依赖 DNS，任何时候都指得到。
+    - url: http://nbhy10.com
+      description: 测试机（正式域名）—— 同一台机器、同一套路由，仅主机名不同。需 nbhy10.com 已解析到测试机；解析未生效时用上面那条 IP 地址。
 tags:
     - name: 00 全局
       description: 跨页公共字典：地区 / 语言 / 汇率，均 public
@@ -1016,77 +1018,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/FaqReply'
-    /v1/consumer/customer-service/tickets:
-        get:
-            tags:
-                - 14 客服中心
-            summary: 我的工单列表（只返当前登录用户的）
-            description: 我的工单列表（只返当前登录用户的）。
-            operationId: ConsumerBFF_ListTickets
-            security:
-                - bearerAuth: []
-            parameters:
-                - $ref: '#/components/parameters/AcceptLanguage'
-                - $ref: '#/components/parameters/XRegion'
-                - $ref: '#/components/parameters/Authorization'
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/ListTicketsReply'
-        post:
-            tags:
-                - 14 客服中心
-            summary: 提交客服工单
-            description: 提交客服工单。创建即由 notification 域发一条站内信。
-            operationId: ConsumerBFF_CreateTicket
-            security:
-                - bearerAuth: []
-            parameters:
-                - $ref: '#/components/parameters/AcceptLanguage'
-                - $ref: '#/components/parameters/XRegion'
-                - $ref: '#/components/parameters/Authorization'
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/CreateTicketRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/TicketReply'
-    /v1/consumer/customer-service/tickets/{ticketId}:
-        get:
-            tags:
-                - 14 客服中心
-            summary: 工单详情
-            description: 工单详情。按登录用户收窄——不存在或非本人一律 TICKET_NOT_FOUND。
-            operationId: ConsumerBFF_GetTicket
-            security:
-                - bearerAuth: []
-            parameters:
-                - $ref: '#/components/parameters/AcceptLanguage'
-                - $ref: '#/components/parameters/XRegion'
-                - $ref: '#/components/parameters/Authorization'
-                - name: ticketId
-                  in: path
-                  description: 工单 ID
-                  required: true
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/TicketDetailReply'
     /v1/consumer/entitlements:
         get:
             tags:
@@ -1580,40 +1511,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/OrderActionReply'
-    /v1/consumer/orders/{orderNo}/pay-balance:
-        post:
-            tags:
-                - 06 支付
-            summary: 余额支付
-            description: |-
-                余额支付：订单守卫（待支付且未过期，过期不验密码直接拒）→ 校验支付密码（连错锁定）
-                 → 应付折算 USD → 按订单号幂等扣钱包（余额不足拒）→ 订单转已支付。
-            operationId: ConsumerBFF_PayByBalance
-            security:
-                - bearerAuth: []
-            parameters:
-                - $ref: '#/components/parameters/AcceptLanguage'
-                - $ref: '#/components/parameters/XRegion'
-                - $ref: '#/components/parameters/Authorization'
-                - name: orderNo
-                  in: path
-                  description: 订单编号；同时作为扣款幂等键，重试不会重复扣
-                  required: true
-                  schema:
-                    type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/PayByBalanceRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/PayByBalanceReply'
     /v1/consumer/orders/{orderNo}/payments:
         post:
             tags:
@@ -1790,7 +1687,7 @@ paths:
             tags:
                 - 04 商品详情
             summary: 商品详情：只返上架商品
-            description: 商品详情：只返上架商品。含 SKU 规格与四价、图集（URL 已回填）、同分类相关推荐。
+            description: 商品详情：只返上架商品。含 SKU 规格与商城价、图集（URL 已回填）、同分类相关推荐。
             operationId: ConsumerBFF_GetProductDetail
             security: []
             parameters:
@@ -1832,6 +1729,11 @@ paths:
                 - name: atomCode
                   in: query
                   description: 要查选项的要素原子代码；该原子必须是 LOOKUP 型
+                  schema:
+                    type: string
+                - name: skuId
+                  in: query
+                  description: 规格 ID（可选）。可选项按 SKU 算（映射是 SKU 级）：传了按该 SKU，不传取该商品全部 SKU 的并集
                   schema:
                     type: string
             responses:
@@ -2559,6 +2461,15 @@ components:
                     items:
                         $ref: '#/components/schemas/AfterSaleTimelineEvent'
                     description: 处理时间线，按时间正序
+                reviewedAt:
+                    type: string
+                    description: 平台完成审核的时间（UTC，RFC3339）。
+                refundNo:
+                    type: string
+                    description: 退款流水号；余额退款使用售后单号作为幂等流水标识。
+                refundedAt:
+                    type: string
+                    description: 退款完成时间（UTC，RFC3339）。
         AfterSaleTimelineEvent:
             type: object
             properties:
@@ -2958,7 +2869,10 @@ components:
                     type: array
                     items:
                         type: string
-                    description: 当前可操作项，由状态推导：pay 去支付 / cancel 取消 / confirm 确认收货 / after_sale 申请售后
+                    description: 当前可操作项，由状态推导：pay 去支付 / cancel 取消 / after_sale 申请售后
+                usageValidUntil:
+                    type: string
+                    description: 使用有效期截止（UTC RFC3339）；交付进入 pending_complete 后有值
         ConsumerOrderItem:
             type: object
             properties:
@@ -3022,10 +2936,26 @@ components:
                 icon:
                     allOf:
                         - $ref: '#/components/schemas/ConsumerPayMethodIconRef'
+                    description: 图标。未配图标时为空（不报错）。
+                name:
+                    type: string
                     description: |-
-                        【2026-07-28·GAP-5】图标。展示名按 i18n 铁律归前端语言包，但**图标是后端资源** ——
-                         admin 侧早已有 PayMethodIconRef 并在 BFF 回填 url，消费端这条路此前没打通，
-                         结算页只拿到裸枚举码。未配图标时本字段为空（不报错）。
+                        展示名，已按请求语言从 pay_methods.i18n 取好（缺该语言时降级母版）。
+
+                         【为什么名称由后端给·2026-09-04 修正】此前这里没有名称字段，理由写的是「展示名按
+                         i18n 铁律归前端语言包」——归错类了。方式名称是运营在后台用 MultiLang 逐语言填进
+                         pay_methods.i18n 的**业务内容**，与商品名、分类名同类，不是系统提示文案。
+
+                         少了它，前端只能自己猜：先判 code == 'balance'，再查一张硬编码映射表（键全小写），
+                         都不中就把方式码转 Title Case。而后端返的是大写码，前两步全部落空——余额在收银台
+                         显示成 "Balance"，中文界面下也是 "Balance"。且运营新建任何方式，前端都不认识它。
+                requiresPaymentPassword:
+                    type: boolean
+                    description: |-
+                        发起支付前是否要先校验支付密码（余额这类内部账户方式为 true）。
+
+                         前端据此决定弹不弹密码框，**不要按方式码硬判**——同一处判断此前已经写错过四次
+                         （图标、余额提示、名称、支付分流，全部拿小写 'balance' 去比大写 BALANCE）。
         ConsumerProductDetailReply:
             type: object
             properties:
@@ -3099,6 +3029,11 @@ components:
                          匹配**：字典只有履约层，交付层追加的字段（如邮件卡密恒需 EMAIL）它不知道 ——
                          COMBO_NONE 的商品那样查出来是空表单，下单必失败。
                          独立端点保留（结算页、换商品重填仍要单独取）。
+                packageItems:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/PackageItem'
+                    description: 礼包组成；空表示普通商品。子商品即使下架仍保留在清单中。
         ConsumerRechargeOrderItem:
             type: object
             properties:
@@ -3353,24 +3288,6 @@ components:
                     type: string
                     description: 支付完成后浏览器跳回的前端地址
             description: CreateRechargeRequest 发起充值：usd_amount 为 USD minor units（如 5000 = $50.00）。
-        CreateTicketRequest:
-            type: object
-            properties:
-                category:
-                    type: string
-                    description: 复用为 ticket_type：product|order|payment|cardkey|refund|other
-                subject:
-                    type: string
-                    description: 工单标题
-                description:
-                    type: string
-                    description: 问题描述
-                priority:
-                    type: string
-                    description: 未接入领域模型（无优先级字段），本批不用
-                orderNo:
-                    type: string
-                    description: 可选关联订单号
         DeleteAccountReply:
             type: object
             properties:
@@ -3421,10 +3338,13 @@ components:
             properties:
                 value:
                     type: string
-                    description: 选项取值（提交订单时原样回传）
+                    description: 选项取值 = 平台数据源的项码（提交订单时原样回传）
                 nativeName:
                     type: string
-                    description: 原生名只读，平台不改名
+                    description: 已按请求语言解析的显示名（与 label 同值；保留旧字段名兼容前端）
+                label:
+                    type: string
+                    description: 已按请求语言解析的显示名
         FaqItem:
             type: object
             properties:
@@ -3490,10 +3410,16 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/ElementOption'
-                    description: 可选项；未挂含选项的货源时恒空
+                    description: 可选项 = 数据源启用项 ∩ 至少一家可分配货源覆盖的项；商品未绑数据源时恒空
                 hasSnapshot:
                     type: boolean
-                    description: 是否已有选项快照；false = 该商品尚未挂含选项的货源，items 必为空
+                    description: 是否已绑定数据源；false = 该商品无下拉数据源，items 必为空
+                source:
+                    type: string
+                    description: 平台数据源 code（商品绑定的）
+                optionsVersion:
+                    type: string
+                    description: 数据源版本（数据源最后更新时间），前端/商户用于判断缓存是否过期
         GetResourceUploadPartUrlReply:
             type: object
             properties:
@@ -3737,6 +3663,15 @@ components:
                 returnUrl:
                     type: string
                     description: 支付完成后浏览器跳回的前端地址
+                paymentPassword:
+                    type: string
+                    description: |-
+                        支付密码。**仅当所选方式的 requires_payment_password 为 true 时必填**（余额这类
+                         内部账户方式），其余方式忽略本字段。
+
+                         【为什么并进发起支付而不是单独一个验密码接口】密码校验与扣款之间不能有窗口——
+                         分成两跳的话，验过密码的调用方可以拿着"已验证"状态去发起另一笔支付。
+                         要不要传由后端返回的 requires_payment_password 决定，前端不按方式码硬判。
         InitiateResourceMultipartUploadReply:
             type: object
             properties:
@@ -4007,17 +3942,6 @@ components:
                 ListRelatedProductsReply 相关推荐结果。
                  **不分页**：同分类同地区的其它上架商品，服务端固定上限 8 条 —— 复用带
                  page/page_size/total 的列表结构只会让调用方去处理三个恒定字段。
-        ListTicketsReply:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/TicketBrief'
-                    description: 结果列表
-                total:
-                    type: string
-                    description: 匹配总条数（用于分页，不是本页条数）
         ListWalletTransactionsReply:
             type: object
             properties:
@@ -4291,6 +4215,16 @@ components:
                         【2026-07-28·GAP-9】倒计时基准：待付款自动取消的截止时刻（UTC RFC3339）。
                          原先只有下单那一刻的回执带 expires_at，列表/详情读不回来 → 前端无法本地走秒，
                          只能拿服务端算好的展示串（"剩余 12:30:00"）硬显示，刷新前不会动。
+                afterSale:
+                    allOf:
+                        - $ref: '#/components/schemas/AfterSaleReply'
+                    description: 当前订单最近一张售后单；用于订单详情展示处理中状态并直达售后详情。
+                afterSaleUnavailable:
+                    type: boolean
+                    description: 售后投影暂不可用；订单主体仍可展示，但前端不得据“无售后”开放重复申请。
+                usageValidUntil:
+                    type: string
+                    description: 使用有效期截止（UTC RFC3339）
         OrderElementDescriptorReply:
             type: object
             properties:
@@ -4320,30 +4254,22 @@ components:
                 completed:
                     type: string
                     description: 已完成订单数
-        PayByBalanceReply:
+        PackageItem:
             type: object
             properties:
-                orderNo:
+                productId:
                     type: string
-                    description: 订单编号（对外展示用，端内连续，如 ORD0001）
-                orderStatus:
+                skuId:
                     type: string
-                    description: 扣款成功后的订单状态
-                paidAmount:
+                name:
                     type: string
-                    description: USD minor units
-                paidCurrency:
+                specName:
                     type: string
-                    description: 恒 "USD"
-        PayByBalanceRequest:
-            type: object
-            properties:
-                orderNo:
+                coverImageUrl:
                     type: string
-                    description: 订单编号；同时作为扣款幂等键，重试不会重复扣
-                paymentPassword:
-                    type: string
-                    description: 支付密码；连续错误会锁定
+                quantity:
+                    type: integer
+                    format: int32
         PolicyDocReply:
             type: object
             properties:
@@ -4871,12 +4797,6 @@ components:
                 priceCurrency:
                     type: string
                     description: 售价币种（ISO 4217）
-                stock:
-                    type: string
-                    description: 可售库存
-                soldOut:
-                    type: boolean
-                    description: 是否售罄
                 specName:
                     type: string
                     description: 规格名（如「100 USD 面额」，单语言串）
@@ -4911,69 +4831,9 @@ components:
                 returnUrl:
                     type: string
                     description: 支付完成后浏览器跳回的前端地址
-        TicketBrief:
-            type: object
-            properties:
-                ticketId:
+                paymentPassword:
                     type: string
-                    description: 工单 ID
-                subject:
-                    type: string
-                    description: 工单标题
-                status:
-                    type: string
-                    description: 工单状态
-                priority:
-                    type: string
-                    description: 优先级
-                createdAt:
-                    type: string
-                    description: 创建时间（UTC，RFC3339）
-        TicketDetailReply:
-            type: object
-            properties:
-                ticketId:
-                    type: string
-                    description: 工单 ID
-                ticketNo:
-                    type: string
-                    description: 工单编号
-                ticketType:
-                    type: string
-                    description: 工单类型
-                orderNo:
-                    type: string
-                    description: 关联订单编号（无关联时为空）
-                subject:
-                    type: string
-                    description: 工单标题
-                content:
-                    type: string
-                    description: 问题描述
-                status:
-                    type: string
-                    description: 工单状态
-                reply:
-                    type: string
-                    description: 客服回复内容；未回复为空
-                createdAt:
-                    type: string
-                    description: 创建时间（UTC，RFC3339）
-                repliedAt:
-                    type: string
-                    description: 回复时刻（UTC，RFC3339）；未回复为空
-        TicketReply:
-            type: object
-            properties:
-                ticketId:
-                    type: string
-                    description: 工单 ID
-                status:
-                    type: string
-                    description: 创建后的工单状态
-                createdAt:
-                    type: string
-                    description: 创建时间（UTC，RFC3339）
+                    description: 支付密码；仅当改用的方式 requires_payment_password 为 true 时必填（同发起支付）。
         UpdateDeliveryInfoRequest:
             type: object
             properties:
