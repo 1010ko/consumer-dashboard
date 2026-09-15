@@ -51,24 +51,6 @@
         </div>
       </section>
 
-      <!-- ── Quick links ──────────────────────────────────────────────────── -->
-      <div class="grid grid-cols-2 gap-3 tab:grid-cols-4">
-        <NuxtLink
-          v-for="q in quickLinks"
-          :key="q.to"
-          :to="q.to"
-          class="card card--hover flex items-center gap-3 p-4 no-underline"
-        >
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
-            <UIcon :name="q.icon" class="size-5" />
-          </span>
-          <div class="min-w-0">
-            <div class="truncate text-sm font-bold tracking-tight text-white">{{ q.label }}</div>
-            <div v-if="q.sub" class="truncate text-xs font-semibold text-n56">{{ q.sub }}</div>
-          </div>
-        </NuxtLink>
-      </div>
-
       <!-- ── Account security ─────────────────────────────────────────────── -->
       <section class="card">
         <div class="flex items-center justify-between border-b border-n8 px-5 py-4">
@@ -787,7 +769,6 @@ const router = useRouter()
 const toast = useToast()
 
 const profile = ref<ProfileReply | null>(null)
-const balanceAmount = ref<string | number>('5545400')
 const availableCouponsCount = ref(2)
 const totalOrdersCount = ref(17)
 const pendingOrdersCount = ref(2)
@@ -876,13 +857,6 @@ const stats = computed(() => [
   { value: completedOrdersCount.value, label: t('profile.statCompleted'), to: '/orders?tab=completed' },
 ])
 
-const quickLinks = computed(() => [
-  { to: '/orders', icon: 'i-lucide-package', label: t('profile.myOrders'), sub: t('profile.allOrders') },
-  { to: '/coupons', icon: 'i-lucide-ticket', label: t('profile.myCoupons'), sub: t('profile.couponsAvailable', { count: availableCouponsCount.value }) },
-  { to: '/balance', icon: 'i-lucide-wallet', label: t('profile.myBalance'), sub: `${t('profile.approx')} ${displayBalance.value}` },
-  { to: '/after-sale', icon: 'i-lucide-life-buoy', label: t('nav.afterSale'), sub: t('profile.helpCenterSub') },
-])
-
 const serviceItems = computed(() => [
   { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => { showRedeemModal.value = true } },
   { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
@@ -955,16 +929,6 @@ const redeemHistoryList = [
 
 
 
-const displayBalance = computed(() => {
-  const num = Number(balanceAmount.value) / 100
-  return `$${num.toFixed(2)} USD`
-})
-
-function onBalanceUpdated(newBalanceCents: string) {
-  balanceAmount.value = newBalanceCents
-  fetchData()
-}
-
 async function fetchData() {
   loading.value = true
   error.value = ''
@@ -1000,16 +964,6 @@ async function fetchData() {
       }))
     }
   } catch {}
-
-  // Balance API
-  try {
-    const bal = await balanceApi.getBalance()
-    if (bal && (bal as any).balanceAmount !== undefined) {
-      balanceAmount.value = (bal as any).balanceAmount
-    }
-  } catch {
-    // Keep mock fallback
-  }
 
   // Coupon API
   try {
