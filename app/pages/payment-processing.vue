@@ -33,10 +33,18 @@
 
     <!-- Actions -->
     <div class="mt-6 flex w-full max-w-sm flex-col gap-2">
-      <button type="button" class="btn btn--tonal btn--md w-full" @click="handleGoToCashier">
+      <!-- 需密码支付时显示立即支付按钮唤起弹窗 -->
+      <button v-if="isPasswordRequired" type="button" class="btn btn--filled btn--md w-full" @click="openPasswordModal">
+        <UIcon name="i-lucide-lock" class="size-4" />
+        {{ $t('orders.btnPayNow') }}
+      </button>
+
+      <!-- 三方收银台跳转按钮 -->
+      <button v-else type="button" class="btn btn--tonal btn--md w-full" @click="handleGoToCashier">
         <UIcon name="i-lucide-external-link" class="size-4" />
         {{ $t('paymentProcessing.goToCashier') }}
       </button>
+
       <button type="button" class="btn btn--tonal btn--md w-full" @click="checkStatusManual(true)">
         <UIcon name="i-lucide-refresh-cw" class="size-4" />
         {{ $t('paymentProcessing.refreshStatus') }}
@@ -45,6 +53,42 @@
         {{ $t('paymentProcessing.cancelPay') }}
       </button>
     </div>
+
+    <!-- Payment password dialog -->
+    <UModal
+      v-model:open="showPayPasswordModal"
+      :title="$t('orderConfirm.payPasswordTitle')"
+      :description="$t('orderConfirm.payPasswordDesc')"
+      :ui="{ content: 'max-w-sm' }"
+    >
+      <template #body>
+        <input
+          v-model="payPassword"
+          type="password"
+          inputmode="numeric"
+          maxlength="6"
+          autocomplete="off"
+          class="field text-center text-2xl tracking-[0.5em] font-mono"
+          @keyup.enter="confirmPasswordPay"
+        />
+        <div class="mt-3 flex items-center justify-between text-xs font-semibold text-n56">
+          <span>{{ $t('paymentProcessing.payAmount') }}</span>
+          <span class="tabular-nums text-white">{{ payCurrencySymbol }}{{ payAmountFormatted }}</span>
+        </div>
+      </template>
+      <template #footer>
+        <button type="button" class="btn btn--tonal btn--md flex-1" @click="showPayPasswordModal = false">{{ $t('common.cancel') }}</button>
+        <button
+          type="button"
+          class="btn btn--filled btn--md flex-1"
+          :disabled="payPassword.length !== 6 || payingWithPassword"
+          @click="confirmPasswordPay"
+        >
+          <UIcon v-if="payingWithPassword" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          <span>{{ $t('common.confirm') }}</span>
+        </button>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -62,6 +106,27 @@ const paymentNo = computed(() => (route.query.paymentNo as string) || '')
 
 const orderDetail = ref<any>(null)
 let pollTimer: any = null
+
+// Payment Password Modal
+const showPayPasswordModal = ref(false)
+const payPassword = ref('')
+const payingWithPassword = ref(false)
+
+watch(payPassword, (v) => {
+  const clean = v.replace(/\D/g, '').slice(0, 6)
+  if (clean !== v) payPassword.value = clean
+})
+
+const isPasswordRequired = computed(() => {
+  if (route.query.needPassword === '1') return true
+  const pm = (orderDetail.value?.paymentMethod || '').toUpperCase()
+  return pm === 'BALANCE'
+})
+
+function openPasswordModal() {
+  payPassword.value = ''
+  showPayPasswordModal.value = true
+}
 
 const currencySymbolMap: Record<string, string> = {
   PHP: '₱', MYR: 'RM', THB: '฿', VND: '₫', SGD: 'S$', CNY: '¥', HKD: 'HK$',
@@ -99,17 +164,50 @@ async function fetchOrderDetail() {
   } catch {}
 }
 
+async function confirmPasswordPay() {
+  if (payPassword.value.length !== 6) {
+    toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning' })
+    return
+  }
+  if (!orderNo.value) return
+  payingWithPassword.value = true
+  try {
+    const countryCode = orderDetail.value?.region || 'US'
+    const methodCode = orderDetail.value?.paymentMethod || 'BALANCE'
+    const payInit = await orderApi.initiatePayment(orderNo.value, {
+      orderNo: orderNo.value,
+      methodCode,
+      countryCode,
+      returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
+      paymentPassword: payPassword.value,
+    })
+    showPayPasswordModal.value = false
+    if (payInit?.clientActionPayload) {
+      window.open(payInit.clientActionPayload, '_blank')
+    } else {
+      if (pollTimer) clearInterval(pollTimer)
+      router.replace(`/payment-result?orderNo=${orderNo.value}&status=success`)
+    }
+  } catch (err: any) {
+    toast.add({
+      title: t('orderConfirm.passwordPayFailed'),
+      description: err.message || t('orderConfirm.passwordPayFailedDesc'),
+      color: 'error',
+      icon: 'i-lucide-circle-x',
+    })
+  } finally {
+    payingWithPassword.value = false
+  }
+}
+
 async function handleGoToCashier() {
   if (!orderNo.value) return
 
-  // 重新拿收银台地址要用**这张订单自己的**支付方式和地区。原先写死 'stripe'/'US'：
-  // PayPal 下的单点一次"重新获取"就被悄悄改成了 Stripe，用户看到的收银台不是他选的那个。
   const countryCode = orderDetail.value?.region || 'US'
   let methodCode: string = orderDetail.value?.paymentMethod || ''
   if (!methodCode) {
     try {
       const res = await orderApi.listPayMethods(countryCode)
-      // 余额支付当场扣款，没有外部收银台；其它需要密码的方式仍可能有收银台。
       methodCode = res?.items?.find(m => m.methodCode !== 'BALANCE')?.methodCode || ''
     } catch {}
   }
@@ -152,10 +250,10 @@ async function checkStatusManual(isManualClick = false) {
 
     if (['SUCCEEDED', 'PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS'].includes(status) || ['PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS'].includes(orderStatus)) {
       if (pollTimer) clearInterval(pollTimer)
-      router.push(`/payment-result?orderNo=${orderNo.value}&status=success`)
+      router.replace(`/payment-result?orderNo=${orderNo.value}&status=success`)
     } else if (['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'].includes(status) || ['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'].includes(orderStatus)) {
       if (pollTimer) clearInterval(pollTimer)
-      router.push(`/payment-result?orderNo=${orderNo.value}&status=fail`)
+      router.replace(`/payment-result?orderNo=${orderNo.value}&status=fail`)
     } else if (isManualClick) {
       toast.add({ title: t('paymentProcessing.confirmingToast'), color: 'info' })
     }
@@ -166,13 +264,17 @@ async function handleCancelPay() {
   if (orderNo.value) {
     try {
       await orderApi.cancelPayment(orderNo.value)
+      toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral' })
     } catch {}
   }
-  router.push('/orders')
+  router.replace('/orders')
 }
 
-onMounted(() => {
-  fetchOrderDetail()
+onMounted(async () => {
+  await fetchOrderDetail()
+  if (route.query.needPassword === '1' || isPasswordRequired.value) {
+    openPasswordModal()
+  }
   pollTimer = setInterval(checkStatusManual, 3000)
 })
 

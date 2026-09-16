@@ -118,11 +118,11 @@
             v-if="item.image"
             :src="item.image"
             :alt="item.name"
-            class="h-16 w-16 shrink-0 rounded-xl object-cover"
+            class="h-16 w-16 shrink-0 rounded-md object-cover"
           />
           <div
             v-else
-            class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-n8 text-n32"
+            class="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-n8 text-n32"
           >
             <UIcon name="i-lucide-image" class="size-6" />
           </div>

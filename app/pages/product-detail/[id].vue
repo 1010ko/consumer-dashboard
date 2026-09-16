@@ -156,7 +156,7 @@
                 v-for="(sku, idx) in product.skus"
                 :key="sku.skuId"
                 type="button"
-                class="min-w-0 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+                class="min-w-0 rounded-md p-3 text-left ring-1 ring-inset transition-colors duration-150"
                 :class="[
                   selectedSkuIndex === idx
                     ? 'bg-accent-16 ring-accent-56 text-accent'

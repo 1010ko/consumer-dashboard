@@ -153,9 +153,9 @@ async function fetchOrderDetail() {
 
 function handleRetryPay() {
   if (orderNo.value) {
-    router.push(`/payment-processing?orderNo=${orderNo.value}`)
+    router.replace(`/payment-processing?orderNo=${orderNo.value}`)
   } else {
-    router.push('/products')
+    router.replace('/products')
   }
 }
 

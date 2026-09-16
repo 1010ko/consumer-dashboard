@@ -28,9 +28,9 @@
             v-if="item.image && item.image !== '/logo.png'"
             :src="item.image"
             :alt="item.name"
-            class="h-20 w-20 shrink-0 rounded-xl object-cover"
+            class="h-20 w-20 shrink-0 rounded-md object-cover"
           />
-          <div v-else class="surface flex h-20 w-20 shrink-0 items-center justify-center text-n32">
+          <div v-else class="surface flex h-20 w-20 shrink-0 items-center justify-center rounded-md text-n32">
             <UIcon name="i-lucide-package" class="size-7" />
           </div>
 
@@ -48,7 +48,7 @@
                 <button
                   type="button"
                   class="btn btn--tonal btn--icon h-9 w-9"
-                  :disabled="item.quantity <= 1"
+                  :disabled="isExistingOrder || item.quantity <= 1"
                   :aria-label="$t('common.qty')"
                   @click="setItemQty(item, item.quantity - 1)"
                 >
@@ -57,13 +57,15 @@
                 <input
                   type="number"
                   min="1"
+                  :disabled="isExistingOrder"
                   :value="item.quantity"
-                  class="field field--sm w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  class="field field--sm w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-60"
                   @change="onQtyInput(item, $event)"
                 />
                 <button
                   type="button"
                   class="btn btn--tonal btn--icon h-9 w-9"
+                  :disabled="isExistingOrder"
                   :aria-label="$t('common.qty')"
                   @click="setItemQty(item, item.quantity + 1)"
                 >
@@ -216,8 +218,10 @@
         <button
           v-if="!isGuest"
           type="button"
-          class="card card--hover flex w-full items-center gap-3 p-4 text-left"
-          @click="showCouponModal = true"
+          class="card flex w-full items-center gap-3 p-4 text-left transition-colors"
+          :class="isExistingOrder ? 'opacity-70 cursor-not-allowed' : 'card--hover'"
+          :disabled="isExistingOrder"
+          @click="!isExistingOrder && (showCouponModal = true)"
         >
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
             <UIcon name="i-lucide-ticket" class="size-5" />
@@ -291,7 +295,7 @@
           <!-- Option: Do not use coupon -->
           <button
             type="button"
-            class="group flex w-full items-center justify-between rounded-lg px-3 py-2 text-left border transition-all duration-150"
+            class="group flex w-full items-center justify-between rounded-md px-3 py-2 text-left border transition-all duration-150"
             :class="!selectedCoupon ? 'border-accent/40 bg-accent/5' : 'border-white/[0.08] bg-[#141519] hover:border-white/20 hover:bg-[#181920]'"
             @click="selectCoupon(null)"
           >
@@ -323,7 +327,7 @@
               v-for="c in availableCoupons"
               :key="c.id"
               type="button"
-              class="group relative flex overflow-hidden rounded-lg border text-left transition-all duration-150"
+              class="group relative flex overflow-hidden rounded-md border text-left transition-all duration-150"
               :class="selectedCoupon?.id === c.id
                 ? 'border-accent bg-[#17171d] ring-1 ring-accent/30 shadow-md shadow-accent/5'
                 : 'border-white/[0.08] bg-[#121316] hover:border-white/20 hover:bg-[#15161a]'"
@@ -381,41 +385,7 @@
       </template>
     </UModal>
 
-    <!-- Payment password -->
-    <UModal
-      v-model:open="showPayPasswordModal"
-      :title="$t('orderConfirm.payPasswordTitle')"
-      :description="$t('orderConfirm.payPasswordDesc')"
-      :ui="{ content: 'max-w-sm' }"
-    >
-      <template #body>
-        <input
-          v-model="payPassword"
-          type="password"
-          inputmode="numeric"
-          maxlength="6"
-          autocomplete="off"
-          class="field text-center text-2xl tracking-[0.5em] font-mono"
-          @keyup.enter="confirmPasswordPay"
-        />
-        <div class="mt-3 flex items-center justify-between text-xs font-semibold text-n56">
-          <span>{{ $t('orderConfirm.payAmount') }}</span>
-          <span class="tabular-nums text-white">{{ fmtBase(finalTotal) }}</span>
-        </div>
-      </template>
-      <template #footer>
-        <button type="button" class="btn btn--tonal btn--md flex-1" @click="showPayPasswordModal = false">{{ $t('common.cancel') }}</button>
-        <button
-          type="button"
-          class="btn btn--filled btn--md flex-1"
-          :disabled="payPassword.length !== 6 || payingWithPassword"
-          @click="confirmPasswordPay"
-        >
-          <UIcon v-if="payingWithPassword" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-          <span>{{ $t('common.confirm') }}</span>
-        </button>
-      </template>
-    </UModal>
+
   </div>
 </template>
 
@@ -466,17 +436,8 @@ const paymentMethods = ref<any[]>([])
 /** 当前选中的方式（要判它需不需要支付密码） */
 const currentMethod = computed(() => paymentMethods.value.find(m => m.key === selectedPayment.value))
 
-// Payment password dialog
-const showPayPasswordModal = ref(false)
-const payPassword = ref('')
-const payingWithPassword = ref(false)
 /** 已创建但尚未支付的订单号（避免重复下单） */
 const pendingOrderNo = ref('')
-
-watch(payPassword, (v) => {
-  const clean = v.replace(/\D/g, '').slice(0, 6)
-  if (clean !== v) payPassword.value = clean
-})
 
 // Preview Checkout Response
 const previewResult = ref<any>(null)
@@ -809,18 +770,30 @@ async function onSelectPaymentMethod(methodKey: string) {
   await triggerPreviewCheckout()
 }
 
+async function cancelPendingOrderIfAny() {
+  if (pendingOrderNo.value) {
+    const oldNo = pendingOrderNo.value
+    pendingOrderNo.value = ''
+    try {
+      await orderApi.cancelPayment(oldNo)
+    } catch {}
+  }
+}
+
 async function selectCoupon(coupon: any | null) {
+  if (isExistingOrder.value) return
+  await cancelPendingOrderIfAny()
   selectedCoupon.value = coupon
   showCouponModal.value = false
-  pendingOrderNo.value = ''
   await triggerPreviewCheckout()
 }
 
 async function setItemQty(item: any, qty: number) {
+  if (isExistingOrder.value) return
   const next = normalizeQuantity(qty)
   if (next === item.quantity) return
+  await cancelPendingOrderIfAny()
   item.quantity = next
-  pendingOrderNo.value = ''
   await fetchOrderCoupons()
   await triggerPreviewCheckout()
 }
@@ -1001,20 +974,15 @@ async function handleConfirmPay() {
   try {
     const orderNo = await ensureOrderNo()
 
-    // 要验支付密码的方式先收密码再发起；其余方式直接发起。
-    // 【不按方式码分流】余额在后端已经是一个普通支付方式（走 internal 适配器），
-    // 与三方支付共用同一个发起端点。
+    // 需支付密码的方式：直接流转至 payment-processing 页面承接输入，提单页直接替换出栈
     if (currentMethod.value?.requiresPaymentPassword) {
-      payPassword.value = ''
-      showPayPasswordModal.value = true
+      router.replace(`/payment-processing?orderNo=${orderNo}&needPassword=1`)
       return
     }
 
     try {
       await doInitiatePayment(orderNo)
     } catch (err: any) {
-      // 单已经建出来了，这里失败的是发起支付。报成「建单失败」会误导用户重新下单，
-      // 结果是多一张待付款订单。
       toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
     }
   } catch (err: any) {
@@ -1027,9 +995,8 @@ async function handleConfirmPay() {
 /**
  * 发起支付（所有方式共用）。
  *
- * 余额与三方支付走同一个端点：后端选路命中「平台内部账户」这条渠道后，internal
- * 适配器当场扣钱包并返回 clientActionType=none，所以这里不需要任何针对余额的分支——
- * 没有跳转地址就直接去结果页。
+ * 内部账户支付当场完成，没有 clientActionPayload：直接去结果页；
+ * 三方支付打开外部收银台，当前页跳转至支付处理页等待轮询结果。
  */
 async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
   const payInit = await orderApi.initiatePayment(orderNo, {
@@ -1040,36 +1007,14 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
     paymentPassword: paymentPassword || '',
   })
 
-  // 内部账户支付当场完成，没有 clientActionPayload：直接去结果页，不必走轮询。
   if (payInit?.clientActionPayload) {
     window.open(payInit.clientActionPayload, '_blank')
-    router.push(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}`)
+    router.replace(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}`)
     return
   }
-  router.push(`/payment-result?orderNo=${orderNo}&status=success`)
+  router.replace(`/payment-result?orderNo=${orderNo}&status=success`)
 }
 
-/** 5c. 密码弹窗确认：带着密码走同一条发起路径 */
-async function confirmPasswordPay() {
-  if (payPassword.value.length !== 6) {
-    toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning', icon: 'i-lucide-triangle-alert' })
-    return
-  }
-  const orderNo = pendingOrderNo.value || (route.query.orderNo as string) || (route.query.orderId as string) || ''
-  if (!orderNo) return
-
-  payingWithPassword.value = true
-  try {
-    await doInitiatePayment(orderNo, payPassword.value)
-    showPayPasswordModal.value = false
-  } catch (err: any) {
-    // 密码错 / 缺密码 / 锁定等 reason 由后端给，
-    // useApi 已按 apiErrors.<REASON> 换成本地化文案，这里直接展示 err.message
-    toast.add({ title: t('orderConfirm.passwordPayFailed'), description: err.message || t('orderConfirm.passwordPayFailedDesc'), color: 'error', icon: 'i-lucide-circle-x' })
-  } finally {
-    payingWithPassword.value = false
-  }
-}
 
 onMounted(() => {
   loadData()
