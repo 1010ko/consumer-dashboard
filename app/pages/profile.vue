@@ -995,17 +995,46 @@ async function switchTxFilter(filter: string) {
   fetchTxList()
 }
 
+function isIncome(tx: any): boolean {
+  const dir = String(tx.direction || '').toLowerCase().trim()
+  if (dir === 'in' || dir === 'income' || dir === 'inflow' || dir === 'plus') return true
+  if (dir === 'out' || dir === 'expense' || dir === 'outflow' || dir === 'minus') return false
+
+  const biz = String(tx.bizType || '').toLowerCase().trim()
+  if (biz === 'recharge' || biz === 'refund') return true
+  if (biz === 'consume') return false
+
+  if (tx.balanceAfter !== undefined && tx.balanceBefore !== undefined) {
+    return Number(tx.balanceAfter) > Number(tx.balanceBefore)
+  }
+  return false
+}
+
+const txBizTypeKeys: Record<string, string> = {
+  recharge: 'balance.typeRecharge',
+  consume: 'balance.typeConsume',
+  refund: 'balance.typeRefund',
+}
+
+function txBizTypeLabel(type: string) {
+  const key = txBizTypeKeys[type]
+  return key ? t(key) : type
+}
+
 async function fetchTxList() {
   txLoading.value = true
   try {
     const res = await balanceApi.listWalletTransactions({ tab: txFilter.value as any })
     if (res.items) {
-      txList.value = res.items.map((tx: any) => ({
-        time: formatDateTime(tx.createdAt),
-        title: tx.summary || tx.bizType || t('profile.defaultTxTitle'),
-        amount: `${tx.direction === 'in' ? '+' : '-'}$${(Number(tx.amount || 0) / 100).toFixed(2)}`,
-        type: tx.direction === 'in' ? 'recharge' : 'expense'
-      }))
+      txList.value = res.items.map((tx: any) => {
+        const income = isIncome(tx)
+        return {
+          time: formatDateTime(tx.createdAt),
+          title: txBizTypeLabel(tx.bizType) || tx.summary || t('profile.defaultTxTitle'),
+          amount: `${income ? '+' : '-'}$${(Number(tx.amount || 0) / 100).toFixed(2)}`,
+          type: income ? 'recharge' : 'expense',
+        }
+      })
     } else {
       txList.value = []
     }

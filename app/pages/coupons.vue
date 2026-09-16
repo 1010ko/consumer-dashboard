@@ -3,7 +3,7 @@
     <PageHeader :title="$t('coupons.title')" back="/profile" />
 
     <!-- Tabs -->
-    <div class="no-scrollbar -mx-4 mb-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+    <div class="no-scrollbar -mx-4 mb-5 overflow-x-auto px-4 tab:mx-0 tab:px-0">
       <div class="tabs">
         <button
           v-for="tab in tabs"
@@ -19,39 +19,101 @@
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="flex flex-col gap-3">
-      <div v-for="i in 3" :key="i" class="skeleton h-28 rounded-xl" />
+    <div v-if="loading" class="grid grid-cols-1 gap-4 desk:grid-cols-2">
+      <div v-for="i in 4" :key="i" class="skeleton h-36 rounded-2xl" />
     </div>
 
     <template v-else>
       <!-- My coupons -->
       <section class="mb-10">
-        <div v-if="filteredCoupons.length" class="flex flex-col gap-3">
+        <div v-if="currentTabCoupons.length" class="grid grid-cols-1 gap-4 desk:grid-cols-2">
           <div
-            v-for="c in filteredCoupons"
-            :key="c.couponId"
-            class="card flex items-stretch gap-4 p-4"
-            :class="{ 'opacity-50': c.status !== 'available' }"
+            v-for="c in currentTabCoupons"
+            :key="c.couponId || c.code"
+            class="group relative flex min-h-[142px] overflow-hidden rounded-2xl bg-n4 ring-1 ring-inset ring-n8 transition-all duration-200"
+            :class="[
+              isAvailable(c) ? 'hover:ring-n16' : 'opacity-60'
+            ]"
           >
+            <!-- Left: Value & Tag section (original theme) -->
             <div
-              class="flex w-28 shrink-0 flex-col items-center justify-center rounded-xl px-2 py-4 text-center"
-              :class="c.status === 'available' ? 'bg-accent-16 text-accent' : 'bg-n8 text-n56'"
+              class="flex w-36 shrink-0 flex-col items-center justify-center p-3 text-center transition-colors tab:w-40"
+              :class="isAvailable(c) ? 'bg-accent-16 text-accent' : 'bg-n8 text-n48'"
             >
-              <div class="text-2xl font-extrabold tabular-nums tracking-tighter">{{ formatValue(c) }}</div>
-              <div class="mt-1 text-[10px] font-bold uppercase tracking-tight">{{ typeLabel(c.type) }}</div>
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">
-              <div class="truncate text-sm font-bold text-white">{{ c.name || typeLabel(c.type) }}</div>
-              <div class="text-xs text-n56">{{ thresholdText(c) }}</div>
-              <div class="text-xs text-n56">{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</div>
-              <div class="mt-1 flex flex-wrap items-center gap-2">
-                <span v-if="c.code" class="badge badge--neutral font-mono">{{ c.code }}</span>
-                <span v-if="c.status === 'used'" class="badge badge--neutral">{{ $t('coupons.statusUsed') }}</span>
-                <span v-else-if="c.status === 'expired'" class="badge badge--neutral">{{ $t('coupons.statusExpired') }}</span>
+              <!-- Amount / Rate -->
+              <div class="flex items-baseline justify-center font-extrabold tracking-tight">
+                <template v-if="getValueInfo(c).isPercent">
+                  <span class="text-4xl font-black leading-none">{{ getValueInfo(c).val }}</span>
+                  <span class="ml-1 text-sm font-bold">{{ getValueInfo(c).unit }}</span>
+                </template>
+                <template v-else>
+                  <span v-if="getValueInfo(c).currency" class="mr-1 text-xs font-bold uppercase tracking-wider">
+                    {{ getValueInfo(c).currency }}
+                  </span>
+                  <span class="text-4xl font-black leading-none">{{ getValueInfo(c).val }}</span>
+                </template>
+              </div>
+
+              <!-- Threshold condition (无门槛 / 满 100 可用) -->
+              <div
+                class="mt-1.5 text-xs font-medium leading-tight"
+                :class="isAvailable(c) ? 'text-accent/80' : 'text-n48'"
+              >
+                {{ getThresholdText(c) }}
+              </div>
+
+              <!-- Tag pill (满减券 / 折扣券 / 无门槛券) -->
+              <div
+                class="mt-2.5 rounded-full px-3 py-0.5 text-xs font-bold shadow-sm"
+                :class="isAvailable(c) ? 'bg-accent-24 text-accent ring-1 ring-inset ring-accent/30' : 'bg-n12 text-n48'"
+              >
+                {{ getCouponTag(c) }}
               </div>
             </div>
-            <div v-if="c.status === 'available'" class="hidden shrink-0 items-center tab:flex">
-              <NuxtLink to="/products" class="btn btn--tonal btn--sm no-underline">{{ $t('coupons.useNow') }}</NuxtLink>
+
+            <!-- Right: Details & Action -->
+            <div class="flex min-w-0 flex-1 flex-col justify-between p-4">
+              <div>
+                <!-- Title & description -->
+                <div class="flex items-baseline gap-1.5 truncate">
+                  <h3 class="truncate text-base font-bold text-white transition-colors group-hover:text-accent">
+                    {{ c.name || getCouponTag(c) }}
+                  </h3>
+                  <span v-if="(c as any).description" class="shrink-0 text-xs text-n56">
+                    ({{ (c as any).description }})
+                  </span>
+                </div>
+
+                <!-- Scope Tag (全场通用) -->
+                <div class="mt-2">
+                  <span class="inline-flex items-center rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400 ring-1 ring-inset ring-blue-500/20">
+                    {{ $t('coupons.allUniversal') }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Bottom Row: Validity & Action button -->
+              <div class="mt-3 flex items-center justify-between gap-2 pt-2">
+                <div class="text-xs text-n56">
+                  {{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}
+                </div>
+
+                <div class="shrink-0">
+                  <NuxtLink
+                    v-if="isAvailable(c)"
+                    to="/products"
+                    class="btn btn--tonal btn--sm no-underline"
+                  >
+                    {{ $t('coupons.useNow') }}
+                  </NuxtLink>
+                  <span v-else-if="getStatus(c) === 'used'" class="badge badge--neutral">
+                    {{ $t('coupons.statusUsed') }}
+                  </span>
+                  <span v-else class="badge badge--neutral">
+                    {{ $t('coupons.statusExpired') }}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -67,7 +129,6 @@
           </div>
         </div>
       </section>
-
     </template>
 
     <!-- Rules -->
@@ -85,6 +146,7 @@
 
 <script setup lang="ts">
 import type { CouponItem } from '~/generated/api/consumer_bff.pb'
+import { toMajor, formatMoney, formatDateTime } from '~/utils/money'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -92,55 +154,119 @@ const { t } = useI18n()
 const couponApi = useCouponApi()
 
 const activeTab = ref('available')
-const myCoupons = ref<CouponItem[]>([])
 const loading = ref(true)
 
-// 计数（用于 tab 徽标）
-const availableCount = computed(() => myCoupons.value.filter(c => c.status === 'available').length)
-const usedCount = computed(() => myCoupons.value.filter(c => c.status === 'used').length)
-const expiredCount = computed(() => myCoupons.value.filter(c => c.status === 'expired').length)
+const availableList = ref<CouponItem[]>([])
+const usedList = ref<CouponItem[]>([])
+const expiredList = ref<CouponItem[]>([])
 
 const tabs = computed(() => [
-  { key: 'available', label: t('coupons.tabAvailable'), count: availableCount.value },
-  { key: 'used', label: t('coupons.tabUsed'), count: usedCount.value },
-  { key: 'expired', label: t('coupons.tabExpired'), count: expiredCount.value },
+  { key: 'available', label: t('coupons.tabAvailable'), count: availableList.value.length },
+  { key: 'used', label: t('coupons.tabUsed'), count: usedList.value.length },
+  { key: 'expired', label: t('coupons.tabExpired'), count: expiredList.value.length },
 ])
 
-const filteredCoupons = computed(() => {
-  if (activeTab.value === 'available') return myCoupons.value.filter(c => c.status === 'available')
-  if (activeTab.value === 'used') return myCoupons.value.filter(c => c.status === 'used')
-  return myCoupons.value.filter(c => c.status === 'expired')
+const currentTabCoupons = computed(() => {
+  if (activeTab.value === 'available') return availableList.value
+  if (activeTab.value === 'used') return usedList.value
+  return expiredList.value
 })
 
-/** 券面值：discount 为最小货币单位金额；percentage 为折扣千分比；free 免单 */
-function formatValue(c: CouponItem): string {
-  if (c.type === 'percentage') {
-    const pct = Number(c.discountAmount) / 10
-    return `${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`
+function isPercentage(c: any): boolean {
+  const raw = String(c.type || c.couponType || '').toLowerCase()
+  return raw.includes('percent')
+}
+
+function getStatus(c: any): 'available' | 'used' | 'expired' {
+  const s = String(c.status || '').toLowerCase()
+  if (s.includes('used')) return 'used'
+  if (s.includes('expire')) return 'expired'
+  return 'available'
+}
+
+function isAvailable(c: any): boolean {
+  return getStatus(c) === 'available'
+}
+
+/**
+ * 标签文案：与后台完全保持一致
+ * 1. 折扣券
+ * 2. 满减券（门槛 > 0）
+ * 3. 无门槛券（门槛 == 0）
+ */
+function getCouponTag(c: any): string {
+  if (isPercentage(c)) {
+    return t('coupons.typePercentage')
   }
-  if (c.type === 'free') return 'FREE'
-  return formatMoney(c.discountAmount, c.discountCurrency || 'USD')
+  const min = Number(c.minOrderAmount ?? c.thresholdAmount ?? 0)
+  if (min > 0) {
+    return t('coupons.typeDiscount')
+  }
+  return t('coupons.typeNoThreshold')
 }
 
-function typeLabel(type: string): string {
-  if (type === 'percentage') return t('coupons.typePercentage')
-  if (type === 'free') return t('coupons.typeFree')
-  return t('coupons.typeDiscount')
+/**
+ * 面值显示：与后台完全保持一致
+ * - 满减/无门槛券：USD 12
+ * - 折扣券：8 折
+ */
+function getValueInfo(c: any) {
+  if (isPercentage(c)) {
+    const rawVal = Number(c.discountAmount ?? c.valueAmount ?? 0)
+    let pct = rawVal
+    if (rawVal > 100) {
+      pct = rawVal / 10
+    }
+    const formatted = Number.isInteger(pct) ? String(pct) : pct.toFixed(1)
+    return {
+      isPercent: true,
+      val: formatted,
+      unit: t('coupons.discountOff'),
+    }
+  }
+
+  // 满减/无门槛券
+  const rawAmt = c.discountAmount ?? c.valueAmount ?? '0'
+  const currency = (c.discountCurrency ?? c.valueCurrency ?? 'USD').toUpperCase()
+  const major = toMajor(rawAmt, currency)
+  const formatted = Number.isInteger(major) ? String(major) : major.toFixed(2)
+  return {
+    isPercent: false,
+    currency,
+    val: formatted,
+  }
 }
 
-function thresholdText(c: CouponItem): string {
-  return Number(c.minOrderAmount) > 0
-    ? t('coupons.minSpend', { amount: formatMoney(c.minOrderAmount, c.discountCurrency || 'USD') })
-    : t('coupons.noThreshold')
+/** 门槛说明：与后台一致展示「无门槛」或「满 100 可用」 */
+function getThresholdText(c: any): string {
+  const min = Number(c.minOrderAmount ?? c.thresholdAmount ?? 0)
+  const currency = (c.discountCurrency ?? c.valueCurrency ?? 'USD').toUpperCase()
+  if (min > 0) {
+    return t('coupons.minSpend', { amount: formatMoney(min, currency) })
+  }
+  return t('coupons.noThreshold')
 }
 
 async function fetchCoupons() {
   loading.value = true
   try {
-    const myRes = await couponApi.listCoupons()
-    myCoupons.value = myRes.items ?? []
+    const [availRes, usedRes, expiredRes] = await Promise.allSettled([
+      couponApi.listCoupons('available'),
+      couponApi.listCoupons('used'),
+      couponApi.listCoupons('expired'),
+    ])
+
+    const avail = availRes.status === 'fulfilled' ? (availRes.value?.items ?? []) : []
+    const used = usedRes.status === 'fulfilled' ? (usedRes.value?.items ?? []) : []
+    const expired = expiredRes.status === 'fulfilled' ? (expiredRes.value?.items ?? []) : []
+
+    availableList.value = avail.map(c => ({ ...c, status: c.status || 'available' }))
+    usedList.value = used.map(c => ({ ...c, status: c.status || 'used' }))
+    expiredList.value = expired.map(c => ({ ...c, status: c.status || 'expired' }))
   } catch {
-    myCoupons.value = []
+    availableList.value = []
+    usedList.value = []
+    expiredList.value = []
   } finally {
     loading.value = false
   }

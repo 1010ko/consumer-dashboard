@@ -477,53 +477,114 @@
       :title="$t('orderDetail.viewCardSecret')"
       :description="
         secretRevealed
-          ? $t('orderDetail.cardSecretViewed')
+          ? (currentSecretData?.masked ? $t('orderDetail.cardSecretMaskedTip') : $t('orderDetail.cardSecretViewTip'))
           : $t('orderDetail.cardSecretClickToView')
       "
-      :ui="{ content: 'max-w-md' }"
+      :ui="{ content: 'max-w-lg' }"
     >
       <template #body>
         <div v-if="activeSecretItem" class="flex flex-col gap-3">
-          <div class="text-xs font-semibold text-n56">
-            {{ $t("orderDetail.cardSecretLabel") }}
-            {{
-              activeSecretItem.productName || orderDetail?.brief?.productName
-            }}
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-n56">
+              {{ $t("orderDetail.cardSecretLabel") }}
+              <span class="text-white">
+                {{
+                  activeSecretItem.productName || orderDetail?.brief?.productName
+                }}
+              </span>
+            </span>
+            <span
+              v-if="secretRevealed && currentCards.length > 1"
+              class="badge badge--neutral shrink-0"
+            >
+              {{ $t("orderDetail.cardCountBadge", { count: currentCards.length }) }}
+            </span>
           </div>
+
+          <!-- Cards list if revealed -->
           <div
-            class="surface select-all p-4 text-center font-mono text-lg tracking-wider break-all"
-            :class="secretRevealed ? 'text-white' : 'text-n56'"
+            v-if="secretRevealed"
+            class="flex max-h-[60vh] flex-col gap-2.5 overflow-y-auto"
           >
-            {{
-              secretRevealed
-                ? cardSecrets[activeSecretItem.itemId]
-                : "••••• - ••••• - •••••"
-            }}
+            <div
+              v-for="(card, cIdx) in currentCards"
+              :key="cIdx"
+              class="surface relative flex flex-col gap-2 rounded-xl border border-n8/60 p-3.5"
+            >
+              <!-- Card Header (if multiple) -->
+              <div
+                v-if="currentCards.length > 1"
+                class="flex items-center justify-between text-xs font-bold text-n56"
+              >
+                <span>{{ $t("orderDetail.cardSecretItemTitle", { index: cIdx + 1 }) }}</span>
+                <span v-if="card.expiresAt" class="text-[11px] font-normal tabular-nums text-n40">
+                  {{ formatDateTime(card.expiresAt, false) }}
+                </span>
+              </div>
+
+              <!-- Card No (if deliveryForm has cardNo) -->
+              <div
+                v-if="card.cardNo"
+                class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-1.5 font-mono text-xs"
+              >
+                <span class="shrink-0 text-n56">{{ $t("orderDetail.cardNoLabel") }}:</span>
+                <span class="truncate font-semibold text-white select-all">{{ card.cardNo }}</span>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--icon size-6 shrink-0 text-n56 hover:text-white"
+                  :aria-label="$t('common.copy')"
+                  @click="copyText(card.cardNo)"
+                >
+                  <UIcon name="i-lucide-copy" class="size-3.5" />
+                </button>
+              </div>
+
+              <!-- Card Secret Key -->
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm">
+                <span v-if="card.cardNo" class="shrink-0 text-xs text-n56">{{ $t("orderDetail.cardSecretKeyLabel") }}:</span>
+                <span class="break-all font-bold text-white select-all">{{ card.cardSecret }}</span>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--icon size-7 shrink-0 text-n56 hover:text-white"
+                  :aria-label="$t('common.copy')"
+                  @click="copyText(card.cardSecret)"
+                >
+                  <UIcon name="i-lucide-copy" class="size-4" />
+                </button>
+              </div>
+            </div>
           </div>
-          <p
-            v-if="
-              !secretRevealed &&
-              activeSecretItem.cardSecretViewStatus !== 'unviewed'
-            "
-            class="text-xs font-semibold text-n56"
-          >
-            {{ $t("orderDetail.cardSecretViewed") }}
-          </p>
+
+          <!-- Masked placeholder if NOT revealed -->
+          <div v-else class="flex flex-col gap-2">
+            <div
+              class="surface p-5 text-center font-mono text-lg tracking-widest text-n48 select-none"
+            >
+              ••••• - ••••• - •••••
+            </div>
+            <p
+              v-if="activeSecretItem.cardSecretViewStatus !== 'unviewed'"
+              class="text-xs font-semibold text-amber-400/90"
+            >
+              {{ $t("orderDetail.cardSecretMaskedTip") }}
+            </p>
+          </div>
         </div>
       </template>
+
       <template #footer>
         <button
+          type="button"
           class="btn btn--tonal btn--md flex-1"
           @click="secretDialogOpen = false"
         >
           {{ $t("common.close") }}
         </button>
+
+        <!-- 查看卡密按钮：未揭晓时始终允许尝试拉取，不再受限于 unviewed -->
         <button
-          v-if="
-            activeSecretItem &&
-            !secretRevealed &&
-            activeSecretItem.cardSecretViewStatus === 'unviewed'
-          "
+          v-if="activeSecretItem && !secretRevealed"
+          type="button"
           class="btn btn--filled btn--md flex-1 gap-1.5"
           :disabled="cardLoading[activeSecretItem.itemId]"
           @click="viewCardSecret(activeSecretItem.itemId)"
@@ -535,13 +596,16 @@
           />
           {{ $t("orderDetail.viewCardSecret") }}
         </button>
+
+        <!-- 复制按钮：多张卡密展示复制全部，单张复制单个 -->
         <button
           v-else-if="activeSecretItem && secretRevealed"
+          type="button"
           class="btn btn--filled btn--md flex-1 gap-1.5"
-          @click="copyText(cardSecrets[activeSecretItem.itemId] || '')"
+          @click="currentCards.length > 1 ? copyAllCards() : copyText(currentCards[0]?.cardSecret || '')"
         >
           <UIcon name="i-lucide-copy" class="size-4" />
-          {{ $t("common.copy") }}
+          {{ currentCards.length > 1 ? $t("orderDetail.copyAllCards") : $t("common.copy") }}
         </button>
       </template>
     </UModal>
@@ -591,6 +655,7 @@
 
 <script setup lang="ts">
 import type {
+  CardSecretItem,
   ConsumerOrderItem,
   ConsumerPayMethodItem,
   InitiatePaymentReply,
@@ -624,15 +689,34 @@ watch(payPassword, (value) => {
   if (digits !== value) payPassword.value = digits;
 });
 
+interface ItemCardSecretData {
+  cards: CardSecretItem[];
+  deliveryForm?: string;
+  viewStatus?: string;
+  masked?: boolean;
+}
+
 // 卡密逻辑
-const cardSecrets = ref<Record<string, string>>({});
+const itemCardSecrets = ref<Record<string, ItemCardSecretData>>({});
 const cardLoading = ref<Record<string, boolean>>({});
 const secretDialogOpen = ref(false);
 const activeSecretItem = ref<ConsumerOrderItem | null>(null);
+
+function getCachedSecretKey(oId: string, itemId: string) {
+  return `card_secrets_${oId}_${itemId || "single"}`;
+}
+
+const currentSecretData = computed<ItemCardSecretData | null>(() => {
+  if (!activeSecretItem.value) return null;
+  return itemCardSecrets.value[activeSecretItem.value.itemId] || null;
+});
+
+const currentCards = computed<CardSecretItem[]>(() => {
+  return currentSecretData.value?.cards || [];
+});
+
 const secretRevealed = computed(
-  () =>
-    !!activeSecretItem.value &&
-    !!cardSecrets.value[activeSecretItem.value.itemId],
+  () => !!currentSecretData.value && currentCards.value.length > 0,
 );
 
 // Items to render: API items, or a single synthetic row built from the brief
@@ -858,6 +942,24 @@ async function fetchOrderDetail() {
 
 function openSecretDialog(item: ConsumerOrderItem) {
   activeSecretItem.value = item;
+  const oId = orderDetail.value?.brief?.orderId || orderId.value;
+  const key = getCachedSecretKey(oId, item.itemId);
+
+  // 如果内存中没有，尝试从 localStorage 恢复缓存（已查看过的卡密不会因刷新而丢失）
+  if (!itemCardSecrets.value[item.itemId] && import.meta.client) {
+    try {
+      const cached = localStorage.getItem(key);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && Array.isArray(parsed.cards) && parsed.cards.length > 0) {
+          itemCardSecrets.value[item.itemId] = parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   secretDialogOpen.value = true;
 }
 
@@ -865,11 +967,42 @@ async function viewCardSecret(itemId: string) {
   if (cardLoading.value[itemId]) return;
   cardLoading.value[itemId] = true;
   try {
-    const res = await orderApi.getCardSecret(
-      orderDetail.value?.brief?.orderId || orderId.value,
-      itemId,
-    );
-    cardSecrets.value[itemId] = res.cardSecret || "******";
+    const oId = orderDetail.value?.brief?.orderId || orderId.value;
+    const res = await orderApi.getCardSecret(oId, itemId);
+
+    let cards: CardSecretItem[] = [];
+    if (res.cards && res.cards.length > 0) {
+      cards = res.cards;
+    } else if (res.cardSecret) {
+      cards = [{ cardNo: "", cardSecret: res.cardSecret, expiresAt: "" }];
+    }
+
+    const secretData: ItemCardSecretData = {
+      cards,
+      deliveryForm: res.deliveryForm,
+      viewStatus: res.viewStatus,
+      masked: res.masked,
+    };
+
+    itemCardSecrets.value[itemId] = secretData;
+
+    // 持久化存储到 localStorage，避免刷新后无法查看
+    if (import.meta.client && cards.length > 0) {
+      try {
+        const key = getCachedSecretKey(oId, itemId);
+        localStorage.setItem(key, JSON.stringify(secretData));
+      } catch {
+        // ignore
+      }
+    }
+
+    if (activeSecretItem.value && activeSecretItem.value.itemId === itemId) {
+      activeSecretItem.value.cardSecretViewStatus = res.viewStatus || "viewed";
+    }
+    const targetItem = orderDetail.value?.items?.find((i) => i.itemId === itemId);
+    if (targetItem) {
+      targetItem.cardSecretViewStatus = res.viewStatus || "viewed";
+    }
   } catch (err: any) {
     toast.add({
       title: err.message || t("orderDetail.getCardFailed"),
@@ -878,6 +1011,18 @@ async function viewCardSecret(itemId: string) {
   } finally {
     cardLoading.value[itemId] = false;
   }
+}
+
+function copyAllCards() {
+  if (!currentCards.value.length) return;
+  const lines = currentCards.value.map((c, idx) => {
+    const prefix = currentCards.value.length > 1 ? `[${idx + 1}] ` : "";
+    if (c.cardNo) {
+      return `${prefix}${t("orderDetail.cardNoLabel")}: ${c.cardNo}  ${t("orderDetail.cardSecretKeyLabel")}: ${c.cardSecret}`;
+    }
+    return `${prefix}${c.cardSecret}`;
+  });
+  copyText(lines.join("\n"), t("orderDetail.allCardsCopied"));
 }
 
 /**
@@ -890,7 +1035,7 @@ async function viewCardSecret(itemId: string) {
  *
  * 所以 http 下退回 execCommand('copy')：老 API、已废弃，但正是它在非安全上下文里还能用。
  */
-async function copyText(text: string) {
+async function copyText(text: string, customToastTitle?: string) {
   if (!text) return;
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -909,7 +1054,7 @@ async function copyText(text: string) {
       if (!ok) throw new Error("execCommand copy failed");
     }
     toast.add({
-      title: t("common.copied"),
+      title: customToastTitle || t("common.copied"),
       color: "success",
       icon: "i-lucide-circle-check",
     });

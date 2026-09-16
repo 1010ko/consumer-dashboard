@@ -67,9 +67,9 @@
           <div v-for="tx in txList" :key="tx.id" class="flex items-center gap-3 px-4 py-3">
             <span
               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8"
-              :class="tx.direction === 'in' ? 'text-green' : 'text-n72'"
+              :class="isIncome(tx) ? 'text-green' : 'text-n72'"
             >
-              <UIcon :name="tx.direction === 'in' ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" class="size-5" />
+              <UIcon :name="isIncome(tx) ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" class="size-5" />
             </span>
             <div class="min-w-0 flex-1">
               <div class="truncate text-sm font-bold text-white">{{ bizTypeLabel(tx.bizType) }}</div>
@@ -82,9 +82,9 @@
             <div class="shrink-0 text-right">
               <div
                 class="font-extrabold tabular-nums tracking-tight"
-                :class="tx.direction === 'in' ? 'text-green' : 'text-white'"
+                :class="isIncome(tx) ? 'text-green' : 'text-white'"
               >
-                {{ tx.direction === 'in' ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || 'USD') }}
+                {{ isIncome(tx) ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || 'USD') }}
               </div>
               <div class="text-xs text-n56 tabular-nums">
                 {{ $t('balance.balanceAfter') }} {{ formatMoney(tx.balanceAfter, 'USD') }}
@@ -559,6 +559,21 @@ const bizTypeKeys: Record<string, string> = {
 function bizTypeLabel(type: string) {
   const key = bizTypeKeys[type]
   return key ? t(key) : type || t('balance.allDetails')
+}
+
+function isIncome(tx: ConsumerWalletTransactionItem): boolean {
+  const dir = String(tx.direction || '').toLowerCase().trim()
+  if (dir === 'in' || dir === 'income' || dir === 'inflow' || dir === 'plus') return true
+  if (dir === 'out' || dir === 'expense' || dir === 'outflow' || dir === 'minus') return false
+
+  const biz = String(tx.bizType || '').toLowerCase().trim()
+  if (biz === 'recharge' || biz === 'refund') return true
+  if (biz === 'consume') return false
+
+  if (tx.balanceAfter !== undefined && tx.balanceBefore !== undefined) {
+    return Number(tx.balanceAfter) > Number(tx.balanceBefore)
+  }
+  return false
 }
 
 function switchTxFilter(filter: string) {

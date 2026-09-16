@@ -2,7 +2,7 @@
   <footer class="mt-10 border-t border-n8 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+24px)] pt-8 tab:mt-12 tab:pb-6 tab:pt-10">
     <div class="container-x flex flex-col gap-8">
       <!-- Top: brand + link groups -->
-      <div class="grid grid-cols-2 gap-x-4 gap-y-8 tab:grid-cols-[1.4fr_repeat(3,1fr)] tab:gap-8 desk:grid-cols-[1.6fr_repeat(4,1fr)]">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-8 tab:grid-cols-3 tab:gap-8 desk:grid-cols-[1.5fr_repeat(5,1fr)]">
         <div class="col-span-2 flex flex-col gap-4 tab:col-span-1">
           <NuxtLink to="/" class="flex items-center gap-2 no-underline">
             <img src="/logo.png" alt="FuloMax" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
@@ -73,16 +73,30 @@
       @close="showRegionModal = false"
       @confirm="onRegionConfirm"
     />
+
+    <BusinessCooperationModal
+      v-if="showBusinessModal"
+      :initial-type="businessModalType"
+      @close="showBusinessModal = false"
+    />
   </footer>
 </template>
 
 <script setup lang="ts">
 import { NuxtLink } from '#components'
+import type { CooperationType } from '~/components/BusinessCooperationModal.vue'
 
 const { t, setLocale } = useI18n()
 const regionLangStore = useRegionLangStore()
 const { supportOpen } = useSidebar()
 const showRegionModal = ref(false)
+const showBusinessModal = ref(false)
+const businessModalType = ref<CooperationType>('supply')
+
+function openBusinessModal(type: CooperationType) {
+  businessModalType.value = type
+  showBusinessModal.value = true
+}
 
 const groups = computed(() => [
   {
@@ -104,6 +118,14 @@ const groups = computed(() => [
     ],
   },
   {
+    title: t('footer.businessCooperation'),
+    links: [
+      { label: t('footer.supplyCooperation'), onClick: () => openBusinessModal('supply') },
+      { label: t('footer.businessAgent'), onClick: () => openBusinessModal('agent') },
+      { label: t('footer.enterpriseCooperation'), onClick: () => openBusinessModal('enterprise') },
+    ],
+  },
+  {
     title: t('footer.legal'),
     links: [
       { label: t('footer.termsOfUse'), to: '/customer-service?doc=terms' },
@@ -117,7 +139,7 @@ const groups = computed(() => [
 const socials = [
   { label: 'X', href: 'https://twitter.com/FuloMax', icon: 'i-simple-icons-x' },
   { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
-  { label: 'Discord', href: 'https://discord.gg/FuloMax', icon: 'i-simple-icons-discord' },
+  // { label: 'Discord', href: 'https://discord.gg/FuloMax', icon: 'i-simple-icons-discord' },
   { label: 'Facebook', href: 'https://facebook.com/FuloMax', icon: 'i-simple-icons-facebook' },
 ]
 

@@ -280,8 +280,8 @@
             </div>
           </div>
 
-          <!-- 接收邮箱与要素无关：卡密/兑换码要发到这里，任何形态的商品都该能填 -->
-          <div class="mt-4">
+          <!-- 接收邮箱：仅在动态要素描述符未包含 EMAIL 时作为辅助选填项出现，避免重复 -->
+          <div v-if="!hasEmailInDescriptor" class="mt-4">
             <label class="label" for="el-fallback-email">{{ $t('productDetail.emailOptional') }}</label>
             <input
               id="el-fallback-email"
@@ -375,6 +375,9 @@ const descriptorFields = ref<DescriptorField[]>([])
 const descriptorFailed = ref(false)
 const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
 const dynamicElementValues = ref<Record<string, string>>({})
+const hasEmailInDescriptor = computed(() => {
+  return descriptorFields.value.some(f => f.atomCode === 'EMAIL')
+})
 
 function getFieldOptions(field: any) {
   const opts = elementOptionsMap.value[field.atomCode] || []
@@ -592,6 +595,12 @@ async function fetchDetail() {
     } else {
       descriptorFields.value = []
     }
+
+    // 自动预填已登录用户的邮箱
+    if (authStore.user?.email) {
+      if (!emailInput.value) emailInput.value = authStore.user.email
+      if (!dynamicElementValues.value['EMAIL']) dynamicElementValues.value['EMAIL'] = authStore.user.email
+    }
   } catch (err: any) {
     toast.add({ title: err.message || t('productDetail.loadFailed'), color: 'error' })
   } finally {
@@ -634,6 +643,61 @@ async function toggleFavorite() {
 function handleBuyNow() {
   if (!currentSku.value) return
 
+  // 1. 动态要素必填与格式校验
+  if (descriptorFields.value.length > 0) {
+    for (const field of descriptorFields.value) {
+      if (field.required) {
+        const val = (dynamicElementValues.value[field.atomCode] || '').trim()
+        if (!val) {
+          toast.add({
+            title: t('productDetail.pleaseFillField', { label: getFieldLabel(field) }),
+            color: 'warning',
+            icon: 'i-lucide-triangle-alert',
+          })
+          const el = document.getElementById(`el-${field.atomCode}`)
+          if (el) el.focus()
+          return
+        }
+        if (field.atomCode === 'EMAIL' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          toast.add({
+            title: t('productDetail.invalidEmail'),
+            color: 'warning',
+            icon: 'i-lucide-triangle-alert',
+          })
+          const el = document.getElementById(`el-${field.atomCode}`)
+          if (el) el.focus()
+          return
+        }
+      }
+    }
+  } else if (descriptorFailed.value) {
+    // 接口异常时的兜底账号输入框校验
+    if (!gameAccount.value.trim()) {
+      toast.add({
+        title: t('productDetail.pleaseFillField', { label: t('productDetail.gameAccount') }),
+        color: 'warning',
+        icon: 'i-lucide-triangle-alert',
+      })
+      const el = document.getElementById('el-fallback-account')
+      if (el) el.focus()
+      return
+    }
+  }
+
+  // 2. 底部选填邮箱格式校验（仅在有输入时校验）
+  if (!hasEmailInDescriptor.value && emailInput.value.trim()) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+      toast.add({
+        title: t('productDetail.invalidEmail'),
+        color: 'warning',
+        icon: 'i-lucide-triangle-alert',
+      })
+      const el = document.getElementById('el-fallback-email')
+      if (el) el.focus()
+      return
+    }
+  }
+
   const acc = dynamicElementValues.value['ACCOUNT'] || gameAccount.value
   const em = dynamicElementValues.value['EMAIL'] || emailInput.value
   const server = dynamicElementValues.value['SERVER'] || ''
@@ -647,7 +711,10 @@ function handleBuyNow() {
       account: acc,
       email: em,
       server: server,
-      elements: JSON.stringify(dynamicElementValues.value),
+      elements: JSON.stringify({
+        ...dynamicElementValues.value,
+        ...(em ? { EMAIL: em } : {}),
+      }),
     },
   })
 }

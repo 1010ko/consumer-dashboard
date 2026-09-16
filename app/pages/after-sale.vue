@@ -270,13 +270,13 @@
                 class="relative border-l border-n16 pb-5 pl-5 last:pb-0"
               >
                 <span class="absolute -left-1.5 top-1 size-3 rounded-full bg-accent" />
-                <div class="text-sm font-bold text-white">{{ event.event }}</div>
+                <div class="text-sm font-bold text-white">{{ timelineEventLabel(event.event) }}</div>
                 <div v-if="event.description" class="mt-0.5 text-sm font-medium text-n72">
-                  {{ event.description }}
+                  {{ timelineDescLabel(event.description) }}
                 </div>
                 <div class="mt-1 text-xs font-semibold tabular-nums text-n56">
                   {{ formatDateTime(event.occurredAt) }}
-                  <template v-if="event.operator"> · {{ event.operator }}</template>
+                  <template v-if="event.operator"> · {{ operatorLabel(event.operator) }}</template>
                 </div>
               </div>
             </div>
@@ -383,6 +383,69 @@ const asStatus = (s: string): { label: string; cls: string } => ({
 
 const reasonLabel = (key: string) => disputeReasons.value.find(r => r.key === key)?.label ?? key
 const typeLabel = (key: string) => afterSaleTypes.value.find(x => x.key === key)?.label ?? key
+
+function timelineEventLabel(event: string): string {
+  if (!event) return ''
+  const key = event.toUpperCase()
+  const map: Record<string, string> = {
+    AFTER_SALE_CREATED: t('afterSale.eventCreated'),
+    CREATED: t('afterSale.eventCreated'),
+    AFTER_SALE_APPROVED: t('afterSale.eventApproved'),
+    APPROVED: t('afterSale.eventApproved'),
+    AFTER_SALE_REJECTED: t('afterSale.eventRejected'),
+    REJECTED: t('afterSale.eventRejected'),
+    AFTER_SALE_REFUNDING: t('afterSale.eventRefunding'),
+    REFUNDING: t('afterSale.eventRefunding'),
+    AFTER_SALE_REFUNDED: t('afterSale.eventRefunded'),
+    REFUNDED: t('afterSale.eventRefunded'),
+    AFTER_SALE_CANCELLED: t('afterSale.eventCancelled'),
+    AFTER_SALE_CANCELED: t('afterSale.eventCancelled'),
+    CANCELLED: t('afterSale.eventCancelled'),
+    CANCELED: t('afterSale.eventCancelled'),
+    AFTER_SALE_CLOSED: t('afterSale.eventClosed'),
+    CLOSED: t('afterSale.eventClosed'),
+    AFTER_SALE_DISPUTED: t('afterSale.eventDisputed'),
+    DISPUTED: t('afterSale.eventDisputed'),
+    AFTER_SALE_RESOLVED: t('afterSale.eventResolved'),
+    RESOLVED: t('afterSale.eventResolved'),
+    AFTER_SALE_PROCESSING: t('afterSale.eventProcessing'),
+    PROCESSING: t('afterSale.eventProcessing'),
+    AFTER_SALE_UPDATED: t('afterSale.eventUpdated'),
+    UPDATED: t('afterSale.eventUpdated'),
+  }
+  return map[key] || event
+}
+
+function timelineDescLabel(desc: string): string {
+  if (!desc) return ''
+  let res = desc
+  for (const r of disputeReasons.value) {
+    if (res.includes(r.key)) {
+      res = res.replace(new RegExp(r.key, 'g'), r.label)
+    }
+  }
+  for (const tItem of afterSaleTypes.value) {
+    if (res.includes(tItem.key)) {
+      res = res.replace(new RegExp(`\\b${tItem.key}\\b`, 'g'), tItem.label)
+    }
+  }
+  return res
+}
+
+function operatorLabel(op: string): string {
+  if (!op) return ''
+  const lower = op.toLowerCase()
+  if (lower === 'consumer' || lower === 'user') {
+    return t('afterSale.operatorConsumer')
+  }
+  if (lower === 'system') {
+    return t('afterSale.operatorSystem')
+  }
+  if (lower === 'admin' || lower === 'support' || /^\d{10,}$/.test(op)) {
+    return t('afterSale.operatorSupport')
+  }
+  return op
+}
 
 /** Inline list renderer shared by the main column and the sidebar. */
 const AfterSaleList = defineComponent({
