@@ -20,7 +20,7 @@
 
     <!-- Loading -->
     <div v-if="loading" class="grid grid-cols-1 gap-4 desk:grid-cols-2">
-      <div v-for="i in 4" :key="i" class="skeleton h-36 rounded-2xl" />
+      <div v-for="i in 4" :key="i" class="skeleton h-36 rounded-md" />
     </div>
 
     <template v-else>
@@ -30,53 +30,53 @@
           <div
             v-for="c in currentTabCoupons"
             :key="c.couponId || c.code"
-            class="group relative flex min-h-[142px] overflow-hidden rounded-2xl bg-n4 ring-1 ring-inset ring-n8 transition-all duration-200"
+            class="group relative flex flex-col tab:flex-row overflow-hidden rounded-md bg-[#121316] border border-white/[0.08] transition-all duration-200"
             :class="[
-              isAvailable(c) ? 'hover:ring-n16' : 'opacity-60'
+              isAvailable(c)
+                ? 'hover:border-white/20 hover:shadow-lg hover:shadow-black/40'
+                : 'opacity-60 grayscale-[30%]'
             ]"
           >
-            <!-- Left: Value & Tag section (original theme) -->
+            <!-- Left: Value & Threshold section (Ticket Stub) -->
             <div
-              class="flex w-36 shrink-0 flex-col items-center justify-center p-3 text-center transition-colors tab:w-40"
-              :class="isAvailable(c) ? 'bg-accent-16 text-accent' : 'bg-n8 text-n48'"
+              class="relative flex w-full tab:w-36 shrink-0 flex-col items-center justify-center py-3.5 px-3 text-center border-b tab:border-b-0 tab:border-r border-dashed border-white/10 transition-colors"
+              :class="isAvailable(c) ? 'bg-gradient-to-br from-accent/[0.08] via-accent/[0.02] to-transparent' : 'bg-white/[0.02]'"
             >
+              <!-- Perforation notches (Ticket cutouts) -->
+              <div class="hidden tab:block absolute -top-2 -right-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
+              <div class="hidden tab:block absolute -bottom-2 -right-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
+              <div class="tab:hidden absolute -left-2 -bottom-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
+              <div class="tab:hidden absolute -right-2 -bottom-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
+
               <!-- Amount / Rate -->
               <div class="flex items-baseline justify-center font-extrabold tracking-tight">
                 <template v-if="getValueInfo(c).isPercent">
-                  <span class="text-4xl font-black leading-none">{{ getValueInfo(c).val }}</span>
-                  <span class="ml-1 text-sm font-bold">{{ getValueInfo(c).unit }}</span>
+                  <span class="text-2xl tab:text-3xl font-black tabular-nums text-accent leading-none">{{ getValueInfo(c).val }}</span>
+                  <span class="ml-0.5 text-xs font-bold text-accent/90">{{ getValueInfo(c).unit }}</span>
                 </template>
                 <template v-else>
-                  <span v-if="getValueInfo(c).currency" class="mr-1 text-xs font-bold uppercase tracking-wider">
-                    {{ getValueInfo(c).currency }}
+                  <span class="mr-0.5 text-sm font-black text-accent/90 leading-none">
+                    {{ getValueInfo(c).symbol }}
                   </span>
-                  <span class="text-4xl font-black leading-none">{{ getValueInfo(c).val }}</span>
+                  <span class="text-2xl tab:text-3xl font-black tabular-nums text-accent leading-none">{{ getValueInfo(c).val }}</span>
                 </template>
               </div>
 
               <!-- Threshold condition (无门槛 / 满 100 可用) -->
               <div
-                class="mt-1.5 text-xs font-medium leading-tight"
-                :class="isAvailable(c) ? 'text-accent/80' : 'text-n48'"
+                class="mt-1 text-[11px] font-medium leading-tight"
+                :class="isAvailable(c) ? 'text-n56' : 'text-n48'"
               >
                 {{ getThresholdText(c) }}
-              </div>
-
-              <!-- Tag pill (满减券 / 折扣券 / 无门槛券) -->
-              <div
-                class="mt-2.5 rounded-full px-3 py-0.5 text-xs font-bold shadow-sm"
-                :class="isAvailable(c) ? 'bg-accent-24 text-accent ring-1 ring-inset ring-accent/30' : 'bg-n12 text-n48'"
-              >
-                {{ getCouponTag(c) }}
               </div>
             </div>
 
             <!-- Right: Details & Action -->
-            <div class="flex min-w-0 flex-1 flex-col justify-between p-4">
+            <div class="flex min-w-0 flex-1 flex-col justify-between p-3 tab:p-3.5">
               <div>
                 <!-- Title & description -->
                 <div class="flex items-baseline gap-1.5 truncate">
-                  <h3 class="truncate text-base font-bold text-white transition-colors group-hover:text-accent">
+                  <h3 class="truncate text-sm font-bold text-white transition-colors group-hover:text-accent">
                     {{ c.name || getCouponTag(c) }}
                   </h3>
                   <span v-if="(c as any).description" class="shrink-0 text-xs text-n56">
@@ -84,32 +84,42 @@
                   </span>
                 </div>
 
-                <!-- Scope Tag (全场通用) -->
-                <div class="mt-2">
-                  <span class="inline-flex items-center rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400 ring-1 ring-inset ring-blue-500/20">
+                <!-- Badges: Type & Scope -->
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span
+                    class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                    :class="isAvailable(c) ? 'bg-accent/15 text-accent border border-accent/25' : 'bg-white/5 text-n48 border border-white/10'"
+                  >
+                    {{ getCouponTag(c) }}
+                  </span>
+                  <span class="inline-flex items-center gap-1 rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-400 border border-blue-500/20">
+                    <UIcon name="i-lucide-badge-percent" class="size-2.5" />
                     {{ $t('coupons.allUniversal') }}
                   </span>
                 </div>
               </div>
 
               <!-- Bottom Row: Validity & Action button -->
-              <div class="mt-3 flex items-center justify-between gap-2 pt-2">
-                <div class="text-xs text-n56">
-                  {{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}
+              <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2">
+                <div class="flex items-center gap-1 text-[11px] font-medium text-n56">
+                  <UIcon name="i-lucide-clock" class="size-3 text-n48 shrink-0" />
+                  <span>{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</span>
                 </div>
 
                 <div class="shrink-0">
                   <NuxtLink
                     v-if="isAvailable(c)"
                     to="/products"
-                    class="btn btn--tonal btn--sm no-underline"
+                    class="btn btn--filled btn--sm h-7 px-3 text-xs font-bold rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all no-underline"
                   >
                     {{ $t('coupons.useNow') }}
                   </NuxtLink>
-                  <span v-else-if="getStatus(c) === 'used'" class="badge badge--neutral">
+                  <span v-else-if="getStatus(c) === 'used'" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-white/5 text-n48 border border-white/5">
+                    <UIcon name="i-lucide-check-circle-2" class="size-3" />
                     {{ $t('coupons.statusUsed') }}
                   </span>
-                  <span v-else class="badge badge--neutral">
+                  <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-white/5 text-n48 border border-white/5">
+                    <UIcon name="i-lucide-alert-circle" class="size-3" />
                     {{ $t('coupons.statusExpired') }}
                   </span>
                 </div>
@@ -205,9 +215,15 @@ function getCouponTag(c: any): string {
   return t('coupons.typeNoThreshold')
 }
 
+const currencySymbolMap: Record<string, string> = {
+  PHP: '₱', MYR: 'RM', THB: '฿', VND: '₫', SGD: 'S$', CNY: '¥', HKD: 'HK$',
+  TWD: 'NT$', JPY: '¥', KRW: '₩', USD: '$', IDR: 'Rp', GBP: '£', EUR: '€',
+  AUD: 'A$', CAD: 'C$',
+}
+
 /**
- * 面值显示：与后台完全保持一致
- * - 满减/无门槛券：USD 12
+ * 面值显示：
+ * - 满减/无门槛券：$12
  * - 折扣券：8 折
  */
 function getValueInfo(c: any) {
@@ -222,6 +238,7 @@ function getValueInfo(c: any) {
       isPercent: true,
       val: formatted,
       unit: t('coupons.discountOff'),
+      symbol: '',
     }
   }
 
@@ -230,9 +247,11 @@ function getValueInfo(c: any) {
   const currency = (c.discountCurrency ?? c.valueCurrency ?? 'USD').toUpperCase()
   const major = toMajor(rawAmt, currency)
   const formatted = Number.isInteger(major) ? String(major) : major.toFixed(2)
+  const symbol = currencySymbolMap[currency] || currency
   return {
     isPercent: false,
     currency,
+    symbol,
     val: formatted,
   }
 }

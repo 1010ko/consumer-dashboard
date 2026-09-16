@@ -232,6 +232,13 @@ img[src*="logo"] {
   .field {
     @apply w-full h-12 rounded-xl bg-n8 px-4 text-sm font-medium text-white placeholder:text-n56 outline-none ring-1 ring-inset ring-transparent transition-[background-color,box-shadow] duration-150 focus:bg-n12 focus:ring-n20 disabled:opacity-40;
   }
+  select.field {
+    @apply appearance-none pr-10 cursor-pointer;
+  }
+  select.field option {
+    background-color: #1a1b20;
+    color: #ffffff;
+  }
   .field--sm { @apply h-10 text-sm rounded-10 px-3; }
   .field--textarea { @apply h-auto min-h-28 py-3 resize-none leading-5; }
   .label { @apply block text-xs font-bold text-n56 mb-2 tracking-tight; }

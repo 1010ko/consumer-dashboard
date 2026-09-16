@@ -192,7 +192,7 @@
                   class="btn btn--tonal btn--sm mt-2 gap-1.5"
                   @click="openSecretDialog(item)"
                 >
-                  <UIcon name="i-lucide-key-round" class="size-3.5" />
+                  <!-- <UIcon name="i-lucide-key-round" class="size-3.5" /> -->
                   {{ $t("orderDetail.viewCardSecret") }}
                 </button>
               </div>
@@ -1195,7 +1195,7 @@ function handleApplyAfterSale() {
 function openAfterSaleDetail() {
   const id = orderDetail.value?.afterSale?.id;
   if (id) {
-    navigateTo({ path: "/after-sale", query: { afterSaleId: id } });
+    navigateTo(`/after-sale/${id}`);
   }
 }
 

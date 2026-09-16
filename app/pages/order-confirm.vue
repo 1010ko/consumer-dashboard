@@ -287,52 +287,96 @@
     <!-- Coupon picker -->
     <UModal v-model:open="showCouponModal" :title="$t('orderConfirm.selectCouponModalTitle')" :ui="{ content: 'max-w-md' }">
       <template #body>
-        <div v-if="availableCoupons.length" class="flex max-h-80 flex-col gap-2 overflow-y-auto">
+        <div class="flex flex-col gap-2.5">
+          <!-- Option: Do not use coupon -->
           <button
             type="button"
-            class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
-            :class="!selectedCoupon ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
+            class="group flex w-full items-center justify-between rounded-lg px-3 py-2 text-left border transition-all duration-150"
+            :class="!selectedCoupon ? 'border-accent/40 bg-accent/5' : 'border-white/[0.08] bg-[#141519] hover:border-white/20 hover:bg-[#181920]'"
             @click="selectCoupon(null)"
           >
-            <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-n8 text-n56">
-              <UIcon name="i-lucide-ban" class="size-4" />
-            </span>
-            <span class="flex-1 text-sm font-bold tracking-tight text-white">{{ $t('orderConfirm.doNotUseCoupon') }}</span>
-            <span
-              class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
-              :class="!selectedCoupon ? 'bg-accent ring-accent' : 'ring-n20'"
+            <div class="flex items-center gap-2.5">
+              <span
+                class="flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
+                :class="!selectedCoupon ? 'bg-accent/15 text-accent' : 'bg-white/5 text-n56 group-hover:text-white'"
+              >
+                <UIcon name="i-lucide-ban" class="size-3.5" />
+              </span>
+              <span
+                class="text-xs font-semibold transition-colors"
+                :class="!selectedCoupon ? 'text-white' : 'text-n72 group-hover:text-white'"
+              >
+                {{ $t('orderConfirm.doNotUseCoupon') }}
+              </span>
+            </div>
+            <div
+              class="flex size-4 shrink-0 items-center justify-center rounded-full border transition-all"
+              :class="!selectedCoupon ? 'border-accent bg-accent text-ink' : 'border-white/20 bg-white/5'"
             >
-              <span v-if="!selectedCoupon" class="size-1.5 rounded-full bg-ink" />
-            </span>
+              <UIcon v-if="!selectedCoupon" name="i-lucide-check" class="size-2.5 font-bold" />
+            </div>
           </button>
 
-          <button
-            v-for="c in availableCoupons"
-            :key="c.id"
-            type="button"
-            class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
-            :class="selectedCoupon?.id === c.id ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
-            @click="selectCoupon(c)"
-          >
-            <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-16 text-xs font-extrabold tabular-nums text-accent">
-              -{{ fmtBase(c.value) }}
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-bold tracking-tight text-white">{{ c.name }}</span>
-              <span class="block text-xs font-semibold text-n56">{{ c.condition }}</span>
-            </span>
-            <span
-              class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
-              :class="selectedCoupon?.id === c.id ? 'bg-accent ring-accent' : 'ring-n20'"
+          <!-- List of available coupons -->
+          <div v-if="availableCoupons.length" class="flex max-h-80 flex-col gap-2 overflow-y-auto pr-0.5">
+            <button
+              v-for="c in availableCoupons"
+              :key="c.id"
+              type="button"
+              class="group relative flex overflow-hidden rounded-lg border text-left transition-all duration-150"
+              :class="selectedCoupon?.id === c.id
+                ? 'border-accent bg-[#17171d] ring-1 ring-accent/30 shadow-md shadow-accent/5'
+                : 'border-white/[0.08] bg-[#121316] hover:border-white/20 hover:bg-[#15161a]'"
+              @click="selectCoupon(c)"
             >
-              <span v-if="selectedCoupon?.id === c.id" class="size-1.5 rounded-full bg-ink" />
-            </span>
-          </button>
-        </div>
+              <!-- Left stub with ticket cutouts -->
+              <div
+                class="relative flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-white/10 py-2 px-2 text-center transition-colors"
+                :class="selectedCoupon?.id === c.id ? 'bg-accent/10' : 'bg-white/[0.02] group-hover:bg-white/[0.04]'"
+              >
+                <!-- Perforation notches -->
+                <div class="absolute -top-1.5 -right-1.5 size-3 rounded-full bg-[#070708] border border-white/[0.08]" />
+                <div class="absolute -bottom-1.5 -right-1.5 size-3 rounded-full bg-[#070708] border border-white/[0.08]" />
 
-        <div v-else class="flex flex-col items-center justify-center py-10 text-center">
-          <UIcon name="i-lucide-ticket" class="mb-2 size-8 text-n32" />
-          <div class="text-sm font-semibold text-n56">{{ $t('orderConfirm.noAvailableCoupons') }}</div>
+                <!-- Amount -->
+                <div class="flex items-baseline justify-center text-accent tracking-tight">
+                  <span class="mr-0.5 text-xs font-extrabold">{{ c.symbol || '$' }}</span>
+                  <span class="text-xl font-black tabular-nums">{{ c.valueFormatted || c.value }}</span>
+                </div>
+
+                <!-- Condition -->
+                <span class="mt-0.5 text-[10px] font-medium text-n56 line-clamp-1 leading-tight">
+                  {{ c.condition }}
+                </span>
+              </div>
+
+              <!-- Right stub: info & checkmark -->
+              <div class="flex min-w-0 flex-1 items-center justify-between gap-2.5 p-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-xs font-bold text-white transition-colors group-hover:text-accent">
+                    {{ c.name }}
+                  </div>
+                  <div v-if="c.expiresAt" class="mt-1 flex items-center gap-1 text-[10px] font-medium text-n56">
+                    <UIcon name="i-lucide-clock" class="size-2.5 shrink-0 text-n48" />
+                    <span>{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</span>
+                  </div>
+                </div>
+
+                <!-- Radio / Checkmark -->
+                <div
+                  class="flex size-4 shrink-0 items-center justify-center rounded-full border transition-all"
+                  :class="selectedCoupon?.id === c.id ? 'border-accent bg-accent text-ink' : 'border-white/20 bg-white/5'"
+                >
+                  <UIcon v-if="selectedCoupon?.id === c.id" name="i-lucide-check" class="size-2.5 font-bold" />
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <div v-else class="flex flex-col items-center justify-center py-10 text-center">
+            <UIcon name="i-lucide-ticket" class="mb-2 size-8 text-n32" />
+            <div class="text-sm font-semibold text-n56">{{ $t('orderConfirm.noAvailableCoupons') }}</div>
+          </div>
         </div>
       </template>
     </UModal>
@@ -377,6 +421,7 @@
 
 <script setup lang="ts">
 import type { DescriptorField, ElementOption, SkuInfo } from '~/generated/api/consumer_bff.pb'
+import { formatDateTime } from '~/utils/money'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -661,15 +706,30 @@ async function fetchOrderCoupons() {
       })),
     })
     if (couponRes.items && couponRes.items.length > 0) {
-      availableCoupons.value = couponRes.items.map((c: any) => ({
-        id: c.userCouponId || c.couponId,
-        userCouponId: c.userCouponId,
-        name: c.title || c.name || t('orderConfirm.couponTitle'),
-        value: Number(c.valueAmount || 0) / 100,
-        condition: Number(c.thresholdAmount || 0) > 0
-          ? t('coupons.minSpend', { amount: `$${(Number(c.thresholdAmount) / 100).toFixed(2)}` })
-          : t('coupons.noThreshold'),
-      }))
+      availableCoupons.value = couponRes.items.map((c: any) => {
+        const currency = (c.valueCurrency || 'USD').toUpperCase()
+        const symbol = currencySymbolMap[currency] || '$'
+        const majorVal = Number(c.valueAmount || 0) / 100
+        const formattedVal = Number.isInteger(majorVal) ? String(majorVal) : majorVal.toFixed(2)
+        const minVal = Number(c.thresholdAmount || 0) / 100
+        const condition = minVal > 0
+          ? t('coupons.minSpend', { amount: `${symbol}${Number.isInteger(minVal) ? String(minVal) : minVal.toFixed(2)}` })
+          : t('coupons.noThreshold')
+
+        return {
+          id: c.userCouponId || c.couponId,
+          userCouponId: c.userCouponId,
+          couponId: c.couponId,
+          name: c.title || c.name || t('orderConfirm.couponTitle'),
+          value: majorVal,
+          valueFormatted: formattedVal,
+          symbol,
+          currency,
+          condition,
+          expiresAt: c.expiresAt,
+          couponType: c.couponType,
+        }
+      })
     } else {
       availableCoupons.value = []
     }

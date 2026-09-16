@@ -5,6 +5,10 @@ import type {
   CreateAfterSaleRequest,
   InitiateEvidenceUploadRequest,
   InitiateEvidenceUploadReply,
+  AddAfterSaleMessageRequest,
+  AfterSaleMessageReply,
+  ListAfterSaleMessagesRequest,
+  ListAfterSaleMessagesReply,
 } from '~/generated/api/consumer_bff.pb'
 
 /**
@@ -15,6 +19,8 @@ import type {
  *   POST /v1/consumer/after-sales                         申请售后
  *   GET  /v1/consumer/after-sales/{id}                    售后单详情
  *   POST /v1/consumer/after-sales/evidence:initiate       凭证上传（获取预签名 PUT URL）
+ *   POST /v1/consumer/after-sales/{id}/messages           售后举证沟通（用户发消息/举证）
+ *   GET  /v1/consumer/after-sales/{id}/messages           售后单会话消息列表
  */
 export function useAfterSaleApi() {
   const { get, post } = useApi()
@@ -52,5 +58,32 @@ export function useAfterSaleApi() {
     return post<InitiateEvidenceUploadReply>('/v1/consumer/after-sales/evidence:initiate', body)
   }
 
-  return { listAfterSales, createAfterSale, getAfterSale, initiateEvidenceUpload }
+  /**
+   * 售后举证沟通——用户发消息/持续举证：content 文字或 evidence 凭证图至少其一
+   * rpc AddAfterSaleMessage (AddAfterSaleMessageRequest) returns (AfterSaleMessageReply)
+   */
+  function addAfterSaleMessage(
+    afterSaleId: string,
+    body: { content?: string; evidence?: string[] }
+  ): Promise<AfterSaleMessageReply> {
+    return post<AfterSaleMessageReply>(`/v1/consumer/after-sales/${afterSaleId}/messages`, body)
+  }
+
+  /**
+   * 售后单会话消息（申请原因=第一条，之后用户举证与客服回复按时间正序）；凭证 URL 已回填。
+   * rpc ListAfterSaleMessages (ListAfterSaleMessagesRequest) returns (ListAfterSaleMessagesReply)
+   */
+  function listAfterSaleMessages(afterSaleId: string): Promise<ListAfterSaleMessagesReply> {
+    return get<ListAfterSaleMessagesReply>(`/v1/consumer/after-sales/${afterSaleId}/messages`)
+  }
+
+  return {
+    listAfterSales,
+    createAfterSale,
+    getAfterSale,
+    initiateEvidenceUpload,
+    addAfterSaleMessage,
+    listAfterSaleMessages,
+  }
 }
+
