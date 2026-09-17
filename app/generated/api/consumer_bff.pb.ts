@@ -1310,6 +1310,8 @@ export interface ProfileReply {
     | undefined;
   /** 默认接收信息 */
   deliveryInfo: DeliveryInfoReply | undefined;
+    /** 是否已设置支付密码（前端据此决定走「设置」还是「修改/校验」流程） */
+  paymentPasswordSet: boolean;
 }
 
 export interface OrderStats {

@@ -935,7 +935,9 @@ async function fetchData() {
   try {
     const p = await authApi.getProfile()
     profile.value = p
-    if ((p as any).hasPaymentPassword !== undefined) {
+    if (p.paymentPasswordSet !== undefined) {
+      hasPaymentPassword.value = Boolean(p.paymentPasswordSet)
+    } else if ((p as any).hasPaymentPassword !== undefined) {
       hasPaymentPassword.value = Boolean((p as any).hasPaymentPassword)
     } else if ((p as any).hasPayPassword !== undefined) {
       hasPaymentPassword.value = Boolean((p as any).hasPayPassword)
