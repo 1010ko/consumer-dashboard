@@ -2,11 +2,11 @@
   <div class="flex flex-col gap-10 desk:gap-14">
     <!-- 默认 Hero 固定为第一张，运营配置的 Banner 从第二张开始追加。 -->
     <section class="hero relative overflow-hidden">
-      <div v-if="loading" class="h-[260px] p-4 tab:h-[300px] tab:p-6 desk:h-[340px]">
+      <div v-if="loading" class="h-[330px] p-4 tab:h-[380px] tab:p-6 desk:h-[420px]">
         <div class="skeleton h-full w-full" />
       </div>
 
-      <div v-else class="relative h-[260px] tab:h-[300px] desk:h-[340px]">
+      <div v-else class="relative h-[330px] tab:h-[380px] desk:h-[420px]">
         <div
           v-show="activeBanner === 0"
           class="grid h-full items-center gap-6 p-5 tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10"
@@ -85,13 +85,7 @@
         </div>
       </div>
 
-      <!-- Stats strip 与轮播独立，切换时保持不动。 -->
-      <div class="grid grid-cols-3 divide-x divide-n8 border-t border-n8 bg-ink/40">
-        <div v-for="s in stats" :key="s.label" class="min-w-0 px-2 py-3 text-center min-[360px]:px-3 tab:px-8 tab:py-4 tab:text-left">
-          <div class="text-lg font-extrabold tracking-tight text-white tabular-nums desk:text-xl">{{ s.value }}</div>
-          <div class="truncate text-[11px] font-semibold text-n56 min-[360px]:text-xs">{{ s.label }}</div>
-        </div>
-      </div>
+
     </section>
 
     <!-- ── Categories ───────────────────────────────────────────────────── -->
@@ -252,11 +246,7 @@ const { categories } = useAppShell()
 const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
 const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
 
-const stats = computed(() => [
-  { value: '200+', label: t('home.stat1') },
-  { value: '1.2M', label: t('home.stat2') },
-  { value: '< 2 min', label: t('home.stat3') },
-])
+
 
 const perks = computed(() => [
   { icon: 'i-lucide-badge-check', title: t('home.perk1'), desc: t('home.perk1Desc') },
