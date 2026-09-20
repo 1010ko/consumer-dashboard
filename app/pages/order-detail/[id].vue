@@ -187,13 +187,18 @@
                     $t("common.standardSpec")
                   }}
                 </div>
+                <span
+                  v-if="item.deliveryForm === 'TOPUP'"
+                  class="badge badge--neutral mt-2"
+                >
+                  {{ $t("orderDetail.topupToAccount") }}
+                </span>
                 <button
-                  v-if="item.cardSecretViewStatus"
+                  v-else-if="item.cardSecretViewStatus"
                   class="btn btn--tonal btn--sm mt-2 gap-1.5"
                   @click="openSecretDialog(item)"
                 >
-                  <!-- <UIcon name="i-lucide-key-round" class="size-3.5" /> -->
-                  {{ $t("orderDetail.viewCardSecret") }}
+                  {{ deliveryActionLabel(item) }}
                 </button>
               </div>
               <div class="shrink-0 text-right">
@@ -474,11 +479,11 @@
     <!-- Card secret dialog -->
     <UModal
       v-model:open="secretDialogOpen"
-      :title="$t('orderDetail.viewCardSecret')"
+      :title="secretDialogTitle"
       :description="
         secretRevealed
-          ? (currentSecretData?.masked ? $t('orderDetail.cardSecretMaskedTip') : $t('orderDetail.cardSecretViewTip'))
-          : $t('orderDetail.cardSecretClickToView')
+          ? (currentSecretData?.masked ? secretMaskedTip : secretViewTip)
+          : secretClickToView
       "
       :ui="{ content: 'max-w-lg' }"
     >
@@ -486,7 +491,7 @@
         <div v-if="activeSecretItem" class="flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-n56">
-              {{ $t("orderDetail.cardSecretLabel") }}
+              {{ secretDialogLabel }}
               <span class="text-white">
                 {{
                   activeSecretItem.productName || orderDetail?.brief?.productName
@@ -516,7 +521,7 @@
                 v-if="currentCards.length > 1"
                 class="flex items-center justify-between text-xs font-bold text-n56"
               >
-                <span>{{ $t("orderDetail.cardSecretItemTitle", { index: cIdx + 1 }) }}</span>
+                <span>{{ secretItemTitle(cIdx + 1) }}</span>
                 <span v-if="card.expiresAt" class="text-[11px] font-normal tabular-nums text-n40">
                   {{ formatDateTime(card.expiresAt, false) }}
                 </span>
@@ -539,8 +544,36 @@
                 </button>
               </div>
 
+              <!-- Redeem URL -->
+              <div
+                v-if="isRedeemUrl"
+                class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm"
+              >
+                <a
+                  v-if="safeRedeemHref(card.cardSecret)"
+                  :href="safeRedeemHref(card.cardSecret)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="break-all font-bold text-yellow underline"
+                >
+                  {{ card.cardSecret }}
+                </a>
+                <span v-else class="break-all font-bold text-white select-all">{{ card.cardSecret }}</span>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--icon size-7 shrink-0 text-n56 hover:text-white"
+                  :aria-label="$t('common.copy')"
+                  @click="copyText(card.cardSecret)"
+                >
+                  <UIcon name="i-lucide-copy" class="size-4" />
+                </button>
+              </div>
+
               <!-- Card Secret Key -->
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm">
+              <div
+                v-else
+                class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm"
+              >
                 <span v-if="card.cardNo" class="shrink-0 text-xs text-n56">{{ $t("orderDetail.cardSecretKeyLabel") }}:</span>
                 <span class="break-all font-bold text-white select-all">{{ card.cardSecret }}</span>
                 <button
@@ -566,7 +599,7 @@
               v-if="activeSecretItem.cardSecretViewStatus !== 'unviewed'"
               class="text-xs font-semibold text-amber-400/90"
             >
-              {{ $t("orderDetail.cardSecretMaskedTip") }}
+              {{ secretMaskedTip }}
             </p>
           </div>
         </div>
@@ -594,7 +627,7 @@
             name="i-lucide-loader-circle"
             class="size-4 animate-spin"
           />
-          {{ $t("orderDetail.viewCardSecret") }}
+          {{ secretDialogTitle }}
         </button>
 
         <!-- 复制按钮：多张卡密展示复制全部，单张复制单个 -->
@@ -605,7 +638,11 @@
           @click="currentCards.length > 1 ? copyAllCards() : copyText(currentCards[0]?.cardSecret || '')"
         >
           <UIcon name="i-lucide-copy" class="size-4" />
-          {{ currentCards.length > 1 ? $t("orderDetail.copyAllCards") : $t("common.copy") }}
+          {{
+            currentCards.length > 1
+              ? $t(isRedeemUrl ? "orderDetail.copyAllLinks" : "orderDetail.copyAllCards")
+              : $t("common.copy")
+          }}
         </button>
       </template>
     </UModal>
@@ -718,6 +755,54 @@ const currentCards = computed<CardSecretItem[]>(() => {
 const secretRevealed = computed(
   () => !!currentSecretData.value && currentCards.value.length > 0,
 );
+const activeDeliveryForm = computed(
+  () =>
+    currentSecretData.value?.deliveryForm ||
+    activeSecretItem.value?.deliveryForm ||
+    "",
+);
+const isRedeemUrl = computed(() => activeDeliveryForm.value === "REDEEM_URL");
+const secretDialogTitle = computed(() =>
+  t(isRedeemUrl.value ? "orderDetail.viewRedeemLink" : "orderDetail.viewCardSecret"),
+);
+const secretDialogLabel = computed(() =>
+  t(isRedeemUrl.value ? "orderDetail.redeemLinkLabel" : "orderDetail.cardSecretLabel"),
+);
+const secretClickToView = computed(() =>
+  t(isRedeemUrl.value ? "orderDetail.redeemLinkClickToView" : "orderDetail.cardSecretClickToView"),
+);
+const secretViewTip = computed(() =>
+  t(isRedeemUrl.value ? "orderDetail.redeemLinkViewTip" : "orderDetail.cardSecretViewTip"),
+);
+const secretMaskedTip = computed(() =>
+  t(isRedeemUrl.value ? "orderDetail.redeemLinkMaskedTip" : "orderDetail.cardSecretMaskedTip"),
+);
+
+function deliveryActionLabel(item: ConsumerOrderItem) {
+  return t(
+    item.deliveryForm === "REDEEM_URL"
+      ? "orderDetail.viewRedeemLink"
+      : "orderDetail.viewCardSecret",
+  );
+}
+
+function secretItemTitle(index: number) {
+  return t(
+    isRedeemUrl.value
+      ? "orderDetail.redeemLinkItemTitle"
+      : "orderDetail.cardSecretItemTitle",
+    { index },
+  );
+}
+
+function safeRedeemHref(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
 
 // Items to render: API items, or a single synthetic row built from the brief
 const displayItems = computed<ConsumerOrderItem[]>(() => {
@@ -736,6 +821,7 @@ const displayItems = computed<ConsumerOrderItem[]>(() => {
       unitPrice: d.brief.totalAmount,
       currency: d.brief.totalCurrency,
       elementValues: "",
+      deliveryForm: "",
     },
   ];
 });
@@ -1022,7 +1108,10 @@ function copyAllCards() {
     }
     return `${prefix}${c.cardSecret}`;
   });
-  copyText(lines.join("\n"), t("orderDetail.allCardsCopied"));
+  copyText(
+    lines.join("\n"),
+    t(isRedeemUrl.value ? "orderDetail.allLinksCopied" : "orderDetail.allCardsCopied"),
+  );
 }
 
 /**

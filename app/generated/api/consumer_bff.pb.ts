@@ -456,6 +456,11 @@ export interface ConsumerOrderItem {
   currency: string;
   /** JSON 字符串，下单要素快照原样透传 */
   elementValues: string;
+  /**
+   * 交付形态快照：KEY_SINGLE|KEY_PAIR|REDEEM_URL|TOPUP。
+   * 前端据此显示卡密、兑换链接或直充结果；TOPUP 不展示“查看卡密”入口。
+   */
+  deliveryForm: string;
 }
 
 export interface CancelOrderRequest {
