@@ -103,6 +103,7 @@ const toast = useToast()
 
 const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
 const paymentNo = computed(() => (route.query.paymentNo as string) || '')
+const queryMethodCode = computed(() => (route.query.methodCode as string) || (route.query.paymentMethod as string) || '')
 
 const orderDetail = ref<any>(null)
 let pollTimer: any = null
@@ -119,7 +120,7 @@ watch(payPassword, (v) => {
 
 const isPasswordRequired = computed(() => {
   if (route.query.needPassword === '1') return true
-  const pm = (orderDetail.value?.paymentMethod || '').toUpperCase()
+  const pm = (queryMethodCode.value || orderDetail.value?.paymentMethod || '').toUpperCase()
   return pm === 'BALANCE'
 })
 
@@ -173,14 +174,24 @@ async function confirmPasswordPay() {
   payingWithPassword.value = true
   try {
     const countryCode = orderDetail.value?.region || 'US'
-    const methodCode = orderDetail.value?.paymentMethod || 'BALANCE'
-    const payInit = await orderApi.initiatePayment(orderNo.value, {
+    const methodCode = queryMethodCode.value || orderDetail.value?.paymentMethod || 'BALANCE'
+    const payReq = {
       orderNo: orderNo.value,
       methodCode,
       countryCode,
       returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
       paymentPassword: payPassword.value,
-    })
+    }
+    let payInit: any
+    try {
+      payInit = await orderApi.initiatePayment(orderNo.value, payReq)
+    } catch (err: any) {
+      if (['PAY_STATUS_INVALID', 'PAYMENT_EXISTS', 'ALREADY_EXISTS'].some(s => err.reason?.includes(s) || err.message?.includes(s))) {
+        payInit = await orderApi.switchPayMethod(orderNo.value, payReq)
+      } else {
+        throw err
+      }
+    }
     showPayPasswordModal.value = false
     if (payInit?.clientActionPayload) {
       window.open(payInit.clientActionPayload, '_blank')
@@ -204,7 +215,7 @@ async function handleGoToCashier() {
   if (!orderNo.value) return
 
   const countryCode = orderDetail.value?.region || 'US'
-  let methodCode: string = orderDetail.value?.paymentMethod || ''
+  let methodCode: string = queryMethodCode.value || orderDetail.value?.paymentMethod || ''
   if (!methodCode) {
     try {
       const res = await orderApi.listPayMethods(countryCode)
@@ -217,13 +228,23 @@ async function handleGoToCashier() {
   }
 
   try {
-    const payInit = await orderApi.initiatePayment(orderNo.value, {
+    const payReq = {
       orderNo: orderNo.value,
       methodCode,
       countryCode,
       returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
       paymentPassword: '',
-    })
+    }
+    let payInit: any
+    try {
+      payInit = await orderApi.initiatePayment(orderNo.value, payReq)
+    } catch (err: any) {
+      if (['PAY_STATUS_INVALID', 'PAYMENT_EXISTS', 'ALREADY_EXISTS'].some(s => err.reason?.includes(s) || err.message?.includes(s))) {
+        payInit = await orderApi.switchPayMethod(orderNo.value, payReq)
+      } else {
+        throw err
+      }
+    }
     if (payInit && payInit.clientActionPayload) {
       window.open(payInit.clientActionPayload, '_blank')
     } else {

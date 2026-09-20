@@ -976,7 +976,7 @@ async function handleConfirmPay() {
 
     // 需支付密码的方式：直接流转至 payment-processing 页面承接输入，提单页直接替换出栈
     if (currentMethod.value?.requiresPaymentPassword) {
-      router.replace(`/payment-processing?orderNo=${orderNo}&needPassword=1`)
+      router.replace(`/payment-processing?orderNo=${orderNo}&needPassword=1&methodCode=${encodeURIComponent(selectedPayment.value)}`)
       return
     }
 
@@ -1009,7 +1009,7 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
 
   if (payInit?.clientActionPayload) {
     window.open(payInit.clientActionPayload, '_blank')
-    router.replace(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}`)
+    router.replace(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}&methodCode=${encodeURIComponent(selectedPayment.value)}`)
     return
   }
   router.replace(`/payment-result?orderNo=${orderNo}&status=success`)
