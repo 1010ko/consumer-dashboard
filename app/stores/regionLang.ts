@@ -13,8 +13,16 @@ const LANG_COOKIE_KEY = 'user_lang'
 export function normalizeLocale(code?: string): string {
   if (!code) return 'zh-CN'
   const normalized = code.trim().toLowerCase().replace('_', '-')
-  if (normalized.startsWith('zh') || normalized === 'cn') {
+  // 仅将不带地区后缀的 zh / zh-cn / zh-hans 映射为 zh-CN，
+  // zh-TW / zh-HK 等繁体地区变体应原样保留，不能归并到 zh-CN
+  if (normalized === 'zh' || normalized === 'zh-cn' || normalized === 'zh-hans' || normalized === 'cn') {
     return 'zh-CN'
+  }
+  if (normalized === 'zh-tw' || normalized === 'zh-hant-tw') {
+    return 'zh-TW'
+  }
+  if (normalized === 'zh-hk' || normalized === 'zh-hant-hk') {
+    return 'zh-HK'
   }
   if (normalized.startsWith('en') || normalized === 'us') {
     return 'en-US'

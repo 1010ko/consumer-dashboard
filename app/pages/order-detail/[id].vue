@@ -863,6 +863,9 @@ function isTopupDeliverable(item?: ConsumerOrderItem | null): boolean {
   const anyItem = item as any;
   if (anyItem.deliveryForm === "TOPUP" || anyItem.kind === "topup" || anyItem.kind === "DIRECT") return true;
   if (anyItem.deliveryForm && ["KEY_SINGLE", "KEY_PAIR", "REDEEM_URL"].includes(anyItem.deliveryForm)) return false;
+  // cardSecretViewStatus 为空串 = 非发码型商品（直充等），详见 ConsumerOrderItem 注释
+  // 只在没有任何缓存数据时才以此为 fallback，避免误判
+  if (!cached && item.cardSecretViewStatus === "") return true;
   return false;
 }
 
