@@ -544,9 +544,9 @@
                 </button>
               </div>
 
-              <!-- Redeem URL -->
+              <!-- HTTP(S) credentials remain clickable without a dedicated delivery form. -->
               <div
-                v-if="isRedeemUrl"
+                v-if="safeRedeemHref(card.cardSecret)"
                 class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm"
               >
                 <a
@@ -640,7 +640,7 @@
           <UIcon name="i-lucide-copy" class="size-4" />
           {{
             currentCards.length > 1
-              ? $t(isRedeemUrl ? "orderDetail.copyAllLinks" : "orderDetail.copyAllCards")
+              ? $t("orderDetail.copyAllCards")
               : $t("common.copy")
           }}
         </button>
@@ -755,44 +755,28 @@ const currentCards = computed<CardSecretItem[]>(() => {
 const secretRevealed = computed(
   () => !!currentSecretData.value && currentCards.value.length > 0,
 );
-const activeDeliveryForm = computed(
-  () =>
-    currentSecretData.value?.deliveryForm ||
-    activeSecretItem.value?.deliveryForm ||
-    "",
-);
-const isRedeemUrl = computed(() => activeDeliveryForm.value === "REDEEM_URL");
 const secretDialogTitle = computed(() =>
-  t(isRedeemUrl.value ? "orderDetail.viewRedeemLink" : "orderDetail.viewCardSecret"),
+  t("orderDetail.viewCardSecret"),
 );
 const secretDialogLabel = computed(() =>
-  t(isRedeemUrl.value ? "orderDetail.redeemLinkLabel" : "orderDetail.cardSecretLabel"),
+  t("orderDetail.cardSecretLabel"),
 );
 const secretClickToView = computed(() =>
-  t(isRedeemUrl.value ? "orderDetail.redeemLinkClickToView" : "orderDetail.cardSecretClickToView"),
+  t("orderDetail.cardSecretClickToView"),
 );
 const secretViewTip = computed(() =>
-  t(isRedeemUrl.value ? "orderDetail.redeemLinkViewTip" : "orderDetail.cardSecretViewTip"),
+  t("orderDetail.cardSecretViewTip"),
 );
 const secretMaskedTip = computed(() =>
-  t(isRedeemUrl.value ? "orderDetail.redeemLinkMaskedTip" : "orderDetail.cardSecretMaskedTip"),
+  t("orderDetail.cardSecretMaskedTip"),
 );
 
-function deliveryActionLabel(item: ConsumerOrderItem) {
-  return t(
-    item.deliveryForm === "REDEEM_URL"
-      ? "orderDetail.viewRedeemLink"
-      : "orderDetail.viewCardSecret",
-  );
+function deliveryActionLabel(_item: ConsumerOrderItem) {
+  return t("orderDetail.viewCardSecret");
 }
 
 function secretItemTitle(index: number) {
-  return t(
-    isRedeemUrl.value
-      ? "orderDetail.redeemLinkItemTitle"
-      : "orderDetail.cardSecretItemTitle",
-    { index },
-  );
+  return t("orderDetail.cardSecretItemTitle", { index });
 }
 
 function safeRedeemHref(value: string) {
@@ -1108,10 +1092,7 @@ function copyAllCards() {
     }
     return `${prefix}${c.cardSecret}`;
   });
-  copyText(
-    lines.join("\n"),
-    t(isRedeemUrl.value ? "orderDetail.allLinksCopied" : "orderDetail.allCardsCopied"),
-  );
+  copyText(lines.join("\n"), t("orderDetail.allCardsCopied"));
 }
 
 /**

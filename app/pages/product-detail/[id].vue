@@ -83,37 +83,6 @@
           </div>
         </div>
 
-        <!-- Package contents -->
-        <section v-if="product.packageItems?.length" class="card order-3 min-w-0 p-5">
-          <h2 class="h-card mb-3 text-white">{{ $t('productDetail.packageContents') }}</h2>
-          <div class="grid gap-3 tab:grid-cols-2">
-            <div
-              v-for="item in product.packageItems"
-              :key="item.skuId"
-              class="flex min-w-0 items-center gap-3 rounded-xl bg-n4 p-3 ring-1 ring-inset ring-n8"
-            >
-              <div class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8">
-                <img
-                  v-if="item.coverImageUrl"
-                  :src="item.coverImageUrl"
-                  :alt="item.name"
-                  class="h-full w-full object-cover"
-                />
-                <UIcon v-else name="i-lucide-package" class="size-5 text-n32" />
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="truncate text-sm font-bold text-white">{{ item.name }}</div>
-                <div v-if="item.specName" class="mt-0.5 truncate text-xs font-semibold text-n72">
-                  {{ item.specName }}
-                </div>
-                <div class="mt-1 text-xs font-semibold text-n56">
-                  {{ $t('productDetail.packageQuantity', { count: item.quantity }) }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <!-- Description -->
         <div class="card order-4 min-w-0 p-5">
           <h2 class="h-card mb-3 text-white">{{ $t('productDetail.descriptionTitle') }}</h2>
