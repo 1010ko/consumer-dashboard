@@ -194,11 +194,12 @@
                   {{ $t("orderDetail.topupToAccount") }}
                 </span>
                 <button
-                  v-else-if="item.cardSecretViewStatus"
+                  v-if="shouldShowDeliverableButton(item)"
                   class="btn btn--tonal btn--sm mt-2 gap-1.5"
                   @click="openSecretDialog(item)"
                 >
-                  {{ deliveryActionLabel(item) }}
+                  <UIcon :name="getDeliverableIcon(item)" class="size-3.5" />
+                  {{ getDeliverableButtonText(item) }}
                 </button>
               </div>
               <div class="shrink-0 text-right">
@@ -476,14 +477,20 @@
       }}</NuxtLink>
     </div>
 
-    <!-- Card secret dialog -->
+    <!-- Card / Deliverable secret dialog -->
     <UModal
       v-model:open="secretDialogOpen"
-      :title="secretDialogTitle"
+      :title="
+        isCurrentTopup
+          ? $t('orderDetail.deliveryDetailTitle')
+          : $t('orderDetail.viewCardSecret')
+      "
       :description="
-        secretRevealed
-          ? (currentSecretData?.masked ? secretMaskedTip : secretViewTip)
-          : secretClickToView
+        isCurrentTopup
+          ? $t('orderDetail.topupDeliveredDesc')
+          : secretRevealed
+            ? (currentSecretData?.masked ? $t('orderDetail.cardSecretMaskedTip') : $t('orderDetail.cardSecretViewTip'))
+            : $t('orderDetail.cardSecretClickToView')
       "
       :ui="{ content: 'max-w-lg' }"
     >
@@ -491,7 +498,7 @@
         <div v-if="activeSecretItem" class="flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-n56">
-              {{ secretDialogLabel }}
+              {{ isCurrentTopup ? $t("orderDetail.deliveryDetailTitle") : $t("orderDetail.cardSecretLabel") }}
               <span class="text-white">
                 {{
                   activeSecretItem.productName || orderDetail?.brief?.productName
@@ -499,16 +506,128 @@
               </span>
             </span>
             <span
-              v-if="secretRevealed && currentCards.length > 1"
+              v-if="isCurrentTopup"
+              class="badge badge--success shrink-0"
+            >
+              {{ $t("orderDetail.deliveryFormDirect") }}
+            </span>
+            <span
+              v-else-if="isCurrentRedeemUrl"
+              class="badge badge--neutral shrink-0"
+            >
+              {{ $t("orderDetail.deliveryFormRedeemUrl") }}
+            </span>
+            <span
+              v-else-if="secretRevealed && currentCards.length > 1"
               class="badge badge--neutral shrink-0"
             >
               {{ $t("orderDetail.cardCountBadge", { count: currentCards.length }) }}
             </span>
           </div>
 
-          <!-- Cards list if revealed -->
+          <!-- Loading state -->
           <div
-            v-if="secretRevealed"
+            v-if="cardLoading[activeSecretItem.itemId]"
+            class="flex items-center justify-center py-10"
+          >
+            <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin text-accent" />
+          </div>
+
+          <!-- 1. 直充形态（无凭证）展示卡片 -->
+          <div v-else-if="isCurrentTopup" class="flex flex-col gap-3">
+            <div class="surface flex flex-col gap-2 rounded-xl border border-emerald-500/20 bg-emerald-950/10 p-4">
+              <div class="flex items-start gap-3">
+                <UIcon name="i-lucide-check-circle-2" class="mt-0.5 size-5 shrink-0 text-emerald-400" />
+                <div class="flex flex-col gap-1">
+                  <div class="text-sm font-bold text-white">
+                    {{ $t("orderDetail.topupDeliveredTitle") }}
+                  </div>
+                  <p class="text-xs text-n56 leading-relaxed">
+                    {{ $t("orderDetail.topupNotice") }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 充值账号及要素详情卡片 -->
+            <div class="surface flex flex-col gap-2.5 rounded-xl border border-n8/60 p-4 text-xs">
+              <div class="font-bold text-white mb-1">
+                {{ $t("orderDetail.topupElementsTitle") }}
+              </div>
+              
+              <!-- 接收账号 -->
+              <div class="flex items-center justify-between gap-3 py-1.5 border-b border-n8/40">
+                <span class="text-n56 shrink-0">{{ $t("orderDetail.receiverAccount") }}</span>
+                <span class="font-semibold text-white truncate select-all">
+                  {{ currentTopupElements['account'] || currentTopupElements['ACCOUNT'] || orderDetail?.accountInfo || '—' }}
+                </span>
+              </div>
+
+              <!-- 其它动态下单要素（区服、角色名等） -->
+              <template v-for="(val, key) in currentTopupElements" :key="key">
+                <div
+                  v-if="!['account', 'ACCOUNT', 'email', 'EMAIL'].includes(String(key)) && val"
+                  class="flex items-center justify-between gap-3 py-1.5 border-b border-n8/40"
+                >
+                  <span class="text-n56 shrink-0">{{ String(key).toUpperCase() }}</span>
+                  <span class="font-semibold text-white truncate select-all">{{ String(val) }}</span>
+                </div>
+              </template>
+
+              <!-- 交付完成时间 -->
+              <div class="flex items-center justify-between gap-3 py-1.5">
+                <span class="text-n56 shrink-0">{{ $t("orderDetail.orderTime") }}</span>
+                <span class="font-semibold text-white tabular-nums">
+                  {{ formatDateTime(orderDetail?.brief?.createdAt) }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 兑换链接形态展示卡片 -->
+          <div v-else-if="isCurrentRedeemUrl && secretRevealed" class="flex flex-col gap-2.5">
+            <div
+              v-for="(card, cIdx) in currentCards"
+              :key="cIdx"
+              class="surface relative flex flex-col gap-2 rounded-xl border border-n8/60 p-3.5"
+            >
+              <div class="text-xs font-bold text-n56">
+                {{ $t("orderDetail.redeemUrlDesc") }}
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm">
+                <a
+                  :href="card.cardSecret"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="break-all font-bold text-accent underline select-all hover:text-accent/80"
+                >
+                  {{ card.cardSecret }}
+                </a>
+              </div>
+              <div class="flex gap-2 mt-1">
+                <button
+                  type="button"
+                  class="btn btn--filled btn--sm flex-1 gap-1.5"
+                  @click="openUrlInNewTab(card.cardSecret)"
+                >
+                  <UIcon name="i-lucide-external-link" class="size-3.5" />
+                  {{ $t("orderDetail.openRedeemUrl") }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--tonal btn--sm flex-1 gap-1.5"
+                  @click="copyText(card.cardSecret)"
+                >
+                  <UIcon name="i-lucide-copy" class="size-3.5" />
+                  {{ $t("orderDetail.copyRedeemUrl") }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 卡密已揭晓形态 -->
+          <div
+            v-else-if="secretRevealed"
             class="flex max-h-[60vh] flex-col gap-2.5 overflow-y-auto"
           >
             <div
@@ -588,7 +707,7 @@
             </div>
           </div>
 
-          <!-- Masked placeholder if NOT revealed -->
+          <!-- 4. 未揭晓的卡密形态占位（Masked placeholder if NOT revealed） -->
           <div v-else class="flex flex-col gap-2">
             <div
               class="surface p-5 text-center font-mono text-lg tracking-widest text-n48 select-none"
@@ -614,36 +733,35 @@
           {{ $t("common.close") }}
         </button>
 
-        <!-- 查看卡密按钮：未揭晓时始终允许尝试拉取，不再受限于 unviewed -->
-        <button
-          v-if="activeSecretItem && !secretRevealed"
-          type="button"
-          class="btn btn--filled btn--md flex-1 gap-1.5"
-          :disabled="cardLoading[activeSecretItem.itemId]"
-          @click="viewCardSecret(activeSecretItem.itemId)"
-        >
-          <UIcon
-            v-if="cardLoading[activeSecretItem.itemId]"
-            name="i-lucide-loader-circle"
-            class="size-4 animate-spin"
-          />
-          {{ secretDialogTitle }}
-        </button>
+        <!-- 直充形态下不展示查看卡密/复制卡密按钮 -->
+        <template v-if="!isCurrentTopup && !isCurrentRedeemUrl">
+          <!-- 查看卡密按钮：未揭晓时始终允许尝试拉取，不再受限于 unviewed -->
+          <button
+            v-if="activeSecretItem && !secretRevealed"
+            type="button"
+            class="btn btn--filled btn--md flex-1 gap-1.5"
+            :disabled="cardLoading[activeSecretItem.itemId]"
+            @click="viewCardSecret(activeSecretItem.itemId)"
+          >
+            <UIcon
+              v-if="cardLoading[activeSecretItem.itemId]"
+              name="i-lucide-loader-circle"
+              class="size-4 animate-spin"
+            />
+            {{ $t("orderDetail.viewCardSecret") }}
+          </button>
 
-        <!-- 复制按钮：多张卡密展示复制全部，单张复制单个 -->
-        <button
-          v-else-if="activeSecretItem && secretRevealed"
-          type="button"
-          class="btn btn--filled btn--md flex-1 gap-1.5"
-          @click="currentCards.length > 1 ? copyAllCards() : copyText(currentCards[0]?.cardSecret || '')"
-        >
-          <UIcon name="i-lucide-copy" class="size-4" />
-          {{
-            currentCards.length > 1
-              ? $t("orderDetail.copyAllCards")
-              : $t("common.copy")
-          }}
-        </button>
+          <!-- 复制按钮：多张卡密展示复制全部，单张复制单个 -->
+          <button
+            v-else-if="activeSecretItem && secretRevealed"
+            type="button"
+            class="btn btn--filled btn--md flex-1 gap-1.5"
+            @click="currentCards.length > 1 ? copyAllCards() : copyText(currentCards[0]?.cardSecret || '')"
+          >
+            <UIcon name="i-lucide-copy" class="size-4" />
+            {{ currentCards.length > 1 ? $t("orderDetail.copyAllCards") : $t("common.copy") }}
+          </button>
+        </template>
       </template>
     </UModal>
 
@@ -729,11 +847,13 @@ watch(payPassword, (value) => {
 interface ItemCardSecretData {
   cards: CardSecretItem[];
   deliveryForm?: string;
+  kind?: string;
+  elementValues?: string;
   viewStatus?: string;
   masked?: boolean;
 }
 
-// 卡密逻辑
+// 卡密与交付详情逻辑
 const itemCardSecrets = ref<Record<string, ItemCardSecretData>>({});
 const cardLoading = ref<Record<string, boolean>>({});
 const secretDialogOpen = ref(false);
@@ -785,6 +905,105 @@ function safeRedeemHref(value: string) {
     return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
   } catch {
     return "";
+  }
+}
+
+// 解析要素快照 JSON
+function parseElementValues(rawJson?: string): Record<string, any> {
+  if (!rawJson) return {};
+  try {
+    const parsed = JSON.parse(rawJson);
+    if (typeof parsed === "object" && parsed !== null) return parsed;
+  } catch {}
+  return {};
+}
+
+// 判断特定 item 是否为直充（非卡密，无凭证）
+function isTopupDeliverable(item?: ConsumerOrderItem | null): boolean {
+  if (!item) return false;
+  const cached = itemCardSecrets.value[item.itemId];
+  if (cached) {
+    if (cached.deliveryForm === "TOPUP" || cached.kind === "topup" || cached.kind === "DIRECT") return true;
+    if (cached.deliveryForm && ["KEY_SINGLE", "KEY_PAIR", "REDEEM_URL"].includes(cached.deliveryForm)) return false;
+  }
+  const anyItem = item as any;
+  if (anyItem.deliveryForm === "TOPUP" || anyItem.kind === "topup" || anyItem.kind === "DIRECT") return true;
+  if (anyItem.deliveryForm && ["KEY_SINGLE", "KEY_PAIR", "REDEEM_URL"].includes(anyItem.deliveryForm)) return false;
+  // cardSecretViewStatus 为空串 = 非发码型商品（直充等），详见 ConsumerOrderItem 注释
+  // 只在没有任何缓存数据时才以此为 fallback，避免误判
+  if (!cached && item.cardSecretViewStatus === "") return true;
+  return false;
+}
+
+// 判断特定 item 是否为兑换链接
+function isRedeemUrlDeliverable(item?: ConsumerOrderItem | null): boolean {
+  if (!item) return false;
+  const cached = itemCardSecrets.value[item.itemId];
+  if (cached?.deliveryForm === "REDEEM_URL") return true;
+  const anyItem = item as any;
+  return anyItem.deliveryForm === "REDEEM_URL";
+}
+
+// 当前激活 item 是否为直充
+const isCurrentTopup = computed(() => {
+  if (!activeSecretItem.value) return false;
+  if (currentSecretData.value) {
+    if (currentSecretData.value.deliveryForm === "TOPUP" || currentSecretData.value.kind === "topup" || currentSecretData.value.kind === "DIRECT") {
+      return true;
+    }
+    if (
+      currentCards.value.length === 0 &&
+      !currentSecretData.value.cards?.length &&
+      !["KEY_SINGLE", "KEY_PAIR", "REDEEM_URL"].includes(currentSecretData.value.deliveryForm || "")
+    ) {
+      return true;
+    }
+  }
+  return isTopupDeliverable(activeSecretItem.value);
+});
+
+// 当前激活 item 是否为兑换链接
+const isCurrentRedeemUrl = computed(() => {
+  if (!activeSecretItem.value) return false;
+  return currentSecretData.value?.deliveryForm === "REDEEM_URL" || isRedeemUrlDeliverable(activeSecretItem.value);
+});
+
+// 获取当前直充要素对象
+const currentTopupElements = computed(() => {
+  const raw = currentSecretData.value?.elementValues || activeSecretItem.value?.elementValues || "";
+  return parseElementValues(raw);
+});
+
+// 是否展示交付按钮
+function shouldShowDeliverableButton(item: ConsumerOrderItem): boolean {
+  if (item.cardSecretViewStatus) return true;
+  const status = (orderDetail.value?.brief?.status || "").toLowerCase();
+  if (["paid", "completed", "completed_abnormal", "pending_complete"].includes(status)) {
+    return true;
+  }
+  return false;
+}
+
+// 交付按钮文案
+function getDeliverableButtonText(item: ConsumerOrderItem): string {
+  if (isTopupDeliverable(item)) {
+    return t("orderDetail.viewDeliveryDetail");
+  }
+  return t("orderDetail.viewCardSecret");
+}
+
+// 交付按钮图标
+function getDeliverableIcon(item: ConsumerOrderItem): string {
+  if (isTopupDeliverable(item)) {
+    return "i-lucide-package-check";
+  }
+  return "i-lucide-key-round";
+}
+
+function openUrlInNewTab(url: string) {
+  if (!url) return;
+  if (import.meta.client) {
+    window.open(url, "_blank");
   }
 }
 
@@ -1010,18 +1229,18 @@ async function fetchOrderDetail() {
   }
 }
 
-function openSecretDialog(item: ConsumerOrderItem) {
+async function openSecretDialog(item: ConsumerOrderItem) {
   activeSecretItem.value = item;
   const oId = orderDetail.value?.brief?.orderId || orderId.value;
   const key = getCachedSecretKey(oId, item.itemId);
 
-  // 如果内存中没有，尝试从 localStorage 恢复缓存（已查看过的卡密不会因刷新而丢失）
+  // 如果内存中没有，尝试从 localStorage 恢复缓存（已查看过的交付物不会因刷新而丢失）
   if (!itemCardSecrets.value[item.itemId] && import.meta.client) {
     try {
       const cached = localStorage.getItem(key);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed && Array.isArray(parsed.cards) && parsed.cards.length > 0) {
+        if (parsed) {
           itemCardSecrets.value[item.itemId] = parsed;
         }
       }
@@ -1031,6 +1250,11 @@ function openSecretDialog(item: ConsumerOrderItem) {
   }
 
   secretDialogOpen.value = true;
+
+  // 如果尚未拉取过，或为直充形态，自动静默触发拉取交付详情，免去脱敏占位符困扰
+  if (!itemCardSecrets.value[item.itemId] || isTopupDeliverable(item)) {
+    await viewCardSecret(item.itemId);
+  }
 }
 
 async function viewCardSecret(itemId: string) {
@@ -1050,6 +1274,8 @@ async function viewCardSecret(itemId: string) {
     const secretData: ItemCardSecretData = {
       cards,
       deliveryForm: res.deliveryForm,
+      kind: res.kind,
+      elementValues: res.elementValues,
       viewStatus: res.viewStatus,
       masked: res.masked,
     };
@@ -1057,7 +1283,7 @@ async function viewCardSecret(itemId: string) {
     itemCardSecrets.value[itemId] = secretData;
 
     // 持久化存储到 localStorage，避免刷新后无法查看
-    if (import.meta.client && cards.length > 0) {
+    if (import.meta.client) {
       try {
         const key = getCachedSecretKey(oId, itemId);
         localStorage.setItem(key, JSON.stringify(secretData));

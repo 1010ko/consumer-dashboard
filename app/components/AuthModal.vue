@@ -142,6 +142,7 @@
               <UIcon :name="showRegPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="size-4" />
             </button>
           </div>
+          <PasswordStrengthIndicator :password="regForm.password" />
         </div>
 
         <div>
@@ -233,6 +234,7 @@
               <UIcon :name="showForgotPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="size-4" />
             </button>
           </div>
+          <PasswordStrengthIndicator :password="forgotForm.newPassword" />
         </div>
 
         <div>
@@ -398,6 +400,16 @@ async function handleRegister() {
     errorMsg.value = t('login.emailInvalid')
     return
   }
+  if (regForm.password.length < 6 || regForm.password.length > 20) {
+    errorMsg.value = t('login.passwordLength')
+    return
+  }
+  const hasLetter = /[a-zA-Z]/.test(regForm.password)
+  const hasNumber = /\d/.test(regForm.password)
+  if (!hasLetter || !hasNumber) {
+    errorMsg.value = t('login.passwordRuleError')
+    return
+  }
   if (regForm.password !== regForm.confirmPassword) {
     errorMsg.value = t('login.passwordMismatch')
     return
@@ -491,6 +503,16 @@ async function handleResetPassword() {
     errorMsg.value = t('login.accountRequired')
     return
   }
+  if (forgotForm.newPassword.length < 6 || forgotForm.newPassword.length > 20) {
+    errorMsg.value = t('login.passwordLength')
+    return
+  }
+  const hasForgotLetter = /[a-zA-Z]/.test(forgotForm.newPassword)
+  const hasForgotNumber = /\d/.test(forgotForm.newPassword)
+  if (!hasForgotLetter || !hasForgotNumber) {
+    errorMsg.value = t('login.passwordRuleError')
+    return
+  }
   if (forgotForm.newPassword !== forgotForm.confirmPassword) {
     errorMsg.value = t('login.passwordMismatch')
     return
@@ -579,5 +601,11 @@ onMounted(syncFromRoute)
 <style scoped>
 .form-height-wrapper {
   will-change: height;
+}
+
+/* 隐藏 Edge/IE 等浏览器原生密码框自带的显示/隐藏眼睛与清除按钮 */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
 }
 </style>

@@ -232,6 +232,11 @@ img[src*="logo"] {
   .field {
     @apply w-full h-12 rounded-xl bg-n8 px-4 text-sm font-medium text-white placeholder:text-n56 outline-none ring-1 ring-inset ring-transparent transition-[background-color,box-shadow] duration-150 focus:bg-n12 focus:ring-n20 disabled:opacity-40;
   }
+  /* 隐藏 Edge/IE 等浏览器原生密码框自带的显示/隐藏眼睛与清除按钮 */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   select.field {
     @apply appearance-none pr-10 cursor-pointer;
   }
