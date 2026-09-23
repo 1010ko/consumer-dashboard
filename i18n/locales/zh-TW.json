@@ -495,6 +495,7 @@
     "topupAccountLabel": "儲值賬號",
     "topupNotice": "本商品為賬號直充模式，無需卡密憑證。權益已由系統自動儲值，請登入對應平臺或遊戲查驗到賬情況。",
     "topupElementsTitle": "下單要素資訊",
+    "legacyDefaultServer": "舊版下單頁自動附帶了「亞服」，此處不將其當作真實選擇；原始訂單記錄未修改。",
     "openRedeemUrl": "開啟兌換連結",
     "copyRedeemUrl": "複製兌換連結",
     "redeemUrlCopied": "兌換連結已複製",
@@ -529,6 +530,7 @@
   "orderConfirm": {
     "title": "確認訂單",
     "rechargeInfoTitle": "儲值資訊確認",
+    "elementsUnavailable": "下單要素暫不可用，請重試後再下單",
     "editInfo": "編輯資訊",
     "notFilled": "未填寫",
     "confirmNotice": "請確認儲值資訊正確，儲值將傳送至上述資訊，無法撤回",
@@ -771,6 +773,7 @@
     "providerVerification": "服務商校驗",
     "operationFailed": "操作失敗",
     "loadFailed": "獲取商品詳情失敗",
+    "elementsUnavailable": "下單要素或選項暫不可用，請重試後再購買",
     "selectPlaceholder": "請選擇",
     "selectOptionalPlaceholder": "請選擇 (可選)",
     "accountInputPlaceholder": "請輸入您的遊戲賬號 / QQ / 微訊號",

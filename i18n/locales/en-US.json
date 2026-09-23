@@ -496,6 +496,7 @@
     "topupAccountLabel": "Recharge Account",
     "topupNotice": "This product is delivered via direct account recharge with no card code. Entitlements have been credited, please log in to your target platform to verify.",
     "topupElementsTitle": "Order Element Details",
+    "legacyDefaultServer": "Old checkout added “Asia” automatically. It is not shown as a confirmed delivery choice; the original order remains unchanged.",
     "openRedeemUrl": "Open Redeem Link",
     "copyRedeemUrl": "Copy Redeem Link",
     "redeemUrlCopied": "Redeem link copied",
@@ -530,6 +531,7 @@
   "orderConfirm": {
     "title": "Confirm Order",
     "rechargeInfoTitle": "Top-up Information Confirmation",
+    "elementsUnavailable": "Order fields are unavailable. Retry before placing an order.",
     "editInfo": "Edit Info",
     "notFilled": "Not provided",
     "confirmNotice": "Please ensure top-up info is correct; delivery to above info cannot be reversed",
@@ -772,6 +774,7 @@
     "providerVerification": "Provider Verification",
     "operationFailed": "Operation failed",
     "loadFailed": "Failed to load product details",
+    "elementsUnavailable": "Order fields or choices are unavailable. Retry before purchasing.",
     "selectPlaceholder": "Select",
     "selectOptionalPlaceholder": "Select (Optional)",
     "accountInputPlaceholder": "Enter your game account / QQ / WeChat ID",

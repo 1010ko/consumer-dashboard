@@ -554,6 +554,9 @@
               <div class="font-bold text-white mb-1">
                 {{ $t("orderDetail.topupElementsTitle") }}
               </div>
+              <p v-if="currentTopupSnapshot.legacyDefaultServer" class="text-xs text-amber-300">
+                {{ $t("orderDetail.legacyDefaultServer") }}
+              </p>
               
               <!-- 接收账号 -->
               <div class="flex items-center justify-between gap-3 py-1.5 border-b border-n8/40">
@@ -570,7 +573,7 @@
                   class="flex items-center justify-between gap-3 py-1.5 border-b border-n8/40"
                 >
                   <span class="text-n56 shrink-0">{{ String(key).toUpperCase() }}</span>
-                  <span class="font-semibold text-white truncate select-all">{{ String(val) }}</span>
+                  <span class="font-semibold text-white truncate select-all">{{ elementDisplayValue(val) }}</span>
                 </div>
               </template>
 
@@ -816,6 +819,7 @@ import type {
   InitiatePaymentReply,
   OrderDetailReply,
 } from "~/generated/api/consumer_bff.pb";
+import { elementDisplayValue, visibleOrderElements } from "~/utils/order-elements";
 
 definePageMeta({ middleware: "auth" });
 
@@ -969,10 +973,11 @@ const isCurrentRedeemUrl = computed(() => {
 });
 
 // 获取当前直充要素对象
-const currentTopupElements = computed(() => {
+const currentTopupSnapshot = computed(() => {
   const raw = currentSecretData.value?.elementValues || activeSecretItem.value?.elementValues || "";
-  return parseElementValues(raw);
+  return visibleOrderElements(parseElementValues(raw));
 });
+const currentTopupElements = computed(() => currentTopupSnapshot.value.elements);
 
 // 是否展示交付按钮
 function shouldShowDeliverableButton(item: ConsumerOrderItem): boolean {

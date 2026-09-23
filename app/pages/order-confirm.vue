@@ -80,6 +80,12 @@
         <div class="card p-5">
           <h2 class="h-card mb-4 text-white">{{ $t('orderConfirm.rechargeInfoTitle') }}</h2>
 
+          <p v-if="descriptorFailed && !isExistingOrder" class="mb-4 text-sm text-red-hover">
+            {{ $t('orderConfirm.elementsUnavailable') }}
+            <button type="button" class="btn btn--tonal btn--sm ml-2" @click="loadData">
+              {{ $t('common.retry') }}
+            </button>
+          </p>
           <div class="flex flex-col gap-4">
             <div v-for="field in activeFields" :key="field.atomCode">
               <label class="label">
@@ -392,6 +398,7 @@
 <script setup lang="ts">
 import type { DescriptorField, ElementOption, SkuInfo } from '~/generated/api/consumer_bff.pb'
 import { formatDateTime } from '~/utils/money'
+import { pickOrderElements } from '~/utils/order-elements'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -411,13 +418,14 @@ const isGuest = computed(() => !authStore.token)
 
 const items = ref<any[]>([])
 const gameAccount = ref('')
-const selectedServer = ref('亚服')
+const selectedServer = ref('')
 const emailInput = ref('')
 const remark = ref('')
 /** 通知邮箱：游客必填（用于接收订单/卡密邮件），已登录用户预填账号邮箱、选填 */
 const notifyEmail = ref('')
 const dynamicElements = ref<Record<string, string>>({})
 const descriptorFields = ref<DescriptorField[]>([])
+const descriptorFailed = ref(false)
 const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
 
 // Country/Region Selector
@@ -468,46 +476,21 @@ interface ActiveFieldItem {
   label: string;
   required: boolean;
   control: string;
+  optionsMode: string;
 }
 
 const activeFields = computed<ActiveFieldItem[]>(() => {
-  if (descriptorFields.value.length > 0) {
-    return descriptorFields.value.map(f => ({
-      atomCode: f.atomCode,
-      label: getFieldLabel(f.atomCode),
-      required: f.required,
-      control: f.control,
-    }))
-  }
-
-  // Fallback: build from dynamicElements or query parameters
-  const list: ActiveFieldItem[] = []
-  const allKeys = new Set<string>([
-    ...Object.keys(dynamicElements.value),
-    ...(route.query.account ? ['ACCOUNT'] : []),
-    ...(route.query.email ? ['EMAIL'] : []),
-    ...(route.query.server ? ['SERVER'] : []),
-  ])
-
-  if (allKeys.size === 0) {
-    list.push({ atomCode: 'EMAIL', label: t('orderConfirm.atomEmail'), required: true, control: 'TEXT' })
-    return list
-  }
-
-  allKeys.forEach(key => {
-    list.push({
-      atomCode: key,
-      label: getFieldLabel(key),
-      required: key === 'ACCOUNT' || key === 'EMAIL',
-      control: key === 'SERVER' || key === 'REGION' ? 'SELECT' : 'TEXT',
-    })
-  })
-
-  return list
+  return descriptorFields.value.map(f => ({
+    atomCode: f.atomCode,
+    label: getFieldLabel(f.atomCode),
+    required: f.required,
+    control: f.control,
+    optionsMode: f.optionsMode,
+  }))
 })
 
 function isSelectField(field: ActiveFieldItem): boolean {
-  return field.control === 'SELECT' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
+  return field.control === 'SELECT' || field.optionsMode === 'LOOKUP' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
 }
 
 function getFieldValue(atomCode: string): string {
@@ -550,15 +533,6 @@ function getFieldOptions(field: any) {
   const opts = elementOptionsMap.value[field.atomCode] || []
   if (opts.length > 0) {
     return opts.map((opt: any) => ({ label: opt.nativeName || opt.value, value: opt.value }))
-  }
-  if (field.atomCode === 'SERVER' || field.atomCode === 'REGION') {
-    return [
-      { label: 'Asia', value: '亚服' },
-      { label: 'China', value: '国服' },
-      { label: 'America', value: '美服' },
-      { label: 'Europe', value: '欧服' },
-      { label: 'HK/TW/MO', value: '港澳台服' },
-    ]
   }
   return []
 }
@@ -811,21 +785,28 @@ function onQtyInput(item: any, e: Event) {
 async function loadData() {
   loading.value = true
 
-  // Auto fill account, email & server from query or auth user
-  gameAccount.value = (route.query.account as string) || authStore.user?.phone || ''
+  // Only a choice carried from the product form may prefill a business account.
+  gameAccount.value = (route.query.account as string) || ''
   emailInput.value = (route.query.email as string) || authStore.user?.email || ''
-  selectedServer.value = (route.query.server as string) || '亚服'
+  selectedServer.value = (route.query.server as string) || ''
   // 通知邮箱预填：已登录取 profile 邮箱，游客留空待用户手动填写
-  notifyEmail.value = authStore.user?.email || (route.query.notifyEmail as string) || ''
+  notifyEmail.value = (route.query.notifyEmail as string) || authStore.user?.email || ''
 
   if (route.query.elements) {
     try {
       const parsed = JSON.parse(route.query.elements as string)
-      dynamicElements.value = parsed
-      if (parsed.ACCOUNT && !gameAccount.value) gameAccount.value = parsed.ACCOUNT
-      if (parsed.EMAIL && !emailInput.value) emailInput.value = parsed.EMAIL
-      if (parsed.SERVER && !selectedServer.value) selectedServer.value = parsed.SERVER
-    } catch {}
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('invalid checkout elements')
+      }
+      dynamicElements.value = Object.fromEntries(
+        Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+      )
+      if (dynamicElements.value.ACCOUNT && !gameAccount.value) gameAccount.value = dynamicElements.value.ACCOUNT
+      if (dynamicElements.value.EMAIL && !emailInput.value) emailInput.value = dynamicElements.value.EMAIL
+      if (dynamicElements.value.SERVER && !selectedServer.value) selectedServer.value = dynamicElements.value.SERVER
+    } catch {
+      toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+    }
   }
 
   const productId = route.query.productId as string
@@ -839,7 +820,11 @@ async function loadData() {
         productApi.getOrderElementDescriptor(productId).catch(() => null),
       ])
 
-      if (elementDescRes && elementDescRes.fields && elementDescRes.fields.length > 0) {
+      if (!elementDescRes || !Array.isArray(elementDescRes.fields)) {
+        descriptorFailed.value = true
+        descriptorFields.value = []
+      } else {
+        descriptorFailed.value = false
         descriptorFields.value = elementDescRes.fields
         for (const field of elementDescRes.fields) {
           if (field.optionsMode === 'LOOKUP') {
@@ -847,15 +832,12 @@ async function loadData() {
               const optRes = await productApi.getElementOptions(productId, field.atomCode)
               if (optRes && optRes.items && optRes.items.length > 0) {
                 elementOptionsMap.value[field.atomCode] = optRes.items
-                if (!getFieldValue(field.atomCode)) {
-                  setFieldValue(field.atomCode, optRes.items[0]?.value || '')
-                }
               }
-            } catch {}
+            } catch {
+              toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+            }
           }
         }
-      } else {
-        descriptorFields.value = []
       }
 
       let targetSku: SkuInfo | undefined
@@ -922,12 +904,13 @@ async function ensureOrderNo(): Promise<string> {
   const existingNo = (route.query.orderNo as string) || (route.query.orderId as string) || pendingOrderNo.value || ''
   if (existingNo) return existingNo
 
+  const elements = pickOrderElements(activeFields.value, getFieldValue)
   const orderRes = await orderApi.createOrder({
     productId: items.value[0]?.productId || '',
     skuId: items.value[0]?.skuId || '',
     quantity: items.value[0]?.quantity || 1,
-    accountInfo: gameAccount.value || emailInput.value,
-    email: emailInput.value || authStore.user?.email || '',
+    accountInfo: elements.ACCOUNT || '',
+    email: elements.EMAIL || '',
     region: regionLangStore.region,
     paymentMethod: selectedPayment.value,
     couponId: selectedCoupon.value?.userCouponId || selectedCoupon.value?.id || '',
@@ -941,12 +924,7 @@ async function ensureOrderNo(): Promise<string> {
       productId: i.productId,
       skuId: i.skuId || i.productId,
       qty: i.quantity,
-      elementValues: JSON.stringify({
-        account: gameAccount.value,
-        server: selectedServer.value,
-        email: emailInput.value,
-        ...dynamicElements.value,
-      }),
+      elementValues: JSON.stringify(elements),
     })),
   })
 
@@ -957,10 +935,20 @@ async function ensureOrderNo(): Promise<string> {
 
 /** 5b. 确认支付：需要验密的方式先弹支付密码框 */
 async function handleConfirmPay() {
-  for (const field of activeFields.value) {
-    if (field.required && !getFieldValue(field.atomCode)) {
-      toast.add({ title: t('orderConfirm.pleaseFillField', { label: field.label }), color: 'warning', icon: 'i-lucide-triangle-alert' })
+  if (!isExistingOrder.value && !pendingOrderNo.value) {
+    if (descriptorFailed.value) {
+      toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
       return
+    }
+    for (const field of activeFields.value) {
+      if (field.required && isSelectField(field) && getFieldOptions(field).length === 0) {
+        toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+        return
+      }
+      if (field.required && !getFieldValue(field.atomCode).trim()) {
+        toast.add({ title: t('orderConfirm.pleaseFillField', { label: field.label }), color: 'warning', icon: 'i-lucide-triangle-alert' })
+        return
+      }
     }
   }
 

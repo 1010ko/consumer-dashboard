@@ -229,28 +229,15 @@
             </div>
           </div>
 
-          <!--
-            账号输入框**只在描述符没取到时**兜底出现。
-            商品本身没有下单要素（卡密类 COMBO_NONE）时不该显示它——买一张礼品卡不需要游戏账号。
-          -->
-          <div v-else-if="descriptorFailed" class="flex flex-col gap-4">
-            <div>
-              <label class="label" for="el-fallback-account">
-                {{ $t('productDetail.gameAccount') }} <span class="text-red-hover">*</span>
-              </label>
-              <input
-                id="el-fallback-account"
-                v-model="gameAccount"
-                type="text"
-                :placeholder="$t('productDetail.accountPlaceholder')"
-                class="field"
-              />
-              <p class="mt-1.5 text-xs font-semibold text-n56">{{ $t('productDetail.accountNotice') }}</p>
-            </div>
+          <div v-else-if="descriptorFailed" class="flex items-center gap-3 text-sm text-red-hover">
+            <span>{{ $t('productDetail.elementsUnavailable') }}</span>
+            <button type="button" class="btn btn--tonal btn--sm" @click="fetchDetail">
+              {{ $t('common.retry') }}
+            </button>
           </div>
 
-          <!-- 接收邮箱：仅在动态要素描述符未包含 EMAIL 时作为辅助选填项出现，避免重复 -->
-          <div v-if="!hasEmailInDescriptor" class="mt-4">
+          <!-- 通知邮箱不属于下单要素；业务 EMAIL 只在描述符声明时提交。 -->
+          <div v-if="!hasEmailInDescriptor && !descriptorFailed" class="mt-4">
             <label class="label" for="el-fallback-email">{{ $t('productDetail.emailOptional') }}</label>
             <input
               id="el-fallback-email"
@@ -309,6 +296,7 @@
 <script setup lang="ts">
 import type { ConsumerProductDetailReply, DescriptorField, ElementOption, ProductCard, SkuInfo } from '~/generated/api/consumer_bff.pb'
 import { formatMoney } from '~/utils/money'
+import { pickOrderElements } from '~/utils/order-elements'
 
 type ProductDetail = ConsumerProductDetailReply
 
@@ -335,11 +323,7 @@ const favLoading = ref(false)
 // 动态下单要素描述符 state (getOrderElementDescriptor & getElementOptions)
 const descriptorFields = ref<DescriptorField[]>([])
 /**
- * 描述符**没取到**（接口失败），区别于「商品本来就没有下单要素」。
- *
- * 两者都表现为 descriptorFields 为空，但该有的界面完全不同：卡密类商品（COMBO_NONE）
- * 没有要素是正常的，逼用户填「游戏账号」毫无意义——买一张 Amazon 礼品卡填什么游戏账号；
- * 而接口真挂了时才需要退回写死的账号输入框兜底，免得该填的信息没地方填。
+ * 接口失败与合法的 COMBO_NONE 都会得到空字段列表，但失败时不能猜测应填字段。
  */
 const descriptorFailed = ref(false)
 const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
@@ -353,20 +337,11 @@ function getFieldOptions(field: any) {
   if (opts.length > 0) {
     return opts.map((opt: any) => ({ label: opt.nativeName || opt.value, value: opt.value }))
   }
-  if (field.atomCode === 'SERVER' || field.atomCode === 'REGION') {
-    return [
-      { label: 'Asia (亚服)', value: '亚服' },
-      { label: 'China (国服)', value: '国服' },
-      { label: 'America (美服)', value: '美服' },
-      { label: 'Europe (欧服)', value: '欧服' },
-      { label: 'HK/TW/MO (港澳台服)', value: '港澳台服' },
-    ]
-  }
   return []
 }
 
 function isSelectField(field: DescriptorField): boolean {
-  return field.control === 'SELECT' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
+  return field.control === 'SELECT' || field.optionsMode === 'LOOKUP' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
 }
 
 function setElementValue(atomCode: string, e: Event) {
@@ -374,7 +349,6 @@ function setElementValue(atomCode: string, e: Event) {
 }
 
 // 静态兜底表单输入
-const gameAccount = ref('')
 const emailInput = ref('')
 
 function selectSku(idx: number) {
@@ -543,8 +517,8 @@ async function fetchDetail() {
 
     // 处理动态要素描述符 (getOrderElementDescriptor)。
     // elementDescRes === null 说明上面那个 catch 兜住了接口失败，与「返回了但没有要素」区分开。
-    descriptorFailed.value = elementDescRes === null
-    if (elementDescRes && elementDescRes.fields && elementDescRes.fields.length > 0) {
+    descriptorFailed.value = !elementDescRes || !Array.isArray(elementDescRes.fields)
+    if (elementDescRes && Array.isArray(elementDescRes.fields) && elementDescRes.fields.length > 0) {
       descriptorFields.value = elementDescRes.fields
 
       // 遍历 LOOKUP 型要素原子并拉取选项 (getElementOptions)
@@ -554,11 +528,10 @@ async function fetchDetail() {
             const optRes = await productApi.getElementOptions(productId.value, field.atomCode)
             if (optRes && optRes.items && optRes.items.length > 0) {
               elementOptionsMap.value[field.atomCode] = optRes.items
-              if (!dynamicElementValues.value[field.atomCode]) {
-                dynamicElementValues.value[field.atomCode] = optRes.items[0]?.value || ''
-              }
             }
-          } catch {}
+          } catch {
+            toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
+          }
         }
       }
     } else {
@@ -568,7 +541,9 @@ async function fetchDetail() {
     // 自动预填已登录用户的邮箱
     if (authStore.user?.email) {
       if (!emailInput.value) emailInput.value = authStore.user.email
-      if (!dynamicElementValues.value['EMAIL']) dynamicElementValues.value['EMAIL'] = authStore.user.email
+      if (hasEmailInDescriptor.value && !dynamicElementValues.value['EMAIL']) {
+        dynamicElementValues.value['EMAIL'] = authStore.user.email
+      }
     }
   } catch (err: any) {
     toast.add({ title: err.message || t('productDetail.loadFailed'), color: 'error' })
@@ -611,10 +586,18 @@ async function toggleFavorite() {
 
 function handleBuyNow() {
   if (!currentSku.value) return
+  if (descriptorFailed.value) {
+    toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
+    return
+  }
 
   // 1. 动态要素必填与格式校验
   if (descriptorFields.value.length > 0) {
     for (const field of descriptorFields.value) {
+      if (field.required && isSelectField(field) && getFieldOptions(field).length === 0) {
+        toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
+        return
+      }
       if (field.required) {
         const val = (dynamicElementValues.value[field.atomCode] || '').trim()
         if (!val) {
@@ -639,18 +622,6 @@ function handleBuyNow() {
         }
       }
     }
-  } else if (descriptorFailed.value) {
-    // 接口异常时的兜底账号输入框校验
-    if (!gameAccount.value.trim()) {
-      toast.add({
-        title: t('productDetail.pleaseFillField', { label: t('productDetail.gameAccount') }),
-        color: 'warning',
-        icon: 'i-lucide-triangle-alert',
-      })
-      const el = document.getElementById('el-fallback-account')
-      if (el) el.focus()
-      return
-    }
   }
 
   // 2. 底部选填邮箱格式校验（仅在有输入时校验）
@@ -667,9 +638,7 @@ function handleBuyNow() {
     }
   }
 
-  const acc = dynamicElementValues.value['ACCOUNT'] || gameAccount.value
-  const em = dynamicElementValues.value['EMAIL'] || emailInput.value
-  const server = dynamicElementValues.value['SERVER'] || ''
+  const elements = pickOrderElements(descriptorFields.value, code => dynamicElementValues.value[code] || '')
 
   navigateTo({
     path: '/order-confirm',
@@ -677,13 +646,11 @@ function handleBuyNow() {
       productId: productId.value,
       skuId: currentSku.value.skuId || '',
       quantity: String(quantity.value),
-      account: acc,
-      email: em,
-      server: server,
-      elements: JSON.stringify({
-        ...dynamicElementValues.value,
-        ...(em ? { EMAIL: em } : {}),
-      }),
+      account: elements.ACCOUNT || '',
+      email: elements.EMAIL || '',
+      server: elements.SERVER || '',
+      notifyEmail: !hasEmailInDescriptor.value ? emailInput.value.trim() : '',
+      elements: JSON.stringify(elements),
     },
   })
 }
@@ -696,6 +663,8 @@ onMounted(() => {
 watch(() => authStore.token, () => { if (product.value) fetchDetail() })
 
 watch(productId, () => {
+  dynamicElementValues.value = {}
+  elementOptionsMap.value = {}
   fetchDetail()
 })
 </script>

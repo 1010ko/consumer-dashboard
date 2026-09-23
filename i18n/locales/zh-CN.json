@@ -496,6 +496,7 @@
     "topupAccountLabel": "充值账号",
     "topupNotice": "本商品为账号直充模式，无需卡密凭证。权益已由系统自动充值，请登录对应平台或游戏查验到账情况。",
     "topupElementsTitle": "下单要素信息",
+    "legacyDefaultServer": "旧版下单页自动附带了“亚服”，此处不将其当作真实选择；原始订单记录未修改。",
     "openRedeemUrl": "打开兑换链接",
     "copyRedeemUrl": "复制兑换链接",
     "redeemUrlCopied": "兑换链接已复制",
@@ -530,6 +531,7 @@
   "orderConfirm": {
     "title": "确认订单",
     "rechargeInfoTitle": "充值信息确认",
+    "elementsUnavailable": "下单要素暂不可用，请重试后再下单",
     "editInfo": "编辑信息",
     "notFilled": "未填写",
     "confirmNotice": "请确认充值信息正确，充值将发送至上述信息，无法撤回",
@@ -772,6 +774,7 @@
     "providerVerification": "服务商校验",
     "operationFailed": "操作失败",
     "loadFailed": "获取商品详情失败",
+    "elementsUnavailable": "下单要素或选项暂不可用，请重试后再购买",
     "selectPlaceholder": "请选择",
     "selectOptionalPlaceholder": "请选择 (可选)",
     "accountInputPlaceholder": "请输入您的游戏账号 / QQ / 微信号",
