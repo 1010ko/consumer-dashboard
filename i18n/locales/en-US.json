@@ -496,7 +496,6 @@
     "topupAccountLabel": "Recharge Account",
     "topupNotice": "This product is delivered via direct account recharge with no card code. Entitlements have been credited, please log in to your target platform to verify.",
     "topupElementsTitle": "Order Element Details",
-    "legacyDefaultServer": "Old checkout added “Asia” automatically. It is not shown as a confirmed delivery choice; the original order remains unchanged.",
     "openRedeemUrl": "Open Redeem Link",
     "copyRedeemUrl": "Copy Redeem Link",
     "redeemUrlCopied": "Redeem link copied",

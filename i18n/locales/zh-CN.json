@@ -496,7 +496,6 @@
     "topupAccountLabel": "充值账号",
     "topupNotice": "本商品为账号直充模式，无需卡密凭证。权益已由系统自动充值，请登录对应平台或游戏查验到账情况。",
     "topupElementsTitle": "下单要素信息",
-    "legacyDefaultServer": "旧版下单页自动附带了“亚服”，此处不将其当作真实选择；原始订单记录未修改。",
     "openRedeemUrl": "打开兑换链接",
     "copyRedeemUrl": "复制兑换链接",
     "redeemUrlCopied": "兑换链接已复制",

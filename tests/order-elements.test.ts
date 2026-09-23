@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { elementDisplayValue, pickOrderElements, visibleOrderElements } from '../app/utils/order-elements.ts'
+import { elementDisplayValue, pickOrderElements } from '../app/utils/order-elements.ts'
 
 test('COMBO_NONE does not turn contact data or a default server into order elements', () => {
   const input = { ACCOUNT: '', EMAIL: 'buyer@example.com', SERVER: '亚服' }
@@ -20,13 +20,6 @@ test('only configured and nonempty atoms are sent, preserving an explicit server
   })
 })
 
-test('legacy top-up details hide an invented server without changing configured choices', () => {
-  const polluted = visibleOrderElements({ account: '', email: 'buyer@example.com', EMAIL: 'buyer@example.com', server: '亚服' })
-  assert.equal(polluted.legacyDefaultServer, true)
-  assert.deepEqual(polluted.elements, { EMAIL: 'buyer@example.com' })
-
-  const actual = visibleOrderElements({ account: '', email: '', server: '亚服', SERVER: { code: 'us', name: '美服' } })
-  assert.equal(actual.legacyDefaultServer, false)
-  assert.deepEqual(actual.elements, { SERVER: { code: 'us', name: '美服' } })
-  assert.equal(elementDisplayValue(actual.elements.SERVER), '美服')
+test('structured delivery values show their saved code and name', () => {
+  assert.equal(elementDisplayValue({ code: 'us', name: '美服' }), '{"code":"us","name":"美服"}')
 })
