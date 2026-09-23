@@ -984,10 +984,10 @@ async function handleConfirmPay() {
  * 发起支付（所有方式共用）。
  *
  * 内部账户支付当场完成，没有 clientActionPayload：直接去结果页；
- * OKPay 的 USDT 方式在本页跳转，回跳处理页再核验支付状态；其余方式保留原流程。
+ * OKPay 方式在本页跳转，回跳处理页再核验支付状态；其余方式保留原流程。
  */
 async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
-  const isOKPay = selectedPayment.value.toUpperCase() === 'USDT'
+  const isOKPay = selectedPayment.value.toUpperCase() === 'OKPAY'
   const payInit = await orderApi.initiatePayment(orderNo, {
     orderNo,
     methodCode: selectedPayment.value,

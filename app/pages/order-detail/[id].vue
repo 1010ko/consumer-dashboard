@@ -1428,7 +1428,7 @@ async function doInitiatePayment(paymentPassword = "") {
   paying.value = true;
   try {
     const orderNo = orderDetail.value.brief.orderNo;
-    const isOKPay = currentMethod.value.methodCode.toUpperCase() === "USDT";
+    const isOKPay = currentMethod.value.methodCode.toUpperCase() === "OKPAY";
     const returnPath = isOKPay
       ? `/payment-processing?orderNo=${encodeURIComponent(orderNo)}`
       : paymentResultPath(orderNo);
