@@ -40,7 +40,7 @@
       </button>
 
       <!-- 三方收银台跳转按钮 -->
-      <button v-else type="button" class="btn btn--tonal btn--md w-full" @click="handleGoToCashier">
+      <button v-else-if="!paymentNo || queryMethodCode.toUpperCase() !== 'USDT'" type="button" class="btn btn--tonal btn--md w-full" @click="handleGoToCashier">
         <UIcon name="i-lucide-external-link" class="size-4" />
         {{ $t('paymentProcessing.goToCashier') }}
       </button>
@@ -232,7 +232,9 @@ async function handleGoToCashier() {
       orderNo: orderNo.value,
       methodCode,
       countryCode,
-      returnUrl: paymentReturnUrl(window.location.origin, orderNo.value),
+      returnUrl: methodCode.toUpperCase() === 'USDT'
+        ? window.location.origin + '/payment-processing?orderNo=' + encodeURIComponent(orderNo.value)
+        : paymentReturnUrl(window.location.origin, orderNo.value),
       paymentPassword: '',
     }
     let payInit: any
@@ -245,7 +247,13 @@ async function handleGoToCashier() {
         throw err
       }
     }
-    if (payInit && payInit.clientActionPayload) {
+    if (methodCode.toUpperCase() === 'USDT' && payInit?.clientActionType === 'redirect' && payInit.clientActionPayload) {
+      const target = new URL(payInit.clientActionPayload)
+      if (!['https:', 'http:'].includes(target.protocol)) {
+        throw new Error('Invalid payment redirect URL')
+      }
+      window.location.assign(target.href)
+    } else if (payInit && payInit.clientActionPayload) {
       window.open(payInit.clientActionPayload, '_blank')
     } else {
       toast.add({ title: t('paymentProcessing.getCashierFailed'), color: 'error' })

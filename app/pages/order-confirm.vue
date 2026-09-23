@@ -984,17 +984,28 @@ async function handleConfirmPay() {
  * 发起支付（所有方式共用）。
  *
  * 内部账户支付当场完成，没有 clientActionPayload：直接去结果页；
- * 三方支付打开外部收银台，当前页跳转至支付处理页等待轮询结果。
+ * OKPay 的 USDT 方式在本页跳转，回跳处理页再核验支付状态；其余方式保留原流程。
  */
 async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
+  const isOKPay = selectedPayment.value.toUpperCase() === 'USDT'
   const payInit = await orderApi.initiatePayment(orderNo, {
     orderNo,
     methodCode: selectedPayment.value,
     countryCode: selectedCountry.value?.code || 'US',
-    returnUrl: paymentReturnUrl(window.location.origin, orderNo),
+    returnUrl: isOKPay
+      ? window.location.origin + '/payment-processing?orderNo=' + encodeURIComponent(orderNo)
+      : paymentReturnUrl(window.location.origin, orderNo),
     paymentPassword: paymentPassword || '',
   })
 
+  if (isOKPay && payInit?.clientActionType === 'redirect' && payInit.clientActionPayload) {
+    const target = new URL(payInit.clientActionPayload)
+    if (!['https:', 'http:'].includes(target.protocol)) {
+      throw new Error('Invalid payment redirect URL')
+    }
+    window.location.assign(target.href)
+    return
+  }
   if (payInit?.clientActionPayload) {
     window.open(payInit.clientActionPayload, '_blank')
     router.replace(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}&methodCode=${encodeURIComponent(selectedPayment.value)}`)
