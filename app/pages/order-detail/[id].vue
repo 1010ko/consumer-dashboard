@@ -1428,11 +1428,15 @@ async function doInitiatePayment(paymentPassword = "") {
   paying.value = true;
   try {
     const orderNo = orderDetail.value.brief.orderNo;
+    const isOKPay = currentMethod.value.methodCode.toUpperCase() === "USDT";
+    const returnPath = isOKPay
+      ? `/payment-processing?orderNo=${encodeURIComponent(orderNo)}`
+      : paymentResultPath(orderNo);
     const request = {
       orderNo,
       methodCode: currentMethod.value.methodCode,
       countryCode: orderDetail.value.region || "US",
-      returnUrl: paymentReturnUrl(window.location.origin, orderNo),
+      returnUrl: window.location.origin + returnPath,
       paymentPassword,
     };
     let payInit: InitiatePaymentReply;
@@ -1444,6 +1448,14 @@ async function doInitiatePayment(paymentPassword = "") {
       )
         throw err;
       payInit = await orderApi.initiatePayment(orderNo, request);
+    }
+    if (
+      isOKPay &&
+      payInit.clientActionType === "redirect" &&
+      payInit.clientActionPayload
+    ) {
+      window.location.assign(payInit.clientActionPayload);
+      return;
     }
     if (payInit.clientActionPayload) {
       window.open(payInit.clientActionPayload, "_blank");
