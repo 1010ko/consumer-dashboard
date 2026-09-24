@@ -504,31 +504,6 @@
       </template>
     </UModal>
 
-    <!-- Favorites -->
-    <UModal v-model:open="showFavoritesModal" :title="`${$t('profile.favoritesModalTitle')} (${favoritesList.length})`" :ui="{ content: 'max-w-md' }">
-      <template #body>
-        <div v-if="favLoading" class="flex justify-center py-10">
-          <UIcon name="i-lucide-loader-circle" class="size-5 animate-spin text-n56" />
-        </div>
-        <div v-else-if="favoritesList.length > 0" class="flex max-h-80 flex-col gap-2 overflow-y-auto">
-          <div v-for="fav in favoritesList" :key="fav.id" class="surface flex items-center gap-3 p-3">
-            <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-n12 text-white">
-              <img v-if="fav.image" :src="fav.image" :alt="fav.name" class="h-full w-full object-cover" />
-              <UIcon v-else :name="fav.icon" class="size-5" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-bold text-white">{{ fav.name }}</div>
-              <div class="text-sm font-extrabold tabular-nums tracking-tight text-white">{{ fav.price }}</div>
-            </div>
-            <button class="btn btn--tonal btn--sm shrink-0" @click="navigateTo(`/product-detail/${fav.id}`)">{{ $t('profile.goToBuy') }}</button>
-          </div>
-        </div>
-        <div v-else class="flex flex-col items-center justify-center py-10 text-center">
-          <UIcon name="i-lucide-heart" class="mb-2 size-7 text-n32" />
-          <div class="text-sm font-semibold text-n56">{{ $t('profile.noFavorites') }}</div>
-        </div>
-      </template>
-    </UModal>
 
     <!-- Change login password -->
     <UModal v-model:open="showChangePwdModal" :title="$t('profile.changePassword')" :ui="{ content: 'max-w-md' }">
@@ -783,7 +758,6 @@ const error = ref('')
 const showRedeemModal = ref(false)
 const showDirectRechargeModal = ref(false)
 const showTxHistoryModal = ref(false)
-const showFavoritesModal = ref(false)
 const showBalanceModal = ref(false)
 const showLogoutConfirm = ref(false)
 
@@ -861,7 +835,7 @@ const stats = computed(() => [
 const serviceItems = computed(() => [
   { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => { showRedeemModal.value = true } },
   { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
-  { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesList.value.length }), action: openFavoritesModal },
+  { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo('/favorites') },
 ])
 
 const toggleSettings = computed(() => [
@@ -904,8 +878,7 @@ const txFilter = ref('all')
 const txLoading = ref(false)
 const txList = ref<any[]>([])
 
-const favLoading = ref(false)
-const favoritesList = ref<any[]>([])
+const favoritesCount = ref(0)
 
 const securityForm = reactive({
   oldPassword: '',
@@ -947,6 +920,12 @@ async function fetchData() {
     }
     if (p.couponCount !== undefined) availableCouponsCount.value = Number(p.couponCount) || 0
     if (p.orderCount !== undefined) totalOrdersCount.value = Number(p.orderCount) || 0
+    try {
+      const favRes = await productApi.listFavorites({ page: 1, pageSize: 1 }).catch(() => null)
+      if (favRes) {
+        favoritesCount.value = Number(favRes.total || favRes.items?.length || 0)
+      }
+    } catch {}
     if (p.settings) {
       if (p.settings.language) settingsForm.language = normalizeLocale(p.settings.language)
       if (p.settings.pushNotification !== undefined) settingsForm.pushNotification = p.settings.pushNotification
@@ -1048,28 +1027,6 @@ async function fetchTxList() {
   }
 }
 
-async function openFavoritesModal() {
-  showFavoritesModal.value = true
-  favLoading.value = true
-  try {
-    const res = await productApi.listFavorites({ page: 1, pageSize: 20 })
-    if (res.items) {
-      favoritesList.value = res.items.map((f: any) => ({
-        id: f.productId,
-        name: f.title || f.name || t('profile.defaultFavName'),
-        price: `$${(Number(f.minPrice || 0) / 100).toFixed(2)}`,
-        image: f.coverImage,
-        icon: 'i-lucide-package'
-      }))
-    } else {
-      favoritesList.value = []
-    }
-  } catch {
-    favoritesList.value = []
-  } finally {
-    favLoading.value = false
-  }
-}
 
 function submitRedeemCode() {
   if (!redeemCode.value) return

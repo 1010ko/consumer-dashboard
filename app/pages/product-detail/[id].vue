@@ -269,7 +269,7 @@
               :aria-label="$t('productDetail.addToFavorites')"
               @click="toggleFavorite"
             >
-              <UIcon name="i-lucide-heart" class="size-5" />
+              <UIcon name="i-lucide-heart" class="size-5" :class="isFavorited ? 'fill-current' : ''" />
             </button>
           </div>
           <!-- Service guarantees -->

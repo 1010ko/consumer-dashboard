@@ -233,6 +233,7 @@ const userMenuItems = computed(() => [[
 ], [
   { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo('/profile') },
   { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo('/orders') },
+  { label: t('nav.favorites'), icon: 'i-lucide-heart', onSelect: () => navigateTo('/favorites') },
   { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo('/balance') },
   { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo('/coupons') },
 ], [
