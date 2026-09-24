@@ -7,8 +7,12 @@
       :throttle="100"
     />
     <NuxtLayout>
-      <NuxtPage />
+      <NuxtPage :page-key="route => `${route.fullPath}-${regionLangStore.region}-${regionLangStore.lang}`" />
     </NuxtLayout>
     <PwaReloadPrompt />
   </UApp>
 </template>
+
+<script setup lang="ts">
+const regionLangStore = useRegionLangStore()
+</script>

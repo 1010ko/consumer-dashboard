@@ -13,11 +13,13 @@
     <MobileNav />
     <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
     <AuthModal />
+    <RegionLangModal v-if="showRegionModal" @close="closeRegionModal" />
   </div>
 </template>
 
 <script setup lang="ts">
 const { supportOpen } = useSidebar()
+const { showRegionModal, closeRegionModal } = useRegionModal()
 
 /**
  * 外壳数据（侧边栏分类 / 顶栏余额 / 热搜词）在**服务端**取一次。

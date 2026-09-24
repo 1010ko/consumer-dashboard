@@ -1,15 +1,10 @@
 import type { ConsumerCategoryItem } from '~/generated/api/consumer_bff.pb'
+import { defaultFlagMap } from '~/utils/flagMap'
 
 /**
- * 页面外壳（顶栏 + 侧边栏）共用的数据：分类导航、钱包余额、热搜词。
+ * 页面外壳（顶栏 + 侧边栏）共用的数据：分类导航、钱包余额、热搜词、站点可用地区校验。
  *
- * 这三样每个页面都要渲染，此前却分散在各组件的 onMounted 里各拉各的 —— 后果有两个：
- *   ① **分类被拉了两次**：侧边栏存 `global-categories`、首页另存 `home-categories`，
- *      同一个接口打两遍；
- *   ② 全都发生在浏览器端，SSR 出去的 HTML 里这些位置是空的，进来先渲染一版空壳
- *      再被数据顶掉。
- *
- * 收到这里由 layouts/default.vue 在**服务端**取一次，三个组件共享同一份 useState
+ * 收到这里由 layouts/default.vue 在**服务端**取一次，共享同一份 useState
  * （值随 payload 带给客户端，hydration 后不重复请求）。
  *
  * 各 fetch 都自己吞异常：外壳数据取不到不该拖垮整页，退化成空列表 / 余额显示「—」即可。
@@ -20,7 +15,9 @@ export function useAppShell() {
   const productApi = useProductApi()
   const balanceApi = useBalanceApi()
   const homeApi = useHomeApi()
+  const globalApi = useGlobalApi()
   const authStore = useAuthStore()
+  const regionLangStore = useRegionLangStore()
 
   /** 顶级分类，按 sort 升序。侧边栏与首页「按分类浏览」用的是同一份 */
   const categories = useState<ConsumerCategoryItem[]>('shell-categories', () => [])
@@ -55,10 +52,16 @@ export function useAppShell() {
     } catch {}
   }
 
-  /** 三个并发取，互不阻塞；单个失败不影响其余（各自已吞异常，这里再兜一层） */
-  async function refreshAll() {
-    await Promise.allSettled([fetchCategories(), fetchBalance(), fetchHotSearches()])
+  async function fetchRegions() {
+    try {
+      await regionLangStore.fetchAndInitRegions()
+    } catch {}
   }
 
-  return { categories, balance, hotSearches, fetchCategories, fetchBalance, fetchHotSearches, refreshAll }
+  /** 并发取，互不阻塞；单个失败不影响其余（各自已吞异常，这里再兜一层） */
+  async function refreshAll() {
+    await Promise.allSettled([fetchCategories(), fetchBalance(), fetchHotSearches(), fetchRegions()])
+  }
+
+  return { categories, balance, hotSearches, fetchCategories, fetchBalance, fetchHotSearches, fetchRegions, refreshAll }
 }

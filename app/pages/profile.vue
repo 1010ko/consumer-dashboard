@@ -226,6 +226,61 @@
         </div>
       </section>
 
+      <!-- ── Recent History ────────────────────────────────────────────────── -->
+      <section v-if="recentHistoryItems.length > 0" class="card p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="flex size-7 items-center justify-center rounded-lg bg-accent-16 text-accent">
+              <UIcon name="i-lucide-footprints" class="size-4" />
+            </span>
+            <h2 class="h-card text-white">{{ $t('profile.recentHistoryTitle') }}</h2>
+            <span class="text-xs font-semibold text-n56">({{ browseHistoryCount }})</span>
+          </div>
+          <NuxtLink
+            to="/history"
+            class="flex items-center gap-1 text-xs font-bold text-accent transition-opacity hover:opacity-80 no-underline"
+          >
+            <span>{{ $t('profile.viewAllHistory') }}</span>
+            <UIcon name="i-lucide-chevron-right" class="size-3.5" />
+          </NuxtLink>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 tab:grid-cols-4 desk:grid-cols-6">
+          <NuxtLink
+            v-for="item in recentHistoryItems"
+            :key="item.productId"
+            :to="`/product-detail/${item.productId}`"
+            class="group flex flex-col overflow-hidden rounded-xl bg-n4 p-2 transition-all duration-200 hover:bg-n8 hover:-translate-y-0.5 no-underline"
+          >
+            <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-n8">
+              <img
+                v-if="item.product?.coverImageUrl"
+                :src="item.product.coverImageUrl"
+                :alt="item.product.name"
+                class="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                loading="lazy"
+              />
+              <div v-else class="flex size-full items-center justify-center text-n32">
+                <UIcon name="i-lucide-image" class="size-6" />
+              </div>
+            </div>
+            <div class="mt-2 min-w-0">
+              <div class="truncate text-xs font-bold text-white group-hover:text-accent">
+                {{ item.product?.name }}
+              </div>
+              <div class="mt-1 flex items-baseline justify-between text-xs">
+                <span class="font-extrabold text-white">
+                  {{ formatHistoryPrice(item.product?.priceAmount, item.product?.priceCurrency) }}
+                </span>
+                <span class="text-[10px] text-n48">
+                  {{ formatRelativeTime(item.browsedAt) }}
+                </span>
+              </div>
+            </div>
+          </NuxtLink>
+        </div>
+      </section>
+
       <!-- ── Settings ─────────────────────────────────────────────────────── -->
       <section class="card">
         <div class="flex items-center justify-between gap-3 border-b border-n8 px-5 py-4">
@@ -700,9 +755,9 @@
 </template>
 
 <script setup lang="ts">
-import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
+import type { ProfileReply, BrowseHistoryItem } from '~/generated/api/consumer_bff.pb'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
-import { formatDateTime } from '~/utils/money'
+import { formatDateTime, formatMoney } from '~/utils/money'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -710,19 +765,9 @@ const { t, locale, locales, setLocale } = useI18n()
 const globalApi = useGlobalApi()
 const regionLangStore = useRegionLangStore()
 
-const apiLanguages = ref<{ code: string; name: string }[]>([])
-
 const availableLanguages = computed(() => {
-  if (apiLanguages.value.length > 0) {
-    return apiLanguages.value
-  }
-  if (Array.isArray(locales.value)) {
-    return locales.value.map((l: any) => {
-      if (typeof l === 'string') {
-        return { code: normalizeLocale(l), name: l }
-      }
-      return { code: normalizeLocale(l.code), name: l.name || l.code }
-    })
+  if (regionLangStore.availableLanguages.length > 0) {
+    return regionLangStore.availableLanguages
   }
   return [
     { code: 'zh-CN', name: '简体中文' },
@@ -741,6 +786,7 @@ const balanceApi = useBalanceApi()
 const couponApi = useCouponApi()
 const orderApi = useOrderApi()
 const productApi = useProductApi()
+const browseHistoryApi = useBrowseHistoryApi()
 const router = useRouter()
 const toast = useToast()
 
@@ -836,6 +882,7 @@ const serviceItems = computed(() => [
   { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => { showRedeemModal.value = true } },
   { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
   { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo('/favorites') },
+  { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo('/history') },
 ])
 
 const toggleSettings = computed(() => [
@@ -879,6 +926,24 @@ const txLoading = ref(false)
 const txList = ref<any[]>([])
 
 const favoritesCount = ref(0)
+const browseHistoryCount = ref(0)
+const recentHistoryItems = ref<BrowseHistoryItem[]>([])
+
+function formatHistoryPrice(amount?: string | number, currency = 'USD') {
+  return formatMoney(amount, currency)
+}
+
+function formatRelativeTime(timestamp?: string | number) {
+  if (!timestamp) return ''
+  const num = Number(timestamp)
+  const time = (!Number.isNaN(num) && num > 100000000000) ? num : new Date(timestamp).getTime()
+  if (Number.isNaN(time)) return ''
+  const diffSec = Math.floor((Date.now() - time) / 1000)
+  if (diffSec < 60) return t('history.justNow')
+  if (diffSec < 3600) return t('history.minutesAgo', { n: Math.max(1, Math.floor(diffSec / 60)) })
+  if (diffSec < 86400) return t('history.hoursAgo', { n: Math.floor(diffSec / 3600) })
+  return t('history.daysAgo', { n: Math.floor(diffSec / 86400) })
+}
 
 const securityForm = reactive({
   oldPassword: '',
@@ -926,6 +991,13 @@ async function fetchData() {
         favoritesCount.value = Number(favRes.total || favRes.items?.length || 0)
       }
     } catch {}
+    try {
+      const historyRes = await browseHistoryApi.listBrowseHistory({ page: 1, pageSize: 6 }).catch(() => null)
+      if (historyRes) {
+        browseHistoryCount.value = Number(historyRes.total || historyRes.items?.length || 0)
+        recentHistoryItems.value = (historyRes.items || []).filter(item => !!item.product)
+      }
+    } catch {}
     if (p.settings) {
       if (p.settings.language) settingsForm.language = normalizeLocale(p.settings.language)
       if (p.settings.pushNotification !== undefined) settingsForm.pushNotification = p.settings.pushNotification
@@ -935,17 +1007,6 @@ async function fetchData() {
   } catch (err: any) {
     // Graceful fallback
   }
-
-  // Global Languages API
-  try {
-    const langRes = await globalApi.listLanguages().catch(() => null)
-    if (langRes && langRes.items && langRes.items.length > 0) {
-      apiLanguages.value = langRes.items.map(l => ({
-        code: normalizeLocale(l.code),
-        name: l.nativeName || l.name || l.code,
-      }))
-    }
-  } catch {}
 
   // Coupon API
   try {

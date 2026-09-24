@@ -3,106 +3,110 @@ export interface RegionOption {
   name: string
   flag: string
   currency?: string
+  isDefault?: boolean
 }
 
 export interface LanguageOption {
   code: string
   name: string
   flag: string
+  nativeName?: string
+  isDefault?: boolean
 }
 
-export const DEFAULT_REGIONS: RegionOption[] = [
-  { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
+/**
+ * 离线容灾兜底列表（仅在后端接口完全失联或网络崩溃时起效）
+ * 业务上站点支持的所有可用地区与默认地区严格以后端接口 /v1/consumer/site/regions 为准
+ */
+export const FALLBACK_REGIONS: RegionOption[] = [
+  { code: 'CN', name: '中国', flag: '🇨🇳', currency: 'CNY', isDefault: true },
   { code: 'HK', name: '中国香港', flag: '🇭🇰', currency: 'HKD' },
   { code: 'SG', name: '新加坡', flag: '🇸🇬', currency: 'SGD' },
+  { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
 ]
 
-export const DEFAULT_LANGUAGES: LanguageOption[] = [
+export const FALLBACK_LANGUAGES: LanguageOption[] = [
+  { code: 'zh-CN', name: '简体中文', flag: '🇨🇳', isDefault: true },
   { code: 'en-US', name: 'English', flag: '🇺🇸' },
-  { code: 'zh-CN', name: '简体中文', flag: '🇨🇳' },
-  { code: 'zh-TW', name: '繁體中文', flag: '🇹🇼' },
 ]
+
+export const DEFAULT_REGIONS = FALLBACK_REGIONS
+export const DEFAULT_LANGUAGES = FALLBACK_LANGUAGES
 
 /**
- * 探测默认地区
+ * 探测默认地区（严格在接口返回的可用地区列表中选择）
+ * 业务原则：
+ * 地区决定币种、合规与物流，绝不使用次选语言（如 en-US）猜测国家。
  * 优先级：
- * 1. 客户端 navigator.languages / navigator.language 中的地区代码（如 zh-CN -> CN, en-US -> US, zh-HK -> HK）
- * 2. 客户端时区推断（如 Asia/Hong_Kong -> HK, Asia/Shanghai -> CN, America/* -> US）
- * 3. 服务端 Accept-Language 请求头分析
- * 4. 无法匹配时默认返回业务地区列表第 1 个（HK）
+ * 1. 后端指定的平台默认地区（isDefault: true）
+ * 2. 客户端物理时区推断（反映实际物理位置，如 Asia/Shanghai -> CN）
+ * 3. 兜底返回接口可用地区列表第 1 项
  */
 export function detectDefaultRegion(
-  availableRegions: RegionOption[] = DEFAULT_REGIONS,
-  acceptLanguageHeader?: string,
+  availableRegions: RegionOption[] = FALLBACK_REGIONS,
 ): RegionOption {
-  if (!availableRegions.length) {
-    return DEFAULT_REGIONS[0]!
-  }
+  const regions = availableRegions && availableRegions.length > 0 ? availableRegions : FALLBACK_REGIONS
+  const platformDefault = regions.find(r => r.isDefault)
 
-  const candidateCodes: string[] = []
-
-  // 1. 客户端环境：通过 navigator.languages / navigator.language / Intl 时区
-  if (import.meta.client && typeof navigator !== 'undefined') {
-    const navLangs = navigator.languages?.length ? Array.from(navigator.languages) : [navigator.language || '']
-    for (const l of navLangs) {
-      if (!l) continue
-      try {
-        if (typeof Intl !== 'undefined' && Intl.Locale) {
-          const loc = new Intl.Locale(l)
-          if (loc.region) candidateCodes.push(loc.region.toUpperCase())
-        }
-      } catch {}
-      if (l.includes('-')) {
-        const part = l.split('-').pop()?.toUpperCase()
-        if (part && part.length === 2) candidateCodes.push(part)
-      }
-    }
-
+  // 1. 尝试物理时区推断实际地理位置
+  if (import.meta.client && typeof Intl !== 'undefined') {
     try {
-      if (typeof Intl !== 'undefined') {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
-        if (tz.includes('Hong_Kong')) candidateCodes.push('HK')
-        else if (tz.includes('Shanghai') || tz.includes('Beijing') || tz.includes('Urumqi')) candidateCodes.push('CN')
-        else if (tz.includes('Singapore')) candidateCodes.push('SG')
-        else if (tz.includes('Tokyo')) candidateCodes.push('JP')
-        else if (tz.includes('Seoul')) candidateCodes.push('KR')
-        else if (tz.includes('Taipei')) candidateCodes.push('TW')
-        else if (tz.startsWith('America/')) candidateCodes.push('US')
-        else if (tz.includes('London')) candidateCodes.push('GB')
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+      let detectedCode = ''
+      if (
+        tz.includes('Shanghai') ||
+        tz.includes('Beijing') ||
+        tz.includes('Chongqing') ||
+        tz.includes('Urumqi') ||
+        tz.includes('Harbin') ||
+        tz === 'PRC'
+      ) {
+        detectedCode = 'CN'
+      } else if (tz.includes('Hong_Kong')) {
+        detectedCode = 'HK'
+      } else if (tz.includes('Taipei')) {
+        detectedCode = 'TW'
+      } else if (tz.includes('Macau') || tz.includes('Macao')) {
+        detectedCode = 'MO'
+      } else if (tz.includes('Singapore')) {
+        detectedCode = 'SG'
+      } else if (tz.includes('Tokyo')) {
+        detectedCode = 'JP'
+      } else if (tz.includes('Seoul')) {
+        detectedCode = 'KR'
+      } else if (tz.startsWith('America/')) {
+        detectedCode = 'US'
+      } else if (tz.includes('London')) {
+        detectedCode = 'GB'
+      }
+
+      if (detectedCode) {
+        const matched = regions.find(r => r.code.toUpperCase() === detectedCode)
+        if (matched) return matched
       }
     } catch {}
-  } else if (acceptLanguageHeader) {
-    // 2. 服务端 SSR：解析 Accept-Language 请求头（如 "zh-CN,zh;q=0.9,en-US;q=0.8"）
-    const parts = acceptLanguageHeader.split(',').map(s => s.split(';')[0]?.trim()).filter(Boolean) as string[]
-    for (const p of parts) {
-      if (p.includes('-')) {
-        const reg = p.split('-').pop()?.toUpperCase()
-        if (reg && reg.length === 2) candidateCodes.push(reg)
-      }
-    }
   }
 
-  for (const code of candidateCodes) {
-    const found = availableRegions.find(r => r.code.toUpperCase() === code)
-    if (found) return found
-  }
+  // 2. 优先返回后端平台指定的默认地区
+  if (platformDefault) return platformDefault
 
-  return availableRegions[0]!
+  // 3. 兜底返回列表第 1 项
+  return regions[0]!
 }
 
 /**
- * 探测默认语言
+ * 探测默认语言（必须优先从接口返回的可用语言列表中推断）
  * 优先级：
  * 1. 完全匹配语言列表（如 'zh-CN' === 'zh-CN'）
  * 2. 主语言前缀匹配（如 'zh-HK' 匹配到 'zh-CN'，'en-GB' 匹配到 'en-US'）
- * 3. 无法匹配时默认返回第 1 个语言（zh-CN）
+ * 3. 无法匹配时优先返回接口指定的平台默认语言（isDefault: true），否则返回第 1 个语言
  */
 export function detectDefaultLanguage(
-  availableLanguages: LanguageOption[] = DEFAULT_LANGUAGES,
+  availableLanguages: LanguageOption[] = FALLBACK_LANGUAGES,
   acceptLanguageHeader?: string,
 ): string {
-  const defaultLang = availableLanguages[0]?.code || 'en-US'
-  if (!availableLanguages.length) return defaultLang
+  const languages = availableLanguages && availableLanguages.length > 0 ? availableLanguages : FALLBACK_LANGUAGES
+  const platformDefault = languages.find(l => l.isDefault)?.code
 
   const candidates: string[] = []
   if (import.meta.client && typeof navigator !== 'undefined') {
@@ -120,7 +124,7 @@ export function detectDefaultLanguage(
   for (const l of candidates) {
     if (!l) continue
     const norm = l.trim().toLowerCase().replace('_', '-')
-    const exact = availableLanguages.find(item => item.code.toLowerCase() === norm)
+    const exact = languages.find(item => item.code.toLowerCase() === norm)
     if (exact) return exact.code
   }
 
@@ -129,10 +133,10 @@ export function detectDefaultLanguage(
     if (!l) continue
     const prefix = l.toLowerCase().split('-')[0]
     if (prefix) {
-      const prefixMatch = availableLanguages.find(item => item.code.toLowerCase().startsWith(prefix))
+      const prefixMatch = languages.find(item => item.code.toLowerCase().startsWith(prefix))
       if (prefixMatch) return prefixMatch.code
     }
   }
 
-  return defaultLang
+  return platformDefault || languages[0]?.code || 'zh-CN'
 }

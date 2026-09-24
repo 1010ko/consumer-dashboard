@@ -58,21 +58,13 @@
       <div class="flex flex-col-reverse items-start justify-between gap-4 tab:flex-row tab:items-center">
         <div class="text-xs font-semibold text-n56">{{ $t('footer.copyright') }}</div>
         <div class="flex flex-wrap items-center gap-2">
-          <button class="btn btn--tonal btn--sm gap-2" @click="showRegionModal = true">
+          <button class="btn btn--tonal btn--sm gap-2" @click="openRegionModal">
             <UIcon name="i-lucide-globe" class="size-3.5" />
-            {{ regionLangStore.flag }} {{ regionLangStore.region }} · {{ regionLangStore.lang === 'en-US' ? 'English' : '简体中文' }}
+            {{ regionLangStore.flag }} {{ regionLangStore.region }} · {{ regionLangStore.currentLangLabel }}
           </button>
         </div>
       </div>
     </div>
-
-    <RegionLangModal
-      v-if="showRegionModal"
-      :current-region="regionLangStore.region"
-      :current-lang="regionLangStore.lang"
-      @close="showRegionModal = false"
-      @confirm="onRegionConfirm"
-    />
 
     <BusinessCooperationModal
       v-if="showBusinessModal"
@@ -86,10 +78,10 @@
 import { NuxtLink } from '#components'
 import type { CooperationType } from '~/components/BusinessCooperationModal.vue'
 
-const { t, setLocale } = useI18n()
+const { t } = useI18n()
 const regionLangStore = useRegionLangStore()
 const { supportOpen } = useSidebar()
-const showRegionModal = ref(false)
+const { openRegionModal } = useRegionModal()
 const showBusinessModal = ref(false)
 const businessModalType = ref<CooperationType>('supply')
 
@@ -143,17 +135,4 @@ const socials = [
   { label: 'Facebook', href: 'https://www.facebook.com/share/1GrU5ouqLe/?mibextid=wwXIfr', icon: 'i-simple-icons-facebook' },
   { label: 'Instagram', href: 'https://www.instagram.com/gift.umo?stkn=bGJlNmF3ZnFqY3Rt&utm_source=qr', icon: 'i-simple-icons-instagram' },
 ]
-
-async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
-  regionLangStore.setRegionAndLang(data)
-  showRegionModal.value = false
-  try { await setLocale(data.lang as any) } catch (e) { console.error('Failed to set locale', e) }
-  try {
-    const { refreshAll } = useAppShell()
-    await Promise.all([
-      refreshNuxtData(),
-      refreshAll().catch(() => {}),
-    ])
-  } catch {}
-}
 </script>

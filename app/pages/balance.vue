@@ -621,18 +621,22 @@ async function fetchData() {
   } catch {}
 
   // Countries
-  try {
-    const regRes = await globalApi.listRegions()
-    if (regRes?.items?.length) {
-      regionOptions.value = regRes.items.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
-      const preferred = regionOptions.value.find(r => r.code === regionLangStore.region)
-      if (preferred && !countryTouched) {
-        selectedCountry.value = preferred.code
-      } else if (!regionOptions.value.find(r => r.code === selectedCountry.value)) {
-        selectedCountry.value = regionOptions.value[0]!.code
+  if (regionLangStore.availableRegions.length > 0) {
+    regionOptions.value = regionLangStore.availableRegions.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
+  } else {
+    try {
+      const regRes = await globalApi.listRegions()
+      if (regRes?.items?.length) {
+        regionOptions.value = regRes.items.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
       }
-    }
-  } catch {}
+    } catch {}
+  }
+  const preferred = regionOptions.value.find(r => r.code === regionLangStore.region)
+  if (preferred && !countryTouched) {
+    selectedCountry.value = preferred.code
+  } else if (!regionOptions.value.find(r => r.code === selectedCountry.value) && regionOptions.value.length > 0) {
+    selectedCountry.value = regionOptions.value[0]!.code
+  }
 
   // FX rates
   try {

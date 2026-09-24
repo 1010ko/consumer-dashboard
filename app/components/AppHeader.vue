@@ -45,11 +45,11 @@
         </button>
 
         <!-- Region / language -->
-        <button class="btn btn--tonal btn--md hidden gap-2 px-3 desk:inline-flex" @click="showRegionModal = true">
-          <span class="text-base leading-none">{{ currentFlag }}</span>
-          <span>{{ currentRegion }}</span>
+        <button class="btn btn--tonal btn--md hidden gap-2 px-3 desk:inline-flex" @click="openRegionModal">
+          <span class="text-base leading-none">{{ regionLangStore.flag }}</span>
+          <span>{{ regionLangStore.region }}</span>
           <span class="text-n56">·</span>
-          <span class="text-n72">{{ currentLang === 'en-US' ? 'EN' : (currentLang === 'zh-TW' || currentLang === 'zh-HK' ? '繁中' : '简中') }}</span>
+          <span class="text-n72">{{ regionLangStore.currentLangShortLabel }}</span>
         </button>
 
         <template v-if="isLoggedIn">
@@ -113,24 +113,17 @@
         <button v-for="s in hotSearches" :key="s" class="chip h-8 text-xs" @click="doSearch(s)">{{ s }}</button>
       </div>
     </div>
-
-    <RegionLangModal
-      v-if="showRegionModal"
-      :current-region="currentRegion"
-      :current-lang="currentLang"
-      @close="showRegionModal = false"
-      @confirm="onRegionConfirm"
-    />
   </header>
 </template>
 
 <script setup lang="ts">
-const { t, setLocale } = useI18n()
+const { t } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 const regionLangStore = useRegionLangStore()
 const { mobileOpen, openMobile, closeMobile } = useSidebar()
 const { openLogin, openRegister } = useAuthModal()
+const { openRegionModal } = useRegionModal()
 const route = useRoute()
 
 const isLoggedIn = computed(() => authStore.isLoggedIn)
@@ -138,10 +131,6 @@ const userName = computed(() => authStore.user?.nickname || '')
 const userEmail = computed(() => authStore.user?.email || '')
 const userInitial = computed(() => (authStore.user?.avatarInitial || userName.value.charAt(0) || '?').toUpperCase())
 
-const currentRegion = computed(() => regionLangStore.region)
-const currentFlag = computed(() => regionLangStore.flag)
-const currentLang = computed(() => regionLangStore.lang)
-const showRegionModal = ref(false)
 
 // ─── Balance ──────────────────────────────────────────────────────────────
 // 余额与热搜词都出自 useAppShell —— 由 layouts/default.vue 在服务端取一次，
@@ -208,20 +197,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 // 登录 / 登出后余额必须跟着变，这一条不能省 —— 服务端那次取的是当时的登录态
 watch(() => authStore.token, (tk) => { if (tk) fetchBalance(); else balance.value = null })
 
-// ─── Region / language ────────────────────────────────────────────────────
-async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
-  regionLangStore.setRegionAndLang(data)
-  showRegionModal.value = false
-  try { await setLocale(data.lang as any) } catch (e) { console.error('Failed to set locale', e) }
-  try {
-    const { refreshAll } = useAppShell()
-    await Promise.all([
-      refreshNuxtData(),
-      refreshAll().catch(() => {}),
-    ])
-  } catch {}
-}
-
 // ─── User menu ────────────────────────────────────────────────────────────
 function handleLogout() {
   authStore.logout()
@@ -234,6 +209,7 @@ const userMenuItems = computed(() => [[
   { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo('/profile') },
   { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo('/orders') },
   { label: t('nav.favorites'), icon: 'i-lucide-heart', onSelect: () => navigateTo('/favorites') },
+  { label: t('nav.history'), icon: 'i-lucide-footprints', onSelect: () => navigateTo('/history') },
   { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo('/balance') },
   { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo('/coupons') },
 ], [

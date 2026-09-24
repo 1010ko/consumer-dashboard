@@ -114,8 +114,8 @@ export function useApi() {
     return request<T>(path, { method: 'PUT', body })
   }
 
-  function del<T>(path: string): Promise<T> {
-    return request<T>(path, { method: 'DELETE' })
+  function del<T>(path: string, options?: { query?: Record<string, any>; body?: any }): Promise<T> {
+    return request<T>(path, { method: 'DELETE', ...options })
   }
 
   return { get, post, put, del, request }

@@ -41,6 +41,7 @@
       <SidebarGroup id="account" to="/profile" icon="i-lucide-user" :label="$t('nav.account')" :compact="isCompact" :group-index="2">
         <SidebarItem to="/orders" icon="i-lucide-receipt-text" :label="$t('nav.orders')" :compact="isCompact" />
         <SidebarItem to="/favorites" icon="i-lucide-heart" :label="$t('nav.favorites')" :compact="isCompact" />
+        <SidebarItem to="/history" icon="i-lucide-footprints" :label="$t('nav.history')" :compact="isCompact" />
         <SidebarItem to="/coupons" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" />
         <SidebarItem to="/balance" icon="i-lucide-wallet" :label="$t('nav.balance')" :compact="isCompact" />
         <SidebarItem to="/after-sale" icon="i-lucide-shield-check" :label="$t('nav.afterSale')" :compact="isCompact" />
@@ -87,7 +88,6 @@
 <script setup lang="ts">
 
 const route = useRoute()
-const regionLangStore = useRegionLangStore()
 const { collapsed, mobileOpen, toggleCollapsed, closeMobile } = useSidebar()
 
 // 分类出自 useAppShell —— layouts/default.vue 已在服务端取好，这里只消费。
@@ -136,10 +136,6 @@ watch(() => route.fullPath, closeMobile)
 /* Re-mount the nav when the drawer opens so the staggered reveal replays */
 const revealKey = ref(0)
 watch(mobileOpen, (v) => { if (v) revealKey.value++ })
-
-watch(() => [regionLangStore.region, regionLangStore.lang], () => {
-  fetchCategories()
-})
 </script>
 
 <style scoped>
