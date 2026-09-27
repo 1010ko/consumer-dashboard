@@ -33,6 +33,32 @@ export const FALLBACK_LANGUAGES: LanguageOption[] = [
 export const DEFAULT_REGIONS = FALLBACK_REGIONS
 export const DEFAULT_LANGUAGES = FALLBACK_LANGUAGES
 
+export function scopeLanguagesToStore(
+  platformLanguages: LanguageOption[],
+  storeLanguageCodes: string[],
+  storeDefaultLanguage: string,
+  currentLanguage: string,
+): { languages: LanguageOption[]; language: string } {
+  const normalizedCodes = new Set(storeLanguageCodes.map(code => code.trim().toLowerCase()).filter(Boolean))
+  const languages = normalizedCodes.size > 0
+    ? platformLanguages.filter(language => normalizedCodes.has(language.code.toLowerCase()))
+    : [...platformLanguages]
+  if (languages.length === 0) {
+    return { languages: [...platformLanguages], language: currentLanguage }
+  }
+
+  const current = languages.find(language => language.code.toLowerCase() === currentLanguage.trim().toLowerCase())
+  if (current) return { languages, language: current.code }
+
+  const storeDefault = languages.find(
+    language => language.code.toLowerCase() === storeDefaultLanguage.trim().toLowerCase(),
+  )
+  return {
+    languages,
+    language: storeDefault?.code || languages.find(language => language.isDefault)?.code || languages[0]!.code,
+  }
+}
+
 /**
  * 探测默认地区（严格在接口返回的可用地区列表中选择）
  * 业务原则：

@@ -5,6 +5,7 @@ import {
   DEFAULT_LANGUAGES,
   detectDefaultRegion,
   detectDefaultLanguage,
+  scopeLanguagesToStore,
   type RegionOption,
   type LanguageOption,
 } from '~/utils/regionDetect'
@@ -42,11 +43,35 @@ export const useRegionLangStore = defineStore('regionLang', () => {
   // 跨 SSR 与 CSR 共享的站点可用地区与语言，以接口 /v1/consumer/site/regions 为唯一真理源
   const availableRegions = useState<RegionOption[]>('site-available-regions', () => [])
   const availableLanguages = useState<LanguageOption[]>('site-available-languages', () => [])
+  const platformLanguages = useState<LanguageOption[]>('platform-available-languages', () => [])
+  const storeLanguageCodes = useState<string[]>('store-language-codes', () => [])
+  const storeDefaultLanguage = useState<string>('store-default-language', () => '')
   const isLoaded = useState<boolean>('site-region-lang-loaded', () => false)
 
   const region = ref<string>(regionCookie.value || FALLBACK_REGIONS[0]!.code)
   const flag = ref<string>(flagCookie.value || FALLBACK_REGIONS[0]!.flag)
   const lang = ref<string>(normalizeLocale(langCookie.value || 'zh-CN'))
+
+  function applyStoreLanguageScope() {
+    const scoped = scopeLanguagesToStore(
+      platformLanguages.value,
+      storeLanguageCodes.value,
+      storeDefaultLanguage.value,
+      lang.value,
+    )
+    availableLanguages.value = scoped.languages
+    if (scoped.language && scoped.language !== lang.value) {
+      lang.value = scoped.language
+      langCookie.value = scoped.language
+    }
+    return scoped.language
+  }
+
+  function syncWithStoreLanguages(codes: string[], defaultLanguage: string) {
+    storeLanguageCodes.value = [...codes]
+    storeDefaultLanguage.value = defaultLanguage
+    return applyStoreLanguageScope()
+  }
 
   /**
    * 从后端接口获取站点真实启用的地区与语言，并确定合法的当前地区/语言
@@ -108,6 +133,7 @@ export const useRegionLangStore = defineStore('regionLang', () => {
             isDefault: l.isDefault,
           }
         })
+        platformLanguages.value = langItems
         availableLanguages.value = langItems
 
         const currentLangCode = normalizeLocale(langCookie.value || lang.value)
@@ -120,15 +146,18 @@ export const useRegionLangStore = defineStore('regionLang', () => {
           lang.value = detectedLang
           langCookie.value = detectedLang
         }
-      } else if (!availableLanguages.value.length) {
+      } else if (!platformLanguages.value.length) {
+        platformLanguages.value = [...FALLBACK_LANGUAGES]
         availableLanguages.value = [...FALLBACK_LANGUAGES]
       }
+      applyStoreLanguageScope()
 
       isLoaded.value = true
     } catch (e) {
       console.warn('Failed to fetch site regions and languages from API, fallback to default', e)
       if (!availableRegions.value.length) availableRegions.value = [...FALLBACK_REGIONS]
-      if (!availableLanguages.value.length) availableLanguages.value = [...FALLBACK_LANGUAGES]
+      if (!platformLanguages.value.length) platformLanguages.value = [...FALLBACK_LANGUAGES]
+      applyStoreLanguageScope()
     }
   }
 
@@ -208,5 +237,6 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     setRegionAndLang,
     ensureClientDetected,
     syncWithAvailableRegions,
+    syncWithStoreLanguages,
   }
 })
