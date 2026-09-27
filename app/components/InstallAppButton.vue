@@ -5,7 +5,7 @@
       <NuxtLink
         v-if="compact"
         key="compact"
-        to="/install-app"
+        :to="storeContext.path('/install-app')"
         class="menu-item relative flex h-12 w-12 items-center justify-center rounded-10 bg-n8 no-underline transition-colors hover:bg-n12"
         :class="{ 'menu-item--active bg-n12': isActive }"
         :aria-label="$t('install.navLabel')"
@@ -29,7 +29,7 @@
       <NuxtLink
         v-else
         key="full"
-        to="/install-app"
+        :to="storeContext.path('/install-app')"
         class="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl py-2 pl-4 pr-3.5 no-underline shadow-[inset_0_1px_0_0_var(--color-n8)] transition-all duration-150 hover:shadow-[inset_0_1px_0_0_var(--color-accent-32)]"
         :class="{ 'shadow-[inset_0_1px_0_0_var(--color-accent-32)]': isActive }"
         style="background: linear-gradient(90deg, var(--color-accent-32) 0%, var(--color-accent-16) 50%, transparent 100%), var(--color-n8);"
@@ -68,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+const storeContext = useStoreContext()
 const props = defineProps<{ compact?: boolean }>()
 const route = useRoute()
 const isActive = computed(() => route.path === '/install-app')

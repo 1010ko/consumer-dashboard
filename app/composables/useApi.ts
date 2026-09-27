@@ -82,6 +82,21 @@ export function useApi() {
       headers['Authorization'] = `Bearer ${authStore.token}`
     }
 
+    // 浏览器永远不能指定商城解析 Host。只有 SSR 侧把当前 Nuxt 请求的原始 Host
+    // 覆盖写入代理头，consumer-bff 再按其可信代理配置决定是否采信。
+    for (const key of Object.keys(headers)) {
+      if (['forwarded', 'x-forwarded-host'].includes(key.toLowerCase())) delete headers[key]
+    }
+    if (import.meta.server) {
+      const event = useRequestEvent()
+      const requestUrl = useRequestURL()
+      const originalHost = event?.node.req.headers.host || requestUrl.host
+      if (originalHost && !/[\r\n,]/.test(originalHost)) {
+        headers['X-Forwarded-Host'] = originalHost
+        headers['Forwarded'] = `host="${originalHost.replace(/["\\]/g, '\\$&')}"`
+      }
+    }
+
     try {
       return await $fetch<any>(path, {
         baseURL,

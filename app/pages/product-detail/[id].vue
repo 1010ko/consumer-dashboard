@@ -98,7 +98,7 @@
         <section v-if="relatedProducts.length > 0" class="order-5 min-w-0">
           <SectionHeading :title="$t('productDetail.relatedProducts')" />
           <div class="grid grid-cols-2 gap-3 tab:grid-cols-3">
-            <ProductCard v-for="rp in relatedProducts" :key="rp.productId" :product="rp" />
+            <ProductCard v-for="rp in relatedProducts" :key="storeProductIdOf(rp)" :product="rp" />
           </div>
         </section>
       </div>
@@ -123,14 +123,16 @@
             <div class="grid grid-cols-2 gap-2">
               <button
                 v-for="(sku, idx) in product.skus"
-                :key="sku.skuId"
+                :key="storeSkuIdOf(sku)"
                 type="button"
                 class="min-w-0 rounded-md p-3 text-left ring-1 ring-inset transition-colors duration-150"
                 :class="[
                   selectedSkuIndex === idx
                     ? 'bg-accent-16 ring-accent-56 text-accent'
                     : 'bg-n4 ring-n8 text-white hover:bg-n8',
+                  !sku.available ? 'cursor-not-allowed opacity-50' : '',
                 ]"
+                :disabled="!sku.available"
                 @click="selectSku(idx)"
               >
                 <div class="truncate text-sm font-bold tracking-tight">{{ sku.specName }}</div>
@@ -254,7 +256,7 @@
             <button
               type="button"
               class="btn btn--filled btn--lg w-full min-w-0 flex-1"
-              :disabled="!currentSku"
+              :disabled="!currentSku || !currentSku.available || !product.available"
               @click="handleBuyNow"
             >
               {{ $t('productDetail.buyNow') }}
@@ -288,17 +290,19 @@
       <UIcon name="i-lucide-package-search" class="mb-3 size-8 text-n32" />
       <div class="text-sm font-bold text-white">{{ $t('productDetail.notFound') }}</div>
       <div class="mt-1 text-sm font-medium text-n56">{{ $t('productDetail.notFoundDesc') }}</div>
-      <NuxtLink to="/products" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('productDetail.backToProducts') }}</NuxtLink>
+      <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('productDetail.backToProducts') }}</NuxtLink>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ConsumerProductDetailReply, DescriptorField, ElementOption, ProductCard, SkuInfo } from '~/generated/api/consumer_bff.pb'
+import type { DescriptorField, ElementOption, ProductCard } from '~/generated/api/consumer_bff.pb'
 import { formatMoney } from '~/utils/money'
 import { pickOrderElements } from '~/utils/order-elements'
+import { storeProductIdOf, storeSkuIdOf } from '~/utils/store-context'
+import type { StorefrontProductDetail, StorefrontSku } from '~/utils/storefront-adapters'
 
-type ProductDetail = ConsumerProductDetailReply
+type ProductDetail = StorefrontProductDetail
 
 const { t } = useI18n()
 const route = useRoute()
@@ -307,9 +311,10 @@ const productImageCache = useProductImageCache()
 const authStore = useAuthStore()
 const { openLogin } = useAuthModal()
 const toast = useToast()
+const storeContext = useStoreContext()
 
-const productId = computed(() => route.params.id as string)
-const cachedCoverImageUrl = computed(() => productImageCache.get(productId.value))
+const storeProductId = computed(() => route.params.id as string)
+const cachedCoverImageUrl = computed(() => productImageCache.get(storeProductId.value))
 
 const product = ref<ProductDetail | null>(null)
 const relatedProducts = ref<ProductCard[]>([])
@@ -351,9 +356,12 @@ function setElementValue(atomCode: string, e: Event) {
 // 静态兜底表单输入
 const emailInput = ref('')
 
-function selectSku(idx: number) {
+async function selectSku(idx: number) {
+  const sku = product.value?.skus[idx]
+  if (!sku?.available) return
   selectedSkuIndex.value = idx
   quantity.value = normalizeQuantity(quantity.value)
+  await loadElementOptions(sku)
 }
 
 function decreaseQuantity() {
@@ -398,7 +406,7 @@ function getFieldPlaceholder(field: DescriptorField): string {
   return t('productDetail.pleaseEnter', { label: getFieldLabel(field) })
 }
 
-const currentSku = computed<SkuInfo | undefined>(() => {
+const currentSku = computed<StorefrontSku | undefined>(() => {
   if (!product.value?.skus || product.value.skus.length === 0) return undefined
   return product.value.skus[selectedSkuIndex.value] || product.value.skus[0]
 })
@@ -504,11 +512,11 @@ async function fetchDetail() {
   loading.value = true
   try {
     const [detailRes, relatedRes, elementDescRes] = await Promise.all([
-      productApi.getProductDetail(productId.value),
-      productApi.listRelatedProducts(productId.value),
-      productApi.getOrderElementDescriptor(productId.value).catch(() => null),
+      productApi.getProductDetail(storeProductId.value),
+      productApi.listRelatedProducts(storeProductId.value),
+      productApi.getOrderElementDescriptor(storeProductId.value).catch(() => null),
     ])
-    productImageCache.remember(productId.value, detailRes.coverImageUrl)
+    productImageCache.remember(storeProductId.value, detailRes.coverImageUrl)
     product.value = detailRes
     relatedProducts.value = relatedRes.items ?? []
     isFavorited.value = detailRes.isFavorited ?? false
@@ -520,22 +528,28 @@ async function fetchDetail() {
     descriptorFailed.value = !elementDescRes || !Array.isArray(elementDescRes.fields)
     if (elementDescRes && Array.isArray(elementDescRes.fields) && elementDescRes.fields.length > 0) {
       descriptorFields.value = elementDescRes.fields
+      await loadElementOptions(detailRes.skus[0])
+    } else {
+      descriptorFields.value = []
+    }
 
-      // 遍历 LOOKUP 型要素原子并拉取选项 (getElementOptions)
-      for (const field of elementDescRes.fields) {
-        if (field.optionsMode === 'LOOKUP') {
+    async function loadElementOptions(sku: StorefrontSku | undefined) {
+      elementOptionsMap.value = {}
+      if (!sku) return
+      await Promise.all(descriptorFields.value
+        .filter(field => field.optionsMode === 'LOOKUP')
+        .map(async (field) => {
           try {
-            const optRes = await productApi.getElementOptions(productId.value, field.atomCode)
-            if (optRes && optRes.items && optRes.items.length > 0) {
-              elementOptionsMap.value[field.atomCode] = optRes.items
-            }
+            const optRes = await productApi.getElementOptions(
+              storeProductId.value,
+              storeSkuIdOf(sku),
+              field.atomCode,
+            )
+            if (optRes?.items?.length) elementOptionsMap.value[field.atomCode] = optRes.items
           } catch {
             toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
           }
-        }
-      }
-    } else {
-      descriptorFields.value = []
+        }))
     }
 
     // 自动预填已登录用户的邮箱
@@ -563,11 +577,11 @@ async function toggleFavorite() {
   favLoading.value = true
   try {
     if (isFavorited.value) {
-      await productApi.removeFavorite(productId.value)
+      await productApi.removeFavorite(storeProductId.value)
       isFavorited.value = false
       toast.add({ title: t('productDetail.unfavoritedToast'), color: 'neutral' })
     } else {
-      await productApi.addFavorite(productId.value)
+      await productApi.addFavorite(storeProductId.value)
       isFavorited.value = true
       toast.add({ title: t('productDetail.favoritedToast'), color: 'success' })
     }
@@ -585,7 +599,10 @@ async function toggleFavorite() {
 }
 
 function handleBuyNow() {
-  if (!currentSku.value) return
+  if (!currentSku.value || !currentSku.value.available || !product.value?.available) {
+    toast.add({ title: t('apiErrors.STORE_PRODUCT_UNAVAILABLE'), color: 'warning' })
+    return
+  }
   if (descriptorFailed.value) {
     toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
     return
@@ -641,10 +658,10 @@ function handleBuyNow() {
   const elements = pickOrderElements(descriptorFields.value, code => dynamicElementValues.value[code] || '')
 
   navigateTo({
-    path: '/order-confirm',
+    path: storeContext.path('/order-confirm'),
     query: {
-      productId: productId.value,
-      skuId: currentSku.value.skuId || '',
+      storeProductId: storeProductId.value,
+      storeSkuId: storeSkuIdOf(currentSku.value),
       quantity: String(quantity.value),
       account: elements.ACCOUNT || '',
       email: elements.EMAIL || '',
@@ -662,7 +679,7 @@ onMounted(() => {
 // 登录态变化后重新拉详情，同步收藏状态
 watch(() => authStore.token, () => { if (product.value) fetchDetail() })
 
-watch(productId, () => {
+watch([storeProductId, () => storeContext.store.value?.storeId], () => {
   dynamicElementValues.value = {}
   elementOptionsMap.value = {}
   fetchDetail()

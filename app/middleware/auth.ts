@@ -5,12 +5,16 @@
  */
 export default defineNuxtRouteMiddleware((to) => {
   const authStore = useAuthStore()
+  const storeContext = useStoreContext()
 
   if (!authStore.token) {
     authStore.init()
   }
 
   if (!authStore.token) {
-    return navigateTo({ path: '/', query: { auth: 'login', redirect: to.fullPath } }, { replace: true })
+    return navigateTo(
+      { path: storeContext.path('/'), query: { auth: 'login', redirect: to.fullPath } },
+      { replace: true },
+    )
   }
 })

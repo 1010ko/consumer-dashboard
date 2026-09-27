@@ -4,9 +4,9 @@
       <!-- Top: brand + link groups -->
       <div class="grid grid-cols-2 gap-x-4 gap-y-8 tab:grid-cols-3 tab:gap-8 desk:grid-cols-[1.5fr_repeat(5,1fr)]">
         <div class="col-span-2 flex flex-col gap-4 tab:col-span-1">
-          <NuxtLink to="/" class="flex items-center gap-2 no-underline">
-            <img src="/logo.svg" alt="Giftumo" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
-            <span class="text-[17px] font-extrabold tracking-tighter text-white">Giftumo</span>
+          <NuxtLink :to="storeContext.path('/')" class="flex items-center gap-2 no-underline">
+            <img :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
+            <span class="text-[17px] font-extrabold tracking-tighter text-white">{{ storeName }}</span>
           </NuxtLink>
           <p class="max-w-xs text-sm font-semibold leading-5 text-n56">{{ $t('footer.tagline') }}</p>
           <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-n72">
@@ -37,7 +37,7 @@
           <div class="flex flex-col gap-1 text-sm font-bold text-n56">
             <div class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.email') }}</div>
-              <a href="mailto:support@giftumo.com" class="text-n72 no-underline hover:text-accent">support@giftumo.com</a>
+              <a :href="`mailto:${supportEmail}`" class="text-n72 no-underline hover:text-accent">{{ supportEmail }}</a>
             </div>
             <div class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.hours') }}</div>
@@ -56,7 +56,7 @@
 
       <!-- Bottom -->
       <div class="flex flex-col-reverse items-start justify-between gap-4 tab:flex-row tab:items-center">
-        <div class="text-xs font-semibold text-n56">{{ $t('footer.copyright') }}</div>
+        <div class="text-xs font-semibold text-n56">© 2026 {{ storeName }}. {{ $t('footer.rightsReserved') }}</div>
         <div class="flex flex-wrap items-center gap-2">
           <button class="btn btn--tonal btn--sm gap-2" @click="openRegionModal">
             <UIcon name="i-lucide-globe" class="size-3.5" />
@@ -80,6 +80,10 @@ import type { CooperationType } from '~/components/BusinessCooperationModal.vue'
 
 const { t } = useI18n()
 const regionLangStore = useRegionLangStore()
+const storeContext = useStoreContext()
+const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
+const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || 'support@fulomax.com')
 const { supportOpen } = useSidebar()
 const { openRegionModal } = useRegionModal()
 const showBusinessModal = ref(false)
@@ -94,18 +98,18 @@ const groups = computed(() => [
   {
     title: t('nav.shop'),
     links: [
-      { label: t('footer.allProducts'), to: '/products' },
-      { label: t('footer.gameTopup'), to: '/products?category=game' },
-      { label: t('footer.giftCards'), to: '/products?category=gift-card' },
-      { label: t('footer.streaming'), to: '/products?category=video' },
+      { label: t('footer.allProducts'), to: storeContext.path('/products') },
+      { label: t('footer.gameTopup'), to: storeContext.path('/products?category=game') },
+      { label: t('footer.giftCards'), to: storeContext.path('/products?category=gift-card') },
+      { label: t('footer.streaming'), to: storeContext.path('/products?category=video') },
     ],
   },
   {
     title: t('footer.help'),
     links: [
-      { label: t('footer.faq'), to: '/customer-service' },
-      { label: t('footer.orderTracking'), to: '/orders' },
-      { label: t('footer.afterSale'), to: '/after-sale' },
+      { label: t('footer.faq'), to: storeContext.path('/customer-service') },
+      { label: t('footer.orderTracking'), to: storeContext.path('/orders') },
+      { label: t('footer.afterSale'), to: storeContext.path('/after-sale') },
       { label: t('footer.liveChat'), onClick: () => { supportOpen.value = true } },
     ],
   },
@@ -120,19 +124,18 @@ const groups = computed(() => [
   {
     title: t('footer.legal'),
     links: [
-      { label: t('footer.termsOfUse'), to: '/customer-service?doc=terms' },
-      { label: t('footer.privacyPolicy'), to: '/customer-service?doc=privacy' },
-      { label: t('footer.refundPolicy'), to: '/customer-service?doc=refund' },
-      { label: t('footer.cookiePolicy'), to: '/customer-service?doc=cookie' },
+      { label: t('footer.termsOfUse'), to: storeContext.path('/customer-service?doc=terms') },
+      { label: t('footer.privacyPolicy'), to: storeContext.path('/customer-service?doc=privacy') },
+      { label: t('footer.refundPolicy'), to: storeContext.path('/customer-service?doc=refund') },
+      { label: t('footer.cookiePolicy'), to: storeContext.path('/customer-service?doc=cookie') },
     ],
   },
 ])
 
 const socials = [
-  { label: 'X', href: 'https://x.com/giftimomi', icon: 'i-simple-icons-x' },
-  // { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
+  { label: 'X', href: 'https://twitter.com/FuloMax', icon: 'i-simple-icons-x' },
+  { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
   // { label: 'Discord', href: 'https://discord.gg/FuloMax', icon: 'i-simple-icons-discord' },
-  { label: 'Facebook', href: 'https://www.facebook.com/share/1GrU5ouqLe/?mibextid=wwXIfr', icon: 'i-simple-icons-facebook' },
-  { label: 'Instagram', href: 'https://www.instagram.com/gift.umo?stkn=bGJlNmF3ZnFqY3Rt&utm_source=qr', icon: 'i-simple-icons-instagram' },
+  { label: 'Facebook', href: 'https://facebook.com/FuloMax', icon: 'i-simple-icons-facebook' },
 ]
 </script>

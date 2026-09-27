@@ -35,6 +35,7 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
+const storeContext = useStoreContext()
 const emit = defineEmits(['close'])
 
 const isOpen = ref(true)
@@ -43,9 +44,14 @@ watch(isOpen, (val) => {
 })
 
 const channels = computed(() => [
+  {
+    title: 'Email',
+    desc: storeContext.store.value?.customerServiceEmail || 'support@giftumo.com',
+    href: `mailto:${storeContext.store.value?.customerServiceEmail || 'support@giftumo.com'}`,
+    icon: 'i-lucide-mail',
+  },
   // { title: 'Telegram', desc: '@GiftumoSupport', href: 'https://t.me/FuloMaxSupport', icon: 'i-simple-icons-telegram' },
   // { title: 'WhatsApp', desc: '+852 1234 5678', href: 'https://wa.me/85212345678', icon: 'i-simple-icons-whatsapp' },
-  { title: 'Email', desc: 'support@giftumo.com', href: 'mailto:support@giftumo.com', icon: 'i-lucide-mail' },
   // { title: 'X', desc: `@FuloMax · ${t('modal.quickResponse')}`, href: 'https://twitter.com/FuloMax', icon: 'i-simple-icons-x' },
 ])
 </script>

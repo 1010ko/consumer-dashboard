@@ -109,7 +109,7 @@
                 <div class="shrink-0">
                   <NuxtLink
                     v-if="isAvailable(c)"
-                    to="/products"
+                    :to="storeContext.path('/products')"
                     class="btn btn--filled btn--sm h-7 px-3 text-xs font-bold rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all no-underline"
                   >
                     {{ $t('coupons.useNow') }}
@@ -161,6 +161,7 @@ import { toMajor, formatMoney, formatDateTime } from '~/utils/money'
 definePageMeta({ middleware: 'auth' })
 
 const { t } = useI18n()
+const storeContext = useStoreContext()
 const couponApi = useCouponApi()
 
 const activeTab = ref('available')

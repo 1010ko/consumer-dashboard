@@ -3,7 +3,7 @@
     <template v-if="docKey">
       <PageHeader :title="policyDoc?.title || $t('footer.legal')" back="/">
         <template #right>
-          <NuxtLink to="/customer-service" class="btn btn--tonal btn--sm no-underline">{{ $t('customerService.backToHelp') }}</NuxtLink>
+          <NuxtLink :to="storeContext.path('/customer-service')" class="btn btn--tonal btn--sm no-underline">{{ $t('customerService.backToHelp') }}</NuxtLink>
         </template>
       </PageHeader>
 
@@ -28,7 +28,7 @@
       <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
         <UIcon name="i-lucide-file-text" class="mb-3 size-8 text-n32" />
         <div class="text-sm font-bold text-white">{{ $t('customerService.policyUnavailable') }}</div>
-        <NuxtLink to="/customer-service" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('customerService.backToHelp') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/customer-service')" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('customerService.backToHelp') }}</NuxtLink>
       </div>
     </template>
 
@@ -52,7 +52,7 @@
         </button>
 
         <a
-          href="mailto:support@giftumo.com"
+          :href="`mailto:${supportEmail}`"
           class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 no-underline"
         >
           <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-white">
@@ -60,7 +60,7 @@
           </span>
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-bold tracking-tight text-white">{{ $t('customerService.emailUs') }}</span>
-            <span class="block truncate text-xs font-semibold text-n56">support@giftumo.com</span>
+            <span class="block truncate text-xs font-semibold text-n56">{{ supportEmail }}</span>
           </span>
           <UIcon name="i-lucide-arrow-up-right" class="size-4 text-n56" />
         </a>
@@ -129,6 +129,8 @@ const route = useRoute()
 const faqApi = useFaqApi()
 const globalApi = useGlobalApi()
 const { supportOpen } = useSidebar()
+const storeContext = useStoreContext()
+const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || 'support@giftumo.com')
 
 const POLICY_KEYS = ['terms', 'privacy', 'refund', 'cookie']
 const docKey = computed(() => {

@@ -6,13 +6,34 @@
       color="repeating-linear-gradient(to right, #f5e44a 0%, #bceb39 50%, #f5e44a 100%)"
       :throttle="100"
     />
-    <NuxtLayout>
+    <NuxtLayout v-if="state === 'ready'">
       <NuxtPage :page-key="route => `${route.fullPath}-${regionLangStore.region}-${regionLangStore.lang}`" />
     </NuxtLayout>
+    <StoreContextStatus
+      v-else
+      :state="state"
+      :reason="reason"
+    />
     <PwaReloadPrompt />
   </UApp>
 </template>
 
 <script setup lang="ts">
 const regionLangStore = useRegionLangStore()
+const storeContext = useStoreContext()
+const { state, reason } = storeContext
+const brandName = computed(() => storeContext.storeName.value || 'FuloMax')
+const logoUrl = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
+
+useHead(() => ({
+  titleTemplate: (title?: string) => title ? `${title} · ${brandName.value}` : brandName.value,
+  link: [
+    { rel: 'icon', href: logoUrl.value },
+    { rel: 'apple-touch-icon', href: logoUrl.value },
+  ],
+  meta: [
+    { name: 'application-name', content: brandName.value },
+    { name: 'apple-mobile-web-app-title', content: brandName.value },
+  ],
+}))
 </script>

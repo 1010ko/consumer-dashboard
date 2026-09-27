@@ -211,7 +211,7 @@
             <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
           </button>
           <NuxtLink
-            to="/customer-service"
+            :to="storeContext.path('/customer-service')"
             class="flex w-full items-center gap-4 px-5 py-3.5 no-underline transition-colors duration-150 hover:bg-n4"
           >
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
@@ -237,7 +237,7 @@
             <span class="text-xs font-semibold text-n56">({{ browseHistoryCount }})</span>
           </div>
           <NuxtLink
-            to="/history"
+            :to="storeContext.path('/history')"
             class="flex items-center gap-1 text-xs font-bold text-accent transition-opacity hover:opacity-80 no-underline"
           >
             <span>{{ $t('profile.viewAllHistory') }}</span>
@@ -249,7 +249,7 @@
           <NuxtLink
             v-for="item in recentHistoryItems"
             :key="item.productId"
-            :to="`/product-detail/${item.productId}`"
+            :to="storeContext.path(`/product-detail/${item.productId}`)"
             class="group flex flex-col overflow-hidden rounded-xl bg-n4 p-2 transition-all duration-200 hover:bg-n8 hover:-translate-y-0.5 no-underline"
           >
             <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-n8">
@@ -559,7 +559,6 @@
       </template>
     </UModal>
 
-
     <!-- Change login password -->
     <UModal v-model:open="showChangePwdModal" :title="$t('profile.changePassword')" :ui="{ content: 'max-w-md' }">
       <template #body>
@@ -784,18 +783,14 @@ const authStore = useAuthStore()
 const authApi = useAuthApi()
 const balanceApi = useBalanceApi()
 const couponApi = useCouponApi()
-const orderApi = useOrderApi()
 const productApi = useProductApi()
 const browseHistoryApi = useBrowseHistoryApi()
 const router = useRouter()
 const toast = useToast()
+const storeContext = useStoreContext()
 
 const profile = ref<ProfileReply | null>(null)
 const availableCouponsCount = ref(2)
-const totalOrdersCount = ref(17)
-const pendingOrdersCount = ref(2)
-const processingOrdersCount = ref(3)
-const completedOrdersCount = ref(12)
 
 const loading = ref(true)
 const error = ref('')
@@ -871,18 +866,18 @@ const maskedEmail = computed(() => {
 })
 
 const stats = computed(() => [
-  { value: availableCouponsCount.value, label: t('profile.statCoupons'), to: '/coupons' },
-  { value: totalOrdersCount.value, label: t('profile.statOrders'), to: '/orders?tab=all' },
-  { value: pendingOrdersCount.value, label: t('profile.statPending'), to: '/orders?tab=pending_payment' },
-  { value: processingOrdersCount.value, label: t('profile.statProcessing'), to: '/orders?tab=paid' },
-  { value: completedOrdersCount.value, label: t('profile.statCompleted'), to: '/orders?tab=completed' },
+  { value: availableCouponsCount.value, label: t('profile.statCoupons'), to: storeContext.path('/coupons') },
+  { value: '—', label: t('profile.statOrders'), to: storeContext.path('/orders?tab=all') },
+  { value: '—', label: t('profile.statPending'), to: storeContext.path('/orders?tab=pending_payment') },
+  { value: '—', label: t('profile.statProcessing'), to: storeContext.path('/orders?tab=paid') },
+  { value: '—', label: t('profile.statCompleted'), to: storeContext.path('/orders?tab=completed') },
 ])
 
 const serviceItems = computed(() => [
   { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => { showRedeemModal.value = true } },
   { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
-  { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo('/favorites') },
-  { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo('/history') },
+  { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo(storeContext.path('/favorites')) },
+  { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo(storeContext.path('/history')) },
 ])
 
 const toggleSettings = computed(() => [
@@ -1014,17 +1009,6 @@ async function fetchData() {
     if (c.items) availableCouponsCount.value = c.items.length
   } catch {}
 
-  // Orders Count
-  try {
-    const ords = await orderApi.listOrders({ page: 1, pageSize: 50 })
-    if (ords.items) {
-      totalOrdersCount.value = Number(ords.total) || ords.items.length
-      pendingOrdersCount.value = ords.items.filter((o: any) => o.status === 'pending_payment' || o.status === 'wait_pay').length
-      processingOrdersCount.value = ords.items.filter((o: any) => o.status === 'paid' || o.status === 'delivered' || o.status === 'shipped').length
-      completedOrdersCount.value = ords.items.filter((o: any) => o.status === 'completed').length
-    }
-  } catch {}
-
   loading.value = false
 }
 
@@ -1087,7 +1071,6 @@ async function fetchTxList() {
     txLoading.value = false
   }
 }
-
 
 function submitRedeemCode() {
   if (!redeemCode.value) return
@@ -1378,7 +1361,7 @@ async function submitAddReceivingAccount() {
 
 function handleLogout() {
   authStore.logout()
-  router.push('/')
+  router.push(storeContext.path('/'))
 }
 
 onMounted(() => {

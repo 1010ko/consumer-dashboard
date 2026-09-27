@@ -1,34 +1,120 @@
 import type {
-  HomepageReply,
   GetHomepageRequest,
-  SearchSuggestionsReply,
   GetSearchSuggestionsRequest,
+  HomeProduct,
+  HomepageReply,
+  HomepageSection,
+  SearchSuggestionsReply,
 } from '~/generated/api/consumer_bff.pb'
+import type { StoreHomepageReply } from '~/types/store'
+import {
+  StorefrontContractError,
+  homepageBanners,
+  homepageProductIds,
+  homepageSectionBase,
+  parseStoreHomepageBlocks,
+  productCardToHomeProduct,
+} from '~/utils/storefront-adapters'
 
-/**
- * 首页相关 API 封装
- *
- * 对接接口（均为 public，无需 Token）：
- *   GET /v1/consumer/homepage                         - 首页聚合（banner + 板块 + 板块内商品）
- *   GET /v1/consumer/homepage/search-suggestions      - 热词推荐
- */
 export function useHomeApi() {
   const { get } = useApi()
+  const storeContext = useStoreContext()
+  const productApi = useProductApi()
+  const { locale } = useI18n()
 
-  /**
-   * 首页聚合：一次返回 banner + 板块 + 板块内商品
-   * rpc GetHomepage (GetHomepageRequest) returns (HomepageReply)
-   */
-  function getHomepage(_payload?: GetHomepageRequest): Promise<HomepageReply> {
-    return get<HomepageReply>('/v1/consumer/homepage')
+  async function getHomepage(_payload?: GetHomepageRequest): Promise<HomepageReply> {
+    const reply = await get<StoreHomepageReply>(storeContext.apiPath('/homepage'))
+    const currentStore = storeContext.requireStore()
+    if (!reply?.context || reply.context.storeId !== currentStore.storeId) {
+      throw new StorefrontContractError(
+        'STORE_HOMEPAGE_INVALID_RESPONSE',
+        'Store homepage context does not match the resolved store',
+      )
+    }
+    if (!Number.isInteger(reply.schemaVersion) || reply.schemaVersion <= 0) {
+      throw new StorefrontContractError(
+        'STORE_HOMEPAGE_INVALID_RESPONSE',
+        'Store homepage schemaVersion is invalid',
+      )
+    }
+
+    const blocks = parseStoreHomepageBlocks(reply.blocksJson)
+    const productBlocks = blocks.filter(block => block.type === 'PRODUCT_LIST')
+    const productIds = [...new Set(productBlocks.flatMap(homepageProductIds))]
+    const products = await Promise.all(productIds.map(id => productApi.getProductDetail(id)))
+    const productById = new Map(products.map(product => [
+      product.storeProductId,
+      productCardToHomeProduct({
+        productId: product.storeProductId,
+        storeProductId: product.storeProductId,
+        platformProductId: product.platformProductId,
+        categoryId: product.categoryId,
+        name: product.name,
+        coverImageUrl: product.coverImageUrl,
+        priceAmount: product.skus.find(sku => sku.available)?.priceAmount || product.skus[0]?.priceAmount || '0',
+        priceCurrency: product.skus.find(sku => sku.available)?.priceCurrency || product.skus[0]?.priceCurrency || 'USD',
+        category: product.category,
+        tags: [],
+        soldOut: !product.available,
+        salesCount: '0',
+        unavailableReasons: product.unavailableReasons,
+      }),
+    ]))
+
+    const sections: HomepageSection[] = blocks.flatMap(block => {
+      if (block.type === 'BANNER' || block.type === 'CATEGORY_SHORTCUTS') return []
+      const base = homepageSectionBase(block, String(locale.value || 'zh-CN'))
+      if (block.type === 'PRODUCT_LIST') {
+        const ids = homepageProductIds(block)
+        const blockProducts = ids
+          .map(id => productById.get(id))
+          .filter((product): product is HomeProduct & { storeProductId: string } => !!product)
+        if (blockProducts.length !== ids.length) {
+          throw new StorefrontContractError(
+            'STORE_HOMEPAGE_INVALID_CONFIG',
+            `Store homepage section ${base.sectionId} references an unavailable product`,
+          )
+        }
+        return [{
+          ...base,
+          sectionType: 'PRODUCT_LIST',
+          activityUrl: '',
+          customContent: '',
+          productCount: blockProducts.length,
+          products: blockProducts,
+        }]
+      }
+      if (block.type === 'ACTIVITY_ENTRY') {
+        return [{
+          ...base,
+          sectionType: 'ACTIVITY_ENTRY',
+          customContent: '',
+          productCount: 0,
+          products: [],
+        }]
+      }
+      return [{
+        ...base,
+        sectionType: 'CUSTOM',
+        activityUrl: '',
+        productCount: 0,
+        products: [],
+      }]
+    })
+
+    return {
+      banners: blocks
+        .filter(block => block.type === 'BANNER')
+        .flatMap(block => homepageBanners(block, String(locale.value || 'zh-CN'))),
+      sections,
+    }
   }
 
-  /**
-   * 获取搜索热词推荐
-   * rpc GetSearchSuggestions (GetSearchSuggestionsRequest) returns (SearchSuggestionsReply)
-   */
   function getSearchSuggestions(payload?: GetSearchSuggestionsRequest): Promise<SearchSuggestionsReply> {
-    return get<SearchSuggestionsReply>('/v1/consumer/homepage/search-suggestions', payload as Record<string, any>)
+    return get<SearchSuggestionsReply>(
+      storeContext.apiPath('/homepage/search-suggestions'),
+      payload as Record<string, any>,
+    )
   }
 
   return { getHomepage, getSearchSuggestions }

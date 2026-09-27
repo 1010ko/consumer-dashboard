@@ -1,5 +1,13 @@
 <template>
   <div class="flex flex-col gap-10 desk:gap-14">
+    <div v-if="homeError" class="card flex items-start gap-3 border border-red-500/20 p-4">
+      <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red-hover" />
+      <div>
+        <div class="text-sm font-bold text-white">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
+        <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ homeError }}</p>
+      </div>
+    </div>
+
     <!-- 默认 Hero 固定为第一张，运营配置的 Banner 从第二张开始追加。 -->
     <section class="hero relative overflow-hidden">
       <div v-if="loading" class="h-[330px] p-4 tab:h-[380px] tab:p-6 desk:h-[420px]">
@@ -20,7 +28,7 @@
               {{ $t('home.heroSubtitle') }}
             </p>
             <div class="mt-2 flex flex-wrap gap-2">
-              <NuxtLink to="/products" class="btn btn--filled btn--lg no-underline">{{ $t('home.heroCta') }}</NuxtLink>
+              <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--lg no-underline">{{ $t('home.heroCta') }}</NuxtLink>
               <a href="#how" class="btn btn--tonal btn--lg no-underline">{{ $t('home.heroSecondary') }}</a>
             </div>
           </div>
@@ -42,7 +50,7 @@
           v-for="(b, i) in banners"
           v-show="i + 1 === activeBanner"
           :key="b.id"
-          :to="b.linkUrl || undefined"
+          :to="b.linkUrl ? storeAwareActivityUrl(b.linkUrl) : undefined"
           class="absolute inset-0 block h-full no-underline"
         >
           <img
@@ -103,7 +111,7 @@
         <SectionHeading :title="section.name">
           <NuxtLink
             v-if="section.sectionType === 'PRODUCT_LIST'"
-            to="/products"
+            :to="storeContext.path('/products')"
             class="btn btn--ghost btn--sm gap-1 no-underline"
           >
             {{ $t('home.shopAll') }}
@@ -113,7 +121,7 @@
 
         <template v-if="section.sectionType === 'PRODUCT_LIST'">
           <div v-if="section.products?.length" class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
-            <ProductCard v-for="p in section.products" :key="p.productId" :product="p" major />
+            <ProductCard v-for="p in section.products" :key="storeProductIdOf(p)" :product="p" major />
           </div>
           <div v-else class="card flex flex-col items-center justify-center py-10 text-center">
             <UIcon name="i-lucide-package-open" class="mb-2 size-7 text-n32" />
@@ -123,7 +131,7 @@
 
         <NuxtLink
           v-else-if="section.sectionType === 'ACTIVITY_ENTRY'"
-          :to="section.activityUrl"
+          :to="storeAwareActivityUrl(section.activityUrl)"
           class="card group relative flex min-h-40 overflow-hidden bg-gradient-to-br from-accent-16 via-n4 to-blue-950/40 p-6 no-underline tab:min-h-48 tab:p-8"
         >
           <div class="relative z-10 flex max-w-xl flex-col items-start justify-center">
@@ -154,7 +162,7 @@
         <UIcon name="i-lucide-package-open" class="mb-3 size-8 text-n32" />
         <h3 class="text-base font-bold text-white">{{ $t('home.noRecommendations') }}</h3>
         <p class="mt-1 max-w-sm text-sm font-medium text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
-        <NuxtLink to="/products" class="btn btn--filled btn--md mt-5 no-underline">{{ $t('home.browseAll') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--md mt-5 no-underline">{{ $t('home.browseAll') }}</NuxtLink>
       </section>
     </template>
 
@@ -194,7 +202,7 @@
     <!-- ── FAQ ───────────────────────────────────────────────────────────── -->
     <section v-if="faqItems.length">
       <SectionHeading :title="$t('home.faqTitle')" :subtitle="$t('home.faqSubtitle')">
-        <NuxtLink to="/customer-service" class="btn btn--tonal btn--sm no-underline">{{ $t('home.faqMore') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/customer-service')" class="btn btn--tonal btn--sm no-underline">{{ $t('home.faqMore') }}</NuxtLink>
       </SectionHeading>
       <FaqAccordion :items="faqItems" />
     </section>
@@ -203,12 +211,14 @@
 
 <script setup lang="ts">
 import type { BannerItem, HomepageSection, FaqItem } from '~/generated/api/consumer_bff.pb'
+import { storeProductIdOf } from '~/utils/store-context'
 
 const { t } = useI18n()
 const BannerLink = resolveComponent('NuxtLink')
 const homeApi = useHomeApi()
 const productApi = useProductApi()
 const faqApi = useFaqApi()
+const storeContext = useStoreContext()
 
 /**
  * 首页数据一律用 useState 而不是 ref —— 服务端渲染时取到的值要能进 payload
@@ -223,10 +233,14 @@ const carouselLength = computed(() => banners.value.length + 1)
 let bannerTimer: ReturnType<typeof setTimeout> | undefined
 const productSections = useState<HomepageSection[]>('home-sections', () => [])
 const faqItems = useState<FaqItem[]>('home-faq', () => [])
+const homeError = useState('home-error', () => '')
 
 const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
 const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
 
+function storeAwareActivityUrl(url: string): string {
+  return url.startsWith('/') ? storeContext.path(url) : url
+}
 
 
 const perks = computed(() => [
@@ -244,6 +258,9 @@ const steps = computed(() => [
 
 async function load() {
   loading.value = true
+  homeError.value = ''
+  banners.value = []
+  productSections.value = []
   const [home, faq] = await Promise.allSettled([
     homeApi.getHomepage(),
     faqApi.getFaq(),
@@ -252,11 +269,16 @@ async function load() {
   if (home.status === 'fulfilled') {
     banners.value = [...(home.value.banners ?? [])].sort((a, b) => b.sortOrder - a.sortOrder).slice(0, 3)
     productSections.value = [...(home.value.sections ?? [])].sort((a, b) => b.sortOrder - a.sortOrder)
+  } else {
+    const error = home.reason as Error & { reason?: string }
+    homeError.value = error.reason
+      ? t(`apiErrors.${error.reason}`)
+      : error.message || t('storeContext.features.homepageInvalid')
   }
   if (faq.status === 'fulfilled') faqItems.value = (faq.value.items ?? []).slice(0, 5)
 
-  // Fallback: no configured sections → show a "hot picks" block from the catalog
-  if (!productSections.value?.length) {
+  // A valid empty configuration may use scoped catalog picks; malformed config must stay visible.
+  if (home.status === 'fulfilled' && !productSections.value?.length) {
     try {
       const res = await productApi.listProducts({ page: 1, pageSize: 8, sort: 'sales_desc' })
       if (res.items?.length) {
@@ -264,13 +286,15 @@ async function load() {
           sectionId: 'fallback', name: t('home.hotPicks'), sectionType: 'PRODUCT_LIST', sortOrder: 1,
           activityUrl: '', customContent: '', productCount: res.items.length,
           products: res.items.map(i => ({
-            productId: i.productId, name: i.name, coverImageUrl: i.coverImageUrl,
+            productId: storeProductIdOf(i), name: i.name, coverImageUrl: i.coverImageUrl,
             priceAmount: (Number(i.priceAmount || 0) / 100).toFixed(2), priceCurrency: i.priceCurrency || 'USD',
             category: i.category, tags: i.tags || [], soldOut: i.soldOut,
           })),
         }]
       }
-    } catch {}
+    } catch (error: any) {
+      homeError.value = error?.message || t('storeContext.features.homepageInvalid')
+    }
   }
   loading.value = false
 }
@@ -308,6 +332,10 @@ watch(banners, () => {
   startBannerLoop()
 })
 
+watch(() => storeContext.store.value?.storeId, (next, previous) => {
+  if (next && previous && next !== previous) load()
+})
+
 onUnmounted(stopBannerLoop)
 
 /**
@@ -317,7 +345,7 @@ onUnmounted(stopBannerLoop)
  * useAsyncData 会把这次调用记账到 payload 里，客户端 hydration 时不重复执行；
  * load() 内部用的是 Promise.allSettled，后端挂了也不抛，退化成兜底 Hero。
  */
-await useAsyncData('home-data', async () => {
+await useAsyncData(`home-data:${storeContext.store.value?.storeId || 'missing'}`, async () => {
   await load()
   return true // useAsyncData 要一个可序列化的返回值；数据本身在上面的 useState 里
 })

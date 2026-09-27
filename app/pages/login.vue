@@ -17,7 +17,7 @@ definePageMeta({
         const v = to.query[key]
         if (typeof v === 'string' && v) query[key] = v
       }
-      return navigateTo({ path: '/', query }, { replace: true, redirectCode: 302 })
+      return navigateTo({ path: useStoreContext().path('/'), query }, { replace: true, redirectCode: 302 })
     },
   ],
 })

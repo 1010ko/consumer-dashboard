@@ -1,7 +1,7 @@
 <template>
   <div class="flex min-h-dvh flex-col items-center justify-center bg-bg px-4 py-10">
-    <NuxtLink to="/" class="mb-8 inline-flex no-underline">
-      <img src="/logo.svg" alt="Giftumo" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-auto" />
+    <NuxtLink :to="storeContext.path('/')" class="mb-8 inline-flex no-underline">
+      <img :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-auto" />
     </NuxtLink>
 
     <div class="card w-full max-w-md p-8 text-center">
@@ -59,10 +59,10 @@
       <!-- Actions -->
       <div class="mt-6 flex flex-col gap-2">
         <template v-if="state === 'success'">
-          <NuxtLink to="/?auth=login" class="btn btn--filled btn--lg w-full no-underline">
+          <NuxtLink :to="storeContext.path('/?auth=login')" class="btn btn--filled btn--lg w-full no-underline">
             {{ $t('verifyEmail.gotoLogin') }}
           </NuxtLink>
-          <NuxtLink to="/" class="btn btn--tonal btn--lg w-full no-underline">
+          <NuxtLink :to="storeContext.path('/')" class="btn btn--tonal btn--lg w-full no-underline">
             {{ $t('verifyEmail.backHome') }}
           </NuxtLink>
         </template>
@@ -76,7 +76,7 @@
             <UIcon v-if="resending" name="i-lucide-loader-circle" class="size-4 animate-spin" />
             {{ resending ? $t('common.submitting') : $t('verifyEmail.resend') }}
           </button>
-          <NuxtLink to="/" class="btn btn--tonal btn--lg w-full no-underline">
+          <NuxtLink :to="storeContext.path('/')" class="btn btn--tonal btn--lg w-full no-underline">
             {{ $t('verifyEmail.backHome') }}
           </NuxtLink>
         </template>
@@ -104,6 +104,9 @@ const route = useRoute()
 const { t } = useI18n()
 const toast = useToast()
 const authApi = useAuthApi()
+const storeContext = useStoreContext()
+const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
 
 type VerifyState = 'verifying' | 'success' | 'failed' | 'expired'
 

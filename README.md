@@ -32,6 +32,19 @@ pnpm build
 生产环境 mock 默认关闭（`NUXT_PUBLIC_USE_MOCK` 未设或为 `false`），API 地址留空 = 同源相对路径走网关，
 见 `deploy/README.md`。
 
+## 多商城入口
+
+- 平台共享域名使用 `/s/{storeSlug}`，所有现有页面都有同前缀别名。
+- 自定义域名和开发绑定（如 `localhost:3001`）直接使用根路径。
+- SSR 会把当前请求的原始 `Host` 作为可信代理头转给
+  `GET /v1/consumer/store-context`；浏览器请求不能覆盖这些头。
+- Host 未绑定、商城关闭/停用或 Host 与路径 slug 冲突时均 fail-closed，不会回退到默认商城。
+- 商城首页、分类、商品、搜索和下单要素统一走 `/v1/consumer/stores/{slug}/...`；
+  首页的 `blocksJson` 会在前端边界严格解析并适配现有页面模型，非法配置不会回退全局首页。
+- 商城 checkout/create 契约只提交 `storeSkuIds`，但后端当前固定返回
+  `STORE_CHECKOUT_NOT_AVAILABLE`；确认页会明确禁用下单。商城订单列表、详情、支付和售后
+  尚无 store-scoped 路由，前端会显式阻断，不会调用或伪装成全局订单。
+
 ## 后端错误码文案（apiErrors）
 
 后端只返**稳定错误码 reason + metadata**，不返面向用户的自然语言（`message` 仅供日志排查）。

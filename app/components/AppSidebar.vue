@@ -21,35 +21,35 @@
     <nav :key="revealKey" class="no-scrollbar flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-3">
       <!-- Home -->
       <div class="menu-group menu-group--flat" style="--g: 0">
-        <SidebarItem to="/" icon="i-lucide-house" :label="$t('nav.home')" :compact="isCompact" exact />
+        <SidebarItem :to="storeContext.path('/')" icon="i-lucide-house" :label="$t('nav.home')" :compact="isCompact" exact />
       </div>
 
       <!-- Shop: header links to all products, children are categories -->
-      <SidebarGroup id="shop" to="/products" icon="i-lucide-layout-grid" :label="$t('nav.products')" :compact="isCompact" :group-index="1" exact>
+      <SidebarGroup id="shop" :to="storeContext.path('/products')" icon="i-lucide-layout-grid" :label="$t('nav.products')" :compact="isCompact" :group-index="1" exact>
         <SidebarItem
           v-for="c in categoryLinks"
           :key="c.id"
-          :to="`/products?category=${c.id}`"
+          :to="storeContext.path(`/products?category=${c.id}`)"
           :icon="c.icon"
           :label="c.label"
           :compact="isCompact"
-          :active="route.path === '/products' && route.query.category === c.id"
+          :active="routePath === '/products' && route.query.category === c.id"
         />
       </SidebarGroup>
 
       <!-- Account -->
-      <SidebarGroup id="account" to="/profile" icon="i-lucide-user" :label="$t('nav.account')" :compact="isCompact" :group-index="2">
-        <SidebarItem to="/orders" icon="i-lucide-receipt-text" :label="$t('nav.orders')" :compact="isCompact" />
-        <SidebarItem to="/favorites" icon="i-lucide-heart" :label="$t('nav.favorites')" :compact="isCompact" />
-        <SidebarItem to="/history" icon="i-lucide-footprints" :label="$t('nav.history')" :compact="isCompact" />
-        <SidebarItem to="/coupons" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" />
-        <SidebarItem to="/balance" icon="i-lucide-wallet" :label="$t('nav.balance')" :compact="isCompact" />
-        <SidebarItem to="/after-sale" icon="i-lucide-shield-check" :label="$t('nav.afterSale')" :compact="isCompact" />
+      <SidebarGroup id="account" :to="storeContext.path('/profile')" icon="i-lucide-user" :label="$t('nav.account')" :compact="isCompact" :group-index="2">
+        <SidebarItem :to="storeContext.path('/orders')" icon="i-lucide-receipt-text" :label="$t('nav.orders')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/favorites')" icon="i-lucide-heart" :label="$t('nav.favorites')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/history')" icon="i-lucide-footprints" :label="$t('nav.history')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/coupons')" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/balance')" icon="i-lucide-wallet" :label="$t('nav.balance')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/after-sale')" icon="i-lucide-shield-check" :label="$t('nav.afterSale')" :compact="isCompact" />
       </SidebarGroup>
 
       <!-- Help -->
       <div class="menu-group" style="--g: 3">
-        <SidebarItem to="/customer-service" icon="i-lucide-circle-help" :label="$t('nav.help')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/customer-service')" icon="i-lucide-circle-help" :label="$t('nav.help')" :compact="isCompact" />
       </div>
 
       <!-- Install app -->
@@ -86,8 +86,12 @@
 </template>
 
 <script setup lang="ts">
+import { stripStorePrefix } from '~/utils/store-context'
 
 const route = useRoute()
+const storeContext = useStoreContext()
+const routePath = computed(() => stripStorePrefix(route.path))
+const regionLangStore = useRegionLangStore()
 const { collapsed, mobileOpen, toggleCollapsed, closeMobile } = useSidebar()
 
 // 分类出自 useAppShell —— layouts/default.vue 已在服务端取好，这里只消费。

@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import { NuxtLink } from '#components'
+import { stripStorePrefix } from '~/utils/store-context'
 
 const props = withDefaults(defineProps<{
   to?: string
@@ -40,11 +41,12 @@ const route = useRoute()
 const isActive = computed(() => {
   if (props.active !== null) return props.active
   if (!props.to) return false
-  const path = props.to.split('?')[0]!
-  if (props.exact) return route.path === path && !route.query.category
-  if (path === '/orders' && route.path.startsWith('/order-detail')) return true
-  if (path === '/products' && route.path.startsWith('/product-detail')) return true
-  return route.path === path || route.path.startsWith(path + '/')
+  const path = stripStorePrefix(props.to).split('?')[0]!
+  const currentPath = stripStorePrefix(route.path)
+  if (props.exact) return currentPath === path && !route.query.category
+  if (path === '/orders' && currentPath.startsWith('/order-detail')) return true
+  if (path === '/products' && currentPath.startsWith('/product-detail')) return true
+  return currentPath === path || currentPath.startsWith(path + '/')
 })
 
 /* Compact tooltip is position:fixed – anchor it to the item's vertical centre. */

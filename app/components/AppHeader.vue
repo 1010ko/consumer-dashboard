@@ -11,9 +11,9 @@
       </button>
 
       <!-- Logo -->
-      <NuxtLink to="/" class="flex shrink-0 items-center gap-2 no-underline">
-        <img src="/logo.svg" alt="Giftumo" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
-        <span class="hidden text-[17px] font-extrabold tracking-tighter text-white min-[390px]:inline">Giftumo</span>
+      <NuxtLink :to="storeContext.path('/')" class="flex shrink-0 items-center gap-2 no-underline">
+        <img :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
+        <span class="hidden max-w-40 truncate text-[17px] font-extrabold tracking-tighter text-white min-[390px]:inline">{{ storeName }}</span>
       </NuxtLink>
 
       <!-- Search (desktop) -->
@@ -55,7 +55,7 @@
         <template v-if="isLoggedIn">
           <!-- Balance shell -->
           <NuxtLink
-            to="/balance"
+            :to="storeContext.path('/balance')"
             class="hidden h-10 items-center gap-2 rounded-xl pl-3 pr-1 ring-1 ring-inset ring-n8 no-underline transition-colors hover:bg-n4 tab:flex"
           >
             <span class="text-sm font-bold text-white tabular-nums">{{ balanceText }}</span>
@@ -120,11 +120,15 @@
 const { t } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
+const homeApi = useHomeApi()
 const regionLangStore = useRegionLangStore()
 const { mobileOpen, openMobile, closeMobile } = useSidebar()
 const { openLogin, openRegister } = useAuthModal()
 const { openRegionModal } = useRegionModal()
 const route = useRoute()
+const storeContext = useStoreContext()
+const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
 
 const isLoggedIn = computed(() => authStore.isLoggedIn)
 const userName = computed(() => authStore.user?.nickname || '')
@@ -154,7 +158,7 @@ watch(searchQuery, (q) => {
   if (!q.trim()) { suggestions.value = []; return }
   suggestTimer = setTimeout(async () => {
     try {
-      const res = await useHomeApi().getSearchSuggestions({ keyword: q })
+      const res = await homeApi.getSearchSuggestions({ keyword: q })
       suggestions.value = res.suggestions ?? []
     } catch { suggestions.value = [] }
   }, 200)
@@ -171,7 +175,7 @@ function doSearch(text?: string) {
   searchQuery.value = q
   showDropdown.value = false
   mobileSearch.value = false
-  navigateTo({ path: '/products', query: { search: q } })
+  navigateTo({ path: storeContext.path('/products'), query: { search: q } })
 }
 
 function clearHistory() {
@@ -200,18 +204,18 @@ watch(() => authStore.token, (tk) => { if (tk) fetchBalance(); else balance.valu
 // ─── User menu ────────────────────────────────────────────────────────────
 function handleLogout() {
   authStore.logout()
-  navigateTo('/')
+  navigateTo(storeContext.path('/'))
 }
 
 const userMenuItems = computed(() => [[
   { label: userName.value, description: userEmail.value, disabled: true, class: 'opacity-100' },
 ], [
-  { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo('/profile') },
-  { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo('/orders') },
-  { label: t('nav.favorites'), icon: 'i-lucide-heart', onSelect: () => navigateTo('/favorites') },
-  { label: t('nav.history'), icon: 'i-lucide-footprints', onSelect: () => navigateTo('/history') },
-  { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo('/balance') },
-  { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo('/coupons') },
+  { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo(storeContext.path('/profile')) },
+  { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo(storeContext.path('/orders')) },
+  { label: t('nav.favorites'), icon: 'i-lucide-heart', onSelect: () => navigateTo(storeContext.path('/favorites')) },
+  { label: t('nav.history'), icon: 'i-lucide-footprints', onSelect: () => navigateTo(storeContext.path('/history')) },
+  { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo(storeContext.path('/balance')) },
+  { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo(storeContext.path('/coupons')) },
 ], [
   { label: t('header.logout'), icon: 'i-lucide-log-out', class: 'text-red-hover data-highlighted:bg-red-16', onSelect: handleLogout },
 ]])

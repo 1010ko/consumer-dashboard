@@ -37,6 +37,8 @@
 </template>
 
 <script setup lang="ts">
+import { stripStorePrefix } from '~/utils/store-context'
+
 const props = withDefaults(defineProps<{
   /** Persist key for the fold state */
   id: string
@@ -62,12 +64,13 @@ function toggle() {
 }
 
 const headActive = computed(() => {
-  const path = props.to.split('?')[0]!
+  const path = stripStorePrefix(props.to).split('?')[0]!
+  const currentPath = stripStorePrefix(route.path)
   if (props.exact) {
-    if (path === '/products' && route.path.startsWith('/product-detail')) return true
-    return route.path === path && !route.query.category
+    if (path === '/products' && currentPath.startsWith('/product-detail')) return true
+    return currentPath === path && !route.query.category
   }
-  return route.path === path || route.path.startsWith(path + '/')
+  return currentPath === path || currentPath.startsWith(path + '/')
 })
 
 const tipTop = ref('0px')

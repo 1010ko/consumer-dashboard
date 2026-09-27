@@ -18,6 +18,7 @@ export function useAppShell() {
   const globalApi = useGlobalApi()
   const authStore = useAuthStore()
   const regionLangStore = useRegionLangStore()
+  const storeContext = useStoreContext()
 
   /** 顶级分类，按 sort 升序。侧边栏与首页「按分类浏览」用的是同一份 */
   const categories = useState<ConsumerCategoryItem[]>('shell-categories', () => [])
@@ -60,6 +61,9 @@ export function useAppShell() {
 
   /** 并发取，互不阻塞；单个失败不影响其余（各自已吞异常，这里再兜一层） */
   async function refreshAll() {
+    if (!storeContext.isReady.value) return
+    categories.value = []
+    hotSearches.value = []
     await Promise.allSettled([fetchCategories(), fetchBalance(), fetchHotSearches(), fetchRegions()])
   }
 

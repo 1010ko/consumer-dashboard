@@ -29,8 +29,13 @@ const { showRegionModal, closeRegionModal } = useRegionModal()
  * useAsyncData 的结果进 payload，客户端 hydration 时不重复执行。
  */
 const { refreshAll } = useAppShell()
-await useAsyncData('app-shell', async () => {
+const storeContext = useStoreContext()
+await useAsyncData(`app-shell:${storeContext.store.value?.storeId || 'missing'}`, async () => {
   await refreshAll()
   return true // 需要一个可序列化的返回值；数据本身在 useAppShell 的 useState 里
+})
+
+watch(() => storeContext.store.value?.storeId, async (next, previous) => {
+  if (next && previous && next !== previous) await refreshAll()
 })
 </script>

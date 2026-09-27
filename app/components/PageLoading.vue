@@ -24,8 +24,8 @@
       <!-- Brand Logo / Center icon -->
       <div class="absolute flex items-center justify-center">
         <img
-          src="/logo.svg"
-          alt="Giftumo"
+          :src="storeLogo"
+          :alt="storeName"
           class="size-7 object-contain select-none transition-transform duration-300 hover:scale-105"
         />
       </div>
@@ -42,6 +42,10 @@
 </template>
 
 <script setup lang="ts">
+const storeContext = useStoreContext()
+const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
+
 withDefaults(
   defineProps<{
     fullScreen?: boolean

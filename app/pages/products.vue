@@ -56,7 +56,7 @@
     </div>
 
     <div v-else-if="products.length" class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
-      <ProductCard v-for="p in products" :key="p.productId" :product="p" />
+      <ProductCard v-for="p in products" :key="storeProductIdOf(p)" :product="p" />
     </div>
 
     <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
@@ -70,11 +70,13 @@
 
 <script setup lang="ts">
 import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import { storeProductIdOf } from '~/utils/store-context'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const productApi = useProductApi()
+const storeContext = useStoreContext()
 
 const products = ref<ProductCardModel[]>([])
 // 筛选用的分类与侧边栏共用同一份（useAppShell，layout 已在服务端取），别再单独拉一遍
@@ -117,6 +119,9 @@ watch([currentSort, activeCategory], () => fetchProducts())
 watch(searchQuery, () => {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => fetchProducts(), 300)
+})
+watch(() => storeContext.store.value?.storeId, (next, previous) => {
+  if (next && previous && next !== previous) fetchProducts()
 })
 
 async function fetchProducts() {

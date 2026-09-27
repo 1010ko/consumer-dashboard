@@ -15,7 +15,7 @@
           </p>
 
           <div class="mt-2 flex justify-center">
-            <NuxtLink v-if="installed" to="/" class="btn btn--filled btn--lg no-underline">
+            <NuxtLink v-if="installed" :to="storeContext.path('/')" class="btn btn--filled btn--lg no-underline">
               <UIcon name="i-lucide-rocket" class="size-4" />
               {{ $t('install.ctaInstalled') }}
             </NuxtLink>
@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
+const storeContext = useStoreContext()
 const { canPrompt, installed, platform, prompt } = useInstallApp()
 
 const prompting = ref(false)

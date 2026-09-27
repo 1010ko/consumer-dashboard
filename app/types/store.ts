@@ -1,0 +1,102 @@
+export type StoreContextState =
+  | 'loading'
+  | 'ready'
+  | 'unbound'
+  | 'unavailable'
+  | 'conflict'
+  | 'error'
+
+export type StoreEntryMode = 'host' | 'path'
+
+export interface StoreBranding {
+  logoUrl?: string
+  primaryColor?: string
+}
+
+export interface StoreContext {
+  storeId: string
+  storeSlug: string
+  canonicalBaseUrl: string
+  merchantDisplayName: string
+  storeName: string
+  storeNameI18n?: Record<string, string>
+  branding: StoreBranding
+  languages: string[]
+  defaultLanguage?: string
+  customerServiceEmail?: string
+  customerServiceUrl?: string
+  status: string
+}
+
+export interface StoreContextResolution {
+  state: StoreContextState
+  context: StoreContext | null
+  entryMode: StoreEntryMode | null
+  reason: string
+  key: string
+}
+
+export interface StoreProductIdentity {
+  productId?: string
+  storeProductId?: string
+}
+
+export interface StoreSkuIdentity {
+  skuId?: string
+  storeSkuId?: string
+}
+
+export interface ConsumerStoreCategory {
+  id: string
+  parentId: string
+  name: string
+  nameI18n?: Record<string, string>
+  sort: number
+}
+
+export interface ConsumerStoreSku {
+  storeSkuId: string
+  skuId: string
+  priceAmount: string
+  priceCurrency: string
+  available: boolean
+  requiredExternalChecks?: string[]
+}
+
+export interface ConsumerStoreProduct {
+  storeProductId: string
+  productId: string
+  categoryId: string
+  name: string
+  nameI18n?: Record<string, string>
+  coverFileId?: string
+  coverUrl: string
+  skus: ConsumerStoreSku[]
+  available: boolean
+  unavailableReasons?: string[]
+  requiredExternalChecks?: string[]
+  comboCode: string
+  deliveryForm: string
+}
+
+export interface ConsumerStoreProductListReply {
+  items: ConsumerStoreProduct[]
+  total: string
+  page: number
+  pageSize: number
+}
+
+export interface StoreHomepageReply {
+  context: StoreContext
+  schemaVersion: number
+  blocksJson: string
+  requiredExternalChecks?: string[]
+}
+
+export interface StoreCheckoutRequest {
+  storeSkuIds: string[]
+}
+
+export interface StoreCheckoutUnavailableReply {
+  available: boolean
+}

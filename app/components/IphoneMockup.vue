@@ -18,7 +18,7 @@
     </div>
     <component
       :is="installed ? NuxtLink : 'button'"
-      :to="installed ? '/' : undefined"
+      :to="installed ? storeContext.path('/') : undefined"
       :type="installed ? undefined : 'button'"
       :disabled="!installed && pending"
       class="install-art__card"
@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+const storeContext = useStoreContext()
 import { NuxtLink } from '#components'
 
 defineProps<{ installed?: boolean; pending?: boolean }>()

@@ -66,6 +66,27 @@ export default defineNuxtConfig({
     // 其余（HTML 与无指纹的 public 静态文件）每次回源校验
     "/**": { headers: { "cache-control": "no-cache" } },
   },
+  hooks: {
+    "pages:extend"(pages) {
+      const addStoreAliases = (routes: typeof pages) => {
+        for (const page of routes) {
+          if (!page.path.startsWith("/s/")) {
+            const alias = page.path === "/"
+              ? "/s/:storeSlug"
+              : `/s/:storeSlug${page.path}`
+            const aliases = Array.isArray(page.alias)
+              ? page.alias
+              : page.alias
+                ? [page.alias]
+                : []
+            page.alias = [...aliases, alias]
+          }
+          if (page.children) addStoreAliases(page.children)
+        }
+      }
+      addStoreAliases(pages)
+    },
+  },
   compatibilityDate: "2025-07-15",
   devtools: { enabled: false },
   modules: ["@nuxtjs/i18n", "@nuxt/ui", "@pinia/nuxt", "@vite-pwa/nuxt"],

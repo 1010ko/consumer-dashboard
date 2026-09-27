@@ -91,7 +91,17 @@ const BUBBLED_THROUGH = [
  * - `INTERNAL`：后端**真会返**（各 service 的 `kerrors.New(500, "INTERNAL", ...)`），
  *   但它是裸字符串、没进任何 error_codes.go，所以扫不到。
  */
-const FRONTEND_ONLY = ['unknown', 'INTERNAL']
+const FRONTEND_ONLY = [
+  'unknown',
+  'INTERNAL',
+  'STORE_ORDERS_NOT_AVAILABLE',
+  'STORE_HOMEPAGE_INVALID_CONFIG',
+  'STORE_HOMEPAGE_INVALID_RESPONSE',
+  'STORE_CATEGORY_INVALID_RESPONSE',
+  'STORE_PRODUCT_INVALID_RESPONSE',
+  'STORE_FAVORITES_UNAVAILABLE',
+  'STORE_CHECKOUT_COUPONS_UNAVAILABLE',
+]
 
 // ── backend 解析 ────────────────────────────────────────────────────────────
 

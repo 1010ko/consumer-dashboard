@@ -1,6 +1,6 @@
 <template>
   <NuxtLink
-    :to="`/product-detail/${product.productId}`"
+    :to="storeContext.path(`/product-detail/${storeProductId}`)"
     class="card card--hover group flex flex-col overflow-hidden no-underline"
     @click="cacheCover"
   >
@@ -32,10 +32,12 @@
 
 <script setup lang="ts">
 import { formatMoney } from '~/utils/money'
+import { storeProductIdOf } from '~/utils/store-context'
 
 const props = withDefaults(defineProps<{
   product: {
-    productId: string
+    productId?: string
+    storeProductId?: string
     name: string
     coverImageUrl?: string
     priceAmount: string | number
@@ -50,11 +52,13 @@ const props = withDefaults(defineProps<{
 }>(), { major: false, showFrom: true })
 
 const { locale } = useI18n()
+const storeContext = useStoreContext()
 const productImageCache = useProductImageCache()
 const suffixFrom = computed(() => locale.value.startsWith('zh'))
+const storeProductId = computed(() => storeProductIdOf(props.product))
 
 function cacheCover() {
-  productImageCache.remember(props.product.productId, props.product.coverImageUrl)
+  productImageCache.remember(storeProductId.value, props.product.coverImageUrl)
 }
 
 onMounted(cacheCover)

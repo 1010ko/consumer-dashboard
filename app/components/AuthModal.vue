@@ -163,9 +163,9 @@
           <input v-model="regForm.agreementAccepted" type="checkbox" class="mt-0.5 size-4 shrink-0 rounded accent-accent" />
           <span>
             {{ $t('login.agreeTermsPrefix') }}
-            <NuxtLink to="/customer-service?doc=terms" class="font-bold text-white no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.userAgreement') }}</NuxtLink>
+            <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="font-bold text-white no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.userAgreement') }}</NuxtLink>
             {{ $t('login.and') }}
-            <NuxtLink to="/customer-service?doc=privacy" class="font-bold text-white no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.privacyPolicy') }}</NuxtLink>
+            <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="font-bold text-white no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.privacyPolicy') }}</NuxtLink>
           </span>
         </label>
 
@@ -261,9 +261,9 @@
 
       <!-- Legal -->
       <p v-if="activeTab !== 'register'" class="mt-3 text-center text-[11px] font-semibold text-n56 sm:mt-5 sm:text-xs">
-        <NuxtLink to="/customer-service?doc=terms" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.termsOfUse') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.termsOfUse') }}</NuxtLink>
         <span class="mx-2 text-n32">·</span>
-        <NuxtLink to="/customer-service?doc=privacy" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.privacyPolicy') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.privacyPolicy') }}</NuxtLink>
       </p>
     </template>
   </UModal>
@@ -275,6 +275,7 @@ const authStore = useAuthStore()
 const authApi = useAuthApi()
 const router = useRouter()
 const route = useRoute()
+const storeContext = useStoreContext()
 const { open, tab: activeTab, redirect, close } = useAuthModal()
 
 const formWrapperRef = ref<HTMLElement | null>(null)
