@@ -18,8 +18,19 @@ pnpm dev
 钱包、优惠券、售后、工单等全部流程。要连真实后端：
 
 ```bash
-NUXT_PUBLIC_USE_MOCK=false NUXT_PUBLIC_API_BASE_URL=http://<bff-host>:8005 pnpm dev
+NUXT_PUBLIC_USE_MOCK=false \
+NUXT_API_BASE_URL_SERVER=http://<bff-host>:8005 \
+NUXT_DEV_CONSUMER_BFF_URL=http://<bff-host>:8005 \
+pnpm dev
 ```
+
+浏览器始终请求当前消费端 Host 下的 `/v1/consumer/*`，本地开发代理再转发到
+`NUXT_DEV_CONSUMER_BFF_URL`；不要把 `NUXT_PUBLIC_API_BASE_URL` 指向 BFF 端口，否则请求
+Host 会变成后端地址，商城域名/平台路径将无法解析。SSR 直连 BFF 时会显式保留原始页面
+Host。
+
+调试非默认端口但仍需模拟 `localhost:3000` 时，可临时设置
+`NUXT_DEV_STOREFRONT_HOST=localhost:3000`；正常开发不要设置，让代理保留浏览器请求的 Host。
 
 mock 账号：任意账号 + 任意 ≥6 位密码均可登录。
 

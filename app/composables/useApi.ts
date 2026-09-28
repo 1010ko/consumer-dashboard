@@ -16,9 +16,10 @@ export function useApi() {
   // 在 setup 上下文里取一次；request() 可能在异步回调里跑，那时 useNuxtApp() 已不可用
   const nuxtApp = useNuxtApp()
 
-  // 服务端渲染时相对路径没有 host 可解析（会打到 Nitro 自己身上），走内网绝对地址；
-  // 没配就回落到 public 那个（本地 dev 配的是开发机地址，两侧都直连得通）。
-  const baseURL = (import.meta.server && (config.apiBaseUrlServer as string))
+  // 本地 SSR 与浏览器都走 Nitro 同源代理，确保 consumer-bff 看到页面原始 Host。
+  // 生产 SSR 仍可使用经可信反向代理暴露的内网地址。
+  const baseURL = (import.meta.server && import.meta.dev && useRequestURL().origin)
+    || (import.meta.server && (config.apiBaseUrlServer as string))
     || (config.public.apiBaseUrl as string)
 
   /** 命中语言包才返回文案，命不中返回 null（不把 key 漏给用户） */
@@ -82,12 +83,12 @@ export function useApi() {
       headers['Authorization'] = `Bearer ${authStore.token}`
     }
 
-    // 浏览器永远不能指定商城解析 Host。只有 SSR 侧把当前 Nuxt 请求的原始 Host
-    // 覆盖写入代理头，consumer-bff 再按其可信代理配置决定是否采信。
+    // 浏览器永远不能指定商城解析 Host。只有生产 SSR 直连可信反向代理时才转发原始 Host；
+    // 本地 SSR 走 Nitro dev proxy，由代理保留 Host。
     for (const key of Object.keys(headers)) {
       if (['forwarded', 'x-forwarded-host'].includes(key.toLowerCase())) delete headers[key]
     }
-    if (import.meta.server) {
+    if (import.meta.server && !import.meta.dev) {
       const event = useRequestEvent()
       const requestUrl = useRequestURL()
       const originalHost = event?.node.req.headers.host || requestUrl.host

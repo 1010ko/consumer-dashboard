@@ -1,3 +1,10 @@
+const devConsumerBffUrl = (
+  process.env.NUXT_DEV_CONSUMER_BFF_URL
+  || process.env.NUXT_API_BASE_URL_SERVER
+  || "http://localhost:8005"
+).replace(/\/+$/, "")
+const devStorefrontHost = process.env.NUXT_DEV_STOREFRONT_HOST
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   devServer: {
@@ -52,6 +59,15 @@ export default defineNuxtConfig({
     },
   },
   ssr: true,
+  nitro: {
+    devProxy: {
+      "/v1/consumer": {
+        target: `${devConsumerBffUrl}/v1/consumer`,
+        changeOrigin: false,
+        ...(devStorefrontHost ? { headers: { host: devStorefrontHost } } : {}),
+      },
+    },
+  },
   // 【HTML 不许被缓存住】构建产物文件名带内容指纹，换版本就换名字，而部署是整容器替换、
   // 旧文件不留（见 deploy/webhook/deploy.sh 的 prev-nuxt 兜底）。一旦浏览器缓存住了旧
   // HTML，刷新时它会去要已经不存在的 _nuxt/*.css —— 404 之后页面以**无样式**渲染出来：
