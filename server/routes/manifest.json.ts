@@ -8,8 +8,8 @@ export default defineEventHandler((event) => {
 
   return {
     id: '/',
-    name: 'FuloMax',
-    short_name: 'FuloMax',
+    name: 'Giftumo',
+    short_name: 'Giftumo',
     description: 'Game top-ups, gift cards and digital subscriptions.',
     start_url: '/?source=pwa',
     scope: '/',

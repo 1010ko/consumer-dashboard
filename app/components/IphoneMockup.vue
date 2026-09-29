@@ -24,7 +24,7 @@
       class="install-art__card"
       @click="!installed && emit('install')"
     >
-      <img src="/icons/icon-192.png" alt="" width="42" height="42" style="width: 42px; height: 42px; max-width: 42px; max-height: 42px; object-fit: cover;" class="install-art__app-icon" />
+      <img src="/logo.svg" alt="Giftumo" width="36" height="36" style="width: 36px; height: 36px; max-width: 36px; max-height: 36px; object-fit: contain;" class="install-art__app-icon" />
       <span class="install-art__card-copy">
         <span>{{ $t(installed ? 'install.ctaInstalled' : 'install.navLabel') }}</span>
         <span class="install-art__platforms" aria-hidden="true">
@@ -33,7 +33,7 @@
           <UIcon name="i-lucide-monitor" />
         </span>
       </span>
-      <UIcon name="i-lucide-chevron-right" class="install-art__arrow" />
+      <UIcon name="i-lucide-arrow-right" class="install-art__arrow" />
     </component>
     <p class="install-art__caption">{{ $t('install.visualCaption') }}</p>
   </div>
@@ -124,7 +124,7 @@ const { locale } = useI18n()
 .install-art__card:hover { border-color: var(--color-accent); }
 .install-art__card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 5px; }
 .install-art__card:disabled { cursor: wait; opacity: 0.65; }
-.install-art__app-icon { width: 42px; height: 42px; border-radius: 9px; border: 1px solid rgb(255 255 255 / 0.15); }
+.install-art__app-icon { width: 36px; height: 36px; object-fit: contain; }
 .install-art__card-copy { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; font-weight: 700; }
 .install-art__platforms { display: flex; gap: 9px; margin-top: 6px; color: #aeb494; }
 .install-art__platforms :deep(.iconify) { width: 13px; height: 13px; }

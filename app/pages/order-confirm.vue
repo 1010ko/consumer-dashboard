@@ -25,7 +25,7 @@
         <!-- 1. Product -->
         <div v-for="item in items" :key="item.productId" class="card flex gap-4 p-4">
           <img
-            v-if="item.image && item.image !== '/logo.png'"
+            v-if="item.image && item.image !== '/logo.png' && item.image !== '/logo.svg'"
             :src="item.image"
             :alt="item.name"
             class="h-20 w-20 shrink-0 rounded-md object-cover"
@@ -854,7 +854,7 @@ async function loadData() {
           spec: targetSku?.specName || t('common.standardSpec'),
           price: priceVal,
           quantity: normalizeQuantity(qty),
-          image: detail.coverImageUrl || '/logo.png',
+          image: detail.coverImageUrl || '/logo.svg',
         }
       ]
     } catch {

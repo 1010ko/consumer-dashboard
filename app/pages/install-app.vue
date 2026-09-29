@@ -8,7 +8,7 @@
             {{ $t('install.installedBadge') }}
           </span>
           <h1 class="install-banner__title">
-            {{ $t('install.heroLead') }} <span class="text-accent">FuloMax App</span>
+            {{ $t('install.heroLead') }} <span class="text-accent">Giftumo App</span>
           </h1>
           <p class="install-banner__description">
             {{ $t('install.subtitle') }}
@@ -142,7 +142,7 @@ const steps = computed(() => {
 
 const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ question: t(`install.faq${n}Q`), answer: t(`install.faq${n}A`) })))
 
-useHead(() => ({ title: `${t('install.navLabel')} · FuloMax` }))
+useHead(() => ({ title: `${t('install.navLabel')} · Giftumo` }))
 </script>
 
 <style scoped>

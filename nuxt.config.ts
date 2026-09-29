@@ -25,16 +25,16 @@ export default defineNuxtConfig({
     layoutTransition: { name: "layout", mode: "out-in" },
     head: {
       htmlAttrs: { lang: "zh-CN" },
-      title: "FuloMax",
+      title: "Giftumo",
       link: [
         { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       ],
       meta: [
         { name: "theme-color", content: "#070708" },
-        { name: "application-name", content: "FuloMax" },
+        { name: "application-name", content: "Giftumo" },
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
-        { name: "apple-mobile-web-app-title", content: "FuloMax" },
+        { name: "apple-mobile-web-app-title", content: "Giftumo" },
         { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
         {
           name: "viewport",
@@ -92,8 +92,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: "autoUpdate",
     manifest: {
-      name: "FuloMax",
-      short_name: "FuloMax",
+      name: "Giftumo",
+      short_name: "Giftumo",
       description: "Game top-ups, gift cards and digital subscriptions.",
       theme_color: "#070708",
       background_color: "#070708",

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <title>Giftumo App Icon</title>
+  <defs>
+    <linearGradient id="bg" x1="40" y1="28" x2="466" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#141735"/>
+      <stop offset="1" stop-color="#6558FF"/>
+    </linearGradient>
+    <filter id="shadow" x="43" y="76" width="426" height="370" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#080A22" flood-opacity=".32"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <g filter="url(#shadow)">
+    <path d="M101 143H411C428.673 143 443 157.327 443 175V214C423.67 214 408 229.67 408 249C408 268.33 423.67 284 443 284V337C443 354.673 428.673 369 411 369H101C83.327 369 69 354.673 69 337V284C88.33 284 104 268.33 104 249C104 229.67 88.33 214 69 214V175C69 157.327 83.327 143 101 143Z" fill="#FFFFFF"/>
+    <path d="M232 143H280V369H232V143Z" fill="#31DCC5"/>
+    <path d="M256 143C211 143 184 119 188 109C193 98 235 111 256 143Z" fill="#31DCC5"/>
+    <path d="M256 143C301 143 328 119 324 109C319 98 277 111 256 143Z" fill="#31DCC5" opacity=".66"/>
+    <path d="M137 226H157V206H179V226H199V248H179V268H157V248H137V226Z" fill="#6558FF"/>
+    <circle cx="337" cy="222" r="13" fill="#FF7A72"/>
+    <circle cx="364" cy="249" r="13" fill="#6558FF"/>
+    <path d="M313 304H358V285L401 327L358 369V350H313V304Z" fill="#141735"/>
+  </g>
+</svg>

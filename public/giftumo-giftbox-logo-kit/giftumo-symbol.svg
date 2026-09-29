@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220" fill="none">
+  <title>Giftumo Symbol</title>
+  <defs>
+    <mask id="symbol-cutout" maskUnits="userSpaceOnUse" x="0" y="-10" width="220" height="220">
+      <rect x="0" y="-10" width="220" height="220" fill="white"/>
+      <rect x="96" y="20" width="28" height="176" fill="black"/>
+    </mask>
+  </defs>
+  <g fill="#FFFFFF">
+    <path d="M35 20H185C199.359 20 211 31.641 211 46V79C194.984 79 182 91.984 182 108C182 124.016 194.984 137 211 137V170C211 184.359 199.359 196 185 196H35C20.641 196 9 184.359 9 170V137C25.016 137 38 124.016 38 108C38 91.984 25.016 79 9 79V46C9 31.641 20.641 20 35 20Z" mask="url(#symbol-cutout)"/>
+    <path d="M110 20C82 20 65 5 67 0C70-6 96 1 110 20Z"/>
+    <path d="M110 20C138 20 155 5 153 0C150-6 124 1 110 20Z"/>
+  </g>
+</svg>

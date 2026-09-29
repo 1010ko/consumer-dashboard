@@ -20,7 +20,7 @@
           <span v-if="policyDoc.version" class="badge badge--neutral">{{ $t('customerService.version') }} {{ policyDoc.version }}</span>
         </div>
         <div
-          class="text-sm leading-6 text-n72 [&_p]:mb-3 [&_h3]:text-white [&_h3]:font-bold [&_h3]:mt-4 [&_h2]:text-white [&_h2]:font-bold [&_h2]:mt-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-accent"
+          class="text-sm leading-6 text-n72 [&_p]:mb-3 [&_h3]:text-white [&_h3]:font-bold [&_h3]:mt-4 [&_h2]:text-white [&_h2]:font-bold [&_h2]:mt-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-accent [&_strong]:text-white [&_strong]:font-semibold [&_hr]:my-6 [&_hr]:border-white/10 [&_li]:mb-1.5"
           v-html="policyDoc.content"
         />
       </article>
@@ -122,8 +122,9 @@
 
 <script setup lang="ts">
 import type { FaqItem, PolicyDocReply } from '~/generated/api/consumer_bff.pb'
+import { getFallbackPolicy } from '~/data/policies'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const faqApi = useFaqApi()
 const globalApi = useGlobalApi()
@@ -134,17 +135,30 @@ const docKey = computed(() => {
   const key = String(route.query.doc ?? '')
   return POLICY_KEYS.includes(key) ? key : ''
 })
-const policyDoc = ref<PolicyDocReply | null>(null)
+const policyDoc = ref<PolicyDocReply | null>(docKey.value ? getFallbackPolicy(docKey.value, locale.value) : null)
 const docLoading = ref(false)
 
 async function fetchPolicyDoc() {
-  if (!docKey.value) return
-  docLoading.value = true
-  policyDoc.value = null
-  try {
-    policyDoc.value = await globalApi.getPolicyDocument(docKey.value)
-  } catch {
+  if (!docKey.value) {
     policyDoc.value = null
+    return
+  }
+  const fallback = getFallbackPolicy(docKey.value, locale.value)
+  if (!policyDoc.value) {
+    policyDoc.value = fallback
+  }
+  docLoading.value = !policyDoc.value
+  try {
+    const res = await globalApi.getPolicyDocument(docKey.value)
+    if (res && res.content) {
+      policyDoc.value = res
+    } else if (fallback) {
+      policyDoc.value = fallback
+    }
+  } catch {
+    if (!policyDoc.value) {
+      policyDoc.value = fallback
+    }
   } finally {
     docLoading.value = false
   }

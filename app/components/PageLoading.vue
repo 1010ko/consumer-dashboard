@@ -24,8 +24,8 @@
       <!-- Brand Logo / Center icon -->
       <div class="absolute flex items-center justify-center">
         <img
-          src="/logo.png"
-          alt="FuloMax"
+          src="/logo.svg"
+          alt="Giftumo"
           class="size-7 object-contain select-none transition-transform duration-300 hover:scale-105"
         />
       </div>

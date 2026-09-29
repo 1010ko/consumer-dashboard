@@ -11,8 +11,15 @@
         :aria-label="$t('install.navLabel')"
         @mouseenter="onEnter"
       >
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center text-n56">
-          <UIcon name="i-lucide-download" class="size-5" />
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center">
+          <img
+            src="/logo.svg"
+            alt="Giftumo"
+            width="28"
+            height="28"
+            style="width: 28px; height: 28px; max-width: 28px; max-height: 28px; object-fit: contain;"
+            class="h-7 w-7 object-contain"
+          />
         </span>
         <span class="menu-item__shine" aria-hidden="true" />
         <span class="menu-item__tip" :style="{ '--tip-top': tipTop }" role="tooltip">{{ $t('install.navLabel') }}</span>
@@ -29,12 +36,12 @@
       >
         <!-- App icon -->
         <img
-          src="/icons/icon-192.png"
-          alt=""
-          width="36"
-          height="36"
-          style="width: 36px; height: 36px; max-width: 36px; max-height: 36px; object-fit: cover;"
-          class="relative z-10 h-9 w-9 shrink-0 rounded-[8px] object-cover"
+          src="/logo.svg"
+          alt="Giftumo"
+          width="32"
+          height="32"
+          style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;"
+          class="relative z-10 h-8 w-8 shrink-0 object-contain"
         />
 
         <!-- Text + Device glyphs -->
