@@ -27,6 +27,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: "zh-CN" },
       title: "Giftumo",
       link: [
+        { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
         { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       ],
       meta: [
