@@ -1432,7 +1432,7 @@ async function doInitiatePayment(paymentPassword = "") {
       orderNo,
       methodCode: currentMethod.value.methodCode,
       countryCode: orderDetail.value.region || "US",
-      returnUrl: `${window.location.origin}/payment-result?orderNo=${orderNo}&status=success`,
+      returnUrl: paymentReturnUrl(window.location.origin, orderNo),
       paymentPassword,
     };
     let payInit: InitiatePaymentReply;
@@ -1452,10 +1452,7 @@ async function doInitiatePayment(paymentPassword = "") {
         query: { orderNo, paymentNo: payInit.paymentNo || "" },
       });
     } else {
-      await navigateTo({
-        path: "/payment-result",
-        query: { orderNo, status: "success" },
-      });
+      await navigateTo(paymentResultPath(orderNo));
     }
   } catch (err: any) {
     toast.add({

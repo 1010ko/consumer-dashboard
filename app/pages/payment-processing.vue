@@ -179,7 +179,7 @@ async function confirmPasswordPay() {
       orderNo: orderNo.value,
       methodCode,
       countryCode,
-      returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
+      returnUrl: paymentReturnUrl(window.location.origin, orderNo.value),
       paymentPassword: payPassword.value,
     }
     let payInit: any
@@ -197,7 +197,7 @@ async function confirmPasswordPay() {
       window.open(payInit.clientActionPayload, '_blank')
     } else {
       if (pollTimer) clearInterval(pollTimer)
-      router.replace(`/payment-result?orderNo=${orderNo.value}&status=success`)
+      router.replace(paymentResultPath(orderNo.value))
     }
   } catch (err: any) {
     toast.add({
@@ -232,7 +232,7 @@ async function handleGoToCashier() {
       orderNo: orderNo.value,
       methodCode,
       countryCode,
-      returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo.value + '&status=success',
+      returnUrl: paymentReturnUrl(window.location.origin, orderNo.value),
       paymentPassword: '',
     }
     let payInit: any
@@ -271,10 +271,10 @@ async function checkStatusManual(isManualClick = false) {
 
     if (['SUCCEEDED', 'PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS'].includes(status) || ['PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS'].includes(orderStatus)) {
       if (pollTimer) clearInterval(pollTimer)
-      router.replace(`/payment-result?orderNo=${orderNo.value}&status=success`)
+      router.replace(paymentResultPath(orderNo.value))
     } else if (['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'].includes(status) || ['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'].includes(orderStatus)) {
       if (pollTimer) clearInterval(pollTimer)
-      router.replace(`/payment-result?orderNo=${orderNo.value}&status=fail`)
+      router.replace(paymentResultPath(orderNo.value))
     } else if (isManualClick) {
       toast.add({ title: t('paymentProcessing.confirmingToast'), color: 'info' })
     }

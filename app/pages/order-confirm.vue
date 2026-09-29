@@ -887,7 +887,7 @@ async function loadData() {
       const detail = await orderApi.getOrderDetail(existingOrderNo)
       const st = (detail?.brief?.status || (detail as any)?.status || '').toUpperCase()
       if (st === 'PAID' || st === 'DELIVERED' || st === 'COMPLETED' || st === 'SUCCESS') {
-        router.replace(`/payment-result?orderNo=${existingOrderNo}&status=success`)
+        router.replace(paymentResultPath(existingOrderNo))
         return
       }
     } catch {}
@@ -991,7 +991,7 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
     orderNo,
     methodCode: selectedPayment.value,
     countryCode: selectedCountry.value?.code || 'US',
-    returnUrl: window.location.origin + '/payment-result?orderNo=' + orderNo + '&status=success',
+    returnUrl: paymentReturnUrl(window.location.origin, orderNo),
     paymentPassword: paymentPassword || '',
   })
 
@@ -1000,7 +1000,7 @@ async function doInitiatePayment(orderNo: string, paymentPassword?: string) {
     router.replace(`/payment-processing?orderNo=${orderNo}&paymentNo=${payInit.paymentNo || ''}&methodCode=${encodeURIComponent(selectedPayment.value)}`)
     return
   }
-  router.replace(`/payment-result?orderNo=${orderNo}&status=success`)
+  router.replace(paymentResultPath(orderNo))
 }
 
 

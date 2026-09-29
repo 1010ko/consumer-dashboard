@@ -106,15 +106,11 @@ const route = useRoute()
 const router = useRouter()
 const orderApi = useOrderApi()
 
-const success = computed(() => route.query.status !== 'fail' && route.query.status !== 'failed')
-const resultStatus = computed<'success' | 'fail' | 'pending'>(() => {
-  if (!success.value) return 'fail'
-  if (route.query.status === 'pending') return 'pending'
-  return 'success'
-})
 const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
 
 const orderDetail = ref<any>(null)
+const resultStatus = computed(() => paymentResultStatus(orderDetail.value?.brief?.status))
+let pollTimer: ReturnType<typeof setInterval> | undefined
 
 const currencySymbolMap: Record<string, string> = {
   PHP: '₱', MYR: 'RM', THB: '฿', VND: '₫', SGD: 'S$', CNY: '¥', HKD: 'HK$',
@@ -148,6 +144,10 @@ async function fetchOrderDetail() {
   try {
     const res = await orderApi.getOrderDetail(orderNo.value)
     orderDetail.value = res
+    if (resultStatus.value !== 'pending' && pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = undefined
+    }
   } catch {}
 }
 
@@ -159,7 +159,14 @@ function handleRetryPay() {
   }
 }
 
-onMounted(() => {
-  fetchOrderDetail()
+onMounted(async () => {
+  await fetchOrderDetail()
+  if (orderNo.value && resultStatus.value === 'pending') {
+    pollTimer = setInterval(fetchOrderDetail, 3000)
+  }
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
 })
 </script>
