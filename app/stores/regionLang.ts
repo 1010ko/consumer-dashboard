@@ -11,18 +11,18 @@ const FLAG_COOKIE_KEY = 'user_flag'
 const LANG_COOKIE_KEY = 'user_lang'
 
 export function normalizeLocale(code?: string): string {
-  if (!code) return 'zh-CN'
+  if (!code) return DEFAULT_LANGUAGES[0]?.code || 'en-US'
   const normalized = code.trim().toLowerCase().replace('_', '-')
   // 仅将不带地区后缀的 zh / zh-cn / zh-hans 映射为 zh-CN，
   // zh-TW / zh-HK 等繁体地区变体应原样保留，不能归并到 zh-CN
   if (normalized === 'zh' || normalized === 'zh-cn' || normalized === 'zh-hans' || normalized === 'cn') {
     return 'zh-CN'
   }
-  if (normalized === 'zh-tw' || normalized === 'zh-hant-tw') {
+  if (normalized === 'zh-tw' || normalized === 'zh-hant-tw' || normalized === 'tw') {
     return 'zh-TW'
   }
-  if (normalized === 'zh-hk' || normalized === 'zh-hant-hk') {
-    return 'zh-HK'
+  if (normalized === 'zh-hk' || normalized === 'zh-hant-hk' || normalized === 'hk' || normalized === 'zh-hant') {
+    return 'zh-TW'
   }
   if (normalized.startsWith('en') || normalized === 'us') {
     return 'en-US'
@@ -35,24 +35,18 @@ export const useRegionLangStore = defineStore('regionLang', () => {
   const flagCookie = useCookie<string>(FLAG_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
   const langCookie = useCookie<string>(LANG_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
 
+  const defaultRegion = DEFAULT_REGIONS[0] || { code: 'US', flag: '🇺🇸' }
+  const defaultLang = DEFAULT_LANGUAGES[0]?.code || 'en-US'
+
   let initialRegion = regionCookie.value
   let initialFlag = flagCookie.value
   let initialLang = langCookie.value
 
-  // 首次访问若无 Cookie，第一时间通过环境（服务端 Accept-Language 或客户端 navigator/时区）探测
+  // 策略 A：首次访问若无 Cookie，统一默认使用系统配置的默认地区与语言（US / en-US）
   if (!initialRegion) {
-    let acceptLangHeader = ''
-    if (import.meta.server) {
-      try {
-        const reqHeaders = useRequestHeaders(['accept-language'])
-        acceptLangHeader = reqHeaders?.['accept-language'] || ''
-      } catch {}
-    }
-    const detectedReg = detectDefaultRegion(DEFAULT_REGIONS, acceptLangHeader)
-    const detectedLang = detectDefaultLanguage(DEFAULT_LANGUAGES, acceptLangHeader)
-    initialRegion = detectedReg.code
-    initialFlag = detectedReg.flag
-    initialLang = detectedLang
+    initialRegion = defaultRegion.code
+    initialFlag = defaultRegion.flag
+    initialLang = defaultLang
 
     // 持久化到 cookie，确保后续接口与页面直接沿用
     regionCookie.value = initialRegion
@@ -60,19 +54,18 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     langCookie.value = initialLang
   }
 
-  const region = ref<string>(initialRegion || 'HK')
-  const flag = ref<string>(initialFlag || '🇭🇰')
-  const lang = ref<string>(normalizeLocale(initialLang || 'zh-CN'))
+  const region = ref<string>(initialRegion || defaultRegion.code)
+  const flag = ref<string>(initialFlag || defaultRegion.flag)
+  const lang = ref<string>(normalizeLocale(initialLang || defaultLang))
 
-  // 客户端挂载时二次核对（利用浏览器端精准的时区与 navigator.languages 再次确认）
+  // 客户端挂载时二次核对（策略 A 下默认保持英文，不随浏览器系统语言自动变中文）
   function ensureClientDetected() {
+    // 首次访问若仍无 Cookie，直接确保赋默认值
     if (!regionCookie.value && import.meta.client) {
-      const detectedReg = detectDefaultRegion(DEFAULT_REGIONS)
-      const detectedLang = detectDefaultLanguage(DEFAULT_LANGUAGES)
       setRegionAndLang({
-        region: detectedReg.code,
-        flag: detectedReg.flag,
-        lang: detectedLang,
+        region: defaultRegion.code,
+        flag: defaultRegion.flag,
+        lang: defaultLang,
       })
     }
   }

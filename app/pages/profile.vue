@@ -751,6 +751,7 @@ const availableLanguages = computed(() => {
   }
   return [
     { code: 'zh-CN', name: '简体中文' },
+    { code: 'zh-TW', name: '繁體中文' },
     { code: 'en-US', name: 'English' },
   ]
 })

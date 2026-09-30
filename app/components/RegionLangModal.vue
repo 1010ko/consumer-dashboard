@@ -93,8 +93,8 @@ const tabs = computed(() => [
   { key: 'language', label: t('modal.langTab') },
 ])
 
-const selectedRegion = ref(props.currentRegion || regionLangStore.region || 'HK')
-const selectedFlag = ref(regionLangStore.flag || '🇭🇰')
+const selectedRegion = ref(props.currentRegion || regionLangStore.region || DEFAULT_REGIONS[0]?.code || 'US')
+const selectedFlag = ref(regionLangStore.flag || DEFAULT_REGIONS[0]?.flag || '🇺🇸')
 const selectedLang = ref(normalizeLocale(props.currentLang || regionLangStore.lang || (locale.value as string) || 'zh-CN'))
 
 const regions = ref<{ code: string; name: string; flag: string; currency?: string }[]>([])

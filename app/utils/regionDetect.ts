@@ -12,14 +12,15 @@ export interface LanguageOption {
 }
 
 export const DEFAULT_REGIONS: RegionOption[] = [
+  { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
   { code: 'HK', name: '中国香港', flag: '🇭🇰', currency: 'HKD' },
   { code: 'SG', name: '新加坡', flag: '🇸🇬', currency: 'SGD' },
-  { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
 ]
 
 export const DEFAULT_LANGUAGES: LanguageOption[] = [
-  { code: 'zh-CN', name: '简体中文', flag: '🇨🇳' },
   { code: 'en-US', name: 'English', flag: '🇺🇸' },
+  { code: 'zh-CN', name: '简体中文', flag: '🇨🇳' },
+  { code: 'zh-TW', name: '繁體中文', flag: '🇹🇼' },
 ]
 
 /**
@@ -100,7 +101,8 @@ export function detectDefaultLanguage(
   availableLanguages: LanguageOption[] = DEFAULT_LANGUAGES,
   acceptLanguageHeader?: string,
 ): string {
-  if (!availableLanguages.length) return 'zh-CN'
+  const defaultLang = availableLanguages[0]?.code || 'en-US'
+  if (!availableLanguages.length) return defaultLang
 
   const candidates: string[] = []
   if (import.meta.client && typeof navigator !== 'undefined') {
@@ -132,5 +134,5 @@ export function detectDefaultLanguage(
     }
   }
 
-  return availableLanguages[0]?.code || 'zh-CN'
+  return defaultLang
 }

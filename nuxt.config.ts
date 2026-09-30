@@ -24,7 +24,7 @@ export default defineNuxtConfig({
     pageTransition: { name: "page", mode: "out-in" },
     layoutTransition: { name: "layout", mode: "out-in" },
     head: {
-      htmlAttrs: { lang: "zh-CN" },
+      htmlAttrs: { lang: "en-US" },
       title: "Giftumo",
       link: [
         { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
@@ -79,16 +79,12 @@ export default defineNuxtConfig({
     locales: [
       { code: "en-US", file: "en-US.json", name: "English" },
       { code: "zh-CN", file: "zh-CN.json", name: "简体中文" },
+      { code: "zh-TW", file: "zh-TW.json", name: "繁體中文" },
+      { code: "zh-HK", file: "zh-TW.json", name: "繁體中文" },
     ],
-    defaultLocale: "zh-CN",
+    defaultLocale: "en-US",
     strategy: "no_prefix",
-    detectBrowserLanguage: {
-      useCookie: true,
-      cookieKey: "i18n_redirected",
-      redirectOn: "all",
-      alwaysRedirect: true,
-      fallbackLocale: "zh-CN",
-    },
+    detectBrowserLanguage: false,
   },
   pwa: {
     registerType: "autoUpdate",

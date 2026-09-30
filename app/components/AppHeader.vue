@@ -49,7 +49,7 @@
           <span class="text-base leading-none">{{ currentFlag }}</span>
           <span>{{ currentRegion }}</span>
           <span class="text-n56">·</span>
-          <span class="text-n72">{{ currentLang === 'en-US' ? 'EN' : '中文' }}</span>
+          <span class="text-n72">{{ currentLang === 'en-US' ? 'EN' : (currentLang === 'zh-TW' || currentLang === 'zh-HK' ? '繁中' : '简中') }}</span>
         </button>
 
         <template v-if="isLoggedIn">

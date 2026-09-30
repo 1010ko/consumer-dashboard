@@ -477,6 +477,7 @@
     "cardSecretClickToView": "點選可一次性顯示",
     "cardSecretViewed": "已檢視過(已掩碼)",
     "viewCardSecret": "檢視卡密",
+    "topupToAccount": "直充到賬戶",
     "cardSecretItemTitle": "卡密 #{index}",
     "cardNoLabel": "卡號",
     "cardSecretKeyLabel": "卡密",
