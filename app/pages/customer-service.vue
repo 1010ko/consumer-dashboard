@@ -52,7 +52,7 @@
         </button>
 
         <a
-          href="mailto:support@fulomax.com"
+          href="mailto:support@giftumo.com"
           class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 no-underline"
         >
           <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-white">
@@ -60,7 +60,7 @@
           </span>
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-bold tracking-tight text-white">{{ $t('customerService.emailUs') }}</span>
-            <span class="block truncate text-xs font-semibold text-n56">support@fulomax.com</span>
+            <span class="block truncate text-xs font-semibold text-n56">support@giftumo.com</span>
           </span>
           <UIcon name="i-lucide-arrow-up-right" class="size-4 text-n56" />
         </a>

@@ -183,7 +183,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDocReply> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-white mb-1.5">21. Contact Information</h3>
-      <p>21.1 If you have any questions about these Terms, please contact us at: Email <a href="mailto:legal@fulomax.com" class="text-accent underline">legal@fulomax.com</a> or visit our Customer Service page.</p>
+      <p>21.1 If you have any questions about these Terms, please contact us at: Email <a href="mailto:legal@giftumo.com" class="text-accent underline">legal@giftumo.com</a> or visit our Customer Service page.</p>
     </div>
   </section>
 </div>
@@ -277,7 +277,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDocReply> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-white mb-1.5">10. Contact Information</h3>
-      <p>10.1 If you have any questions about this Privacy Policy, please contact us at: Email <a href="mailto:legal@fulomax.com" class="text-accent underline">legal@fulomax.com</a> or visit our Customer Service page.</p>
+      <p>10.1 If you have any questions about this Privacy Policy, please contact us at: Email <a href="mailto:legal@giftumo.com" class="text-accent underline">legal@giftumo.com</a> or visit our Customer Service page.</p>
     </div>
   </section>
 </div>
@@ -338,7 +338,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDocReply> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-white mb-1.5">6. Contact for Disputes</h3>
-      <p>For any refund or after-sale requests, please submit an issue via our <a href="/after-sale" class="text-accent underline">After-Sale Support</a> or email <a href="mailto:support@fulomax.com" class="text-accent underline">support@fulomax.com</a>.</p>
+      <p>For any refund or after-sale requests, please submit an issue via our <a href="/after-sale" class="text-accent underline">After-Sale Support</a> or email <a href="mailto:support@giftumo.com" class="text-accent underline">support@giftumo.com</a>.</p>
     </div>
   </section>
 </div>
@@ -382,7 +382,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDocReply> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-white mb-1.5">4. Contact Us</h3>
-      <p>If you have questions about our Cookie Policy, please contact us at <a href="mailto:legal@fulomax.com" class="text-accent underline">legal@fulomax.com</a>.</p>
+      <p>If you have questions about our Cookie Policy, please contact us at <a href="mailto:legal@giftumo.com" class="text-accent underline">legal@giftumo.com</a>.</p>
     </div>
   </section>
 </div>

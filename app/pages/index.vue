@@ -88,23 +88,6 @@
 
     </section>
 
-    <!-- ── Categories ───────────────────────────────────────────────────── -->
-    <section v-if="categories.length">
-      <SectionHeading :title="$t('home.browseByCategory')" />
-      <div class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:flex-wrap tab:px-0">
-        <NuxtLink
-          v-for="c in categories"
-          :key="c.id"
-          :to="`/products?category=${c.id}`"
-          class="chip h-11 shrink-0 gap-2 px-4 no-underline"
-        >
-          <!-- <UIcon :name="c.icon || 'i-lucide-tag'" class="size-4" /> -->
-          {{ c.name }}
-          <span class="text-xs text-n56">{{ c.productCount }}</span>
-        </NuxtLink>
-      </div>
-    </section>
-
     <!-- ── Product sections ─────────────────────────────────────────────── -->
     <template v-if="loading">
       <section v-for="n in 2" :key="n">
@@ -240,8 +223,6 @@ const carouselLength = computed(() => banners.value.length + 1)
 let bannerTimer: ReturnType<typeof setTimeout> | undefined
 const productSections = useState<HomepageSection[]>('home-sections', () => [])
 const faqItems = useState<FaqItem[]>('home-faq', () => [])
-// 分类与侧边栏共用同一份（useAppShell，由 layout 在服务端取），别再单独拉一遍
-const { categories } = useAppShell()
 
 const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
 const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
@@ -263,7 +244,6 @@ const steps = computed(() => [
 
 async function load() {
   loading.value = true
-  // 分类不在这里取 —— 它归 useAppShell，侧边栏也要用，layout 已在服务端取过一次
   const [home, faq] = await Promise.allSettled([
     homeApi.getHomepage(),
     faqApi.getFaq(),
@@ -331,7 +311,7 @@ watch(banners, () => {
 onUnmounted(stopBannerLoop)
 
 /**
- * 在**服务端**取数：首屏 HTML 直接带着轮播/板块/分类出去，浏览器不必再请求一轮，
+ * 在**服务端**取数：首屏 HTML 直接带着轮播/板块出去，浏览器不必再请求一轮，
  * 也就不会出现「先渲染一版空数据的兜底，接口回来再换掉」的闪烁。
  *
  * useAsyncData 会把这次调用记账到 payload 里，客户端 hydration 时不重复执行；

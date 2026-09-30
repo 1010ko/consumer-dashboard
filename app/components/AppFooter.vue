@@ -37,7 +37,7 @@
           <div class="flex flex-col gap-1 text-sm font-bold text-n56">
             <div class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.email') }}</div>
-              <a href="mailto:support@fulomax.com" class="text-n72 no-underline hover:text-accent">support@fulomax.com</a>
+              <a href="mailto:support@giftumo.com" class="text-n72 no-underline hover:text-accent">support@giftumo.com</a>
             </div>
             <div class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.hours') }}</div>
@@ -137,10 +137,11 @@ const groups = computed(() => [
 ])
 
 const socials = [
-  { label: 'X', href: 'https://twitter.com/FuloMax', icon: 'i-simple-icons-x' },
-  { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
+  { label: 'X', href: 'https://x.com/giftimomi', icon: 'i-simple-icons-x' },
+  // { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
   // { label: 'Discord', href: 'https://discord.gg/FuloMax', icon: 'i-simple-icons-discord' },
-  { label: 'Facebook', href: 'https://facebook.com/FuloMax', icon: 'i-simple-icons-facebook' },
+  { label: 'Facebook', href: 'https://www.facebook.com/share/1GrU5ouqLe/?mibextid=wwXIfr', icon: 'i-simple-icons-facebook' },
+  { label: 'Instagram', href: 'https://www.instagram.com/gift.umo?stkn=bGJlNmF3ZnFqY3Rt&utm_source=qr', icon: 'i-simple-icons-instagram' },
 ]
 
 async function onRegionConfirm(data: { region: string; flag: string; lang: string }) {
