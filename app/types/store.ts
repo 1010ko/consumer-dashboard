@@ -19,12 +19,14 @@ export interface StoreContext {
   canonicalBaseUrl: string
   merchantDisplayName: string
   storeName: string
-  storeNameI18n?: Record<string, string>
+  displayHost?: string
+  storeNo?: string
   branding: StoreBranding
   languages: string[]
   defaultLanguage?: string
   customerServiceEmail?: string
   customerServiceUrl?: string
+  socialLinks?: Record<string, string>
   status: string
 }
 

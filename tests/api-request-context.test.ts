@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+import test from 'node:test'
+import { runInNewContext } from 'node:vm'
+
+import { createApiError, parseBackendError } from '../app/utils/apiError.ts'
+
+const source = stripTypeScriptTypes(
+  readFileSync(new URL('../app/composables/useApi.ts', import.meta.url), 'utf8')
+    .replace(/^import .*\n/, '')
+    .replace('export function useApi()', 'function useApi()')
+    .replaceAll('import.meta.server', 'true')
+    .replaceAll('import.meta.dev', 'false'),
+)
+
+test('SSR API calls retain their own store Host after Nuxt context is gone', async () => {
+  const requests: { path: string; headers: Record<string, string> }[] = []
+  const apis = ['shop-a.mall.test', 'shop-b.mall.test'].map(host => {
+    let inSetup = true
+    function requireSetup() {
+      if (!inSetup) throw new Error('[nuxt] instance unavailable')
+    }
+    const api = runInNewContext(`${source}\nuseApi()`, {
+      createApiError,
+      parseBackendError,
+      useRuntimeConfig: () => ({ apiBaseUrlServer: 'http://consumer-bff:8005', public: {} }),
+      useAuthStore: () => ({ token: null, init() {} }),
+      useRegionLangStore: () => ({ region: 'MY', lang: 'ms-MY' }),
+      useNuxtApp: () => { requireSetup(); return {} },
+      useRequestEvent: () => { requireSetup(); return { node: { req: { headers: { host } } } } },
+      useRequestURL: () => { requireSetup(); return new URL(`https://${host}/`) },
+      $fetch: async (path: string, options: { headers: Record<string, string> }) => {
+        requests.push({ path, headers: options.headers })
+        return { ok: true }
+      },
+    })
+    inSetup = false
+    return api
+  })
+
+  await Promise.resolve()
+  await Promise.all(apis.map(api => api.request('/homepage', {
+    headers: { 'x-forwarded-host': 'foreign.example', Forwarded: 'host="foreign.example"' },
+  })))
+  assert.deepEqual(requests.map(request => request.headers['X-Forwarded-Host']),
+    ['shop-a.mall.test', 'shop-b.mall.test'])
+  assert.deepEqual(requests.map(request => request.headers.Forwarded),
+    ['host="shop-a.mall.test"', 'host="shop-b.mall.test"'])
+  assert.ok(requests.every(request => !('x-forwarded-host' in request.headers)))
+  assert.ok(requests.every(request => request.headers['Accept-Language'] === 'ms-MY'))
+})

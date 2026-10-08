@@ -13,12 +13,16 @@ export function useApi() {
   const config = useRuntimeConfig()
   const authStore = useAuthStore()
   const regionLangStore = useRegionLangStore()
-  // 在 setup 上下文里取一次；request() 可能在异步回调里跑，那时 useNuxtApp() 已不可用
+  // 在 setup 中捕获请求上下文；异步回调里不能再调用 Nuxt composable。
   const nuxtApp = useNuxtApp()
+  const requestUrl = import.meta.server ? useRequestURL() : undefined
+  const originalHost = import.meta.server
+    ? useRequestEvent()?.node.req.headers.host || requestUrl?.host
+    : ''
 
   // 本地 SSR 与浏览器都走 Nitro 同源代理，确保 consumer-bff 看到页面原始 Host。
   // 生产 SSR 仍可使用经可信反向代理暴露的内网地址。
-  const baseURL = (import.meta.server && import.meta.dev && useRequestURL().origin)
+  const baseURL = (import.meta.server && import.meta.dev && requestUrl?.origin)
     || (import.meta.server && (config.apiBaseUrlServer as string))
     || (config.public.apiBaseUrl as string)
 
@@ -89,9 +93,6 @@ export function useApi() {
       if (['forwarded', 'x-forwarded-host'].includes(key.toLowerCase())) delete headers[key]
     }
     if (import.meta.server && !import.meta.dev) {
-      const event = useRequestEvent()
-      const requestUrl = useRequestURL()
-      const originalHost = event?.node.req.headers.host || requestUrl.host
       if (originalHost && !/[\r\n,]/.test(originalHost)) {
         headers['X-Forwarded-Host'] = originalHost
         headers['Forwarded'] = `host="${originalHost.replace(/["\\]/g, '\\$&')}"`

@@ -23,4 +23,14 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       }
     }
   }
+  if (import.meta.client && i18n && typeof i18n.setLocale === 'function') {
+    watch(() => store.lang, async (language) => {
+      if (!language || i18n.locale.value === language) return
+      try {
+        await i18n.setLocale(language)
+      } catch (error) {
+        console.error('Failed to sync updated platform language', error)
+      }
+    })
+  }
 })

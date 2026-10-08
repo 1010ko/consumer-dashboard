@@ -37,6 +37,12 @@
 
       <!-- Language -->
       <div v-else class="flex flex-col gap-2">
+        <div v-if="regionLangStore.languageLoadFailed" role="alert" class="card p-4 text-sm">
+          <p>{{ $t('common.networkError') }}</p>
+          <button type="button" class="btn btn--tonal btn--sm mt-3" @click="fetchGlobalData">
+            {{ $t('common.retry') }}
+          </button>
+        </div>
         <template v-if="languages.length">
           <button
             v-for="lang in languages"
@@ -56,7 +62,7 @@
 
     <template #footer>
       <button class="btn btn--tonal btn--md flex-1" @click="isOpen = false">{{ $t('common.cancel') }}</button>
-      <button class="btn btn--filled btn--md flex-1" @click="confirm">{{ $t('common.confirm') }}</button>
+      <button class="btn btn--filled btn--md flex-1" :disabled="!languages.length" @click="confirm">{{ $t('common.confirm') }}</button>
     </template>
   </UModal>
 </template>
@@ -96,9 +102,7 @@ const languages = ref<{ code: string; name: string; flag: string }[]>([])
 async function fetchGlobalData() {
   loading.value = true
   try {
-    if (!regionLangStore.isLoaded || !regionLangStore.availableRegions.length) {
-      await regionLangStore.fetchAndInitRegions()
-    }
+    await regionLangStore.fetchAndInitRegions()
     regions.value = [...regionLangStore.availableRegions]
     languages.value = [...regionLangStore.availableLanguages]
 

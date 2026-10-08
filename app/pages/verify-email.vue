@@ -1,7 +1,8 @@
 <template>
   <div class="flex min-h-dvh flex-col items-center justify-center bg-bg px-4 py-10">
     <NuxtLink :to="storeContext.path('/')" class="mb-8 inline-flex no-underline">
-      <img :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-auto" />
+      <img v-if="storeLogo" :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-auto" />
+      <UIcon v-else name="i-lucide-store" class="size-8" />
     </NuxtLink>
 
     <div class="card w-full max-w-md p-8 text-center">
@@ -105,8 +106,8 @@ const { t } = useI18n()
 const toast = useToast()
 const authApi = useAuthApi()
 const storeContext = useStoreContext()
-const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
-const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
+const storeName = computed(() => storeContext.storeName.value)
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
 type VerifyState = 'verifying' | 'success' | 'failed' | 'expired'
 

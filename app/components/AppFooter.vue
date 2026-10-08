@@ -5,7 +5,8 @@
       <div class="grid grid-cols-2 gap-x-4 gap-y-8 tab:grid-cols-3 tab:gap-8 desk:grid-cols-[1.5fr_repeat(5,1fr)]">
         <div class="col-span-2 flex flex-col gap-4 tab:col-span-1">
           <NuxtLink :to="storeContext.path('/')" class="flex items-center gap-2 no-underline">
-            <img :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
+            <img v-if="storeLogo" :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
+            <UIcon v-else name="i-lucide-store" class="size-8" />
             <span class="text-[17px] font-extrabold tracking-tighter text-white">{{ storeName }}</span>
           </NuxtLink>
           <p class="max-w-xs text-sm font-semibold leading-5 text-n56">{{ $t('footer.tagline') }}</p>
@@ -35,7 +36,7 @@
         <div class="flex flex-col gap-2">
           <h4 class="text-sm font-bold text-white">{{ $t('footer.contact') }}</h4>
           <div class="flex flex-col gap-1 text-sm font-bold text-n56">
-            <div class="py-1">
+            <div v-if="supportEmail" class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.email') }}</div>
               <a :href="`mailto:${supportEmail}`" class="text-n72 no-underline hover:text-accent">{{ supportEmail }}</a>
             </div>
@@ -81,9 +82,9 @@ import type { CooperationType } from '~/components/BusinessCooperationModal.vue'
 const { t } = useI18n()
 const regionLangStore = useRegionLangStore()
 const storeContext = useStoreContext()
-const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
-const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
-const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || 'support@fulomax.com')
+const storeName = computed(() => storeContext.storeName.value)
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
+const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || '')
 const { supportOpen } = useSidebar()
 const { openRegionModal } = useRegionModal()
 const showBusinessModal = ref(false)
@@ -132,10 +133,12 @@ const groups = computed(() => [
   },
 ])
 
-const socials = [
-  { label: 'X', href: 'https://twitter.com/FuloMax', icon: 'i-simple-icons-x' },
-  { label: 'Telegram', href: 'https://t.me/FuloMax', icon: 'i-simple-icons-telegram' },
-  // { label: 'Discord', href: 'https://discord.gg/FuloMax', icon: 'i-simple-icons-discord' },
-  { label: 'Facebook', href: 'https://facebook.com/FuloMax', icon: 'i-simple-icons-facebook' },
-]
+const socials = computed(() => Object.entries(storeContext.store.value?.socialLinks ?? {})
+  .filter(([, href]) => /^https?:\/\//i.test(href))
+  .map(([platform, href]) => ({
+    label: platform,
+    href,
+    icon: platform === 'website' ? 'i-lucide-globe' : `i-simple-icons-${platform}`,
+  })),
+)
 </script>

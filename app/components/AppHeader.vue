@@ -12,7 +12,8 @@
 
       <!-- Logo -->
       <NuxtLink :to="storeContext.path('/')" class="flex shrink-0 items-center gap-2 no-underline">
-        <img :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
+        <img v-if="storeLogo" :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
+        <UIcon v-else name="i-lucide-store" class="size-8" />
         <span class="hidden max-w-40 truncate text-[17px] font-extrabold tracking-tighter text-white min-[390px]:inline">{{ storeName }}</span>
       </NuxtLink>
 
@@ -127,8 +128,8 @@ const { openLogin, openRegister } = useAuthModal()
 const { openRegionModal } = useRegionModal()
 const route = useRoute()
 const storeContext = useStoreContext()
-const storeName = computed(() => storeContext.storeName.value || 'FuloMax')
-const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
+const storeName = computed(() => storeContext.storeName.value)
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
 const isLoggedIn = computed(() => authStore.isLoggedIn)
 const userName = computed(() => authStore.user?.nickname || '')

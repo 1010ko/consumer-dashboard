@@ -1,11 +1,8 @@
 import {
   FALLBACK_REGIONS,
-  FALLBACK_LANGUAGES,
-  DEFAULT_REGIONS,
-  DEFAULT_LANGUAGES,
   detectDefaultRegion,
   detectDefaultLanguage,
-  scopeLanguagesToStore,
+  selectStoreLanguage,
   type RegionOption,
   type LanguageOption,
 } from '~/utils/regionDetect'
@@ -16,48 +13,32 @@ const FLAG_COOKIE_KEY = 'user_flag'
 const LANG_COOKIE_KEY = 'user_lang'
 
 export function normalizeLocale(code?: string): string {
-  if (!code) return DEFAULT_LANGUAGES[0]?.code || 'en-US'
-  const normalized = code.trim().toLowerCase().replace('_', '-')
-  // 仅将不带地区后缀的 zh / zh-cn / zh-hans 映射为 zh-CN，
-  // zh-TW / zh-HK 等繁体地区变体应原样保留，不能归并到 zh-CN
-  if (normalized === 'zh' || normalized === 'zh-cn' || normalized === 'zh-hans' || normalized === 'cn') {
-    return 'zh-CN'
-  }
-  if (normalized === 'zh-tw' || normalized === 'zh-hant-tw' || normalized === 'tw') {
-    return 'zh-TW'
-  }
-  if (normalized === 'zh-hk' || normalized === 'zh-hant-hk' || normalized === 'hk' || normalized === 'zh-hant') {
-    return 'zh-TW'
-  }
-  if (normalized.startsWith('en') || normalized === 'us') {
-    return 'en-US'
-  }
-  return code
+  return (code || '').trim().replaceAll('_', '-')
 }
 
 export const useRegionLangStore = defineStore('regionLang', () => {
   const regionCookie = useCookie<string>(REGION_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
   const flagCookie = useCookie<string>(FLAG_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
   const langCookie = useCookie<string>(LANG_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
+  const hasLanguagePreference = ref(Boolean(langCookie.value))
 
   // 跨 SSR 与 CSR 共享的站点可用地区与语言，以接口 /v1/consumer/site/regions 为唯一真理源
   const availableRegions = useState<RegionOption[]>('site-available-regions', () => [])
   const availableLanguages = useState<LanguageOption[]>('site-available-languages', () => [])
   const platformLanguages = useState<LanguageOption[]>('platform-available-languages', () => [])
-  const storeLanguageCodes = useState<string[]>('store-language-codes', () => [])
   const storeDefaultLanguage = useState<string>('store-default-language', () => '')
+  const languageLoadFailed = useState<boolean>('site-language-load-failed', () => false)
   const isLoaded = useState<boolean>('site-region-lang-loaded', () => false)
 
   const region = ref<string>(regionCookie.value || FALLBACK_REGIONS[0]!.code)
   const flag = ref<string>(flagCookie.value || FALLBACK_REGIONS[0]!.flag)
-  const lang = ref<string>(normalizeLocale(langCookie.value || 'zh-CN'))
+  const lang = ref<string>(normalizeLocale(langCookie.value))
 
   function applyStoreLanguageScope() {
-    const scoped = scopeLanguagesToStore(
+    const scoped = selectStoreLanguage(
       platformLanguages.value,
-      storeLanguageCodes.value,
       storeDefaultLanguage.value,
-      lang.value,
+      hasLanguagePreference.value ? lang.value : '',
     )
     availableLanguages.value = scoped.languages
     if (scoped.language && scoped.language !== lang.value) {
@@ -67,8 +48,7 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     return scoped.language
   }
 
-  function syncWithStoreLanguages(codes: string[], defaultLanguage: string) {
-    storeLanguageCodes.value = [...codes]
+  function syncWithStoreLanguage(defaultLanguage: string) {
     storeDefaultLanguage.value = defaultLanguage
     return applyStoreLanguageScope()
   }
@@ -86,7 +66,10 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     try {
       const [regRes, langRes] = await Promise.all([
         globalApi.listRegions().catch(() => null),
-        globalApi.listLanguages().catch(() => null),
+        globalApi.listLanguages().catch((error: unknown) => {
+          console.error('Failed to fetch platform languages', error)
+          return null
+        }),
       ])
 
       // 1. 处理可用地区（接口为唯一真理源）
@@ -135,28 +118,34 @@ export const useRegionLangStore = defineStore('regionLang', () => {
         })
         platformLanguages.value = langItems
         availableLanguages.value = langItems
+        languageLoadFailed.value = false
 
-        const currentLangCode = normalizeLocale(langCookie.value || lang.value)
-        const matchedLang = langItems.find(l => l.code === currentLangCode)
+        const currentLangCode = normalizeLocale(langCookie.value || '')
+        const matchedLang = langItems.find(l => l.code.toLowerCase() === currentLangCode.toLowerCase())
         if (matchedLang) {
           lang.value = matchedLang.code
           langCookie.value = matchedLang.code
         } else {
-          const detectedLang = detectDefaultLanguage(langItems, acceptLangHeader)
+          const detectedLang = selectStoreLanguage(
+            langItems, storeDefaultLanguage.value, '',
+          ).language || detectDefaultLanguage(langItems, acceptLangHeader)
           lang.value = detectedLang
           langCookie.value = detectedLang
         }
-      } else if (!platformLanguages.value.length) {
-        platformLanguages.value = [...FALLBACK_LANGUAGES]
-        availableLanguages.value = [...FALLBACK_LANGUAGES]
+      } else {
+        languageLoadFailed.value = true
+        platformLanguages.value = []
+        availableLanguages.value = []
+        console.error('Platform language catalog is unavailable or empty')
       }
       applyStoreLanguageScope()
 
-      isLoaded.value = true
+      isLoaded.value = !languageLoadFailed.value
     } catch (e) {
       console.warn('Failed to fetch site regions and languages from API, fallback to default', e)
       if (!availableRegions.value.length) availableRegions.value = [...FALLBACK_REGIONS]
-      if (!platformLanguages.value.length) platformLanguages.value = [...FALLBACK_LANGUAGES]
+      languageLoadFailed.value = true
+      platformLanguages.value = []
       applyStoreLanguageScope()
     }
   }
@@ -202,8 +191,16 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     }
     if (data.lang) {
       const normalized = normalizeLocale(data.lang)
-      lang.value = normalized
-      langCookie.value = normalized
+      const selected = availableLanguages.value.find(language =>
+        language.code.toLowerCase() === normalized.toLowerCase(),
+      )
+      if (!selected) {
+        console.error('Requested language is not enabled by the platform', normalized)
+        return
+      }
+      lang.value = selected.code
+      langCookie.value = selected.code
+      hasLanguagePreference.value = true
     }
   }
 
@@ -237,6 +234,7 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     setRegionAndLang,
     ensureClientDetected,
     syncWithAvailableRegions,
-    syncWithStoreLanguages,
+    syncWithStoreLanguage,
+    languageLoadFailed,
   }
 })

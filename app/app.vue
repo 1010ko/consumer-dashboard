@@ -22,15 +22,16 @@
 const regionLangStore = useRegionLangStore()
 const storeContext = useStoreContext()
 const { state, reason } = storeContext
-const brandName = computed(() => storeContext.storeName.value || 'FuloMax')
-const logoUrl = computed(() => storeContext.store.value?.branding.logoUrl || '/logo.png')
+const requestHost = useRequestURL().host
+const brandName = computed(() => storeContext.storeName.value || requestHost)
+const logoUrl = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
 useHead(() => ({
   titleTemplate: (title?: string) => title ? `${title} · ${brandName.value}` : brandName.value,
-  link: [
+  link: logoUrl.value ? [
     { rel: 'icon', href: logoUrl.value },
     { rel: 'apple-touch-icon', href: logoUrl.value },
-  ],
+  ] : [],
   meta: [
     { name: 'application-name', content: brandName.value },
     { name: 'apple-mobile-web-app-title', content: brandName.value },

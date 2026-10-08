@@ -26,20 +26,7 @@ function stringMap(value: unknown): Record<string, string> | undefined {
   )
 }
 
-function localizedName(raw: any, locale: string): string {
-  const names = stringMap(raw.storeNameI18n ?? raw.store_name_i18n ?? raw.nameI18n ?? raw.name_i18n)
-  const language = locale.split('-')[0] || locale
-  return stringValue(
-    names?.[locale],
-    names?.[language],
-    names && Object.values(names)[0],
-    raw.storeName,
-    raw.store_name,
-    raw.name,
-  )
-}
-
-function normalizeStoreContextResponse(payload: any, locale: string): StoreContext | null {
+function normalizeStoreContextResponse(payload: any): StoreContext | null {
   const raw = payload?.storeContext ?? payload?.store_context ?? payload?.store ?? payload
   if (!raw || typeof raw !== 'object') return null
 
@@ -54,8 +41,9 @@ function normalizeStoreContextResponse(payload: any, locale: string): StoreConte
     storeSlug,
     canonicalBaseUrl: stringValue(raw.canonicalBaseUrl, raw.canonical_base_url),
     merchantDisplayName: stringValue(raw.merchantDisplayName, raw.merchant_display_name),
-    storeName: localizedName(raw, locale) || storeSlug,
-    storeNameI18n: stringMap(raw.storeNameI18n ?? raw.store_name_i18n ?? raw.nameI18n ?? raw.name_i18n),
+    displayHost: stringValue(raw.displayHost, raw.display_host),
+    storeNo: stringValue(raw.storeNo, raw.store_no),
+    storeName: stringValue(raw.displayHost, raw.display_host, raw.storeName, raw.store_name, raw.storeNo, raw.store_no),
     branding: {
       logoUrl: stringValue(
         branding.logoUrl,
@@ -84,6 +72,7 @@ function normalizeStoreContextResponse(payload: any, locale: string): StoreConte
       raw.customerService?.url,
       raw.customer_service?.url,
     ),
+    socialLinks: stringMap(raw.socialLinks ?? raw.social_links),
     status,
   }
 
@@ -91,11 +80,6 @@ function normalizeStoreContextResponse(payload: any, locale: string): StoreConte
 }
 
 export function useStoreContext() {
-  const nuxtApp = useNuxtApp()
-  const locale = computed(() => {
-    const current = (nuxtApp.$i18n as any)?.locale
-    return String(current?.value || current || 'zh-CN')
-  })
   const api = useApi()
   const resolution = useState<StoreContextResolution>('store-context', () => ({
     state: 'loading',
@@ -113,11 +97,7 @@ export function useStoreContext() {
   const storeName = computed(() => {
     const context = store.value
     if (!context) return ''
-    const names = context.storeNameI18n
-    const language = locale.value.split('-')[0] || locale.value
-    return names?.[locale.value]
-      || names?.[language]
-      || context.storeName
+    return context.displayHost || context.storeName || context.storeNo || ''
   })
 
   function requestLocation() {
@@ -170,7 +150,7 @@ export function useStoreContext() {
         '/v1/consumer/store-context',
         storeContextQuery(slug),
       )
-      const context = normalizeStoreContextResponse(payload, locale.value)
+      const context = normalizeStoreContextResponse(payload)
       if (!context) {
         resolution.value = {
           ...resolution.value,

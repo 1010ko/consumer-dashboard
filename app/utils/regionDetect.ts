@@ -33,18 +33,14 @@ export const FALLBACK_LANGUAGES: LanguageOption[] = [
 export const DEFAULT_REGIONS = FALLBACK_REGIONS
 export const DEFAULT_LANGUAGES = FALLBACK_LANGUAGES
 
-export function scopeLanguagesToStore(
+export function selectStoreLanguage(
   platformLanguages: LanguageOption[],
-  storeLanguageCodes: string[],
   storeDefaultLanguage: string,
   currentLanguage: string,
 ): { languages: LanguageOption[]; language: string } {
-  const normalizedCodes = new Set(storeLanguageCodes.map(code => code.trim().toLowerCase()).filter(Boolean))
-  const languages = normalizedCodes.size > 0
-    ? platformLanguages.filter(language => normalizedCodes.has(language.code.toLowerCase()))
-    : [...platformLanguages]
+  const languages = [...platformLanguages]
   if (languages.length === 0) {
-    return { languages: [...platformLanguages], language: currentLanguage }
+    return { languages, language: '' }
   }
 
   const current = languages.find(language => language.code.toLowerCase() === currentLanguage.trim().toLowerCase())

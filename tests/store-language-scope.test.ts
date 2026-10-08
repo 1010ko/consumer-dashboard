@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { scopeLanguagesToStore } from '../app/utils/regionDetect.ts'
+import { selectStoreLanguage } from '../app/utils/regionDetect.ts'
 
 const platformLanguages = [
   { code: 'zh-CN', name: '简体中文', flag: 'CN', isDefault: true },
@@ -9,34 +9,53 @@ const platformLanguages = [
   { code: 'fr-FR', name: 'Français', flag: 'FR' },
 ]
 
-test('store language scope preserves a current language allowed by the store', () => {
+test('store default never restricts the platform language catalog or valid user choice', () => {
   assert.deepEqual(
-    scopeLanguagesToStore(platformLanguages, ['zh-CN', 'en-US'], 'zh-CN', 'en-US'),
+    selectStoreLanguage(platformLanguages, 'zh-CN', 'fr-FR'),
     {
-      languages: platformLanguages.slice(0, 2),
-      language: 'en-US',
+      languages: platformLanguages,
+      language: 'fr-FR',
     },
   )
 })
 
-test('store language scope falls back to the store default', () => {
-  const result = scopeLanguagesToStore(
+test('first visit uses the store default', () => {
+  const result = selectStoreLanguage(
     platformLanguages,
-    ['zh-CN', 'en-US'],
     'en-US',
-    'fr-FR',
+    '',
   )
-  assert.deepEqual(result.languages, platformLanguages.slice(0, 2))
+  assert.deepEqual(result.languages, platformLanguages)
   assert.equal(result.language, 'en-US')
 })
 
-test('store language scope cannot re-enable a platform-disabled language', () => {
-  const result = scopeLanguagesToStore(
+test('disabled user and store languages fall back to the configured platform default', () => {
+  const result = selectStoreLanguage(
     platformLanguages.slice(0, 2),
-    ['en-US', 'fr-FR'],
     'fr-FR',
     'fr-FR',
   )
-  assert.deepEqual(result.languages, [platformLanguages[1]])
-  assert.equal(result.language, 'en-US')
+  assert.deepEqual(result.languages, platformLanguages.slice(0, 2))
+  assert.equal(result.language, 'zh-CN')
+})
+
+test('missing platform languages do not invent a locale', () => {
+  assert.deepEqual(selectStoreLanguage([], 'en-US', 'en-US'), { languages: [], language: '' })
+})
+
+test('newly enabled platform language is available without editing any store', () => {
+  const before = selectStoreLanguage(platformLanguages.slice(0, 2), 'en-US', 'en-US')
+  const after = selectStoreLanguage(platformLanguages, 'en-US', 'en-US')
+  assert.equal(before.languages.length, 2)
+  assert.equal(after.languages.length, 3)
+})
+
+test('platform locale variants remain distinct and a non-English store default is respected', () => {
+  const catalog = [
+    { code: 'en-US', name: 'English', flag: 'US', isDefault: true },
+    { code: 'en-GB', name: 'English UK', flag: 'GB' },
+    { code: 'ms-MY', name: 'Malay', flag: 'MY' },
+  ]
+  assert.equal(selectStoreLanguage(catalog, 'ms-MY', '').language, 'ms-MY')
+  assert.equal(selectStoreLanguage(catalog, 'ms-MY', 'EN-gb').language, 'en-GB')
 })
