@@ -11,7 +11,7 @@
         :aria-expanded="open === i"
         @click="open = open === i ? -1 : i"
       >
-        <span class="flex-1 text-sm font-bold tracking-tight text-white desk:text-base">{{ item.question }}</span>
+        <span class="flex-1 text-sm font-bold tracking-tight text-fg desk:text-base">{{ item.question }}</span>
         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-n8 text-n72">
           <UIcon name="i-lucide-chevron-down" class="size-4 transition-transform duration-150" :class="{ 'rotate-180': open === i }" />
         </span>

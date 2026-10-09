@@ -23,7 +23,7 @@
         />
       </div>
 
-      <h1 class="h-section mt-5 text-white">
+      <h1 class="h-section mt-5 text-fg">
         <template v-if="state === 'verifying'">{{ $t('verifyEmail.verifyingTitle') }}</template>
         <template v-else-if="state === 'success'">{{ $t('verifyEmail.successTitle') }}</template>
         <template v-else-if="state === 'expired'">{{ $t('verifyEmail.expiredTitle') }}</template>

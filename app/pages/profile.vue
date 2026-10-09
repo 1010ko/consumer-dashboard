@@ -15,7 +15,7 @@
     <!-- Error -->
     <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
       <UIcon name="i-lucide-circle-alert" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-white">{{ error }}</div>
+      <div class="text-sm font-bold text-fg">{{ error }}</div>
       <button class="btn btn--tonal btn--sm mt-5" @click="fetchData">{{ $t('profile.reload') }}</button>
     </div>
 
@@ -28,7 +28,7 @@
           </div>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="h-card truncate text-white">{{ displayName }}</span>
+              <span class="h-card truncate text-fg">{{ displayName }}</span>
               <span class="badge badge--accent">{{ profile?.memberLevel || 'VIP 1' }}</span>
             </div>
             <div class="mt-0.5 flex flex-wrap gap-x-3 text-sm text-n56">
@@ -45,7 +45,7 @@
             :to="s.to"
             class="group flex flex-col items-center no-underline desk:items-end"
           >
-            <span class="text-lg font-extrabold tabular-nums tracking-tight text-white transition-colors duration-150 group-hover:text-accent">{{ s.value }}</span>
+            <span class="text-lg font-extrabold tabular-nums tracking-tight text-fg transition-colors duration-150 group-hover:text-accent">{{ s.value }}</span>
             <span class="w-full truncate text-center text-[11px] font-semibold text-n56 min-[390px]:text-xs desk:text-right">{{ s.label }}</span>
           </NuxtLink>
         </div>
@@ -55,7 +55,7 @@
       <section class="card">
         <div class="flex items-center justify-between border-b border-n8 px-5 py-4">
           <div>
-            <h2 class="h-card text-white">{{ $t('profile.accountSecurity') }}</h2>
+            <h2 class="h-card text-fg">{{ $t('profile.accountSecurity') }}</h2>
             <p class="text-xs font-semibold text-n56">{{ $t('profile.accountSecuritySub') }}</p>
           </div>
         </div>
@@ -63,7 +63,7 @@
           <!-- Login password -->
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
             <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.loginPassword') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.loginPassword') }}</div>
               <div class="text-xs text-n56">{{ $t('profile.loginPasswordTip') }}</div>
             </div>
             <div class="ml-auto flex items-center gap-3">
@@ -75,7 +75,7 @@
           <!-- Payment password -->
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
             <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.payPassword') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.payPassword') }}</div>
               <div class="text-xs text-n56">{{ hasPaymentPassword ? $t('profile.payPasswordSetDesc') : $t('profile.payPasswordUnsetDesc') }}</div>
             </div>
             <div class="ml-auto flex items-center gap-3">
@@ -96,7 +96,7 @@
           <!-- Phone -->
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
             <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.phoneBinding') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.phoneBinding') }}</div>
               <div class="text-xs text-n56">{{ userPhone ? $t('profile.bound') : $t('profile.unbound') }}</div>
             </div>
             <div class="ml-auto flex items-center gap-3">
@@ -110,7 +110,7 @@
           <!-- Email -->
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
             <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.emailBinding') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.emailBinding') }}</div>
               <div class="text-xs text-n56">{{ userEmail ? $t('profile.bound') : $t('profile.unbound') }}</div>
             </div>
             <div class="ml-auto flex items-center gap-3">
@@ -128,7 +128,7 @@
       <section class="card">
         <div class="flex items-center justify-between gap-3 border-b border-n8 px-5 py-4">
           <div class="min-w-0">
-            <h2 class="h-card text-white">{{ $t('profile.receivingManagement') }}</h2>
+            <h2 class="h-card text-fg">{{ $t('profile.receivingManagement') }}</h2>
             <p class="truncate text-xs font-semibold text-n56">{{ $t('profile.receivingManagementSub') }}</p>
           </div>
           <button class="btn btn--tonal btn--sm shrink-0 gap-1" @click="openAddReceiving">
@@ -149,7 +149,7 @@
           >
             <div class="min-w-[11rem] flex-1">
               <div class="flex items-center gap-2">
-                <span class="truncate text-sm font-bold text-white">
+                <span class="truncate text-sm font-bold text-fg">
                   {{ acc.label || (acc.accountType === 'email' ? $t('profile.receivingEmailLabel') : $t('profile.receivingPhoneLabel')) }}
                 </span>
                 <span v-if="acc.isDefault" class="badge badge--accent">{{ $t('profile.defaultBadge') }}</span>
@@ -192,7 +192,7 @@
       <!-- ── Services ─────────────────────────────────────────────────────── -->
       <section class="card">
         <div class="border-b border-n8 px-5 py-4">
-          <h2 class="h-card text-white">{{ $t('profile.groupTrading') }}</h2>
+          <h2 class="h-card text-fg">{{ $t('profile.groupTrading') }}</h2>
         </div>
         <div class="divide-y divide-n8">
           <button
@@ -201,11 +201,11 @@
             class="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-n4"
             @click="item.action()"
           >
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-fg">
               <UIcon :name="item.icon" class="size-5" />
             </span>
             <div class="min-w-0 flex-1">
-              <div class="text-sm font-bold text-white">{{ item.label }}</div>
+              <div class="text-sm font-bold text-fg">{{ item.label }}</div>
               <div class="truncate text-xs text-n56">{{ item.sub }}</div>
             </div>
             <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
@@ -214,11 +214,11 @@
             :to="storeContext.path('/customer-service')"
             class="flex w-full items-center gap-4 px-5 py-3.5 no-underline transition-colors duration-150 hover:bg-n4"
           >
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-fg">
               <UIcon name="i-lucide-circle-help" class="size-5" />
             </span>
             <div class="min-w-0 flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.helpCenter') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.helpCenter') }}</div>
               <div class="truncate text-xs text-n56">{{ $t('profile.helpCenterSub') }}</div>
             </div>
             <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
@@ -233,7 +233,7 @@
             <span class="flex size-7 items-center justify-center rounded-lg bg-accent-16 text-accent">
               <UIcon name="i-lucide-footprints" class="size-4" />
             </span>
-            <h2 class="h-card text-white">{{ $t('profile.recentHistoryTitle') }}</h2>
+            <h2 class="h-card text-fg">{{ $t('profile.recentHistoryTitle') }}</h2>
             <span class="text-xs font-semibold text-n56">({{ browseHistoryCount }})</span>
           </div>
           <NuxtLink
@@ -265,11 +265,11 @@
               </div>
             </div>
             <div class="mt-2 min-w-0">
-              <div class="truncate text-xs font-bold text-white group-hover:text-accent">
+              <div class="truncate text-xs font-bold text-fg group-hover:text-accent">
                 {{ item.product?.name }}
               </div>
               <div class="mt-1 flex items-baseline justify-between text-xs">
-                <span class="font-extrabold text-white">
+                <span class="font-extrabold text-fg">
                   {{ formatHistoryPrice(item.product?.priceAmount, item.product?.priceCurrency) }}
                 </span>
                 <span class="text-[10px] text-n48">
@@ -284,13 +284,13 @@
       <!-- ── Settings ─────────────────────────────────────────────────────── -->
       <section class="card">
         <div class="flex items-center justify-between gap-3 border-b border-n8 px-5 py-4">
-          <h2 class="h-card text-white">{{ $t('profile.systemSettings') }}</h2>
+          <h2 class="h-card text-fg">{{ $t('profile.systemSettings') }}</h2>
           <button class="btn btn--filled btn--sm shrink-0" @click="submitSaveSettings">{{ $t('profile.saveSettings') }}</button>
         </div>
         <div class="divide-y divide-n8">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
             <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.languageSetting') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.languageSetting') }}</div>
               <div class="text-xs text-n56">{{ currentSelectedLangName }}</div>
             </div>
             <div class="relative ml-auto">
@@ -308,7 +308,7 @@
             :key="tg.key"
             class="flex items-center justify-between gap-4 px-5 py-3.5"
           >
-            <div class="min-w-0 flex-1 text-sm font-bold text-white">{{ tg.label }}</div>
+            <div class="min-w-0 flex-1 text-sm font-bold text-fg">{{ tg.label }}</div>
             <button
               type="button"
               role="switch"
@@ -318,7 +318,7 @@
               @click="settingsForm[tg.key] = !settingsForm[tg.key]"
             >
               <span
-                class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-150"
+                class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-fg transition-transform duration-150"
                 :class="settingsForm[tg.key] ? 'translate-x-5' : 'translate-x-0'"
               />
             </button>
@@ -329,12 +329,12 @@
       <!-- ── Danger zone ──────────────────────────────────────────────────── -->
       <section class="card">
         <div class="border-b border-n8 px-5 py-4">
-          <h2 class="h-card text-white">{{ $t('profile.dangerZone') }}</h2>
+          <h2 class="h-card text-fg">{{ $t('profile.dangerZone') }}</h2>
         </div>
         <div class="divide-y divide-n8">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
             <div class="min-w-[11rem] flex-1">
-              <div class="text-sm font-bold text-white">{{ $t('profile.logout') }}</div>
+              <div class="text-sm font-bold text-fg">{{ $t('profile.logout') }}</div>
               <div class="text-xs text-n56">{{ $t('profile.logoutConfirmSub') }}</div>
             </div>
             <button class="btn btn--tonal btn--sm ml-auto gap-1" @click="showLogoutConfirm = true">
@@ -374,12 +374,12 @@
 
           <div v-if="redeemTab === 'available'" class="flex max-h-72 flex-col gap-2 overflow-y-auto">
             <div v-for="item in redeemAvailableList" :key="item.id" class="surface flex items-center gap-3 p-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n12 text-white">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n12 text-fg">
                 <UIcon :name="item.icon" class="size-5" />
               </span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                  <span class="truncate text-sm font-bold text-white">{{ item.name }}</span>
+                  <span class="truncate text-sm font-bold text-fg">{{ item.name }}</span>
                   <span class="badge" :class="item.type === 'direct' ? 'badge--green' : 'badge--accent'">
                     {{ item.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
                   </span>
@@ -403,7 +403,7 @@
               <tbody class="divide-y divide-n8">
                 <tr v-for="(h, idx) in redeemHistoryList" :key="idx">
                   <td class="py-2.5 tabular-nums text-n56">{{ h.time }}</td>
-                  <td class="py-2.5 font-semibold text-white">{{ h.name }}</td>
+                  <td class="py-2.5 font-semibold text-fg">{{ h.name }}</td>
                   <td class="py-2.5">
                     <span class="badge" :class="h.type === 'direct' ? 'badge--green' : 'badge--accent'">
                       {{ h.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
@@ -504,8 +504,8 @@
               <tbody class="divide-y divide-n8">
                 <tr v-for="(tx, idx) in txList" :key="idx">
                   <td class="py-2.5 tabular-nums text-n56">{{ tx.time }}</td>
-                  <td class="py-2.5 font-semibold text-white">{{ tx.title }}</td>
-                  <td class="py-2.5 font-extrabold tabular-nums tracking-tight" :class="tx.type === 'recharge' ? 'text-green' : 'text-white'">{{ tx.amount }}</td>
+                  <td class="py-2.5 font-semibold text-fg">{{ tx.title }}</td>
+                  <td class="py-2.5 font-extrabold tabular-nums tracking-tight" :class="tx.type === 'recharge' ? 'text-green' : 'text-fg'">{{ tx.amount }}</td>
                   <td class="py-2.5 text-right"><span class="badge badge--green">{{ $t('profile.txCompleted') }}</span></td>
                 </tr>
               </tbody>
@@ -742,7 +742,7 @@
     <!-- Logout confirm -->
     <UModal v-model:open="showLogoutConfirm" :title="$t('profile.logoutConfirmTitle')" :ui="{ content: 'max-w-sm' }">
       <template #body>
-        <p class="text-sm font-bold text-white">{{ $t('profile.logoutConfirmMessage') }}</p>
+        <p class="text-sm font-bold text-fg">{{ $t('profile.logoutConfirmMessage') }}</p>
         <p class="mt-1 text-xs font-semibold leading-4 text-n56">{{ $t('profile.logoutConfirmSub') }}</p>
       </template>
       <template #footer>

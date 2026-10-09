@@ -9,7 +9,7 @@
         <UIcon name="i-lucide-refresh-cw" class="size-4 animate-spin" />
       </div>
       <div class="min-w-0 flex-1">
-        <p class="text-sm font-bold text-white">{{ $t('install.updateAvailable') }}</p>
+        <p class="text-sm font-bold text-fg">{{ $t('install.updateAvailable') }}</p>
         <p class="text-xs text-n56">{{ $t('install.updateDesc') }}</p>
       </div>
       <div class="flex items-center gap-2">
@@ -22,7 +22,7 @@
         </button>
         <button
           type="button"
-          class="flex size-7 items-center justify-center rounded-lg text-n56 transition-colors hover:bg-n12 hover:text-white"
+          class="flex size-7 items-center justify-center rounded-lg text-n56 transition-colors hover:bg-n12 hover:text-fg"
           :aria-label="$t('common.close')"
           @click="$pwa.cancelPrompt()"
         >

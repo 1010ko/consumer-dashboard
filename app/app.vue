@@ -3,7 +3,7 @@
     <VitePwaManifest />
     <NuxtLoadingIndicator
       :height="3"
-      color="repeating-linear-gradient(to right, #f5e44a 0%, #bceb39 50%, #f5e44a 100%)"
+      color="repeating-linear-gradient(to right, var(--color-accent) 0%, var(--color-lime) 50%, var(--color-accent) 100%)"
       :throttle="100"
     />
     <NuxtLayout v-if="state === 'ready'">

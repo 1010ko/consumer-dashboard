@@ -11,7 +11,7 @@
         v-for="index in 4"
         :key="index"
         class="h-full rounded-full transition-all duration-300"
-        :class="index <= strength.score ? strength.barColor : 'bg-white/10'"
+        :class="index <= strength.score ? strength.barColor : 'bg-fg/10'"
       />
     </div>
   </div>
@@ -34,7 +34,7 @@ const strength = computed(() => {
       score: 0,
       labelKey: '',
       textColor: 'text-n56',
-      barColor: 'bg-white/10',
+      barColor: 'bg-fg/10',
     }
   }
 

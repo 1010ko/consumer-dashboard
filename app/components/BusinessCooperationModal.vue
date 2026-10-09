@@ -6,7 +6,7 @@
         <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-green/16 text-green mb-3.5">
           <UIcon name="i-lucide-check-circle-2" class="size-8" />
         </div>
-        <h3 class="text-lg font-bold text-white mb-1.5">{{ $t('cooperation.successTitle') }}</h3>
+        <h3 class="text-lg font-bold text-fg mb-1.5">{{ $t('cooperation.successTitle') }}</h3>
         <p class="text-xs font-semibold leading-5 text-n56 mb-4 max-w-sm">
           {{ $t('cooperation.successDesc') }}
         </p>
@@ -19,15 +19,15 @@
           </div>
           <div class="flex items-center justify-between text-xs">
             <span class="font-semibold text-n56">{{ $t('cooperation.companyLabel') }}</span>
-            <span class="font-bold text-white max-w-[200px] truncate">{{ form.company }}</span>
+            <span class="font-bold text-fg max-w-[200px] truncate">{{ form.company }}</span>
           </div>
           <div class="flex items-center justify-between text-xs">
             <span class="font-semibold text-n56">{{ $t('cooperation.contactLabel') }}</span>
-            <span class="font-bold text-white">{{ form.contact }}</span>
+            <span class="font-bold text-fg">{{ form.contact }}</span>
           </div>
           <div class="flex items-center justify-between text-xs">
             <span class="font-semibold text-n56">{{ $t('cooperation.contactMethodLabel') }}</span>
-            <span class="font-bold text-white">{{ form.contactMethod }}</span>
+            <span class="font-bold text-fg">{{ form.contactMethod }}</span>
           </div>
           <div v-if="form.notes" class="flex flex-col gap-1 text-xs border-t border-n8 pt-2">
             <span class="font-semibold text-n56">{{ $t('cooperation.notesLabel') }}</span>
@@ -65,7 +65,7 @@
               :key="item.key"
               type="button"
               class="flex flex-col items-center justify-center gap-1.5 rounded-xl p-2.5 text-center ring-1 ring-inset transition-colors"
-              :class="form.type === item.key ? 'bg-accent-16 ring-accent-56 text-accent' : 'bg-n8 ring-transparent text-n56 hover:bg-n12 hover:text-white'"
+              :class="form.type === item.key ? 'bg-accent-16 ring-accent-56 text-accent' : 'bg-n8 ring-transparent text-n56 hover:bg-n12 hover:text-fg'"
               @click="form.type = item.key"
             >
               <UIcon :name="item.icon" class="size-4" />

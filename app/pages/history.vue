@@ -33,7 +33,7 @@
           <div class="hidden items-center rounded-xl bg-n8 p-0.5 tab:flex">
             <button
               class="btn btn--ghost btn--icon h-8 w-8 rounded-lg transition-colors"
-              :class="viewMode === 'grid' ? 'bg-n12 text-white' : 'text-n56 hover:text-white'"
+              :class="viewMode === 'grid' ? 'bg-n12 text-fg' : 'text-n56 hover:text-fg'"
               :title="$t('history.viewModeGrid')"
               :aria-label="$t('history.viewModeGrid')"
               @click="viewMode = 'grid'"
@@ -42,7 +42,7 @@
             </button>
             <button
               class="btn btn--ghost btn--icon h-8 w-8 rounded-lg transition-colors"
-              :class="viewMode === 'timeline' ? 'bg-n12 text-white' : 'text-n56 hover:text-white'"
+              :class="viewMode === 'timeline' ? 'bg-n12 text-fg' : 'text-n56 hover:text-fg'"
               :title="$t('history.viewModeTimeline')"
               :aria-label="$t('history.viewModeTimeline')"
               @click="viewMode = 'timeline'"
@@ -74,7 +74,7 @@
     <!-- Error State -->
     <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-circle-alert" class="mb-3 size-10 text-n32" />
-      <div class="text-base font-bold text-white">{{ error }}</div>
+      <div class="text-base font-bold text-fg">{{ error }}</div>
       <button class="btn btn--tonal btn--md mt-5" @click="fetchHistory">
         <UIcon name="i-lucide-refresh-cw" class="size-4" />
         {{ $t('common.retry') }}
@@ -94,7 +94,7 @@
                 <UIcon name="i-lucide-footprints" class="size-4" />
               </span>
             </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-white tab:text-3xl">
+            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
               {{ totalCount }}
             </div>
           </div>
@@ -107,7 +107,7 @@
                 <UIcon name="i-lucide-shapes" class="size-4" />
               </span>
             </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-white tab:text-3xl">
+            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
               {{ Math.max(0, categoriesList.length - 1) }}
             </div>
           </div>
@@ -116,11 +116,11 @@
           <div class="card relative flex flex-col justify-between overflow-hidden p-3.5 tab:p-4.5">
             <div class="flex items-center justify-between text-n56">
               <span class="text-xs font-semibold">{{ $t('history.latestBrowsed') }}</span>
-              <span class="flex size-7 items-center justify-center rounded-lg bg-n12 text-white">
+              <span class="flex size-7 items-center justify-center rounded-lg bg-n12 text-fg">
                 <UIcon name="i-lucide-clock" class="size-4" />
               </span>
             </div>
-            <div class="mt-2 truncate text-base font-bold tracking-tight text-white tab:text-xl">
+            <div class="mt-2 truncate text-base font-bold tracking-tight text-fg tab:text-xl">
               {{ latestActivityTime }}
             </div>
           </div>
@@ -173,14 +173,14 @@
                   :placeholder="$t('history.searchPlaceholder')"
                   :ui="{
                     root: 'w-full',
-                    base: 'bg-n8 text-white placeholder:text-n56 rounded-xl border border-n8 focus:border-n20 h-10',
+                    base: 'bg-n8 text-fg placeholder:text-n56 rounded-xl border border-n8 focus:border-n20 h-10',
                     leadingIcon: 'text-n56 size-4',
                   }"
                 >
                   <template v-if="searchQuery" #trailing>
                     <button
                       type="button"
-                      class="text-n56 hover:text-white cursor-pointer"
+                      class="text-n56 hover:text-fg cursor-pointer"
                       @click="searchQuery = ''"
                     >
                       <UIcon name="i-lucide-x" class="size-3.5" />
@@ -198,9 +198,9 @@
                 size="sm"
                 class="w-32 shrink-0 tab:w-36"
                 :ui="{
-                  base: 'bg-n8 text-white rounded-xl border border-n8 font-bold text-xs h-10',
-                  content: 'bg-[#101012] border border-n8 rounded-xl shadow-xl text-white z-50 p-1',
-                  item: 'text-white text-xs font-semibold rounded-lg px-2.5 py-1.5 data-highlighted:bg-n12 cursor-pointer',
+                  base: 'bg-n8 text-fg rounded-xl border border-n8 font-bold text-xs h-10',
+                  content: 'bg-surface-muted border border-n8 rounded-xl shadow-xl text-fg z-50 p-1',
+                  item: 'text-fg text-xs font-semibold rounded-lg px-2.5 py-1.5 data-highlighted:bg-n12 cursor-pointer',
                   itemTrailingIcon: 'text-accent size-3.5',
                 }"
               />
@@ -216,7 +216,7 @@
           <div class="flex size-14 items-center justify-center rounded-full bg-n8 text-n48">
             <UIcon name="i-lucide-search-x" class="size-7" />
           </div>
-          <div class="mt-4 text-base font-bold text-white">{{ $t('history.filterEmptyTitle') }}</div>
+          <div class="mt-4 text-base font-bold text-fg">{{ $t('history.filterEmptyTitle') }}</div>
           <p class="mt-1 max-w-sm text-xs text-n56">{{ $t('history.filterEmptyDesc') }}</p>
           <button class="btn btn--tonal btn--sm mt-4" @click="resetFilters">
             {{ $t('history.clearFilter') }}
@@ -233,7 +233,7 @@
             <!-- Timeline Date Header -->
             <div class="flex items-center gap-2.5 pt-1">
               <span class="flex size-2.5 rounded-full bg-accent ring-4 ring-accent/20" />
-              <h3 class="text-sm font-extrabold tracking-tight text-white">{{ group.dateLabel }}</h3>
+              <h3 class="text-sm font-extrabold tracking-tight text-fg">{{ group.dateLabel }}</h3>
               <span class="rounded-md bg-n8 px-2 py-0.5 text-[11px] font-bold text-n56">
                 {{ group.items.length }}
               </span>
@@ -302,7 +302,7 @@
                       class="flex size-5 items-center justify-center rounded-md border transition-all"
                       :class="selectedIds.has(item.productId)
                         ? 'bg-accent border-accent text-ink shadow-sm'
-                        : 'border-white/50 bg-black/40'"
+                        : 'border-fg/50 bg-black/40'"
                     >
                       <UIcon
                         v-if="selectedIds.has(item.productId)"
@@ -318,7 +318,7 @@
                     class="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                   >
                     <button
-                      class="flex size-8 items-center justify-center rounded-lg bg-ink/80 text-n56 backdrop-blur-md transition-colors hover:bg-red-500 hover:text-white"
+                      class="flex size-8 items-center justify-center rounded-lg bg-ink/80 text-n56 backdrop-blur-md transition-colors hover:bg-red-500 hover:text-fg"
                       :title="$t('history.deleteItem')"
                       @click.stop="handleRemoveSingle(item.productId)"
                     >
@@ -332,7 +332,7 @@
                   <NuxtLink
                     v-if="item.product"
                     :to="`/product-detail/${item.productId}`"
-                    class="line-clamp-2 text-xs font-bold leading-4 tracking-tight text-white transition-colors hover:text-accent no-underline"
+                    class="line-clamp-2 text-xs font-bold leading-4 tracking-tight text-fg transition-colors hover:text-accent no-underline"
                     @click.stop
                   >
                     {{ item.product.name }}
@@ -347,7 +347,7 @@
 
                   <!-- Price & Action -->
                   <div class="mt-auto flex items-baseline justify-between pt-1">
-                    <span v-if="item.product" class="text-sm font-extrabold tracking-tight text-white tabular-nums">
+                    <span v-if="item.product" class="text-sm font-extrabold tracking-tight text-fg tabular-nums">
                       {{ formatItemPrice(item) }}
                     </span>
                     <span v-else class="text-xs text-n48 tabular-nums">ID: {{ item.productId.slice(0, 8) }}...</span>
@@ -428,7 +428,7 @@
                   <NuxtLink
                     v-if="item.product"
                     :to="`/product-detail/${item.productId}`"
-                    class="line-clamp-1 text-sm font-bold text-white transition-colors hover:text-accent no-underline"
+                    class="line-clamp-1 text-sm font-bold text-fg transition-colors hover:text-accent no-underline"
                     @click.stop
                   >
                     {{ item.product.name }}
@@ -450,7 +450,7 @@
 
                 <!-- Price -->
                 <div class="shrink-0 text-right">
-                  <div v-if="item.product" class="text-base font-extrabold text-white tabular-nums">
+                  <div v-if="item.product" class="text-base font-extrabold text-fg tabular-nums">
                     {{ formatItemPrice(item) }}
                   </div>
                   <div v-else class="text-xs text-n48 tabular-nums">ID: {{ item.productId.slice(0, 6) }}</div>
@@ -494,7 +494,7 @@
           <div class="relative mb-5 flex size-20 items-center justify-center rounded-3xl bg-accent-16 text-accent ring-8 ring-accent/5">
             <UIcon name="i-lucide-footprints" class="size-10" />
           </div>
-          <h2 class="text-xl font-extrabold tracking-tight text-white">{{ $t('history.emptyTitle') }}</h2>
+          <h2 class="text-xl font-extrabold tracking-tight text-fg">{{ $t('history.emptyTitle') }}</h2>
           <p class="mt-2 max-w-md text-sm leading-relaxed text-n56">{{ $t('history.emptyDesc') }}</p>
           <NuxtLink to="/products" class="btn btn--filled btn--md mt-6 no-underline gap-2">
             <UIcon name="i-lucide-shopping-bag" class="size-4" />
@@ -523,13 +523,13 @@
     <Transition name="slide-up">
       <div
         v-if="isBatchMode && items.length > 0"
-        class="fixed inset-x-4 bottom-5 z-40 mx-auto max-w-xl rounded-2xl border border-n12 bg-[#121214]/90 p-3 shadow-2xl backdrop-blur-xl tab:bottom-6"
+        class="fixed inset-x-4 bottom-5 z-40 mx-auto max-w-xl rounded-2xl border border-n12 bg-surface-bar-alt/90 p-3 shadow-2xl backdrop-blur-xl tab:bottom-6"
       >
         <div class="flex items-center justify-between gap-3">
           <!-- Selection Status -->
           <div class="flex items-center gap-3">
             <button
-              class="flex items-center gap-2 text-xs font-bold text-white transition-opacity hover:opacity-80"
+              class="flex items-center gap-2 text-xs font-bold text-fg transition-opacity hover:opacity-80"
               @click="toggleSelectAll"
             >
               <div

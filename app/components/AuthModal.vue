@@ -8,7 +8,7 @@
       header: 'flex flex-col items-center text-center px-3 pt-3 pb-0 sm:px-8 sm:pt-6 sm:pb-2',
       body: 'overflow-y-auto px-3 py-2 [&_.btn--lg]:h-10 [&_.field]:h-10 [&_.label]:mb-1 [&_.tab]:h-9 sm:px-6 sm:py-4 sm:[&_.btn--lg]:h-12 sm:[&_.field]:h-12 sm:[&_.label]:mb-2',
       wrapper: 'w-full flex flex-col items-center text-center',
-      title: 'text-lg font-bold tracking-tight text-white sm:text-2xl',
+      title: 'text-lg font-bold tracking-tight text-fg sm:text-2xl',
       description: 'hidden sm:mt-1.5 sm:block sm:text-sm sm:font-normal sm:leading-5 sm:text-n56 sm:text-center',
     }"
   >
@@ -71,7 +71,7 @@
             />
             <button
               type="button"
-              class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-n56 transition-colors duration-150 hover:text-white"
+              class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-n56 transition-colors duration-150 hover:text-fg"
               :aria-label="$t('login.passwordLabel')"
               @click="showPassword = !showPassword"
             >
@@ -85,7 +85,7 @@
             <input v-model="loginForm.remember" type="checkbox" class="size-4 rounded accent-accent" />
             {{ $t('login.rememberMe') }}
           </label>
-          <button type="button" class="text-xs font-bold text-n72 transition-colors duration-150 hover:text-white sm:text-sm" @click="activeTab = 'forgot'">
+          <button type="button" class="text-xs font-bold text-n72 transition-colors duration-150 hover:text-fg sm:text-sm" @click="activeTab = 'forgot'">
             {{ $t('login.forgotPassword') }}
           </button>
         </div>
@@ -135,7 +135,7 @@
             />
             <button
               type="button"
-              class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-n56 transition-colors duration-150 hover:text-white"
+              class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-n56 transition-colors duration-150 hover:text-fg"
               :aria-label="$t('login.passwordLabel')"
               @click="showRegPassword = !showRegPassword"
             >
@@ -163,9 +163,9 @@
           <input v-model="regForm.agreementAccepted" type="checkbox" class="mt-0.5 size-4 shrink-0 rounded accent-accent" />
           <span>
             {{ $t('login.agreeTermsPrefix') }}
-            <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="font-bold text-white no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.userAgreement') }}</NuxtLink>
+            <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="font-bold text-fg no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.userAgreement') }}</NuxtLink>
             {{ $t('login.and') }}
-            <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="font-bold text-white no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.privacyPolicy') }}</NuxtLink>
+            <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="font-bold text-fg no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.privacyPolicy') }}</NuxtLink>
           </span>
         </label>
 
@@ -227,7 +227,7 @@
             />
             <button
               type="button"
-              class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-n56 transition-colors duration-150 hover:text-white"
+              class="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-n56 transition-colors duration-150 hover:text-fg"
               :aria-label="$t('login.newPasswordLabel')"
               @click="showForgotPassword = !showForgotPassword"
             >
@@ -261,9 +261,9 @@
 
       <!-- Legal -->
       <p v-if="activeTab !== 'register'" class="mt-3 text-center text-[11px] font-semibold text-n56 sm:mt-5 sm:text-xs">
-        <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.termsOfUse') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="no-underline transition-colors duration-150 hover:text-fg" @click="close">{{ $t('footer.termsOfUse') }}</NuxtLink>
         <span class="mx-2 text-n32">·</span>
-        <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="no-underline transition-colors duration-150 hover:text-white" @click="close">{{ $t('footer.privacyPolicy') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="no-underline transition-colors duration-150 hover:text-fg" @click="close">{{ $t('footer.privacyPolicy') }}</NuxtLink>
       </p>
     </template>
   </UModal>

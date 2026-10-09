@@ -10,14 +10,14 @@
           rel="noopener"
           class="card card--hover group flex items-center gap-3 p-3 no-underline"
         >
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-white">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-fg">
             <UIcon :name="c.icon" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-bold text-white">{{ c.title }}</span>
+            <span class="block text-sm font-bold text-fg">{{ c.title }}</span>
             <span class="block truncate text-xs font-semibold text-n56">{{ c.desc }}</span>
           </span>
-          <UIcon name="i-lucide-arrow-up-right" class="size-4 text-n56 transition-colors group-hover:text-white" />
+          <UIcon name="i-lucide-arrow-up-right" class="size-4 text-n56 transition-colors group-hover:text-fg" />
         </a>
       </div>
     </template>
@@ -25,7 +25,7 @@
     <template #footer>
       <div class="flex w-full items-center justify-between gap-3">
         <span class="text-xs font-semibold text-n56">
-          <span class="text-white">{{ $t('common.serviceHours') }}</span> · {{ $t('common.serviceHoursVal') }}
+          <span class="text-fg">{{ $t('common.serviceHours') }}</span> · {{ $t('common.serviceHoursVal') }}
         </span>
         <button class="btn btn--tonal btn--sm" @click="isOpen = false">{{ $t('common.close') }}</button>
       </div>

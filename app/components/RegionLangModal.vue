@@ -28,7 +28,7 @@
             @click="selectRegion(r)"
           >
             <span class="text-2xl leading-none">{{ r.flag }}</span>
-            <span class="text-xs font-bold tracking-tight" :class="selectedRegion === r.code ? 'text-accent' : 'text-white'">{{ r.name }}</span>
+            <span class="text-xs font-bold tracking-tight" :class="selectedRegion === r.code ? 'text-accent' : 'text-fg'">{{ r.name }}</span>
             <span v-if="r.currency" class="text-[10px] font-semibold text-n56">{{ r.currency }}</span>
           </button>
         </div>
@@ -52,7 +52,7 @@
             @click="selectedLang = lang.code"
           >
             <span class="text-xl leading-none">{{ lang.flag }}</span>
-            <span class="flex-1 text-sm font-bold" :class="selectedLang === lang.code ? 'text-accent' : 'text-white'">{{ lang.name }}</span>
+            <span class="flex-1 text-sm font-bold" :class="selectedLang === lang.code ? 'text-accent' : 'text-fg'">{{ lang.name }}</span>
             <span class="badge badge--neutral">{{ lang.code }}</span>
           </button>
         </template>

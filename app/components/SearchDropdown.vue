@@ -1,11 +1,11 @@
 <template>
-  <div class="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-xl border border-n8 bg-[#101012] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
+  <div class="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-xl border border-n8 bg-surface-muted p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)]">
     <!-- Suggestions -->
     <template v-if="query.trim()">
       <button
         v-for="s in suggestions"
         :key="s"
-        class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-white hover:bg-n12"
+        class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-fg hover:bg-n12"
         @click="emit('select', s)"
       >
         <UIcon name="i-lucide-search" class="size-4 text-n56" />
@@ -20,12 +20,12 @@
       <div v-if="history.length" class="mb-1">
         <div class="flex items-center justify-between px-3 pb-1 pt-2 text-[11px] font-bold text-n56">
           <span>{{ $t('header.searchHistory') }}</span>
-          <button class="text-n56 hover:text-white" @click="emit('clear')">{{ $t('common.clear') }}</button>
+          <button class="text-n56 hover:text-fg" @click="emit('clear')">{{ $t('common.clear') }}</button>
         </div>
         <button
           v-for="h in history"
           :key="h"
-          class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-n72 hover:bg-n12 hover:text-white"
+          class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-n72 hover:bg-n12 hover:text-fg"
           @click="emit('select', h)"
         >
           <UIcon name="i-lucide-history" class="size-4 text-n56" />

@@ -8,7 +8,7 @@
       <UIcon name="i-lucide-chevron-left" class="size-5" />
     </button>
     <div class="min-w-0 flex-1">
-      <h1 class="truncate text-lg font-extrabold tracking-tighter text-white min-[360px]:text-xl desk:text-2xl">{{ title }}</h1>
+      <h1 class="truncate text-lg font-extrabold tracking-tighter text-fg min-[360px]:text-xl desk:text-2xl">{{ title }}</h1>
       <p v-if="subtitle" class="mt-0.5 truncate text-sm font-semibold text-n56">{{ subtitle }}</p>
     </div>
     <div class="flex shrink-0 items-center gap-2">

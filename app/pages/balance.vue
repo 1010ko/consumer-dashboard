@@ -12,7 +12,7 @@
     <!-- Error -->
     <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-circle-alert" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-white">{{ error }}</div>
+      <div class="text-sm font-bold text-fg">{{ error }}</div>
       <button class="btn btn--tonal btn--sm mt-5" @click="fetchData">{{ $t('balance.reload') }}</button>
     </div>
 
@@ -21,7 +21,7 @@
       <section class="card grid items-center gap-6 p-5 tab:grid-cols-[1fr_auto] tab:p-6">
         <div class="min-w-0">
           <div class="text-xs font-bold text-n56">{{ $t('balance.totalBalanceUsd') }}</div>
-          <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-white">
+          <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg">
             {{ formatMoney(balanceAmount, 'USD') }}
           </div>
           <div class="mt-1 text-xs text-n56 tabular-nums">
@@ -72,7 +72,7 @@
               <UIcon :name="isIncome(tx) ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" class="size-5" />
             </span>
             <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-bold text-white">{{ bizTypeLabel(tx.bizType) }}</div>
+              <div class="truncate text-sm font-bold text-fg">{{ bizTypeLabel(tx.bizType) }}</div>
               <div class="truncate text-xs text-n56">
                 <span v-if="tx.relatedNo" class="font-mono">{{ tx.relatedNo }}</span>
                 <span v-if="tx.relatedNo"> · </span>
@@ -82,7 +82,7 @@
             <div class="shrink-0 text-right">
               <div
                 class="font-extrabold tabular-nums tracking-tight"
-                :class="isIncome(tx) ? 'text-green' : 'text-white'"
+                :class="isIncome(tx) ? 'text-green' : 'text-fg'"
               >
                 {{ isIncome(tx) ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || 'USD') }}
               </div>
@@ -95,7 +95,7 @@
 
         <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
           <UIcon name="i-lucide-receipt" class="mb-3 size-8 text-n32" />
-          <div class="text-sm font-bold text-white">{{ $t('balance.noTxRecords') }}</div>
+          <div class="text-sm font-bold text-fg">{{ $t('balance.noTxRecords') }}</div>
         </div>
       </section>
 
@@ -107,7 +107,7 @@
         <!-- Waiting for payment -->
         <div v-if="rechargeStage === 'polling'" class="flex flex-col items-center py-10 text-center">
           <UIcon name="i-lucide-loader-circle" class="mb-4 size-8 animate-spin text-accent" />
-          <div class="text-sm font-bold text-white">{{ $t('balance.waitingPayment') }}</div>
+          <div class="text-sm font-bold text-fg">{{ $t('balance.waitingPayment') }}</div>
           <div class="mt-1 text-xs font-semibold text-n56">
             {{ $t('balance.rechargeNo') }} <span class="font-mono">{{ rechargeResult.orderNo }}</span>
           </div>
@@ -118,7 +118,7 @@
           <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-16 text-green">
             <UIcon name="i-lucide-check" class="size-7" />
           </span>
-          <div class="text-base font-extrabold tracking-tight text-white">{{ $t('balance.rechargeSuccess') }}</div>
+          <div class="text-base font-extrabold tracking-tight text-fg">{{ $t('balance.rechargeSuccess') }}</div>
           <div class="mt-1 text-2xl font-extrabold tabular-nums tracking-tighter text-green">
             +{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}
           </div>
@@ -126,20 +126,20 @@
           <div class="surface mt-5 flex w-full flex-col gap-2 p-4 text-left text-sm">
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.rechargeNo') }}</span>
-              <span class="font-mono font-semibold text-white">{{ rechargeResult.orderNo }}</span>
+              <span class="font-mono font-semibold text-fg">{{ rechargeResult.orderNo }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payMethod') }}</span>
-              <span class="font-semibold text-white">{{ rechargeResult.payMethodName }}</span>
+              <span class="font-semibold text-fg">{{ rechargeResult.payMethodName }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
-              <span class="font-semibold tabular-nums text-white">{{ formatMoney(rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
+              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
             </div>
             <div class="divider" />
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.creditedUsd') }}</span>
-              <span class="font-extrabold tabular-nums text-white">{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}</span>
+              <span class="font-extrabold tabular-nums text-fg">{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}</span>
             </div>
           </div>
         </div>
@@ -149,7 +149,7 @@
           <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-16 text-red-hover">
             <UIcon name="i-lucide-x" class="size-7" />
           </span>
-          <div class="text-base font-extrabold tracking-tight text-white">{{ $t('balance.paymentFailed') }}</div>
+          <div class="text-base font-extrabold tracking-tight text-fg">{{ $t('balance.paymentFailed') }}</div>
           <div class="mt-1 text-xs font-semibold text-n56">
             {{ $t('balance.rechargeNo') }} <span class="font-mono">{{ rechargeResult.orderNo }}</span>
           </div>
@@ -168,7 +168,7 @@
                 class="rounded-xl py-3 text-sm font-bold tabular-nums ring-1 ring-inset transition-colors duration-150"
                 :class="selectedAmount === amt && !customAmountInput
                   ? 'bg-accent-16 text-accent ring-accent-56'
-                  : 'bg-n4 text-white ring-n8 hover:bg-n8'"
+                  : 'bg-n4 text-fg ring-n8 hover:bg-n8'"
                 @click="selectPresetAmount(amt)"
               >
                 {{ formatMoney(amt, 'USD') }}
@@ -226,7 +226,7 @@
                 </span>
                 <span
                   class="flex-1 truncate text-sm font-bold"
-                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent' : 'text-white'"
+                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent' : 'text-fg'"
                 >
                   {{ pm.name || payMethodLabel(pm.methodCode) }}
                 </span>
@@ -247,15 +247,15 @@
           <div class="surface flex flex-col gap-2 p-4 text-sm">
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.creditedUsd') }}</span>
-              <span class="font-semibold tabular-nums text-white">{{ formatMoney(finalUsdMinor, 'USD') }}</span>
+              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(finalUsdMinor, 'USD') }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
-              <span class="font-extrabold tabular-nums text-white">{{ estimatedPayAmount }}</span>
+              <span class="font-extrabold tabular-nums text-fg">{{ estimatedPayAmount }}</span>
             </div>
             <div v-if="payCurrency !== 'USD'" class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.fxRate') }}</span>
-              <span class="font-semibold tabular-nums text-white">
+              <span class="font-semibold tabular-nums text-fg">
                 {{ fxRate ? `1 USD ≈ ${fxRate.toFixed(4)} ${payCurrency}` : '—' }}
               </span>
             </div>

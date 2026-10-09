@@ -14,7 +14,7 @@
       <NuxtLink :to="storeContext.path('/')" class="flex shrink-0 items-center gap-2 no-underline">
         <img v-if="storeLogo" :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
         <UIcon v-else name="i-lucide-store" class="size-8" />
-        <span class="hidden max-w-40 truncate text-[17px] font-extrabold tracking-tighter text-white min-[390px]:inline">{{ storeName }}</span>
+        <span class="hidden max-w-40 truncate text-[17px] font-extrabold tracking-tighter text-fg min-[390px]:inline">{{ storeName }}</span>
       </NuxtLink>
 
       <!-- Search (desktop) -->
@@ -59,7 +59,7 @@
             :to="storeContext.path('/balance')"
             class="hidden h-10 items-center gap-2 rounded-xl pl-3 pr-1 ring-1 ring-inset ring-n8 no-underline transition-colors hover:bg-n4 tab:flex"
           >
-            <span class="text-sm font-bold text-white tabular-nums">{{ balanceText }}</span>
+            <span class="text-sm font-bold text-fg tabular-nums">{{ balanceText }}</span>
             <span class="btn btn--filled h-8 w-8 rounded-lg p-0" :title="$t('nav.recharge')">
               <UIcon name="i-lucide-plus" class="size-4" />
             </span>
@@ -70,10 +70,10 @@
             :items="userMenuItems"
             :content="{ align: 'end', sideOffset: 8 }"
             :ui="{
-              content: 'min-w-56 rounded-xl border border-n8 bg-[#101012] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)]',
-              item: 'rounded-lg px-3 py-2 text-sm font-bold text-white data-highlighted:bg-n12',
+              content: 'min-w-56 rounded-xl border border-n8 bg-surface-muted p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.6)]',
+              item: 'rounded-lg px-3 py-2 text-sm font-bold text-fg data-highlighted:bg-n12',
               itemLeadingIcon: 'size-4 text-n56',
-              itemLabel: 'text-white',
+              itemLabel: 'text-fg',
               separator: 'my-1 bg-n8',
             }"
           >
@@ -81,7 +81,7 @@
               <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-extrabold text-ink">
                 {{ userInitial }}
               </span>
-              <span class="hidden max-w-24 truncate text-sm font-bold text-white tab:block">{{ userName }}</span>
+              <span class="hidden max-w-24 truncate text-sm font-bold text-fg tab:block">{{ userName }}</span>
               <UIcon name="i-lucide-chevron-down" class="hidden size-4 text-n56 tab:block" />
             </button>
           </UDropdownMenu>

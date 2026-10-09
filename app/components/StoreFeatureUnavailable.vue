@@ -3,7 +3,7 @@
     <span class="mb-4 flex size-12 items-center justify-center rounded-xl bg-yellow/10 text-yellow">
       <UIcon name="i-lucide-construction" class="size-6" />
     </span>
-    <h2 class="text-lg font-extrabold text-white">{{ title }}</h2>
+    <h2 class="text-lg font-extrabold text-fg">{{ title }}</h2>
     <p class="mt-2 max-w-lg text-sm font-medium leading-6 text-n56">{{ description }}</p>
     <NuxtLink
       v-if="backTo"

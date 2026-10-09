@@ -7,7 +7,7 @@
           <NuxtLink :to="storeContext.path('/')" class="flex items-center gap-2 no-underline">
             <img v-if="storeLogo" :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
             <UIcon v-else name="i-lucide-store" class="size-8" />
-            <span class="text-[17px] font-extrabold tracking-tighter text-white">{{ storeName }}</span>
+            <span class="text-[17px] font-extrabold tracking-tighter text-fg">{{ storeName }}</span>
           </NuxtLink>
           <p class="max-w-xs text-sm font-semibold leading-5 text-n56">{{ $t('footer.tagline') }}</p>
           <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-n72">
@@ -18,7 +18,7 @@
         </div>
 
         <div v-for="group in groups" :key="group.title" class="flex flex-col gap-2">
-          <h4 class="text-sm font-bold text-white">{{ group.title }}</h4>
+          <h4 class="text-sm font-bold text-fg">{{ group.title }}</h4>
           <ul class="flex flex-col">
             <li v-for="link in group.links" :key="link.label">
               <component
@@ -34,7 +34,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <h4 class="text-sm font-bold text-white">{{ $t('footer.contact') }}</h4>
+          <h4 class="text-sm font-bold text-fg">{{ $t('footer.contact') }}</h4>
           <div class="flex flex-col gap-1 text-sm font-bold text-n56">
             <div v-if="supportEmail" class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.email') }}</div>

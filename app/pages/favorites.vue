@@ -22,7 +22,7 @@
           <div class="hidden items-center rounded-xl bg-n8 p-0.5 tab:flex">
             <button
               class="btn btn--ghost btn--icon h-8 w-8 rounded-lg transition-colors"
-              :class="viewMode === 'grid' ? 'bg-n12 text-white' : 'text-n56 hover:text-white'"
+              :class="viewMode === 'grid' ? 'bg-n12 text-fg' : 'text-n56 hover:text-fg'"
               :title="$t('favorites.viewModeGrid')"
               :aria-label="$t('favorites.viewModeGrid')"
               @click="viewMode = 'grid'"
@@ -31,7 +31,7 @@
             </button>
             <button
               class="btn btn--ghost btn--icon h-8 w-8 rounded-lg transition-colors"
-              :class="viewMode === 'list' ? 'bg-n12 text-white' : 'text-n56 hover:text-white'"
+              :class="viewMode === 'list' ? 'bg-n12 text-fg' : 'text-n56 hover:text-fg'"
               :title="$t('favorites.viewModeList')"
               :aria-label="$t('favorites.viewModeList')"
               @click="viewMode = 'list'"
@@ -60,7 +60,7 @@
     <!-- Error State -->
     <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-circle-alert" class="mb-3 size-10 text-n32" />
-      <div class="text-base font-bold text-white">{{ error }}</div>
+      <div class="text-base font-bold text-fg">{{ error }}</div>
       <button class="btn btn--tonal btn--md mt-5" @click="fetchFavorites">
         <UIcon name="i-lucide-refresh-cw" class="size-4" />
         {{ $t('common.retry') }}
@@ -80,7 +80,7 @@
                 <UIcon name="i-lucide-heart" class="size-4 fill-current" />
               </span>
             </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-white tab:text-3xl">
+            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
               {{ totalCount }}
             </div>
           </div>
@@ -93,7 +93,7 @@
                 <UIcon name="i-lucide-package-check" class="size-4" />
               </span>
             </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-white tab:text-3xl">
+            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
               {{ availableCount }}
             </div>
           </div>
@@ -106,7 +106,7 @@
                 <UIcon name="i-lucide-shapes" class="size-4" />
               </span>
             </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-white tab:text-3xl">
+            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
               {{ categoriesList.length - 1 }}
             </div>
           </div>
@@ -145,14 +145,14 @@
                   :placeholder="$t('favorites.searchPlaceholder')"
                   :ui="{
                     root: 'w-full',
-                    base: 'bg-n8 text-white placeholder:text-n56 rounded-xl border border-n8 focus:border-n20 h-10',
+                    base: 'bg-n8 text-fg placeholder:text-n56 rounded-xl border border-n8 focus:border-n20 h-10',
                     leadingIcon: 'text-n56 size-4',
                   }"
                 >
                   <template v-if="searchQuery" #trailing>
                     <button
                       type="button"
-                      class="text-n56 hover:text-white cursor-pointer"
+                      class="text-n56 hover:text-fg cursor-pointer"
                       @click="searchQuery = ''"
                     >
                       <UIcon name="i-lucide-x" class="size-3.5" />
@@ -170,9 +170,9 @@
                 size="sm"
                 class="w-32 shrink-0 tab:w-36"
                 :ui="{
-                  base: 'bg-n8 text-white rounded-xl border border-n8 font-bold text-xs h-10',
-                  content: 'bg-[#101012] border border-n8 rounded-xl shadow-xl text-white z-50 p-1',
-                  item: 'text-white text-xs font-semibold rounded-lg px-2.5 py-1.5 data-highlighted:bg-n12 cursor-pointer',
+                  base: 'bg-n8 text-fg rounded-xl border border-n8 font-bold text-xs h-10',
+                  content: 'bg-surface-muted border border-n8 rounded-xl shadow-xl text-fg z-50 p-1',
+                  item: 'text-fg text-xs font-semibold rounded-lg px-2.5 py-1.5 data-highlighted:bg-n12 cursor-pointer',
                   itemTrailingIcon: 'text-accent size-3.5',
                 }"
               />
@@ -188,7 +188,7 @@
           <div class="flex size-14 items-center justify-center rounded-full bg-n8 text-n48">
             <UIcon name="i-lucide-search-x" class="size-7" />
           </div>
-          <div class="mt-4 text-base font-bold text-white">{{ $t('favorites.filterEmptyTitle') }}</div>
+          <div class="mt-4 text-base font-bold text-fg">{{ $t('favorites.filterEmptyTitle') }}</div>
           <p class="mt-1 max-w-sm text-xs text-n56">{{ $t('favorites.filterEmptyDesc') }}</p>
           <button class="btn btn--tonal btn--sm mt-4" @click="resetFilters">
             {{ $t('favorites.clearFilter') }}
@@ -203,11 +203,11 @@
           <div
             v-for="product in filteredItems"
             :key="product.productId"
-            class="group relative flex flex-col overflow-hidden rounded-xl bg-[#111215] border transition-all duration-200"
+            class="group relative flex flex-col overflow-hidden rounded-xl bg-surface-card border transition-all duration-200"
             :class="[
               isBatchMode && selectedIds.has(product.productId)
-                ? 'border-accent ring-1 ring-accent shadow-[0_4px_24px_rgba(245,228,74,0.15)]'
-                : 'border-white/[0.08] hover:border-white/20 hover:shadow-lg hover:shadow-black/50',
+                ? 'border-accent ring-1 ring-accent shadow-[0_4px_24px_color-mix(in_srgb,var(--color-accent)_15%,transparent)]'
+                : 'border-fg/[0.08] hover:border-fg/20 hover:shadow-lg hover:shadow-black/50',
             ]"
             @click="onCardClick(product.productId)"
           >
@@ -226,7 +226,7 @@
 
               <!-- Top Left Badges -->
               <div class="absolute left-2 top-2 flex flex-col items-start gap-1">
-                <span v-if="product.category" class="badge bg-black/60 backdrop-blur-md text-[10px] text-n72 border border-white/10">
+                <span v-if="product.category" class="badge bg-black/60 backdrop-blur-md text-[10px] text-n72 border border-fg/10">
                   {{ product.category }}
                 </span>
                 <span v-if="product.tags?.length" class="badge bg-accent text-ink">
@@ -249,7 +249,7 @@
                   v-if="isBatchMode"
                   type="button"
                   class="flex size-7 items-center justify-center rounded-full border transition-transform active:scale-90"
-                  :class="selectedIds.has(product.productId) ? 'bg-accent border-accent text-ink' : 'bg-black/60 backdrop-blur-md border-white/30 text-transparent'"
+                  :class="selectedIds.has(product.productId) ? 'bg-accent border-accent text-ink' : 'bg-black/60 backdrop-blur-md border-fg/30 text-transparent'"
                   @click="toggleSelect(product.productId)"
                 >
                   <UIcon name="i-lucide-check" class="size-4 stroke-[3]" />
@@ -282,15 +282,15 @@
                 </div>
 
                 <!-- Product Name -->
-                <h3 class="line-clamp-2 text-sm font-bold leading-snug tracking-tight text-white transition-colors group-hover:text-accent">
+                <h3 class="line-clamp-2 text-sm font-bold leading-snug tracking-tight text-fg transition-colors group-hover:text-accent">
                   {{ product.name }}
                 </h3>
               </div>
 
               <!-- Price & CTA Area -->
-              <div class="mt-3 pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+              <div class="mt-3 pt-2 border-t border-fg/[0.06] flex items-center justify-between gap-2">
                 <div class="flex flex-col">
-                  <span class="text-base font-black tabular-nums tracking-tight text-white tab:text-lg">
+                  <span class="text-base font-black tabular-nums tracking-tight text-fg tab:text-lg">
                     {{ formatProductPrice(product) }}
                   </span>
                 </div>
@@ -312,11 +312,11 @@
           <div
             v-for="product in filteredItems"
             :key="product.productId"
-            class="group relative flex items-center gap-3.5 rounded-xl bg-[#111215] border p-3 transition-all duration-200"
+            class="group relative flex items-center gap-3.5 rounded-xl bg-surface-card border p-3 transition-all duration-200"
             :class="[
               isBatchMode && selectedIds.has(product.productId)
                 ? 'border-accent ring-1 ring-accent bg-accent/[0.03]'
-                : 'border-white/[0.08] hover:border-white/20 hover:bg-[#16171c]',
+                : 'border-fg/[0.08] hover:border-fg/20 hover:bg-surface-card-hover',
             ]"
             @click="onCardClick(product.productId)"
           >
@@ -325,7 +325,7 @@
               <button
                 type="button"
                 class="flex size-6 items-center justify-center rounded-lg border transition-transform active:scale-90"
-                :class="selectedIds.has(product.productId) ? 'bg-accent border-accent text-ink' : 'border-white/30 bg-n8 text-transparent'"
+                :class="selectedIds.has(product.productId) ? 'bg-accent border-accent text-ink' : 'border-fg/30 bg-n8 text-transparent'"
                 @click="toggleSelect(product.productId)"
               >
                 <UIcon name="i-lucide-check" class="size-3.5 stroke-[3]" />
@@ -354,7 +354,7 @@
             <!-- Info -->
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span v-if="product.category" class="badge bg-white/10 text-[10px] text-n72">
+                <span v-if="product.category" class="badge bg-fg/10 text-[10px] text-n72">
                   {{ product.category }}
                 </span>
                 <span
@@ -365,7 +365,7 @@
                   {{ product.soldOut ? $t('favorites.soldOut') : $t('favorites.inStock') }}
                 </span>
               </div>
-              <h3 class="truncate text-sm font-bold text-white transition-colors group-hover:text-accent tab:text-base">
+              <h3 class="truncate text-sm font-bold text-fg transition-colors group-hover:text-accent tab:text-base">
                 {{ product.name }}
               </h3>
             </div>
@@ -373,7 +373,7 @@
             <!-- Price & Action -->
             <div class="flex shrink-0 items-center gap-2.5 tab:gap-4" @click.stop>
               <div class="text-right">
-                <div class="text-base font-extrabold tabular-nums tracking-tight text-white tab:text-lg">
+                <div class="text-base font-extrabold tabular-nums tracking-tight text-fg tab:text-lg">
                   {{ formatProductPrice(product) }}
                 </div>
               </div>
@@ -402,18 +402,18 @@
         <Transition name="slide-up">
           <div
             v-if="isBatchMode"
-            class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0d0e12]/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.7)] backdrop-blur-md tab:bottom-4 tab:left-1/2 tab:w-full tab:max-w-xl tab:-translate-x-1/2 tab:rounded-2xl tab:border tab:border-white/15"
+            class="fixed inset-x-0 bottom-0 z-40 border-t border-fg/10 bg-surface-bar/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.7)] backdrop-blur-md tab:bottom-4 tab:left-1/2 tab:w-full tab:max-w-xl tab:-translate-x-1/2 tab:rounded-2xl tab:border tab:border-fg/15"
           >
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <button
                   type="button"
-                  class="flex items-center gap-2 text-xs font-bold text-white hover:text-accent cursor-pointer"
+                  class="flex items-center gap-2 text-xs font-bold text-fg hover:text-accent cursor-pointer"
                   @click="toggleSelectAll"
                 >
                   <span
                     class="flex size-5 items-center justify-center rounded-md border"
-                    :class="isAllSelected ? 'bg-accent border-accent text-ink' : 'border-white/30 bg-n8 text-transparent'"
+                    :class="isAllSelected ? 'bg-accent border-accent text-ink' : 'border-fg/30 bg-n8 text-transparent'"
                   >
                     <UIcon name="i-lucide-check" class="size-3.5 stroke-[3]" />
                   </span>
@@ -455,7 +455,7 @@
               0
             </span>
           </div>
-          <h2 class="mt-5 text-xl font-extrabold tracking-tight text-white">{{ $t('favorites.emptyTitle') }}</h2>
+          <h2 class="mt-5 text-xl font-extrabold tracking-tight text-fg">{{ $t('favorites.emptyTitle') }}</h2>
           <p class="mt-1.5 max-w-md text-sm text-n56 leading-relaxed">
             {{ $t('favorites.emptyDesc') }}
           </p>
@@ -469,7 +469,7 @@
         <section v-if="recommendedProducts.length > 0" class="flex flex-col gap-4">
           <div class="flex items-end justify-between">
             <div>
-              <h3 class="h-section text-white">{{ $t('favorites.recommendedTitle') }}</h3>
+              <h3 class="h-section text-fg">{{ $t('favorites.recommendedTitle') }}</h3>
               <p class="mt-0.5 text-xs font-semibold text-n56">{{ $t('favorites.recommendedSubtitle') }}</p>
             </div>
             <NuxtLink to="/products" class="text-xs font-bold text-accent hover:underline">

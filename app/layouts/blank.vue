@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-dvh bg-bg text-white">
+  <div class="min-h-dvh bg-bg text-fg">
     <slot />
     <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
     <AuthModal />

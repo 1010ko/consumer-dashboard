@@ -85,10 +85,10 @@
 
         <!-- Description -->
         <div class="card order-4 min-w-0 p-5">
-          <h2 class="h-card mb-3 text-white">{{ $t('productDetail.descriptionTitle') }}</h2>
+          <h2 class="h-card mb-3 text-fg">{{ $t('productDetail.descriptionTitle') }}</h2>
           <div
             v-if="product.description"
-            class="text-sm leading-6 text-n72 [&_a]:text-accent [&_h3]:mb-1 [&_h3]:font-bold [&_h3]:text-white [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-bold [&_strong]:text-white [&_ul]:list-disc [&_ul]:pl-5 [&>*:last-child]:mb-0"
+            class="text-sm leading-6 text-n72 [&_a]:text-accent [&_h3]:mb-1 [&_h3]:font-bold [&_h3]:text-fg [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-bold [&_strong]:text-fg [&_ul]:list-disc [&_ul]:pl-5 [&>*:last-child]:mb-0"
             v-html="product.description"
           />
           <p v-else class="text-sm leading-6 text-n72">{{ $t('productDetail.defaultDesc') }}</p>
@@ -109,11 +109,11 @@
           <!-- Name / category / price -->
           <div>
             <div class="flex items-start justify-between gap-3">
-              <h1 class="h-card text-white">{{ product.name }}</h1>
+              <h1 class="h-card text-fg">{{ product.name }}</h1>
               <span v-if="product.category" class="badge badge--neutral shrink-0">{{ product.category }}</span>
             </div>
             <div class="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span class="text-2xl font-extrabold tabular-nums tracking-tight text-white">{{ currentPrice }}</span>
+              <span class="text-2xl font-extrabold tabular-nums tracking-tight text-fg">{{ currentPrice }}</span>
             </div>
           </div>
 
@@ -129,7 +129,7 @@
                 :class="[
                   selectedSkuIndex === idx
                     ? 'bg-accent-16 ring-accent-56 text-accent'
-                    : 'bg-n4 ring-n8 text-white hover:bg-n8',
+                    : 'bg-n4 ring-n8 text-fg hover:bg-n8',
                   !sku.available ? 'cursor-not-allowed opacity-50' : '',
                 ]"
                 :disabled="!sku.available"
@@ -288,7 +288,7 @@
     <!-- Not found -->
     <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-package-search" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-white">{{ $t('productDetail.notFound') }}</div>
+      <div class="text-sm font-bold text-fg">{{ $t('productDetail.notFound') }}</div>
       <div class="mt-1 text-sm font-medium text-n56">{{ $t('productDetail.notFoundDesc') }}</div>
       <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('productDetail.backToProducts') }}</NuxtLink>
     </div>

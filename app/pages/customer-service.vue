@@ -16,18 +16,18 @@
 
       <article v-else-if="policyDoc" class="card p-5 tab:p-8">
         <div class="mb-5 flex flex-wrap items-center gap-3">
-          <h2 class="h-section text-white">{{ policyDoc.title }}</h2>
+          <h2 class="h-section text-fg">{{ policyDoc.title }}</h2>
           <span v-if="policyDoc.version" class="badge badge--neutral">{{ $t('customerService.version') }} {{ policyDoc.version }}</span>
         </div>
         <div
-          class="text-sm leading-6 text-n72 [&_p]:mb-3 [&_h3]:text-white [&_h3]:font-bold [&_h3]:mt-4 [&_h2]:text-white [&_h2]:font-bold [&_h2]:mt-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-accent [&_strong]:text-white [&_strong]:font-semibold [&_hr]:my-6 [&_hr]:border-white/10 [&_li]:mb-1.5"
+          class="text-sm leading-6 text-n72 [&_p]:mb-3 [&_h3]:text-fg [&_h3]:font-bold [&_h3]:mt-4 [&_h2]:text-fg [&_h2]:font-bold [&_h2]:mt-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-accent [&_strong]:text-fg [&_strong]:font-semibold [&_hr]:my-6 [&_hr]:border-fg/10 [&_li]:mb-1.5"
           v-html="policyDoc.content"
         />
       </article>
 
       <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
         <UIcon name="i-lucide-file-text" class="mb-3 size-8 text-n32" />
-        <div class="text-sm font-bold text-white">{{ $t('customerService.policyUnavailable') }}</div>
+        <div class="text-sm font-bold text-fg">{{ $t('customerService.policyUnavailable') }}</div>
         <NuxtLink :to="storeContext.path('/customer-service')" class="btn btn--tonal btn--sm mt-5 no-underline">{{ $t('customerService.backToHelp') }}</NuxtLink>
       </div>
     </template>
@@ -45,7 +45,7 @@
             <UIcon name="i-lucide-message-circle" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-bold tracking-tight text-white">{{ $t('customerService.liveChat') }}</span>
+            <span class="block text-sm font-bold tracking-tight text-fg">{{ $t('customerService.liveChat') }}</span>
             <span class="block truncate text-xs font-semibold text-n56">{{ $t('customerService.liveChatDesc') }}</span>
           </span>
           <UIcon name="i-lucide-chevron-right" class="size-4 text-n56" />
@@ -55,11 +55,11 @@
           :href="`mailto:${supportEmail}`"
           class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 no-underline"
         >
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-white">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-fg">
             <UIcon name="i-lucide-mail" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-bold tracking-tight text-white">{{ $t('customerService.emailUs') }}</span>
+            <span class="block text-sm font-bold tracking-tight text-fg">{{ $t('customerService.emailUs') }}</span>
             <span class="block truncate text-xs font-semibold text-n56">{{ supportEmail }}</span>
           </span>
           <UIcon name="i-lucide-arrow-up-right" class="size-4 text-n56" />
@@ -69,11 +69,11 @@
           href="#faq"
           class="card card--hover flex items-center gap-3 rounded-full px-5 py-3.5 no-underline"
         >
-          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-white">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-n8 text-fg">
             <UIcon name="i-lucide-circle-help" class="size-5" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-bold tracking-tight text-white">{{ $t('customerService.faqTitle') }}</span>
+            <span class="block text-sm font-bold tracking-tight text-fg">{{ $t('customerService.faqTitle') }}</span>
             <span class="block truncate text-xs font-semibold text-n56">{{ $t('customerService.faqDesc') }}</span>
           </span>
           <UIcon name="i-lucide-chevron-down" class="size-4 text-n56" />
@@ -82,7 +82,7 @@
 
       <section id="faq" class="card mt-8 p-5 tab:p-6 scroll-mt-20">
         <div class="mb-4">
-          <h2 class="h-card text-white">{{ $t('customerService.faqTitle') }}</h2>
+          <h2 class="h-card text-fg">{{ $t('customerService.faqTitle') }}</h2>
           <p class="mt-1 text-xs font-semibold text-n56">{{ $t('customerService.faqDesc') }}</p>
         </div>
 

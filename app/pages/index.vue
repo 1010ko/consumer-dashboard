@@ -3,7 +3,7 @@
     <div v-if="homeError" class="card flex items-start gap-3 border border-red-500/20 p-4">
       <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red-hover" />
       <div>
-        <div class="text-sm font-bold text-white">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
+        <div class="text-sm font-bold text-fg">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
         <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ homeError }}</p>
       </div>
     </div>
@@ -63,7 +63,7 @@
           <span class="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/78 via-62% to-ink/20 tab:from-ink/85 tab:via-ink/55 tab:via-50% tab:to-transparent" />
 
           <div class="relative flex h-full max-w-xl flex-col items-start justify-center gap-2 p-4 tab:gap-3 tab:p-8 desk:p-10">
-            <h1 class="text-[22px] font-extrabold leading-7 tracking-tighter text-white tab:text-4xl tab:leading-10 desk:text-5xl desk:leading-[56px]">
+            <h1 class="text-[22px] font-extrabold leading-7 tracking-tighter text-fg tab:text-4xl tab:leading-10 desk:text-5xl desk:leading-[56px]">
               {{ b.title }}
             </h1>
             <p v-if="b.subtitle" class="line-clamp-2 max-w-md text-xs font-semibold leading-4 text-n72 tab:text-sm tab:leading-5 desk:text-base desk:leading-6">
@@ -160,7 +160,7 @@
 
       <section v-if="!productSections?.length" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
         <UIcon name="i-lucide-package-open" class="mb-3 size-8 text-n32" />
-        <h3 class="text-base font-bold text-white">{{ $t('home.noRecommendations') }}</h3>
+        <h3 class="text-base font-bold text-fg">{{ $t('home.noRecommendations') }}</h3>
         <p class="mt-1 max-w-sm text-sm font-medium text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
         <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--md mt-5 no-underline">{{ $t('home.browseAll') }}</NuxtLink>
       </section>
@@ -175,7 +175,7 @@
             <UIcon :name="p.icon" class="size-5" />
           </span>
           <div>
-            <div class="h-card text-white">{{ p.title }}</div>
+            <div class="h-card text-fg">{{ p.title }}</div>
             <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ p.desc }}</p>
           </div>
         </div>
@@ -189,11 +189,11 @@
         <div v-for="(s, i) in steps" :key="s.title" class="card relative overflow-hidden p-5">
           <div class="mb-4 flex items-center justify-between">
             <span class="badge badge--neutral">Step {{ i + 1 }}</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-n8 text-white">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-n8 text-fg">
               <UIcon :name="s.icon" class="size-5" />
             </span>
           </div>
-          <div class="h-card text-white">{{ s.title }}</div>
+          <div class="h-card text-fg">{{ s.title }}</div>
           <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ s.desc }}</p>
         </div>
       </div>

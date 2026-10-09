@@ -46,7 +46,7 @@
 
         <!-- Text + Device glyphs -->
         <div class="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="text-xs font-bold leading-4 tracking-tight text-white">
+          <span class="text-xs font-bold leading-4 tracking-tight text-fg">
             {{ $t('install.navLabel') }}
           </span>
           <span class="flex items-center gap-1.5 text-n56">

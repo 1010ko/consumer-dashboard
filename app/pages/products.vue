@@ -61,7 +61,7 @@
 
     <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-search-x" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-white">{{ $t('products.noProductsFound') }}</div>
+      <div class="text-sm font-bold text-fg">{{ $t('products.noProductsFound') }}</div>
       <div class="mt-1 text-sm font-medium text-n56">{{ $t('products.noProductsDesc') }}</div>
       <button class="btn btn--tonal btn--sm mt-5" @click="clearFilters">{{ $t('products.clearFilters') }}</button>
     </div>

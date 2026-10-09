@@ -30,23 +30,23 @@
           <div
             v-for="c in currentTabCoupons"
             :key="c.couponId || c.code"
-            class="group relative flex flex-col tab:flex-row overflow-hidden rounded-md bg-[#121316] border border-white/[0.08] transition-all duration-200"
+            class="group relative flex flex-col tab:flex-row overflow-hidden rounded-md bg-surface-coupon border border-fg/[0.08] transition-all duration-200"
             :class="[
               isAvailable(c)
-                ? 'hover:border-white/20 hover:shadow-lg hover:shadow-black/40'
+                ? 'hover:border-fg/20 hover:shadow-lg hover:shadow-black/40'
                 : 'opacity-60 grayscale-[30%]'
             ]"
           >
             <!-- Left: Value & Threshold section (Ticket Stub) -->
             <div
-              class="relative flex w-full tab:w-36 shrink-0 flex-col items-center justify-center py-3.5 px-3 text-center border-b tab:border-b-0 tab:border-r border-dashed border-white/10 transition-colors"
-              :class="isAvailable(c) ? 'bg-gradient-to-br from-accent/[0.08] via-accent/[0.02] to-transparent' : 'bg-white/[0.02]'"
+              class="relative flex w-full tab:w-36 shrink-0 flex-col items-center justify-center py-3.5 px-3 text-center border-b tab:border-b-0 tab:border-r border-dashed border-fg/10 transition-colors"
+              :class="isAvailable(c) ? 'bg-gradient-to-br from-accent/[0.08] via-accent/[0.02] to-transparent' : 'bg-fg/[0.02]'"
             >
               <!-- Perforation notches (Ticket cutouts) -->
-              <div class="hidden tab:block absolute -top-2 -right-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
-              <div class="hidden tab:block absolute -bottom-2 -right-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
-              <div class="tab:hidden absolute -left-2 -bottom-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
-              <div class="tab:hidden absolute -right-2 -bottom-2 size-4 rounded-full bg-[#070708] border border-white/[0.08] z-10" />
+              <div class="hidden tab:block absolute -top-2 -right-2 size-4 rounded-full bg-bg border border-fg/[0.08] z-10" />
+              <div class="hidden tab:block absolute -bottom-2 -right-2 size-4 rounded-full bg-bg border border-fg/[0.08] z-10" />
+              <div class="tab:hidden absolute -left-2 -bottom-2 size-4 rounded-full bg-bg border border-fg/[0.08] z-10" />
+              <div class="tab:hidden absolute -right-2 -bottom-2 size-4 rounded-full bg-bg border border-fg/[0.08] z-10" />
 
               <!-- Amount / Rate -->
               <div class="flex items-baseline justify-center font-extrabold tracking-tight">
@@ -76,7 +76,7 @@
               <div>
                 <!-- Title & description -->
                 <div class="flex items-baseline gap-1.5 truncate">
-                  <h3 class="truncate text-sm font-bold text-white transition-colors group-hover:text-accent">
+                  <h3 class="truncate text-sm font-bold text-fg transition-colors group-hover:text-accent">
                     {{ c.name || getCouponTag(c) }}
                   </h3>
                   <span v-if="(c as any).description" class="shrink-0 text-xs text-n56">
@@ -88,7 +88,7 @@
                 <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <span
                     class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                    :class="isAvailable(c) ? 'bg-accent/15 text-accent border border-accent/25' : 'bg-white/5 text-n48 border border-white/10'"
+                    :class="isAvailable(c) ? 'bg-accent/15 text-accent border border-accent/25' : 'bg-fg/5 text-n48 border border-fg/10'"
                   >
                     {{ getCouponTag(c) }}
                   </span>
@@ -100,7 +100,7 @@
               </div>
 
               <!-- Bottom Row: Validity & Action button -->
-              <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2">
+              <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-fg/[0.06] pt-2">
                 <div class="flex items-center gap-1 text-[11px] font-medium text-n56">
                   <UIcon name="i-lucide-clock" class="size-3 text-n48 shrink-0" />
                   <span>{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</span>
@@ -114,11 +114,11 @@
                   >
                     {{ $t('coupons.useNow') }}
                   </NuxtLink>
-                  <span v-else-if="getStatus(c) === 'used'" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-white/5 text-n48 border border-white/5">
+                  <span v-else-if="getStatus(c) === 'used'" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-fg/5 text-n48 border border-fg/5">
                     <UIcon name="i-lucide-check-circle-2" class="size-3" />
                     {{ $t('coupons.statusUsed') }}
                   </span>
-                  <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-white/5 text-n48 border border-white/5">
+                  <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-fg/5 text-n48 border border-fg/5">
                     <UIcon name="i-lucide-alert-circle" class="size-3" />
                     {{ $t('coupons.statusExpired') }}
                   </span>
@@ -131,7 +131,7 @@
         <!-- Empty -->
         <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
           <UIcon name="i-lucide-ticket-percent" class="mb-3 size-8 text-n32" />
-          <div class="text-sm font-bold text-white">
+          <div class="text-sm font-bold text-fg">
             {{ activeTab === 'available' ? $t('coupons.emptyAvailable') : activeTab === 'used' ? $t('coupons.emptyUsed') : $t('coupons.emptyExpired') }}
           </div>
           <div class="mt-1 text-sm font-medium text-n56">

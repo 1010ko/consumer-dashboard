@@ -44,7 +44,7 @@
             <UIcon :name="b.icon" class="size-5" />
           </span>
           <div>
-            <div class="h-card text-white">{{ b.title }}</div>
+            <div class="h-card text-fg">{{ b.title }}</div>
             <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ b.desc }}</p>
           </div>
         </div>
@@ -71,7 +71,7 @@
       <div class="card p-5 tab:p-6">
         <ol class="flex flex-col gap-3">
           <li v-for="(step, i) in steps" :key="i" class="flex items-start gap-3">
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-n8 text-xs font-extrabold text-white tabular-nums">{{ i + 1 }}</span>
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-n8 text-xs font-extrabold text-fg tabular-nums">{{ i + 1 }}</span>
             <span class="pt-1 text-sm font-semibold leading-5 text-n72">{{ step }}</span>
           </li>
         </ol>

@@ -19,11 +19,11 @@
       <span v-if="product.soldOut" class="badge badge--neutral absolute right-2 top-2">{{ $t('common.soldOut') }}</span>
     </div>
     <div class="flex flex-1 flex-col gap-1 px-3.5 py-3">
-      <div class="line-clamp-2 text-sm font-bold leading-5 tracking-tight text-white">{{ product.name }}</div>
+      <div class="line-clamp-2 text-sm font-bold leading-5 tracking-tight text-fg">{{ product.name }}</div>
       <div class="text-xs font-semibold text-n56">{{ product.category }}</div>
       <div class="mt-auto flex items-baseline gap-1 pt-1">
         <span v-if="showFrom && !suffixFrom" class="text-[11px] font-semibold text-n56">{{ $t('products.from') }}</span>
-        <span class="text-base font-extrabold tracking-tight text-white tabular-nums">{{ price }}</span>
+        <span class="text-base font-extrabold tracking-tight text-fg tabular-nums">{{ price }}</span>
         <span v-if="showFrom && suffixFrom" class="text-[11px] font-semibold text-n56">{{ $t('products.from') }}</span>
       </div>
     </div>

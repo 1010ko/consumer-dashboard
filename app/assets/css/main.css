@@ -11,6 +11,18 @@
 
   --color-bg: #070708;
   --color-ink: #070708;
+  --color-fg: #ffffff;
+
+  /* Surfaces – one token per value in use today (near-duplicates kept as-is, not merged) */
+  --color-surface-muted: #101012;     /* popovers, dropdowns, modal, toast */
+  --color-surface-elevated: #15151a;  /* tooltips */
+  --color-surface-accented: #1b1b21;
+  --color-surface-card: #111215;
+  --color-surface-card-hover: #16171c;
+  --color-surface-coupon: #121316;
+  --color-surface-bar: #0d0e12;       /* floating action bars */
+  --color-surface-bar-alt: #121214;
+  --color-surface-option: #1a1b20;    /* native <select> options */
 
   /* Neutral overlays (tinted #dce3f4 / #e5e8f1) */
   --color-n2: rgb(220 227 244 / 0.02);
@@ -32,6 +44,7 @@
   --color-accent-32: rgb(246 181 53 / 0.32);
   --color-accent-56: rgb(246 181 53 / 0.56);
   --color-lime: #bceb39;
+  --color-lime-light: #d8ff6a;
   --color-lime-16: rgb(143 200 51 / 0.16);
 
   --color-yellow: #f5e44a;
@@ -80,21 +93,34 @@
   color-scheme: dark;
   --ui-primary: var(--color-accent);
   --ui-radius: 0.5rem;
-  --ui-bg: #070708;
-  --ui-bg-muted: #101012;
-  --ui-bg-elevated: #15151a;
-  --ui-bg-accented: #1b1b21;
-  --ui-bg-inverted: #fff;
-  --ui-text: #fff;
-  --ui-text-muted: #a7b5ca;
-  --ui-text-dimmed: rgb(229 232 241 / 0.56);
-  --ui-text-highlighted: #fff;
-  --ui-text-inverted: #070708;
-  --ui-border: rgb(220 227 244 / 0.08);
-  --ui-border-muted: rgb(220 227 244 / 0.04);
-  --ui-border-accented: rgb(220 227 244 / 0.16);
-  --ui-border-inverted: #fff;
+  --ui-bg: var(--color-bg);
+  --ui-bg-muted: var(--color-surface-muted);
+  --ui-bg-elevated: var(--color-surface-elevated);
+  --ui-bg-accented: var(--color-surface-accented);
+  --ui-bg-inverted: var(--color-fg);
+  --ui-text: var(--color-fg);
+  --ui-text-muted: var(--color-secondary);
+  --ui-text-dimmed: var(--color-n56);
+  --ui-text-highlighted: var(--color-fg);
+  --ui-text-inverted: var(--color-ink);
+  --ui-border: var(--color-n8);
+  --ui-border-muted: var(--color-n4);
+  --ui-border-accented: var(--color-n16);
+  --ui-border-inverted: var(--color-fg);
   --ui-container: 77rem;
+
+  /* Composite tokens (gradients / multi-part shadows) – a template overrides them whole */
+  --btn-filled-bg: linear-gradient(180deg, #ffffff 0%, #fff485 8%, #f5e44a 48%, #f6c53a 82%, #ecae26 94%, #fff3a1 100%);
+  --btn-filled-bg-hover: linear-gradient(180deg, #ffffff 0%, #fff89e 8%, #fcff65 48%, #fdd75a 82%, #f0b828 94%, #fff9ba 100%);
+  --btn-filled-bg-active: linear-gradient(180deg, #f5e44a 0%, #e6b02e 100%);
+  --btn-filled-shadow: 0 3px 0 0 #c48a12, 0 4px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+  --btn-filled-shadow-hover: 0 3px 0 0 #c48a12, 0 6px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --btn-filled-shadow-active: 0 1px 0 0 #c48a12, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(0, 0, 0, 0.15);
+  --skeleton-shine: linear-gradient(90deg, transparent 0%, rgba(220, 227, 244, 0.05) 35%, rgba(245, 228, 74, 0.08) 50%, rgba(220, 227, 244, 0.05) 65%, transparent 100%);
+  /* Gradients keep literal stops: var-derived alpha colours (color-mix / rgb(from …)) render ±1/255 off */
+  --menu-item-shine: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  --menu-item-active-bg: linear-gradient(90deg, rgb(246 181 53 / 0.22) 0%, rgb(246 181 53 / 0.08) 60%, rgb(246 181 53 / 0.02) 100%);
+  --menu-item-active-bg-hover: linear-gradient(90deg, rgb(246 181 53 / 0.28) 0%, rgb(246 181 53 / 0.12) 60%, rgb(246 181 53 / 0.04) 100%);
 
   --header-h: calc(64px + env(safe-area-inset-top));
   --sidebar-w: 232px;
@@ -123,7 +149,7 @@ html {
 
 body {
   background: var(--color-bg);
-  color: #fff;
+  color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
@@ -177,47 +203,22 @@ img[src*="logo"] {
   .btn--filled {
     color: var(--color-ink);
     /* 顶部高白光阶 + 鹅黄高光区 + 品牌黄核心 + 底部微反光全部融入渐变，单次裁剪无毛边 */
-    background: linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #fff485 8%,
-      #f5e44a 48%,
-      #f6c53a 82%,
-      #ecae26 94%,
-      #fff3a1 100%
-    );
-    box-shadow:
-      0 3px 0 0 #c48a12,
-      0 4px 8px rgba(0, 0, 0, 0.35),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+    background: var(--btn-filled-bg);
+    box-shadow: var(--btn-filled-shadow);
   }
   .btn--filled:hover {
-    background: linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #fff89e 8%,
-      #fcff65 48%,
-      #fdd75a 82%,
-      #f0b828 94%,
-      #fff9ba 100%
-    );
-    box-shadow:
-      0 3px 0 0 #c48a12,
-      0 6px 12px rgba(0, 0, 0, 0.4),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+    background: var(--btn-filled-bg-hover);
+    box-shadow: var(--btn-filled-shadow-hover);
   }
   .btn--filled:active {
     transform: translateY(2px) translateZ(0);
-    background: linear-gradient(180deg, #f5e44a 0%, #e6b02e 100%);
-    box-shadow:
-      0 1px 0 0 #c48a12,
-      0 2px 4px rgba(0, 0, 0, 0.2),
-      inset 0 1px 2px rgba(0, 0, 0, 0.15);
+    background: var(--btn-filled-bg-active);
+    box-shadow: var(--btn-filled-shadow-active);
   }
 
-  .btn--tonal { @apply bg-n12 text-white hover:bg-n20 active:bg-n8; }
-  .btn--ghost { @apply bg-transparent text-n72 hover:bg-n8 hover:text-white; }
-  .btn--outline { @apply bg-transparent text-white ring-1 ring-inset ring-n16 hover:bg-n8; }
+  .btn--tonal { @apply bg-n12 text-fg hover:bg-n20 active:bg-n8; }
+  .btn--ghost { @apply bg-transparent text-n72 hover:bg-n8 hover:text-fg; }
+  .btn--outline { @apply bg-transparent text-fg ring-1 ring-inset ring-n16 hover:bg-n8; }
   .btn--danger { @apply bg-red-16 text-red-hover hover:bg-red-32; }
   .btn--accent-soft { @apply bg-accent-16 text-accent hover:bg-accent-32; }
   .btn--icon { @apply p-0 aspect-square; }
@@ -230,7 +231,7 @@ img[src*="logo"] {
 
   /* Form fields */
   .field {
-    @apply w-full h-12 rounded-xl bg-n8 px-4 text-sm font-medium text-white placeholder:text-n56 outline-none ring-1 ring-inset ring-transparent transition-[background-color,box-shadow] duration-150 focus:bg-n12 focus:ring-n20 disabled:opacity-40;
+    @apply w-full h-12 rounded-xl bg-n8 px-4 text-sm font-medium text-fg placeholder:text-n56 outline-none ring-1 ring-inset ring-transparent transition-[background-color,box-shadow] duration-150 focus:bg-n12 focus:ring-n20 disabled:opacity-40;
   }
   /* 隐藏 Edge/IE 等浏览器原生密码框自带的显示/隐藏眼睛与清除按钮 */
   input::-ms-reveal,
@@ -241,8 +242,8 @@ img[src*="logo"] {
     @apply appearance-none pr-10 cursor-pointer;
   }
   select.field option {
-    background-color: #1a1b20;
-    color: #ffffff;
+    background-color: var(--color-surface-option);
+    color: var(--color-fg);
   }
   .field--sm { @apply h-10 text-sm rounded-10 px-3; }
   .field--textarea { @apply h-auto min-h-28 py-3 resize-none leading-5; }
@@ -255,24 +256,24 @@ img[src*="logo"] {
   .sub { @apply text-sm font-semibold text-n72; }
   .muted { @apply text-n56; }
   .title-gradient {
-    background: linear-gradient(90deg, #fff -1.6%, var(--color-yellow-hover) 49%, var(--color-yellow-pressed) 100%);
+    background: linear-gradient(90deg, var(--color-fg) -1.6%, var(--color-yellow-hover) 49%, var(--color-yellow-pressed) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .title-gradient--lime {
-    background: linear-gradient(90deg, #fff 0%, #d8ff6a 55%, var(--color-lime) 100%);
+    background: linear-gradient(90deg, var(--color-fg) 0%, var(--color-lime-light) 55%, var(--color-lime) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   /* Chips / tabs */
-  .chip { @apply inline-flex h-9 items-center gap-1.5 rounded-10 px-3.5 text-sm font-bold tracking-tight text-n72 bg-n8 hover:bg-n12 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap; }
-  .chip--active { @apply bg-white text-ink hover:bg-white hover:text-ink; }
+  .chip { @apply inline-flex h-9 items-center gap-1.5 rounded-10 px-3.5 text-sm font-bold tracking-tight text-n72 bg-n8 hover:bg-n12 hover:text-fg transition-colors duration-150 cursor-pointer whitespace-nowrap; }
+  .chip--active { @apply bg-fg text-ink hover:bg-fg hover:text-ink; }
   .tabs { @apply inline-flex gap-0.5 rounded-xl bg-n8 p-1; }
-  .tab { @apply h-10 px-4 rounded-lg text-sm font-bold tracking-tight text-n72 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap tab:h-9; }
-  .tab--active { @apply bg-n12 text-white; }
+  .tab { @apply h-10 px-4 rounded-lg text-sm font-bold tracking-tight text-n72 hover:text-fg transition-colors duration-150 cursor-pointer whitespace-nowrap tab:h-9; }
+  .tab--active { @apply bg-n12 text-fg; }
 
   /* Status badges */
   .badge { @apply inline-flex items-center h-5 px-1.5 rounded-md text-[11px] font-bold leading-4 tracking-tight; }
@@ -305,7 +306,7 @@ img[src*="logo"] {
   .menu-group--open { @apply bg-n12; }
 
   .menu-item {
-    @apply relative flex min-h-10 items-center rounded-10 text-white cursor-pointer select-none no-underline;
+    @apply relative flex min-h-10 items-center rounded-10 text-fg cursor-pointer select-none no-underline;
     transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out;
   }
   .menu-item:hover { @apply bg-n12; }
@@ -324,25 +325,25 @@ img[src*="logo"] {
     position: absolute;
     inset: 0;
     opacity: 0;
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
+    background: var(--menu-item-shine);
   }
   .menu-item:hover > .menu-item__shine::before { animation: menu-shine 0.5s ease-out forwards; }
 
   /* Active item: golden amber gradient background & glowing accent icon */
   .menu-item--active,
   .menu-group--open > .menu-item--active {
-    background: linear-gradient(90deg, rgb(246 181 53 / 0.22) 0%, rgb(246 181 53 / 0.08) 60%, rgb(246 181 53 / 0.02) 100%);
+    background: var(--menu-item-active-bg);
   }
   .menu-item--active:hover,
   .menu-group--open > .menu-item--active:hover {
-    background: linear-gradient(90deg, rgb(246 181 53 / 0.28) 0%, rgb(246 181 53 / 0.12) 60%, rgb(246 181 53 / 0.04) 100%);
+    background: var(--menu-item-active-bg-hover);
   }
 
   .menu-item__icon {
     @apply flex h-10 w-10 shrink-0 items-center justify-center text-n56;
     transition: color 0.1s ease-in-out;
   }
-  .menu-item:hover .menu-item__icon { @apply text-white; }
+  .menu-item:hover .menu-item__icon { @apply text-fg; }
   .menu-item--active .menu-item__icon,
   .menu-item--active:hover .menu-item__icon {
     color: var(--color-accent);
@@ -356,11 +357,11 @@ img[src*="logo"] {
     max-width: 180px;
   }
   .menu-item:hover .menu-item__label {
-    @apply text-white;
+    @apply text-fg;
   }
   .menu-item--active .menu-item__label,
   .menu-item--active:hover .menu-item__label {
-    @apply text-white;
+    @apply text-fg;
   }
   .menu-item__trailing {
     @apply mr-2 shrink-0;
@@ -386,7 +387,7 @@ img[src*="logo"] {
     @apply flex h-10 min-w-10 flex-1 items-center justify-end rounded-10 pr-3 text-n72 cursor-pointer;
     transition: color 0.15s ease-in-out;
   }
-  .menu-item__arrow:hover { @apply text-white; }
+  .menu-item__arrow:hover { @apply text-fg; }
   .menu-item__arrow > * { transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
   .menu-group--open .menu-item__arrow > * { transform: rotate(180deg); }
   .sidebar--compact .menu-item__arrow { display: none; }
@@ -402,7 +403,7 @@ img[src*="logo"] {
     @apply pointer-events-none fixed z-[60] whitespace-nowrap rounded-10 px-3.5 py-2 text-sm font-bold text-n72;
     left: calc(var(--sidebar-w-compact) - 8px);
     top: var(--tip-top, 0px);
-    background: #15151a;
+    background: var(--color-surface-elevated);
     box-shadow: 0 0 0 1px var(--color-n8), 0 12px 32px rgb(0 0 0 / 0.5);
     transform: translate(-5px, -50%);
     opacity: 0;
@@ -440,14 +441,7 @@ img[src*="logo"] {
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(220, 227, 244, 0.05) 35%,
-      rgba(245, 228, 74, 0.08) 50%,
-      rgba(220, 227, 244, 0.05) 65%,
-      transparent 100%
-    );
+    background: var(--skeleton-shine);
     animation: skeleton-shimmer 1.8s infinite ease-in-out;
   }
 
@@ -502,7 +496,7 @@ img[src*="logo"] {
 
 /* Nuxt Loading Indicator glow & positioning */
 .nuxt-loading-indicator {
-  box-shadow: 0 0 10px rgba(245, 228, 74, 0.8), 0 0 4px rgba(188, 235, 57, 0.6) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 80%, transparent), 0 0 4px color-mix(in srgb, var(--color-lime) 60%, transparent) !important;
   z-index: 99999 !important;
 }
 

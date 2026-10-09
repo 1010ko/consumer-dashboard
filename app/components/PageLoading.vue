@@ -35,7 +35,7 @@
 
     <!-- Text / Description -->
     <div v-if="text || $slots.default" class="mt-4 flex flex-col items-center gap-1">
-      <span class="text-sm font-semibold tracking-tight text-white/90">
+      <span class="text-sm font-semibold tracking-tight text-fg/90">
         <slot>{{ text }}</slot>
       </span>
       <span v-if="subtext" class="text-xs text-n56">{{ subtext }}</span>

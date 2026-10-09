@@ -9,7 +9,7 @@
 
     <div v-else-if="!item" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-shopping-cart" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-white">{{ $t('common.noData') }}</div>
+      <div class="text-sm font-bold text-fg">{{ $t('common.noData') }}</div>
       <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">
         {{ $t('orders.goShopping') }}
       </NuxtLink>
@@ -28,11 +28,11 @@
             <UIcon name="i-lucide-package" class="size-7" />
           </div>
           <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-bold tracking-tight text-white">{{ item.name }}</div>
+            <div class="truncate text-sm font-bold tracking-tight text-fg">{{ item.name }}</div>
             <div class="mt-1 text-xs font-semibold text-n56">{{ item.spec }}</div>
             <div class="mt-3 flex items-baseline justify-between gap-3">
               <span class="text-xs font-semibold text-n56">{{ $t('common.qty') }} ×{{ item.quantity }}</span>
-              <span class="text-base font-extrabold tabular-nums text-white">
+              <span class="text-base font-extrabold tabular-nums text-fg">
                 {{ formatMoney(item.priceAmount * item.quantity, item.priceCurrency) }}
               </span>
             </div>
@@ -48,10 +48,10 @@
       </div>
 
       <aside class="card p-5 desk:sticky desk:top-20">
-        <h2 class="h-card mb-4 text-white">{{ $t('orderConfirm.feeDetailTitle') }}</h2>
+        <h2 class="h-card mb-4 text-fg">{{ $t('orderConfirm.feeDetailTitle') }}</h2>
         <div class="flex items-center justify-between">
           <span class="text-sm font-semibold text-n56">{{ $t('orderConfirm.productTotal') }}</span>
-          <span class="text-2xl font-extrabold tabular-nums text-white">
+          <span class="text-2xl font-extrabold tabular-nums text-fg">
             {{ formatMoney(item.priceAmount * item.quantity, item.priceCurrency) }}
           </span>
         </div>

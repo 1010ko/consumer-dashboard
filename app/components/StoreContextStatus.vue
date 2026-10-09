@@ -1,9 +1,9 @@
 <template>
-  <main class="flex min-h-dvh items-center justify-center bg-bg px-4 py-12 text-white">
+  <main class="flex min-h-dvh items-center justify-center bg-bg px-4 py-12 text-fg">
     <div class="card w-full max-w-lg p-6 text-center tab:p-8">
       <div
         class="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl"
-        :class="state === 'loading' ? 'bg-accent-16 text-accent' : 'bg-n8 text-white'"
+        :class="state === 'loading' ? 'bg-accent-16 text-accent' : 'bg-n8 text-fg'"
       >
         <UIcon :name="icon" class="size-7" :class="{ 'animate-spin': state === 'loading' }" />
       </div>
