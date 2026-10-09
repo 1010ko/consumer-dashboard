@@ -53,4 +53,5 @@ test('store context backend reasons fail closed without guessing legacy reasons'
   assert.equal(classifyStoreContextError('STORE_NOT_BOUND', true), 'unavailable')
   assert.equal(classifyStoreContextError('STORE_CONTEXT_CONFLICT', true), 'conflict')
   assert.equal(classifyStoreContextError('STORE_SUSPENDED', true), 'error')
+  assert.equal(classifyStoreContextError('STORE_SLUG_DEBUG_DISABLED', true), 'unavailable')
 })

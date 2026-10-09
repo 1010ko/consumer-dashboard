@@ -1208,6 +1208,7 @@
     "offlineReady": "App is ready to work offline"
   },
   "storeContext": {
+    "debugDisabledTitle": "Store debug entry is disabled",
     "loading": {
       "title": "Finding your store",
       "description": "Loading the store linked to this address."
@@ -1286,6 +1287,7 @@
     "PRODUCT_UNAVAILABLE": "This product is no longer listed and can't be ordered.",
     "STORE_NOT_BOUND": "This address is not bound to an available published store.",
     "STORE_CONTEXT_CONFLICT": "The domain and path identify different stores, so access was blocked.",
+    "STORE_SLUG_DEBUG_DISABLED": "The slug debug entry is not enabled. Open the store through its bound domain.",
     "STORE_CHECKOUT_NOT_AVAILABLE": "Store checkout is not available yet. Please try again later.",
     "STORE_ORDERS_NOT_AVAILABLE": "Store order features are not available yet.",
     "STORE_HOMEPAGE_INVALID_CONFIG": "The store homepage configuration is invalid. Contact the store operator.",

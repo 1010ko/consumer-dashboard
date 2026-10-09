@@ -41,8 +41,13 @@ const icon = computed(() => ({
   ready: 'i-lucide-store',
 }[props.state]))
 
-const title = computed(() => t(`storeContext.${props.state}.title`))
+const title = computed(() => props.reason === 'STORE_SLUG_DEBUG_DISABLED'
+  ? t('storeContext.debugDisabledTitle')
+  : t(`storeContext.${props.state}.title`))
 const description = computed(() => {
+  if (props.reason === 'STORE_SLUG_DEBUG_DISABLED') {
+    return t('apiErrors.STORE_SLUG_DEBUG_DISABLED')
+  }
   if (props.state === 'unavailable' && props.reason === 'STORE_SUSPENDED') {
     return t('storeContext.unavailable.suspended')
   }

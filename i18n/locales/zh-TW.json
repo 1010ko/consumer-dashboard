@@ -1210,6 +1210,7 @@
     "offlineReady": "應用已就緒，支援離線訪問"
   },
   "storeContext": {
+    "debugDisabledTitle": "商城除錯入口未啟用",
     "loading": {
       "title": "正在識別商城",
       "description": "正在根據目前訪問地址載入商城資訊。"
@@ -1288,6 +1289,7 @@
     "PRODUCT_UNAVAILABLE": "商品已下架，無法下單",
     "STORE_NOT_BOUND": "目前地址未綁定可用商城，或商城尚未發布。",
     "STORE_CONTEXT_CONFLICT": "目前網域與路徑中的商城不一致，已拒絕訪問。",
+    "STORE_SLUG_DEBUG_DISABLED": "slug 除錯入口未啟用，請透過商城已綁定的網域訪問。",
     "STORE_CHECKOUT_NOT_AVAILABLE": "商城結算能力暫未開放，請稍後再試。",
     "STORE_ORDERS_NOT_AVAILABLE": "商城訂單能力暫未開放。",
     "STORE_HOMEPAGE_INVALID_CONFIG": "商城首頁設定格式無效，請聯絡商城營運方。",

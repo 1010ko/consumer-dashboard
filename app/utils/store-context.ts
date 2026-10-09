@@ -71,6 +71,7 @@ export function classifyStoreContextError(
   hasPathSlug: boolean,
 ): StoreContextErrorState {
   if (reason === 'STORE_CONTEXT_CONFLICT') return 'conflict'
+  if (reason === 'STORE_SLUG_DEBUG_DISABLED') return 'unavailable'
   if (reason === 'STORE_NOT_BOUND') return hasPathSlug ? 'unavailable' : 'unbound'
   return 'error'
 }

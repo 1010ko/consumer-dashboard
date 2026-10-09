@@ -1208,6 +1208,7 @@
     "offlineReady": "应用已就绪，支持离线访问"
   },
   "storeContext": {
+    "debugDisabledTitle": "商城调试入口未开启",
     "loading": {
       "title": "正在识别商城",
       "description": "正在根据当前访问地址加载商城信息。"
@@ -1286,6 +1287,7 @@
     "PRODUCT_UNAVAILABLE": "商品已下架，无法下单",
     "STORE_NOT_BOUND": "当前地址未绑定可用商城，或商城尚未发布。",
     "STORE_CONTEXT_CONFLICT": "当前域名与路径中的商城不一致，已拒绝访问。",
+    "STORE_SLUG_DEBUG_DISABLED": "slug 调试入口未开启，请通过商城已绑定的域名访问。",
     "STORE_CHECKOUT_NOT_AVAILABLE": "商城结算能力暂未开放，请稍后再试。",
     "STORE_ORDERS_NOT_AVAILABLE": "商城订单能力暂未开放。",
     "STORE_HOMEPAGE_INVALID_CONFIG": "商城首页配置格式无效，请联系商城运营方。",

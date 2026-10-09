@@ -57,7 +57,9 @@ pnpm build
 `storefront.trusted_proxies` 中登记实际前端/反向代理地址或受控网段，才能接受 SSR 转发的
 原始 Host。不得为省事信任所有来源；仅开放 443 或显示域名为 active 并不替代这项配置。
 
-- 平台共享域名使用 `/s/{storeSlug}`，所有现有页面都有同前缀别名。
+- `/s/{storeSlug}` 保留为可配置的调试入口，所有现有页面仍有同前缀别名。
+  consumer-bff 的 `storefront.slug_debug_enabled` 默认 `false`；关闭时显示调试入口未开启，
+  而不是回退到任意默认商城。普通绑定域名和正常 API 使用的内部 slug 不受影响。
 - 自定义域名和开发绑定（如 `localhost:3001`）直接使用根路径。
 - SSR 会把当前请求的原始 `Host` 作为可信代理头转给
   `GET /v1/consumer/store-context`；浏览器请求不能覆盖这些头。
@@ -69,6 +71,24 @@ pnpm build
 - 商城 checkout/create 契约只提交 `storeSkuIds`，但后端当前固定返回
   `STORE_CHECKOUT_NOT_AVAILABLE`；确认页会明确禁用下单。商城订单列表、详情、支付和售后
   尚无 store-scoped 路由，前端会显式阻断，不会调用或伪装成全局订单。
+
+### 开关 slug 调试入口
+
+开关只有一个权威源：后端 consumer-bff 配置，不需要同时修改前端开关或重新构建前端。
+本地 Go 服务使用 `backend/app/consumer-bff/configs/config.yaml`，
+容器使用 `config.docker.yaml`，按原配置保留其它字段，只修改：
+
+```yaml
+storefront:
+  slug_debug_enabled: true
+  platform_hosts: ["localhost:3000"]
+  platform_scheme: http
+```
+
+重启 consumer-bff 并刷新浏览器后，可用 `http://localhost:3000/s/<storeSlug>` 调试已发布商城。
+关闭时改为 `false`。这不会放开草稿、停用商城或 Host/slug 冲突，也不会代替发布时的域名检查。
+当前本地域名测试栈使用脚本生成的配置副本；修改后端源配置后，需要先 `local-store-domains.py down`
+再 `up`，让副本重新生成，不要直接用普通重建覆盖测试挂载。Consul 覆盖项需同步核对。
 
 ## 后端错误码文案（apiErrors）
 
