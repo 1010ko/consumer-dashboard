@@ -94,7 +94,7 @@
                   </span>
                   <span class="inline-flex items-center gap-1 rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-400 border border-blue-500/20">
                     <UIcon name="i-lucide-badge-percent" class="size-2.5" />
-                    {{ $t('coupons.allUniversal') }}
+                    {{ getScopeLabel(c) }}
                   </span>
                 </div>
               </div>
@@ -171,7 +171,7 @@ import { formatDateTime } from '~/utils/money'
 const props = defineProps<{ vm: CouponsPageVM }>()
 const {
   activeTab, loading, tabs, currentTabCoupons, claimingId,
-  getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, claim,
+  getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, getScopeLabel, claim,
 } = toRefs(props.vm)
 
 const { t } = useI18n()

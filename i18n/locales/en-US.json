@@ -320,7 +320,9 @@
     "claimSuccess": "Coupon claimed",
     "emptyClaim": "No coupons to claim right now",
     "emptyClaimDesc": "New coupons from this store will show up here",
-    "validAfterClaim": "Validity starts when claimed"
+    "validAfterClaim": "Validity starts when claimed",
+    "scopeProduct": "Selected products",
+    "scopeCategory": "Selected categories"
   },
   "afterSale": {
     "title": "Apply for After-sales",

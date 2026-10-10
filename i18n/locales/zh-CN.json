@@ -320,7 +320,9 @@
     "claimSuccess": "领取成功",
     "emptyClaim": "暂无可领取的优惠券",
     "emptyClaimDesc": "本商城发放新券后会显示在这里",
-    "validAfterClaim": "领取后开始计算有效期"
+    "validAfterClaim": "领取后开始计算有效期",
+    "scopeProduct": "指定商品可用",
+    "scopeCategory": "指定分类可用"
   },
   "afterSale": {
     "title": "申请售后",

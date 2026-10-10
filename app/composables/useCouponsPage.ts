@@ -105,6 +105,13 @@ export function useCouponsPage() {
     }
   }
 
+  /** 适用范围标签：全场 / 指定商品 / 指定分类（scope 原值来自后端） */
+  function getScopeLabel(c: any): string {
+    if (c.scope === 'product') return t('coupons.scopeProduct')
+    if (c.scope === 'category') return t('coupons.scopeCategory')
+    return t('coupons.allUniversal')
+  }
+
   /** 门槛说明：与后台一致展示「无门槛」或「满 100 可用」 */
   function getThresholdText(c: any): string {
     const min = Number(c.minOrderAmount ?? c.thresholdAmount ?? 0)
@@ -164,7 +171,7 @@ export function useCouponsPage() {
 
   return reactive({
     activeTab, loading, tabs, currentTabCoupons, claimingId,
-    getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, claim,
+    getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, getScopeLabel, claim,
   })
 }
 
