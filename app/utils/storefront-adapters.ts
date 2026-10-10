@@ -252,7 +252,7 @@ export function normalizeStoreProductDetail(
     skus: base.skus,
     tags: [],
     serviceGuarantees: [],
-    isFavorited: false,
+    isFavorited: Boolean(product.isFavorited),
     coverImageUrl: base.coverImageUrl,
     comboCode: base.comboCode,
     deliveryForm: base.deliveryForm,

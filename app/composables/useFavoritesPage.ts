@@ -6,6 +6,7 @@ export function useFavoritesPage() {
   const toast = useToast()
   const productApi = useProductApi()
   const productImageCache = useProductImageCache()
+  const storeContext = useStoreContext()
 
   // ─── State ────────────────────────────────────────────────────────────────
   const loading = ref(true)
@@ -119,7 +120,7 @@ export function useFavoritesPage() {
     if (isBatchMode.value) {
       toggleSelect(productId)
     } else {
-      navigateTo(`/product-detail/${productId}`)
+      navigateTo(storeContext.path(`/product-detail/${productId}`))
     }
   }
 

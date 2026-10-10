@@ -1,4 +1,5 @@
-import type { BrowseHistoryItem, ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { formatMoney } from '~/utils/money'
 
 /** 浏览足迹：列表、筛选/排序、批量管理与删除。展示形态（网格/时间线切换）归模板视图。 */
@@ -8,6 +9,7 @@ export function useHistoryPage() {
   const browseHistoryApi = useBrowseHistoryApi()
   const productApi = useProductApi()
   const productImageCache = useProductImageCache()
+  const storeContext = useStoreContext()
 
   // ─── State ──────────────────────────────────────────────────────────────────
   const loading = ref(true)
@@ -240,7 +242,7 @@ export function useHistoryPage() {
     if (isBatchMode.value) {
       toggleSelect(productId)
     } else {
-      navigateTo(`/product-detail/${productId}`)
+      navigateTo(storeContext.path(`/product-detail/${productId}`))
     }
   }
 

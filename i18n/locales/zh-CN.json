@@ -1234,7 +1234,6 @@
       "description": "暂时无法确认当前商城，请稍后重试。系统不会回退到其他商城。"
     },
     "features": {
-      "favoritesUnavailable": "当前后端尚未提供按商城隔离的收藏功能，已阻止使用全局收藏。",
       "checkoutCouponsUnavailable": "当前后端尚未提供按商城隔离的结算优惠券，已暂时停用优惠券。",
       "rebuyUnavailable": "该历史订单缺少商城商品标识，无法安全地再次购买。请从当前商城重新选择商品。",
       "storeSkuRequired": "必须选择当前商城的有效商品规格。",
@@ -1316,7 +1315,6 @@
     "STORE_HOMEPAGE_INVALID_RESPONSE": "商城首页响应与当前商城不一致，已停止加载。",
     "STORE_CATEGORY_INVALID_RESPONSE": "商城分类数据格式无效。",
     "STORE_PRODUCT_INVALID_RESPONSE": "商城商品数据格式无效。",
-    "STORE_FAVORITES_UNAVAILABLE": "商城收藏能力暂未开放。",
     "STORE_CHECKOUT_COUPONS_UNAVAILABLE": "商城结算优惠券暂未开放。",
     "STORE_INVALID_ARGUMENT": "商城请求参数无效。",
     "STORE_NOT_FOUND": "商城不存在或当前不可访问",

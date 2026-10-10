@@ -296,7 +296,7 @@
                 </div>
 
                 <NuxtLink
-                  :to="`/product-detail/${product.productId}`"
+                  :to="storeContext.path(`/product-detail/${product.productId}`)"
                   class="btn btn--tonal btn--sm shrink-0 px-2.5 text-xs group-hover:btn--filled"
                   @click.stop
                 >
@@ -379,7 +379,7 @@
               </div>
 
               <NuxtLink
-                :to="`/product-detail/${product.productId}`"
+                :to="storeContext.path(`/product-detail/${product.productId}`)"
                 class="btn btn--filled btn--sm shrink-0"
               >
                 {{ $t('favorites.goToBuy') }}
@@ -528,6 +528,7 @@ import type { FavoritesPageVM } from '~/composables/useFavoritesPage'
 import { formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: FavoritesPageVM }>()
+const storeContext = useStoreContext()
 const {
   loading, error, items, searchQuery, selectedCategory, sortBy, sortOptions,
   isBatchMode, selectedIds, showBatchConfirmModal, isBatchRemoving, recommendedProducts,

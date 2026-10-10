@@ -1,10 +1,7 @@
 import type {
-  FavoriteReply,
   GetElementOptionsReply,
   ListConsumerCategoriesReply,
   ListConsumerProductsRequest,
-  ListFavoritesReply,
-  ListFavoritesRequest,
   ListRelatedProductsReply,
   OrderElementDescriptorReply,
 } from '~/generated/api/consumer_bff.pb'
@@ -12,6 +9,7 @@ import type {
   ConsumerStoreCategory,
   ConsumerStoreProduct,
   ConsumerStoreProductListReply,
+  StoreMutationReply,
 } from '~/types/store'
 import {
   normalizeStoreCategory,
@@ -33,7 +31,7 @@ function unsupportedFeature(message: string, reason: string): Error & { reason: 
 }
 
 export function useProductApi() {
-  const { get } = useApi()
+  const { get, post, del } = useApi()
   const storeContext = useStoreContext()
   const { t, locale } = useI18n()
   const categoryNamesByStore = useState<Record<string, Record<string, string>>>(
@@ -110,25 +108,39 @@ export function useProductApi() {
     )
   }
 
-  function addFavorite(_storeProductId: string): Promise<FavoriteReply> {
-    return Promise.reject(unsupportedFeature(
-      t('storeContext.features.favoritesUnavailable'),
-      'STORE_FAVORITES_UNAVAILABLE',
-    ))
+  /** 收藏 / 足迹等列表页不经过分类页，分类名可能还没取过；先取一次再转卡片，取不到就显示分类 id。 */
+  async function normalizeCards(items: ConsumerStoreProduct[]): Promise<StorefrontProductCard[]> {
+    if (items.length && !Object.keys(currentCategoryNames()).length) {
+      await listCategories().catch(() => null)
+    }
+    return items.map(item => normalizeStoreProductCard(item, currentLocale(), currentCategoryNames()))
   }
 
-  function removeFavorite(_storeProductId: string): Promise<FavoriteReply> {
-    return Promise.reject(unsupportedFeature(
-      t('storeContext.features.favoritesUnavailable'),
-      'STORE_FAVORITES_UNAVAILABLE',
-    ))
+  /** 收藏对象是本商城的商品（按商城隔离）。 */
+  function addFavorite(storeProductId: string): Promise<StoreMutationReply> {
+    return post<StoreMutationReply>(
+      storeContext.apiPath(`/products/${encodeURIComponent(storeProductId)}/favorites`),
+      {},
+    )
   }
 
-  function listFavorites(_params?: Partial<ListFavoritesRequest>): Promise<ListFavoritesReply> {
-    return Promise.reject(unsupportedFeature(
-      t('storeContext.features.favoritesUnavailable'),
-      'STORE_FAVORITES_UNAVAILABLE',
-    ))
+  function removeFavorite(storeProductId: string): Promise<StoreMutationReply> {
+    return del<StoreMutationReply>(
+      storeContext.apiPath(`/products/${encodeURIComponent(storeProductId)}/favorites`),
+    )
+  }
+
+  async function listFavorites(params?: { page?: number, pageSize?: number }): Promise<StoreProductListReply> {
+    const reply = await get<ConsumerStoreProductListReply>(storeContext.apiPath('/favorites'), {
+      page: params?.page || 1,
+      pageSize: params?.pageSize || 20,
+    })
+    return {
+      items: await normalizeCards(reply.items ?? []),
+      total: String(reply.total ?? '0'),
+      page: Number(reply.page || params?.page || 1),
+      pageSize: Number(reply.pageSize || params?.pageSize || 20),
+    }
   }
 
   async function listCategories(): Promise<ListConsumerCategoriesReply> {
@@ -152,5 +164,6 @@ export function useProductApi() {
     removeFavorite,
     listFavorites,
     listCategories,
+    normalizeCards,
   }
 }

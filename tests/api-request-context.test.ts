@@ -5,10 +5,11 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 
 import { createApiError, parseBackendError } from '../app/utils/apiError.ts'
+import { storeSlugFromPath } from '../app/utils/store-context.ts'
 
 const source = stripTypeScriptTypes(
   readFileSync(new URL('../app/composables/useApi.ts', import.meta.url), 'utf8')
-    .replace(/^import .*\n/, '')
+    .replace(/^import .*\r?\n/gm, '')
     .replace('export function useApi()', 'function useApi()')
     .replaceAll('import.meta.server', 'true')
     .replaceAll('import.meta.dev', 'false'),
@@ -16,7 +17,7 @@ const source = stripTypeScriptTypes(
 
 test('SSR API calls retain their own store Host after Nuxt context is gone', async () => {
   const requests: { path: string; headers: Record<string, string> }[] = []
-  const apis = ['shop-a.mall.test', 'shop-b.mall.test'].map(host => {
+  const apis = [['shop-a.mall.test', 'shop-a'], ['shop-b.mall.test', 'shop-b']].map(([host, slug]) => {
     let inSetup = true
     function requireSetup() {
       if (!inSetup) throw new Error('[nuxt] instance unavailable')
@@ -24,6 +25,9 @@ test('SSR API calls retain their own store Host after Nuxt context is gone', asy
     const api = runInNewContext(`${source}\nuseApi()`, {
       createApiError,
       parseBackendError,
+      storeSlugFromPath,
+      useRoute: () => { requireSetup(); return { path: '/products' } },
+      useState: () => { requireSetup(); return { value: { context: { storeSlug: slug } } } },
       useRuntimeConfig: () => ({ apiBaseUrlServer: 'http://consumer-bff:8005', public: {} }),
       useAuthStore: () => ({ token: null, init() {} }),
       useRegionLangStore: () => ({ region: 'MY', lang: 'ms-MY' }),
@@ -49,4 +53,6 @@ test('SSR API calls retain their own store Host after Nuxt context is gone', asy
     ['host="shop-a.mall.test"', 'host="shop-b.mall.test"'])
   assert.ok(requests.every(request => !('x-forwarded-host' in request.headers)))
   assert.ok(requests.every(request => request.headers['Accept-Language'] === 'ms-MY'))
+  // 消费者账号按商户隔离：每个请求都带上自己商城的 slug，供后端定位商户
+  assert.deepEqual(requests.map(request => request.headers['X-Store-Slug']), ['shop-a', 'shop-b'])
 })

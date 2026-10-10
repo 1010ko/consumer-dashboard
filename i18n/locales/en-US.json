@@ -1234,7 +1234,6 @@
       "description": "The current store could not be verified. Try again later. We will not fall back to another store."
     },
     "features": {
-      "favoritesUnavailable": "Store-scoped favorites are not supported by the backend yet. Global favorites have been blocked.",
       "checkoutCouponsUnavailable": "Store-scoped checkout coupons are not supported by the backend yet. Coupons are temporarily disabled.",
       "rebuyUnavailable": "This historical order has no store product identity, so it cannot be purchased again safely. Choose the product again from this store.",
       "storeSkuRequired": "Select a valid SKU from the current store.",
@@ -1316,7 +1315,6 @@
     "STORE_HOMEPAGE_INVALID_RESPONSE": "The homepage response does not match the current store and was rejected.",
     "STORE_CATEGORY_INVALID_RESPONSE": "The store category response is invalid.",
     "STORE_PRODUCT_INVALID_RESPONSE": "The store product response is invalid.",
-    "STORE_FAVORITES_UNAVAILABLE": "Store favorites are not available yet.",
     "STORE_CHECKOUT_COUPONS_UNAVAILABLE": "Store checkout coupons are not available yet.",
     "STORE_INVALID_ARGUMENT": "The store request contains invalid parameters.",
     "STORE_NOT_FOUND": "This store does not exist or cannot currently be accessed.",

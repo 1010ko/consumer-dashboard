@@ -1,4 +1,5 @@
-import type { ProfileReply, BrowseHistoryItem } from '~/generated/api/consumer_bff.pb'
+import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
+import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
 import { formatDateTime, formatMoney } from '~/utils/money'
 

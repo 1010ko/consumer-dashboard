@@ -331,7 +331,7 @@
                 <div class="flex flex-1 flex-col gap-1 p-3">
                   <NuxtLink
                     v-if="item.product"
-                    :to="`/product-detail/${item.productId}`"
+                    :to="storeContext.path(`/product-detail/${item.productId}`)"
                     class="line-clamp-2 text-xs font-bold leading-4 tracking-tight text-fg transition-colors hover:text-accent no-underline"
                     @click.stop
                   >
@@ -427,7 +427,7 @@
                 <div class="min-w-0 flex-1">
                   <NuxtLink
                     v-if="item.product"
-                    :to="`/product-detail/${item.productId}`"
+                    :to="storeContext.path(`/product-detail/${item.productId}`)"
                     class="line-clamp-1 text-sm font-bold text-fg transition-colors hover:text-accent no-underline"
                     @click.stop
                   >
@@ -475,7 +475,7 @@
                   </button>
                   <NuxtLink
                     v-if="item.product"
-                    :to="`/product-detail/${item.productId}`"
+                    :to="storeContext.path(`/product-detail/${item.productId}`)"
                     class="btn btn--tonal btn--sm hidden desk:inline-flex no-underline"
                     @click.stop
                   >
@@ -633,6 +633,7 @@
 import type { HistoryPageVM } from '~/composables/useHistoryPage'
 
 const props = defineProps<{ vm: HistoryPageVM }>()
+const storeContext = useStoreContext()
 const {
   loading, error, items, searchQuery, selectedCategory, selectedTimeRange, sortBy, sortOptions, timeFilters,
   isBatchMode, selectedIds, showBatchConfirmModal, isBatchRemoving, showClearModal, isClearing,

@@ -1236,7 +1236,6 @@
       "description": "暫時無法確認目前商城，請稍後重試。系統不會回退到其他商城。"
     },
     "features": {
-      "favoritesUnavailable": "目前後端尚未提供按商城隔離的收藏功能，已阻止使用全域收藏。",
       "checkoutCouponsUnavailable": "目前後端尚未提供按商城隔離的結算優惠券，已暫時停用優惠券。",
       "rebuyUnavailable": "該歷史訂單缺少商城商品識別，無法安全地再次購買。請從目前商城重新選擇商品。",
       "storeSkuRequired": "必須選擇目前商城的有效商品規格。",
@@ -1318,7 +1317,6 @@
     "STORE_HOMEPAGE_INVALID_RESPONSE": "商城首頁回應與目前商城不一致，已停止載入。",
     "STORE_CATEGORY_INVALID_RESPONSE": "商城分類資料格式無效。",
     "STORE_PRODUCT_INVALID_RESPONSE": "商城商品資料格式無效。",
-    "STORE_FAVORITES_UNAVAILABLE": "商城收藏能力暫未開放。",
     "STORE_CHECKOUT_COUPONS_UNAVAILABLE": "商城結算優惠券暫未開放。",
     "STORE_INVALID_ARGUMENT": "商城請求參數無效。",
     "STORE_NOT_FOUND": "商城不存在或目前不可訪問",

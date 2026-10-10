@@ -81,6 +81,8 @@ export interface ConsumerStoreProduct {
   requiredExternalChecks?: string[]
   comboCode: string
   deliveryForm: string
+  /** 当前登录用户是否已收藏（仅详情返回；游客恒 false） */
+  isFavorited?: boolean
 }
 
 export interface ConsumerStoreProductListReply {
@@ -103,4 +105,22 @@ export interface StoreCheckoutRequest {
 
 export interface StoreCheckoutUnavailableReply {
   available: boolean
+}
+
+export interface StoreMutationReply {
+  success: boolean
+}
+
+export interface StoreBrowseHistoryItem {
+  storeProductId: string
+  /** 商品已下架、不可售或不在当前地区时为空 */
+  product?: ConsumerStoreProduct | null
+  /** UTC 毫秒 */
+  browsedAt: string
+  region: string
+}
+
+export interface StoreBrowseHistoryReply {
+  items: StoreBrowseHistoryItem[]
+  total: string
 }

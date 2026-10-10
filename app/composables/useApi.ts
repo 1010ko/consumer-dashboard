@@ -1,4 +1,6 @@
+import type { StoreContextResolution } from '~/types/store'
 import { createApiError, parseBackendError, type ParsedBackendError } from '~/utils/apiError'
+import { storeSlugFromPath } from '~/utils/store-context'
 
 /**
  * 基础 API 请求封装
@@ -15,6 +17,8 @@ export function useApi() {
   const regionLangStore = useRegionLangStore()
   // 在 setup 中捕获请求上下文；异步回调里不能再调用 Nuxt composable。
   const nuxtApp = useNuxtApp()
+  const route = useRoute()
+  const storeResolution = useState<StoreContextResolution | undefined>('store-context')
   const requestUrl = import.meta.server ? useRequestURL() : undefined
   const originalHost = import.meta.server
     ? useRequestEvent()?.node.req.headers.host || requestUrl?.host
@@ -77,6 +81,12 @@ export function useApi() {
     }
     if (regionLangStore.lang) {
       headers['Accept-Language'] = regionLangStore.lang
+    }
+    // 消费者账号按商户隔离：后端靠 Host + 这个头定位当前商城（平台路径 /s/{slug} 入口必须带）。
+    // 商城上下文还没解析完时退回路径里的 slug。
+    const storeSlug = storeResolution.value?.context?.storeSlug || storeSlugFromPath(route.path)
+    if (storeSlug) {
+      headers['X-Store-Slug'] = storeSlug
     }
 
     if (!authStore.token) {
