@@ -1,15 +1,9 @@
 <template>
-  <div>
-    <PageHeader :title="$t('paymentResult.title')" back="/orders" />
-    <StoreFeatureUnavailable
-      :title="$t('storeContext.features.orderPaymentUnavailableTitle')"
-      :description="$t('storeContext.features.ordersUnavailable')"
-      back-to="/products"
-      :back-label="$t('orders.goShopping')"
-    />
-  </div>
+  <TemplateView name="PaymentResult" :vm="vm" />
 </template>
 
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
+
+const vm = usePaymentResultPage()
 </script>

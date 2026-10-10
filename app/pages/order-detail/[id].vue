@@ -1,14 +1,9 @@
 <template>
-  <div>
-    <PageHeader :title="$t('orderDetail.title')" back="/orders" />
-    <StoreFeatureUnavailable
-      :title="$t('storeContext.features.orderDetailUnavailableTitle')"
-      :description="$t('storeContext.features.ordersUnavailable')"
-      back-to="/orders"
-    />
-  </div>
+  <TemplateView name="OrderDetail" :vm="vm" />
 </template>
 
 <script setup lang="ts">
 definePageMeta({ middleware: 'auth' })
+
+const vm = useOrderDetailPage()
 </script>

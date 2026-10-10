@@ -1,0 +1,377 @@
+import type {
+  ConsumerPayMethodItem,
+  ConsumerWalletTransactionItem,
+} from '~/generated/api/consumer_bff.pb'
+
+/** 余额：余额与冻结、充值（选额/选国家/选方式/轮询支付结果）、流水筛选。 */
+export function useBalancePage() {
+  const { t } = useI18n()
+  const balanceApi = useBalanceApi()
+  const globalApi = useGlobalApi()
+  const orderApi = useOrderApi()
+  const regionLangStore = useRegionLangStore()
+  const toast = useToast()
+
+  const loading = ref(true)
+  const error = ref('')
+
+  // Balance (USD minor units)
+  const balanceAmount = ref('0')
+  const frozenAmount = ref('0')
+
+  // Recharge options (USD minor units, API driven with fallback)
+  const presets = ref<number[]>([1000, 2000, 5000, 10000, 20000, 50000])
+  const minAmount = ref(500)
+
+  // Countries (API driven with fallback)
+  const regionOptions = ref<{ code: string; name: string; currency: string }[]>([
+    { code: 'HK', name: 'Hong Kong', currency: 'HKD' },
+    { code: 'SG', name: 'Singapore', currency: 'SGD' },
+    { code: 'MY', name: 'Malaysia', currency: 'MYR' },
+    { code: 'PH', name: 'Philippines', currency: 'PHP' },
+    { code: 'US', name: 'United States', currency: 'USD' },
+  ])
+  const selectedCountry = ref(regionOptions.value[0]!.code)
+  let countryTouched = false
+  const selectedRegion = computed(() => regionOptions.value.find(r => r.code === selectedCountry.value) ?? regionOptions.value[0]!)
+
+  // FX rates: USD → currency
+  const fxRates = ref<Record<string, number>>({})
+
+  // Pay methods
+  const payMethods = ref<ConsumerPayMethodItem[]>([])
+  const payMethodLoading = ref(false)
+  const selectedPaymentMethod = ref('')
+  // 充值是往余额里打钱，所以不能再用「从余额扣款」的方式来付——那是拿自己的钱补自己。
+  // 是否验支付密码与是否扣余额是两件事，不能用 requiresPaymentPassword 代替方式类型。
+  const currentPaymentMethods = computed(() => payMethods.value.filter(m => m.methodCode !== 'BALANCE'))
+  const selectedMethod = computed(() => currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value))
+  const payCurrency = computed(() => selectedMethod.value?.payCurrency || selectedRegion.value.currency || 'USD')
+  const fxRate = computed(() => (payCurrency.value === 'USD' ? 1 : fxRates.value[payCurrency.value] ?? 0))
+
+  const payMethodNames: Record<string, string> = {
+    alipay: 'Alipay',
+    alipay_hk: 'Alipay HK',
+    wechat: 'WeChat Pay',
+    wechat_pay: 'WeChat Pay',
+    card: 'Credit / Debit Card',
+    stripe: 'Stripe',
+    paypal: 'PayPal',
+    paynow: 'PayNow',
+    fpx: 'FPX',
+    gcash: 'GCash',
+    maya: 'Maya',
+    applepay: 'Apple Pay',
+    googlepay: 'Google Pay',
+  }
+
+  // 兜底用：后端没给 name 时才走这张表。方式名是运营在后台逐语言配的**业务内容**
+  // （契约 ConsumerPayMethodItem.name 已按请求语言取好），优先用它——运营新配的方式
+  // 不可能出现在这张写死的表里，只查表的话会显示成一串裸方式码。
+  function payMethodLabel(code: string) {
+    return payMethodNames[code.toLowerCase()] ?? code.replace(/_/g, ' ').toUpperCase()
+  }
+
+  // Amount (USD minor units)
+  const selectedAmount = ref(0)
+  const customAmountInput = ref('')
+
+  const finalUsdMinor = computed(() => {
+    if (customAmountInput.value) {
+      const val = parseFloat(customAmountInput.value)
+      return isNaN(val) || val <= 0 ? 0 : Math.round(val * 100)
+    }
+    return selectedAmount.value
+  })
+
+  const estimatedPayAmount = computed(() => {
+    if (payCurrency.value === 'USD') return formatMoney(finalUsdMinor.value, 'USD')
+    if (!fxRate.value) return '—'
+    const major = toMajor(finalUsdMinor.value, 'USD') * fxRate.value
+    try {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: payCurrency.value, currencyDisplay: 'narrowSymbol' }).format(major)
+    } catch {
+      return `${payCurrency.value} ${major.toFixed(2)}`
+    }
+  })
+
+  function selectPresetAmount(amt: number) {
+    selectedAmount.value = amt
+    customAmountInput.value = ''
+  }
+
+  function handleCustomInput() {
+    if (customAmountInput.value) selectedAmount.value = 0
+  }
+
+  // Recharge modal
+  const showRechargeModal = ref(false)
+  const rechargeStage = ref<'form' | 'polling' | 'success' | 'failed'>('form')
+  const submitting = ref(false)
+  const rechargeResult = reactive({
+    orderNo: '',
+    paymentNo: '',
+    payAmount: '',
+    payCurrency: 'USD',
+    creditedAmount: '',
+    payMethodName: '',
+  })
+
+  let pollTimer: ReturnType<typeof setTimeout> | null = null
+  let pollStartedAt = 0
+  const POLL_INTERVAL = 2000
+  const POLL_TIMEOUT = 120_000
+
+  async function fetchPayMethodsForCountry(countryCode: string) {
+    payMethodLoading.value = true
+    try {
+      const res = await orderApi.listPayMethods(countryCode)
+      payMethods.value = res?.items ?? []
+    } catch {
+      payMethods.value = []
+    } finally {
+      payMethodLoading.value = false
+      if (!currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value)) {
+        selectedPaymentMethod.value = currentPaymentMethods.value[0]?.methodCode ?? ''
+      }
+    }
+  }
+
+  function onCountryChange() {
+    countryTouched = true
+    fetchPayMethodsForCountry(selectedCountry.value)
+  }
+
+  function openRechargeModal() {
+    rechargeStage.value = 'form'
+    if (!selectedAmount.value && !customAmountInput.value) {
+      selectedAmount.value = presets.value[1] ?? presets.value[0] ?? 0
+    }
+    showRechargeModal.value = true
+    fetchPayMethodsForCountry(selectedCountry.value)
+  }
+
+  function stopPolling() {
+    if (pollTimer) clearTimeout(pollTimer)
+    pollTimer = null
+  }
+
+  function startPolling() {
+    stopPolling()
+    pollStartedAt = Date.now()
+    const tick = async () => {
+      if (rechargeStage.value !== 'polling' || !showRechargeModal.value) return
+      try {
+        const res = await orderApi.queryPaymentStatus(rechargeResult.paymentNo)
+        if (res.status === 'succeeded') {
+          rechargeStage.value = 'success'
+          refreshAll()
+          return
+        }
+        if (['failed', 'expired', 'canceled', 'cancelled'].includes(res.status)) {
+          rechargeStage.value = 'failed'
+          return
+        }
+      } catch {
+        // Keep polling until timeout
+      }
+      if (Date.now() - pollStartedAt > POLL_TIMEOUT) {
+        rechargeStage.value = 'failed'
+        return
+      }
+      pollTimer = setTimeout(tick, POLL_INTERVAL)
+    }
+    pollTimer = setTimeout(tick, POLL_INTERVAL)
+  }
+
+  async function submitRecharge() {
+    if (finalUsdMinor.value <= 0 || finalUsdMinor.value < minAmount.value) {
+      toast.add({ title: t('balance.inputValidAmountToast'), description: t('balance.minAmountTip', { amount: formatMoney(minAmount.value, 'USD') }), color: 'warning', icon: 'i-lucide-triangle-alert' })
+      return
+    }
+    if (!selectedPaymentMethod.value) {
+      toast.add({ title: t('balance.noPayMethods'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+      return
+    }
+
+    submitting.value = true
+    try {
+      const res = await balanceApi.createRecharge({
+        usdAmount: String(finalUsdMinor.value),
+        countryCode: selectedCountry.value,
+        methodCode: selectedPaymentMethod.value,
+        returnUrl: window.location.href,
+      })
+
+      // Third-party cashier redirect (Stripe / PayPal / Cashier URL)
+      if (res.clientActionType === 'redirect' && res.clientActionPayload) {
+        window.location.href = res.clientActionPayload
+        return
+      }
+
+      rechargeResult.orderNo = res.rechargeNo
+      rechargeResult.paymentNo = res.paymentNo
+      rechargeResult.payAmount = res.payAmount || String(finalUsdMinor.value)
+      rechargeResult.payCurrency = res.payCurrency || payCurrency.value
+      rechargeResult.creditedAmount = String(finalUsdMinor.value)
+      rechargeResult.payMethodName = selectedMethod.value?.name || payMethodLabel(selectedPaymentMethod.value)
+
+      if (res.paymentNo) {
+        rechargeStage.value = 'polling'
+        startPolling()
+      } else {
+        rechargeStage.value = 'success'
+        refreshAll()
+      }
+    } catch (err: any) {
+      toast.add({ title: t('balance.rechargeFailedToast'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
+    } finally {
+      submitting.value = false
+    }
+  }
+
+  watch(showRechargeModal, (open) => {
+    if (open) return
+    stopPolling()
+    if (rechargeStage.value !== 'form') {
+      rechargeStage.value = 'form'
+      customAmountInput.value = ''
+    }
+  })
+
+  // Transactions
+  const txFilter = ref('all')
+  const txLoading = ref(false)
+  const txList = ref<ConsumerWalletTransactionItem[]>([])
+
+  const txTabs = computed(() => [
+    { key: 'all', label: t('common.all') },
+    { key: 'recharge', label: t('balance.typeRecharge') },
+    { key: 'consume', label: t('balance.typeConsume') },
+    { key: 'refund', label: t('balance.typeRefund') },
+  ])
+
+  const bizTypeKeys: Record<string, string> = {
+    recharge: 'balance.typeRecharge',
+    consume: 'balance.typeConsume',
+    refund: 'balance.typeRefund',
+  }
+
+  function bizTypeLabel(type: string) {
+    const key = bizTypeKeys[type]
+    return key ? t(key) : type || t('balance.allDetails')
+  }
+
+  function isIncome(tx: ConsumerWalletTransactionItem): boolean {
+    const dir = String(tx.direction || '').toLowerCase().trim()
+    if (dir === 'in' || dir === 'income' || dir === 'inflow' || dir === 'plus') return true
+    if (dir === 'out' || dir === 'expense' || dir === 'outflow' || dir === 'minus') return false
+
+    const biz = String(tx.bizType || '').toLowerCase().trim()
+    if (biz === 'recharge' || biz === 'refund') return true
+    if (biz === 'consume') return false
+
+    if (tx.balanceAfter !== undefined && tx.balanceBefore !== undefined) {
+      return Number(tx.balanceAfter) > Number(tx.balanceBefore)
+    }
+    return false
+  }
+
+  function switchTxFilter(filter: string) {
+    txFilter.value = filter
+    fetchTxList()
+  }
+
+  async function fetchTxList() {
+    txLoading.value = true
+    try {
+      const res = await balanceApi.listWalletTransactions({ tab: txFilter.value, page: 1, pageSize: 50 })
+      txList.value = res?.items ?? []
+    } catch {
+      txList.value = []
+    } finally {
+      txLoading.value = false
+    }
+  }
+
+  async function fetchBalance() {
+    const bal = await balanceApi.getBalance()
+    balanceAmount.value = bal?.balanceAmount ?? '0'
+    frozenAmount.value = bal?.frozenAmount ?? '0'
+  }
+
+  function refreshAll() {
+    fetchBalance().catch(() => {})
+    fetchTxList()
+  }
+
+  async function fetchData() {
+    loading.value = true
+    error.value = ''
+    try {
+      await fetchBalance()
+    } catch (err: any) {
+      error.value = err?.message || t('common.networkError')
+    }
+
+    // Recharge presets & minimum
+    try {
+      const opts = await balanceApi.getRechargeOptions()
+      if (opts?.presets?.length) presets.value = opts.presets.map(p => Number(p)).filter(n => n > 0)
+      if (opts?.minAmount) minAmount.value = Number(opts.minAmount) || minAmount.value
+    } catch {}
+
+    // Countries
+    if (regionLangStore.availableRegions.length > 0) {
+      regionOptions.value = regionLangStore.availableRegions.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
+    } else {
+      try {
+        const regRes = await globalApi.listRegions()
+        if (regRes?.items?.length) {
+          regionOptions.value = regRes.items.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
+        }
+      } catch {}
+    }
+    const preferred = regionOptions.value.find(r => r.code === regionLangStore.region)
+    if (preferred && !countryTouched) {
+      selectedCountry.value = preferred.code
+    } else if (!regionOptions.value.find(r => r.code === selectedCountry.value) && regionOptions.value.length > 0) {
+      selectedCountry.value = regionOptions.value[0]!.code
+    }
+
+    // FX rates
+    try {
+      const fxRes = await globalApi.getFxRates()
+      const map: Record<string, number> = {}
+      for (const f of fxRes?.items ?? []) {
+        const rate = Number(f.rateE8 || 0) / 1e8
+        if (rate <= 0) continue
+        if (f.fromCurrency === 'USD') map[f.toCurrency] = rate
+        else if (f.toCurrency === 'USD' && !map[f.fromCurrency]) map[f.fromCurrency] = 1 / rate
+      }
+      fxRates.value = map
+    } catch {}
+
+    loading.value = false
+  }
+
+  onMounted(() => {
+    if (regionLangStore.region && regionOptions.value.find(r => r.code === regionLangStore.region)) {
+      selectedCountry.value = regionLangStore.region
+    }
+    fetchData()
+    fetchTxList()
+  })
+
+  onBeforeUnmount(stopPolling)
+
+  return reactive({
+    loading, error, balanceAmount, frozenAmount, presets, minAmount, regionOptions, selectedCountry,
+    payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
+    selectedAmount, customAmountInput, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
+    showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
+    txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
+  })
+}
+
+export type BalancePageVM = ReturnType<typeof useBalancePage>
