@@ -225,7 +225,6 @@ export function useProfilePage() {
         hasPaymentPassword.value = Boolean((p as any).isSetPaymentPassword)
       }
       if (p.couponCount !== undefined) availableCouponsCount.value = Number(p.couponCount) || 0
-      if (p.orderCount !== undefined) totalOrdersCount.value = Number(p.orderCount) || 0
       try {
         const favRes = await productApi.listFavorites({ page: 1, pageSize: 1 }).catch(() => null)
         if (favRes) {
