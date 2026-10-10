@@ -313,7 +313,14 @@
     "rule2": "優惠券需在有效期內使用，過期自動失效",
     "rule3": "滿減券需訂單金額滿足門檻方可使用",
     "rule4": "優惠券不可兌換現金或找零",
-    "rule5": "平臺保留優惠券使用規則最終解釋權"
+    "rule5": "平臺保留優惠券使用規則最終解釋權",
+    "tabClaim": "領券中心",
+    "claim": "領取",
+    "claiming": "領取中…",
+    "claimSuccess": "領取成功",
+    "emptyClaim": "暫無可領取的優惠券",
+    "emptyClaimDesc": "本商城發放新券後會顯示在這裡",
+    "validAfterClaim": "領取後開始計算有效期"
   },
   "afterSale": {
     "title": "申請售後",
@@ -1118,7 +1125,9 @@
     "statOrders": "訂單",
     "dangerZone": "危險操作",
     "addReceiving": "新增賬號",
-    "editReceivingModalTitle": "編輯接收賬號"
+    "editReceivingModalTitle": "編輯接收賬號",
+    "myPoints": "我的積分",
+    "pointsBalance": "{count} 積分"
   },
   "auth": {
     "loginTitle": "歡迎登入",
@@ -1155,7 +1164,8 @@
     "logout": "退出登入",
     "recharge": "儲值",
     "guest": "遊客",
-    "loginHint": "登入後檢視訂單與餘額"
+    "loginHint": "登入後檢視訂單與餘額",
+    "points": "我的積分"
   },
   "install": {
     "navLabel": "安裝 App",
@@ -1406,5 +1416,17 @@
     "GRANT_ALREADY_CLAIMED": "該權益已領取過，無需重複領取",
     "ENTITLEMENT_NOT_FOUND": "權益不存在或不屬於當前賬號",
     "ENTITLEMENT_ELEMENTS_MISSING": "使用權益前請先補全下單資訊"
+  },
+  "points": {
+    "title": "我的積分",
+    "balance": "目前積分",
+    "hint": "積分由本商城發放與管理，消費累積與折抵即將開放",
+    "historyTitle": "積分明細",
+    "balanceAfter": "餘額 {n}",
+    "empty": "還沒有積分紀錄",
+    "emptyDesc": "本商城發放的積分會顯示在這裡",
+    "bizType": {
+      "manual_adjust": "商家調整"
+    }
   }
 }

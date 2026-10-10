@@ -313,7 +313,14 @@
     "rule2": "优惠券需在有效期内使用，过期自动失效",
     "rule3": "满减券需订单金额满足门槛方可使用",
     "rule4": "优惠券不可兑换现金或找零",
-    "rule5": "平台保留优惠券使用规则最终解释权"
+    "rule5": "平台保留优惠券使用规则最终解释权",
+    "tabClaim": "领券中心",
+    "claim": "领取",
+    "claiming": "领取中…",
+    "claimSuccess": "领取成功",
+    "emptyClaim": "暂无可领取的优惠券",
+    "emptyClaimDesc": "本商城发放新券后会显示在这里",
+    "validAfterClaim": "领取后开始计算有效期"
   },
   "afterSale": {
     "title": "申请售后",
@@ -1116,7 +1123,9 @@
     "statOrders": "订单",
     "dangerZone": "危险操作",
     "addReceiving": "添加账号",
-    "editReceivingModalTitle": "编辑接收账号"
+    "editReceivingModalTitle": "编辑接收账号",
+    "myPoints": "我的积分",
+    "pointsBalance": "{count} 积分"
   },
   "auth": {
     "loginTitle": "欢迎登录",
@@ -1153,7 +1162,8 @@
     "logout": "退出登录",
     "recharge": "充值",
     "guest": "游客",
-    "loginHint": "登录后查看订单与余额"
+    "loginHint": "登录后查看订单与余额",
+    "points": "我的积分"
   },
   "install": {
     "navLabel": "安装 App",
@@ -1404,5 +1414,17 @@
     "GRANT_ALREADY_CLAIMED": "该权益已领取过，无需重复领取",
     "ENTITLEMENT_NOT_FOUND": "权益不存在或不属于当前账号",
     "ENTITLEMENT_ELEMENTS_MISSING": "使用权益前请先补全下单信息"
+  },
+  "points": {
+    "title": "我的积分",
+    "balance": "当前积分",
+    "hint": "积分由本商城发放与管理，消费累计与抵扣即将开放",
+    "historyTitle": "积分明细",
+    "balanceAfter": "余额 {n}",
+    "empty": "还没有积分记录",
+    "emptyDesc": "本商城发放的积分会显示在这里",
+    "bizType": {
+      "manual_adjust": "商家调整"
+    }
   }
 }

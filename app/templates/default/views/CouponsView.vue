@@ -103,12 +103,22 @@
               <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-fg/[0.06] pt-2">
                 <div class="flex items-center gap-1 text-[11px] font-medium text-n56">
                   <UIcon name="i-lucide-clock" class="size-3 text-n48 shrink-0" />
-                  <span>{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</span>
+                  <span v-if="c.expiresAt">{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</span>
+                  <span v-else>{{ $t('coupons.validAfterClaim') }}</span>
                 </div>
 
                 <div class="shrink-0">
+                  <button
+                    v-if="activeTab === 'claim'"
+                    type="button"
+                    class="btn btn--filled btn--sm h-7 px-3 text-xs font-bold rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all"
+                    :disabled="!!claimingId"
+                    @click="claim(c.couponId)"
+                  >
+                    {{ claimingId === c.couponId ? $t('coupons.claiming') : $t('coupons.claim') }}
+                  </button>
                   <NuxtLink
-                    v-if="isAvailable(c)"
+                    v-else-if="isAvailable(c)"
                     :to="storeContext.path('/products')"
                     class="btn btn--filled btn--sm h-7 px-3 text-xs font-bold rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all no-underline"
                   >
@@ -132,10 +142,10 @@
         <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
           <UIcon name="i-lucide-ticket-percent" class="mb-3 size-8 text-n32" />
           <div class="text-sm font-bold text-fg">
-            {{ activeTab === 'available' ? $t('coupons.emptyAvailable') : activeTab === 'used' ? $t('coupons.emptyUsed') : $t('coupons.emptyExpired') }}
+            {{ activeTab === 'claim' ? $t('coupons.emptyClaim') : activeTab === 'available' ? $t('coupons.emptyAvailable') : activeTab === 'used' ? $t('coupons.emptyUsed') : $t('coupons.emptyExpired') }}
           </div>
           <div class="mt-1 text-sm font-medium text-n56">
-            {{ activeTab === 'available' ? $t('coupons.emptyAvailableDesc') : $t('coupons.emptyHistoryDesc') }}
+            {{ activeTab === 'claim' ? $t('coupons.emptyClaimDesc') : activeTab === 'available' ? $t('coupons.emptyAvailableDesc') : $t('coupons.emptyHistoryDesc') }}
           </div>
         </div>
       </section>
@@ -160,8 +170,8 @@ import { formatDateTime } from '~/utils/money'
 
 const props = defineProps<{ vm: CouponsPageVM }>()
 const {
-  activeTab, loading, tabs, currentTabCoupons,
-  getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText,
+  activeTab, loading, tabs, currentTabCoupons, claimingId,
+  getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, claim,
 } = toRefs(props.vm)
 
 const { t } = useI18n()

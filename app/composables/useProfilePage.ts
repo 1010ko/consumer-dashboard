@@ -33,6 +33,7 @@ export function useProfilePage() {
   const couponApi = useCouponApi()
   const productApi = useProductApi()
   const browseHistoryApi = useBrowseHistoryApi()
+  const { get } = useApi()
   const router = useRouter()
   const toast = useToast()
   const storeContext = useStoreContext()
@@ -125,6 +126,7 @@ export function useProfilePage() {
     { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
     { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo(storeContext.path('/favorites')) },
     { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo(storeContext.path('/history')) },
+    { icon: 'i-lucide-coins', label: t('profile.myPoints'), sub: t('profile.pointsBalance', { count: pointsBalance.value }), action: () => navigateTo(storeContext.path('/points')) },
   ])
 
   const toggleSettings = computed(() => [
@@ -168,6 +170,7 @@ export function useProfilePage() {
 
   const favoritesCount = ref(0)
   const browseHistoryCount = ref(0)
+  const pointsBalance = ref(0)
   const recentHistoryItems = ref<BrowseHistoryItem[]>([])
 
   function formatHistoryPrice(amount?: string | number, currency = 'USD') {
@@ -237,6 +240,10 @@ export function useProfilePage() {
           browseHistoryCount.value = Number(historyRes.total || historyRes.items?.length || 0)
           recentHistoryItems.value = (historyRes.items || []).filter(item => !!item.product)
         }
+      } catch {}
+      try {
+        const pointsRes = await get<{ balance?: string }>('/v1/consumer/points', { page: 1, pageSize: 1 }).catch(() => null)
+        if (pointsRes) pointsBalance.value = Number(pointsRes.balance ?? 0)
       } catch {}
       if (p.settings) {
         if (p.settings.language) settingsForm.language = normalizeLocale(p.settings.language)

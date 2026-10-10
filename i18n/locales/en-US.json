@@ -313,7 +313,14 @@
     "rule2": "Coupons must be used within the validity period",
     "rule3": "Discount coupons require order amount to meet minimum threshold",
     "rule4": "Coupons cannot be exchanged for cash or change",
-    "rule5": "The platform reserves the right of final interpretation"
+    "rule5": "The platform reserves the right of final interpretation",
+    "tabClaim": "Get coupons",
+    "claim": "Claim",
+    "claiming": "Claiming…",
+    "claimSuccess": "Coupon claimed",
+    "emptyClaim": "No coupons to claim right now",
+    "emptyClaimDesc": "New coupons from this store will show up here",
+    "validAfterClaim": "Validity starts when claimed"
   },
   "afterSale": {
     "title": "Apply for After-sales",
@@ -1116,7 +1123,9 @@
     "statOrders": "Orders",
     "dangerZone": "Danger Zone",
     "addReceiving": "Add Account",
-    "editReceivingModalTitle": "Edit Delivery Account"
+    "editReceivingModalTitle": "Edit Delivery Account",
+    "myPoints": "My points",
+    "pointsBalance": "{count} points"
   },
   "auth": {
     "loginTitle": "Welcome Back",
@@ -1153,7 +1162,8 @@
     "logout": "Log out",
     "recharge": "Top up",
     "guest": "Guest",
-    "loginHint": "Sign in to see orders and balance"
+    "loginHint": "Sign in to see orders and balance",
+    "points": "My points"
   },
   "install": {
     "navLabel": "Install App",
@@ -1404,5 +1414,17 @@
     "GRANT_ALREADY_CLAIMED": "You've already claimed this — no need to claim it again.",
     "ENTITLEMENT_NOT_FOUND": "This entitlement doesn't exist or doesn't belong to your account.",
     "ENTITLEMENT_ELEMENTS_MISSING": "Please complete the order details before using this entitlement."
+  },
+  "points": {
+    "title": "My points",
+    "balance": "Points balance",
+    "hint": "Points are issued and managed by this store; earning on purchases and redemption are coming soon",
+    "historyTitle": "Points history",
+    "balanceAfter": "Balance {n}",
+    "empty": "No points activity yet",
+    "emptyDesc": "Points issued by this store will show up here",
+    "bizType": {
+      "manual_adjust": "Adjusted by store"
+    }
   }
 }

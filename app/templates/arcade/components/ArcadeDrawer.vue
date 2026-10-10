@@ -87,6 +87,7 @@ const accountLinks = computed(() => [
   { to: storeContext.path('/favorites'), icon: 'i-lucide-heart', label: t('nav.favorites') },
   { to: storeContext.path('/history'), icon: 'i-lucide-footprints', label: t('nav.history') },
   { to: storeContext.path('/coupons'), icon: 'i-lucide-ticket-percent', label: t('nav.coupons') },
+  { to: storeContext.path('/points'), icon: 'i-lucide-coins', label: t('nav.points') },
   { to: storeContext.path('/balance'), icon: 'i-lucide-wallet', label: t('nav.balance') },
   { to: storeContext.path('/profile'), icon: 'i-lucide-user', label: t('header.userProfile') },
 ])
