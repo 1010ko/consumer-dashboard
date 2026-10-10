@@ -73,6 +73,7 @@ function normalizeStoreContextResponse(payload: any): StoreContext | null {
       raw.customer_service?.url,
     ),
     socialLinks: stringMap(raw.socialLinks ?? raw.social_links),
+    templateId: stringValue(raw.templateId, raw.template_id) || 'default',
     status,
   }
 

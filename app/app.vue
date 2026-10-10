@@ -27,6 +27,8 @@ const brandName = computed(() => storeContext.storeName.value || requestHost)
 const logoUrl = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
 useHead(() => ({
+  // 模板样式作用域：各模板的 CSS 写在 [data-template="<code>"] 下，SSR 首屏即生效
+  htmlAttrs: { 'data-template': storeContext.store.value?.templateId || 'default' },
   titleTemplate: (title?: string) => title ? `${title} · ${brandName.value}` : brandName.value,
   link: logoUrl.value ? [
     { rel: 'icon', href: logoUrl.value },

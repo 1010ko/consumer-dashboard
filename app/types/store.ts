@@ -27,6 +27,8 @@ export interface StoreContext {
   customerServiceEmail?: string
   customerServiceUrl?: string
   socialLinks?: Record<string, string>
+  /** 商城模板 code（平台模板目录）；店面不认识的 code 回落 default */
+  templateId: string
   status: string
 }
 
