@@ -118,106 +118,36 @@
 </template>
 
 <script setup lang="ts">
-const { t } = useI18n()
-const authStore = useAuthStore()
-const authApi = useAuthApi()
-const homeApi = useHomeApi()
 const regionLangStore = useRegionLangStore()
 const { mobileOpen, openMobile, closeMobile } = useSidebar()
 const { openLogin, openRegister } = useAuthModal()
 const { openRegionModal } = useRegionModal()
 const route = useRoute()
 const storeContext = useStoreContext()
-const storeName = computed(() => storeContext.storeName.value)
-const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
+const {
+  storeName, storeLogo, isLoggedIn, userName, userInitial, balanceText, hotSearches,
+  searchQuery, searchHistory, suggestions, submitSearch, clearHistory, userMenuItems,
+} = useAppHeader()
 
-const isLoggedIn = computed(() => authStore.isLoggedIn)
-const userName = computed(() => authStore.user?.nickname || '')
-const userEmail = computed(() => authStore.user?.email || '')
-const userInitial = computed(() => (authStore.user?.avatarInitial || userName.value.charAt(0) || '?').toUpperCase())
-
-
-// ─── Balance ──────────────────────────────────────────────────────────────
-// 余额与热搜词都出自 useAppShell —— 由 layouts/default.vue 在服务端取一次，
-// 这里只消费；登录态变了才单独重取（见下方 watch authStore.token）。
-const { balance, hotSearches, fetchBalance } = useAppShell()
-const balanceText = computed(() => (balance.value === null ? '$ —' : `$${(balance.value / 100).toFixed(2)}`))
-
-// ─── Search ───────────────────────────────────────────────────────────────
-const HISTORY_KEY = 'search_history'
-const searchQuery = ref('')
+// ─── Search panels ────────────────────────────────────────────────────────
 const showDropdown = ref(false)
 const mobileSearch = ref(false)
 const searchWrap = ref<HTMLElement>()
 const mobileInput = ref<HTMLInputElement>()
-const searchHistory = ref<string[]>([])
-const suggestions = ref<string[]>([])
-
-let suggestTimer: ReturnType<typeof setTimeout>
-watch(searchQuery, (q) => {
-  clearTimeout(suggestTimer)
-  if (!q.trim()) { suggestions.value = []; return }
-  suggestTimer = setTimeout(async () => {
-    try {
-      const res = await homeApi.getSearchSuggestions({ keyword: q })
-      suggestions.value = res.suggestions ?? []
-    } catch { suggestions.value = [] }
-  }, 200)
-})
 
 watch(mobileSearch, (v) => { if (v) nextTick(() => mobileInput.value?.focus()) })
 watch(() => route.fullPath, () => { mobileSearch.value = false; showDropdown.value = false })
 
 function doSearch(text?: string) {
-  const q = (text ?? searchQuery.value).trim()
-  if (!q) return
-  searchHistory.value = [q, ...searchHistory.value.filter(h => h !== q)].slice(0, 8)
-  if (import.meta.client) localStorage.setItem(HISTORY_KEY, JSON.stringify(searchHistory.value))
-  searchQuery.value = q
+  if (!submitSearch(text)) return
   showDropdown.value = false
   mobileSearch.value = false
-  navigateTo({ path: storeContext.path('/products'), query: { search: q } })
-}
-
-function clearHistory() {
-  searchHistory.value = []
-  if (import.meta.client) localStorage.removeItem(HISTORY_KEY)
 }
 
 function onDocClick(e: MouseEvent) {
   if (searchWrap.value && !searchWrap.value.contains(e.target as Node)) showDropdown.value = false
 }
 
-// 只剩必须在浏览器里做的事：绑定文档点击、读本地搜索历史、补一次用户资料。
-// 余额与热搜词已由 layouts/default.vue 在服务端取好。
-onMounted(async () => {
-  document.addEventListener('click', onDocClick)
-  try { searchHistory.value = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') } catch {}
-
-  if (authStore.token && !authStore.user) {
-    try { authStore.setUser(await authApi.getMe()) } catch { authStore.logout() }
-  }
-})
+onMounted(() => document.addEventListener('click', onDocClick))
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
-// 登录 / 登出后余额必须跟着变，这一条不能省 —— 服务端那次取的是当时的登录态
-watch(() => authStore.token, (tk) => { if (tk) fetchBalance(); else balance.value = null })
-
-// ─── User menu ────────────────────────────────────────────────────────────
-function handleLogout() {
-  authStore.logout()
-  navigateTo(storeContext.path('/'))
-}
-
-const userMenuItems = computed(() => [[
-  { label: userName.value, description: userEmail.value, disabled: true, class: 'opacity-100' },
-], [
-  { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo(storeContext.path('/profile')) },
-  { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo(storeContext.path('/orders')) },
-  { label: t('nav.favorites'), icon: 'i-lucide-heart', onSelect: () => navigateTo(storeContext.path('/favorites')) },
-  { label: t('nav.history'), icon: 'i-lucide-footprints', onSelect: () => navigateTo(storeContext.path('/history')) },
-  { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo(storeContext.path('/balance')) },
-  { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo(storeContext.path('/coupons')) },
-], [
-  { label: t('header.logout'), icon: 'i-lucide-log-out', class: 'text-red-hover data-highlighted:bg-red-16', onSelect: handleLogout },
-]])
 </script>

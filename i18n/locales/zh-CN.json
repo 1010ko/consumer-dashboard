@@ -1251,6 +1251,28 @@
       "homepageInvalid": "商城首页配置格式无效，请联系商城运营方修复。系统不会回退到全局商城内容。"
     }
   },
+  "arcade": {
+    "tagline": "最快、最省心的数字商品购买方式",
+    "menu": "菜单",
+    "categories": "商品分类",
+    "account": "我的账户",
+    "help": "帮助与支持",
+    "home": "首页",
+    "allProducts": "全部商品",
+    "brandTitle": "秒级到账的充值体验",
+    "brandSubtitle": "游戏、礼品卡、会员订阅——选好、付款、到账。",
+    "brandCta": "浏览全部",
+    "whyTitle": "为什么选择 {store}？",
+    "securePayments": "安全支付",
+    "step1": "填写账号信息",
+    "step2": "选择商品",
+    "step3": "确认并购买",
+    "summaryItem": "商品",
+    "summaryQuantity": "数量",
+    "summaryTotal": "合计",
+    "ctaPick": "请选择商品",
+    "region": "地区与语言"
+  },
   "apiErrors": {
     "unknown": "操作失败，请稍后重试",
     "INTERNAL": "服务器开小差了，请稍后重试",

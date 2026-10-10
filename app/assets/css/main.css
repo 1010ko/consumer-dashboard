@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "@fontsource-variable/inter";
+/* Storefront templates: scoped under html[data-template="<code>"] (beats :root regardless of order) */
+@import "../../templates/arcade/arcade.css";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Design tokens
@@ -110,6 +112,7 @@
   --ui-container: 77rem;
 
   /* Composite tokens (gradients / multi-part shadows) – a template overrides them whole */
+  --btn-filled-fg: var(--color-ink);
   --btn-filled-bg: linear-gradient(180deg, #ffffff 0%, #fff485 8%, #f5e44a 48%, #f6c53a 82%, #ecae26 94%, #fff3a1 100%);
   --btn-filled-bg-hover: linear-gradient(180deg, #ffffff 0%, #fff89e 8%, #fcff65 48%, #fdd75a 82%, #f0b828 94%, #fff9ba 100%);
   --btn-filled-bg-active: linear-gradient(180deg, #f5e44a 0%, #e6b02e 100%);
@@ -201,7 +204,7 @@ img[src*="logo"] {
   .btn--xl { @apply h-14 px-6 text-base rounded-xl; }
 
   .btn--filled {
-    color: var(--color-ink);
+    color: var(--btn-filled-fg);
     /* 顶部高白光阶 + 鹅黄高光区 + 品牌黄核心 + 底部微反光全部融入渐变，单次裁剪无毛边 */
     background: var(--btn-filled-bg);
     box-shadow: var(--btn-filled-shadow);

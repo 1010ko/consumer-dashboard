@@ -1251,6 +1251,28 @@
       "homepageInvalid": "The store homepage configuration is invalid. Contact the store operator to fix it; global storefront content will not be used as a fallback."
     }
   },
+  "arcade": {
+    "tagline": "The fastest & easiest way to buy digital goods",
+    "menu": "Menu",
+    "categories": "Categories",
+    "account": "My account",
+    "help": "Help & support",
+    "home": "Home",
+    "allProducts": "All products",
+    "brandTitle": "Top up in seconds",
+    "brandSubtitle": "Games, gift cards and subscriptions — pick, pay, done.",
+    "brandCta": "Browse all",
+    "whyTitle": "Why shop at {store}?",
+    "securePayments": "Secure payments",
+    "step1": "Enter account details",
+    "step2": "Select item",
+    "step3": "Confirm & buy",
+    "summaryItem": "Item",
+    "summaryQuantity": "Quantity",
+    "summaryTotal": "Total",
+    "ctaPick": "Select an item",
+    "region": "Region & language"
+  },
   "apiErrors": {
     "unknown": "Something went wrong. Please try again.",
     "INTERNAL": "The server ran into a problem. Please try again shortly.",

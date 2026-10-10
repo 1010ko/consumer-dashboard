@@ -77,68 +77,9 @@
 
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import type { CooperationType } from '~/components/BusinessCooperationModal.vue'
 
-const { t } = useI18n()
 const regionLangStore = useRegionLangStore()
 const storeContext = useStoreContext()
-const storeName = computed(() => storeContext.storeName.value)
-const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
-const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || '')
-const { supportOpen } = useSidebar()
 const { openRegionModal } = useRegionModal()
-const showBusinessModal = ref(false)
-const businessModalType = ref<CooperationType>('supply')
-
-function openBusinessModal(type: CooperationType) {
-  businessModalType.value = type
-  showBusinessModal.value = true
-}
-
-const groups = computed(() => [
-  {
-    title: t('nav.shop'),
-    links: [
-      { label: t('footer.allProducts'), to: storeContext.path('/products') },
-      { label: t('footer.gameTopup'), to: storeContext.path('/products?category=game') },
-      { label: t('footer.giftCards'), to: storeContext.path('/products?category=gift-card') },
-      { label: t('footer.streaming'), to: storeContext.path('/products?category=video') },
-    ],
-  },
-  {
-    title: t('footer.help'),
-    links: [
-      { label: t('footer.faq'), to: storeContext.path('/customer-service') },
-      { label: t('footer.orderTracking'), to: storeContext.path('/orders') },
-      { label: t('footer.afterSale'), to: storeContext.path('/after-sale') },
-      { label: t('footer.liveChat'), onClick: () => { supportOpen.value = true } },
-    ],
-  },
-  {
-    title: t('footer.businessCooperation'),
-    links: [
-      { label: t('footer.supplyCooperation'), onClick: () => openBusinessModal('supply') },
-      { label: t('footer.businessAgent'), onClick: () => openBusinessModal('agent') },
-      { label: t('footer.enterpriseCooperation'), onClick: () => openBusinessModal('enterprise') },
-    ],
-  },
-  {
-    title: t('footer.legal'),
-    links: [
-      { label: t('footer.termsOfUse'), to: storeContext.path('/customer-service?doc=terms') },
-      { label: t('footer.privacyPolicy'), to: storeContext.path('/customer-service?doc=privacy') },
-      { label: t('footer.refundPolicy'), to: storeContext.path('/customer-service?doc=refund') },
-      { label: t('footer.cookiePolicy'), to: storeContext.path('/customer-service?doc=cookie') },
-    ],
-  },
-])
-
-const socials = computed(() => Object.entries(storeContext.store.value?.socialLinks ?? {})
-  .filter(([, href]) => /^https?:\/\//i.test(href))
-  .map(([platform, href]) => ({
-    label: platform,
-    href,
-    icon: platform === 'website' ? 'i-lucide-globe' : `i-simple-icons-${platform}`,
-  })),
-)
+const { storeName, storeLogo, supportEmail, groups, socials, showBusinessModal, businessModalType } = useFooterLinks()
 </script>

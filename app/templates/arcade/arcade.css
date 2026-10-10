@@ -1,0 +1,206 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Template "arcade": deep-violet game-store look (top bar, no sidebar,
+ * numbered purchase steps). Everything is scoped to html[data-template="arcade"];
+ * the attribute selector outranks :root, so these overrides win regardless of order.
+ * ───────────────────────────────────────────────────────────────────────── */
+html[data-template="arcade"] {
+  color-scheme: dark;
+
+  --color-bg: #260a33;
+  --color-ink: #260a33;
+  --color-fg: #f8eefb;
+  --color-secondary: #cbb6d6;
+
+  --color-surface-muted: #351846;
+  --color-surface-elevated: #3d1f4f;
+  --color-surface-accented: #45265a;
+  --color-surface-card: #3b1d4a;
+  --color-surface-card-hover: #45265a;
+  --color-surface-coupon: #3b1d4a;
+  --color-surface-bar: #2f1240;
+  --color-surface-bar-alt: #351846;
+  --color-surface-option: #351846;
+
+  --color-accent: #6a4dff;
+  --color-accent-hover: #7d63ff;
+  --color-accent-pressed: #5236e0;
+  --color-accent-16: rgb(106 77 255 / 0.16);
+  --color-accent-32: rgb(106 77 255 / 0.32);
+  --color-accent-56: rgb(106 77 255 / 0.56);
+
+  --btn-filled-fg: #ffffff;
+  --btn-filled-bg: linear-gradient(180deg, #7a5fff 0%, #6a4dff 55%, #5d3ff5 100%);
+  --btn-filled-bg-hover: linear-gradient(180deg, #8a72ff 0%, #7a5fff 55%, #6a4dff 100%);
+  --btn-filled-bg-active: #5236e0;
+  --btn-filled-shadow: 0 2px 0 0 #4027c4, 0 6px 16px rgb(106 77 255 / 0.35);
+  --btn-filled-shadow-hover: 0 2px 0 0 #4027c4, 0 8px 20px rgb(106 77 255 / 0.45);
+  --btn-filled-shadow-active: 0 0 0 0 #4027c4;
+  --skeleton-shine: linear-gradient(90deg, transparent 0%, rgb(248 238 251 / 0.05) 35%, rgb(106 77 255 / 0.12) 50%, rgb(248 238 251 / 0.05) 65%, transparent 100%);
+
+
+  /* arcade-only tokens */
+  --ac-header: #3b1d4a;
+  --ac-footer: #e6f84f;
+  --ac-footer-ink: #2a0b38;
+  --ac-step-bg: #ffffff;
+  --ac-step-ink: #1f0b2b;
+  --ac-step-muted: #6f5b7b;
+  --ac-step-line: #e3d7ea;
+  --ac-sku-top: #fff9f1;
+  --ac-sku-bottom: #fdeccc;
+  --ac-price: #ff5f86;
+}
+
+/* Component classes sit in the components layer so Tailwind utilities can still override them */
+@layer components {
+  /* Section titles: heavy, uppercase, tight */
+  .ac-title {
+    font-weight: 900;
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--color-fg);
+  }
+  @media (min-width: 45rem) {
+    .ac-title { font-size: 30px; line-height: 36px; }
+  }
+
+  /* Product tile: square art, wavy cut, name panel */
+  .ac-tile {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-surface-card);
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .ac-tile:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(0 0 0 / 0.35); }
+  .ac-tile__art { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--color-surface-accented); }
+  .ac-tile__wave { position: absolute; inset-inline: 0; bottom: -1px; width: 100%; height: 12px; color: var(--color-surface-card); }
+  .ac-tile__name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    /* 竖向用 margin：overflow 只裁到 padding 外沿，竖向 padding 会露出被截掉的第三行 */
+    margin: 6px 8px 12px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+  }
+  @media (min-width: 45rem) {
+    .ac-tile__name { font-size: 14px; line-height: 18px; margin: 8px 10px 14px; }
+  }
+
+  /* Numbered purchase step card */
+  .ac-step {
+    position: relative;
+    border-radius: 14px;
+    background: var(--ac-step-bg);
+    color: var(--ac-step-ink);
+    padding: 22px 16px 18px;
+    margin-top: 18px;
+  }
+  @media (min-width: 45rem) { .ac-step { padding: 26px 20px 20px; } }
+  .ac-step__head { display: flex; align-items: center; gap: 12px; margin: -42px 0 14px; }
+  .ac-step__num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: var(--color-accent);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    box-shadow: 0 0 0 5px var(--ac-step-bg);
+  }
+  .ac-step__title { padding-top: 22px; font-size: 20px; line-height: 26px; font-weight: 800; }
+  .ac-step__hint { font-size: 12px; line-height: 18px; color: var(--ac-step-muted); }
+  .ac-step .ac-input {
+    width: 100%;
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--ac-step-line);
+    background: #fff;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ac-step-ink);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .ac-step textarea.ac-input { height: auto; min-height: 84px; padding: 10px 14px; resize: none; }
+  .ac-step .ac-input::placeholder { color: #a594ae; }
+  .ac-step .ac-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-16); }
+  .ac-step .ac-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--ac-step-ink); }
+
+  /* Denomination card (inside a step) */
+  .ac-sku {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--ac-sku-top);
+    text-align: left;
+    box-shadow: inset 0 0 0 1px var(--ac-step-line);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .ac-sku:hover:not(:disabled) { transform: translateY(-1px); }
+  .ac-sku[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-accent), 0 4px 12px var(--color-accent-16); }
+  .ac-sku:disabled { cursor: not-allowed; opacity: 0.45; }
+  .ac-sku__name { padding: 12px 12px 8px; font-size: 14px; line-height: 18px; font-weight: 800; color: var(--ac-step-ink); }
+  .ac-sku__price {
+    margin-top: auto;
+    padding: 8px 12px 10px;
+    background: var(--ac-sku-bottom);
+    text-align: right;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ac-price);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Floating buy pill */
+  .ac-cta {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(560px, calc(100vw - 32px));
+    transform: translateX(-50%);
+    border-radius: 9999px;
+    background: var(--color-accent);
+    color: #fff;
+    padding: 8px 8px 8px 20px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  }
+  .ac-cta__info { min-width: 0; flex: 1; }
+  .ac-cta__btn {
+    flex-shrink: 0;
+    height: 44px;
+    border-radius: 9999px;
+    background: #fff;
+    color: var(--color-accent);
+    padding: 0 22px;
+    font-size: 15px;
+    font-weight: 800;
+    transition: opacity 0.15s ease;
+  }
+  .ac-cta__btn:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  /* Footer band */
+  .ac-footer { background: var(--ac-footer); color: var(--ac-footer-ink); }
+  .ac-footer a, .ac-footer button { color: inherit; }
+  .ac-footer__link { font-size: 13px; font-weight: 600; opacity: 0.8; transition: opacity 0.15s ease; }
+  .ac-footer__link:hover { opacity: 1; text-decoration: underline; }
+}

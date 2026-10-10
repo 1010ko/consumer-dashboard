@@ -124,6 +124,25 @@ export function useProductDetailPage() {
     formatMoney(currentSku.value?.priceAmount ?? 0, currentSku.value?.priceCurrency || 'USD'),
   )
 
+  async function loadElementOptions(sku: StorefrontSku | undefined) {
+    elementOptionsMap.value = {}
+    if (!sku) return
+    await Promise.all(descriptorFields.value
+      .filter(field => field.optionsMode === 'LOOKUP')
+      .map(async (field) => {
+        try {
+          const optRes = await productApi.getElementOptions(
+            storeProductId.value,
+            storeSkuIdOf(sku),
+            field.atomCode,
+          )
+          if (optRes?.items?.length) elementOptionsMap.value[field.atomCode] = optRes.items
+        } catch {
+          toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
+        }
+      }))
+  }
+
   async function fetchDetail() {
     loading.value = true
     try {
@@ -147,25 +166,6 @@ export function useProductDetailPage() {
         await loadElementOptions(detailRes.skus[0])
       } else {
         descriptorFields.value = []
-      }
-
-      async function loadElementOptions(sku: StorefrontSku | undefined) {
-        elementOptionsMap.value = {}
-        if (!sku) return
-        await Promise.all(descriptorFields.value
-          .filter(field => field.optionsMode === 'LOOKUP')
-          .map(async (field) => {
-            try {
-              const optRes = await productApi.getElementOptions(
-                storeProductId.value,
-                storeSkuIdOf(sku),
-                field.atomCode,
-              )
-              if (optRes?.items?.length) elementOptionsMap.value[field.atomCode] = optRes.items
-            } catch {
-              toast.add({ title: t('productDetail.elementsUnavailable'), color: 'error' })
-            }
-          }))
       }
 
       // 自动预填已登录用户的邮箱

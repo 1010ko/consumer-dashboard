@@ -31,21 +31,10 @@
 </template>
 
 <script setup lang="ts">
-import { formatMoney } from '~/utils/money'
-import { storeProductIdOf } from '~/utils/store-context'
+import type { ProductCardData } from '~/composables/useProductCard'
 
 const props = withDefaults(defineProps<{
-  product: {
-    productId?: string
-    storeProductId?: string
-    name: string
-    coverImageUrl?: string
-    priceAmount: string | number
-    priceCurrency?: string
-    category?: string
-    tags?: string[]
-    soldOut?: boolean
-  }
+  product: ProductCardData
   /** priceAmount already in major units (home sections) vs minor units (product list). */
   major?: boolean
   showFrom?: boolean
@@ -53,19 +42,6 @@ const props = withDefaults(defineProps<{
 
 const { locale } = useI18n()
 const storeContext = useStoreContext()
-const productImageCache = useProductImageCache()
 const suffixFrom = computed(() => locale.value.startsWith('zh'))
-const storeProductId = computed(() => storeProductIdOf(props.product))
-
-function cacheCover() {
-  productImageCache.remember(storeProductId.value, props.product.coverImageUrl)
-}
-
-onMounted(cacheCover)
-
-const price = computed(() => {
-  const raw = String(props.product.priceAmount ?? '0')
-  const minor = props.major || raw.includes('.') ? Math.round(Number(raw) * 100) : Number(raw)
-  return formatMoney(minor, props.product.priceCurrency || 'USD')
-})
+const { storeProductId, price, cacheCover } = useProductCard(props)
 </script>
