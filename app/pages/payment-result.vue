@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ layout: 'blank', middleware: 'auth' })
 
 const vm = usePaymentResultPage()
 </script>

@@ -2,12 +2,18 @@
   <div>
     <PageHeader :title="$t('orderConfirm.title')" back="/products" />
 
-    <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_360px]">
-      <div class="skeleton h-36" />
-      <div class="skeleton h-60" />
+    <!-- Loading skeleton -->
+    <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_380px]">
+      <div class="flex flex-col gap-4">
+        <div class="skeleton h-28" />
+        <div class="skeleton h-64" />
+        <div class="skeleton h-56" />
+      </div>
+      <div class="skeleton h-72" />
     </div>
 
-    <div v-else-if="!item" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
+    <!-- No product -->
+    <div v-else-if="!items.length" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
       <UIcon name="i-lucide-shopping-cart" class="mb-3 size-8 text-n32" />
       <div class="text-sm font-bold text-fg">{{ $t('common.noData') }}</div>
       <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">
@@ -15,9 +21,11 @@
       </NuxtLink>
     </div>
 
-    <div v-else class="grid gap-4 desk:grid-cols-[1fr_360px] desk:items-start">
-      <div class="flex flex-col gap-4">
-        <div class="card flex gap-4 p-4">
+    <div v-else class="grid gap-4 desk:grid-cols-[1fr_380px] desk:items-start">
+      <!-- ── Left column ─────────────────────────────────────────────── -->
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- 1. Product -->
+        <div v-for="item in items" :key="item.storeSkuId" class="card flex gap-4 p-4">
           <img
             v-if="item.image"
             :src="item.image"
@@ -27,51 +35,368 @@
           <div v-else class="surface flex h-20 w-20 shrink-0 items-center justify-center rounded-md text-n32">
             <UIcon name="i-lucide-package" class="size-7" />
           </div>
+
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-bold tracking-tight text-fg">{{ item.name }}</div>
-            <div class="mt-1 text-xs font-semibold text-n56">{{ item.spec }}</div>
-            <div class="mt-3 flex items-baseline justify-between gap-3">
-              <span class="text-xs font-semibold text-n56">{{ $t('common.qty') }} ×{{ item.quantity }}</span>
-              <span class="text-base font-extrabold tabular-nums text-fg">
-                {{ formatMoney(item.priceAmount * item.quantity, item.priceCurrency) }}
-              </span>
+            <div class="mt-0.5 text-xs font-semibold text-n56">{{ item.spec }}</div>
+
+            <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-n56">{{ $t('common.unitPrice') }}</div>
+                <div class="text-sm font-extrabold tabular-nums tracking-tight text-fg">
+                  {{ formatMoney(item.priceAmount, item.priceCurrency) }}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn--tonal btn--icon h-9 w-9"
+                  :disabled="item.quantity <= 1"
+                  :aria-label="$t('common.qty')"
+                  @click="setItemQty(item, item.quantity - 1)"
+                >
+                  <UIcon name="i-lucide-minus" class="size-4" />
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  :value="item.quantity"
+                  class="field field--sm w-16 px-0 text-center font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none disabled:opacity-60"
+                  @change="onQtyInput(item, $event)"
+                />
+                <button
+                  type="button"
+                  class="btn btn--tonal btn--icon h-9 w-9"
+                  :aria-label="$t('common.qty')"
+                  @click="setItemQty(item, item.quantity + 1)"
+                >
+                  <UIcon name="i-lucide-plus" class="size-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <StoreFeatureUnavailable
-          :title="$t('storeContext.features.checkoutUnavailableTitle')"
-          :description="$t('storeContext.features.checkoutUnavailable')"
-          back-to="/products"
-          :back-label="$t('orders.goShopping')"
-        />
+        <!-- 2. Order details (dynamic element fields) -->
+        <div class="card p-5">
+          <h2 class="h-card mb-4 text-fg">{{ $t('orderConfirm.rechargeInfoTitle') }}</h2>
+
+          <p v-if="descriptorFailed" class="mb-4 text-sm text-red-hover">
+            {{ $t('orderConfirm.elementsUnavailable') }}
+            <button type="button" class="btn btn--tonal btn--sm ml-2" @click="loadData">
+              {{ $t('common.retry') }}
+            </button>
+          </p>
+          <div class="flex flex-col gap-4">
+            <div v-for="field in activeFields" :key="field.atomCode">
+              <label class="label">
+                {{ field.label }}
+                <span v-if="field.required" class="text-red-hover">*</span>
+              </label>
+
+              <!-- SELECT / LOOKUP -->
+              <div v-if="isSelectField(field)" class="relative">
+                <select
+                  class="field appearance-none pr-10"
+                  :value="getFieldValue(field.atomCode)"
+                  @change="setFieldValue(field.atomCode, ($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="" disabled>
+                    {{ field.required ? $t('orderConfirm.pleaseSelect') : $t('orderConfirm.pleaseSelectOptional') }}
+                  </option>
+                  <option v-for="opt in getFieldOptions(field)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                </select>
+                <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+              </div>
+
+              <!-- TEXTAREA -->
+              <textarea
+                v-else-if="field.control === 'TEXTAREA'"
+                :value="getFieldValue(field.atomCode)"
+                :placeholder="getFieldPlaceholder(field.atomCode)"
+                class="field field--textarea min-h-20"
+                @input="setFieldValue(field.atomCode, ($event.target as HTMLTextAreaElement).value)"
+              />
+
+              <!-- TEXT -->
+              <input
+                v-else
+                type="text"
+                :value="getFieldValue(field.atomCode)"
+                :placeholder="getFieldPlaceholder(field.atomCode)"
+                class="field"
+                @input="setFieldValue(field.atomCode, ($event.target as HTMLInputElement).value)"
+              />
+            </div>
+
+            <!-- Notify email: optional -->
+            <div>
+              <label class="label flex items-center gap-1.5">
+                {{ $t('orderConfirm.notifyEmailTitle') }}
+                <span class="badge badge--neutral">{{ $t('common.optional') }}</span>
+              </label>
+              <input
+                v-model="notifyEmail"
+                type="email"
+                autocomplete="email"
+                :placeholder="$t('orderConfirm.notifyEmailPlaceholder')"
+                class="field"
+              />
+              <p class="mt-1.5 text-xs font-semibold text-n56">
+                {{ $t('orderConfirm.notifyEmailDesc') }}
+              </p>
+            </div>
+          </div>
+
+          <p class="mt-4 flex items-start gap-2 text-xs font-semibold leading-4 text-n56">
+            <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0" />
+            <span>{{ $t('orderConfirm.confirmNotice') }}</span>
+          </p>
+        </div>
+
+        <!-- 3. Payment -->
+        <div class="card p-5">
+          <h2 class="h-card mb-4 text-fg">{{ $t('orderConfirm.payMethodTitle') }}</h2>
+
+          <div class="mb-4">
+            <label class="label">{{ $t('orderConfirm.selectCountryRegion') }}</label>
+            <div class="relative">
+              <select
+                class="field appearance-none pr-10"
+                :value="selectedCountry?.code || ''"
+                :disabled="!checkoutCountries.length"
+                @change="onCountryChange"
+              >
+                <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
+                <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+            </div>
+          </div>
+
+          <div v-if="paymentMethods.length" class="flex flex-col gap-2">
+            <button
+              v-for="method in paymentMethods"
+              :key="method.key"
+              type="button"
+              class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+              :class="selectedPayment === method.key ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
+              @click="onSelectPaymentMethod(method.key)"
+            >
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8 text-fg">
+                <img v-if="method.iconUrl" :src="method.iconUrl" :alt="method.name" class="h-full w-full object-cover" />
+                <UIcon v-else :name="method.key === 'BALANCE' ? 'i-lucide-wallet' : 'i-lucide-credit-card'" class="size-5" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
+                <span v-if="method.key === 'BALANCE'" class="block text-xs font-semibold text-n56">
+                  {{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}
+                </span>
+              </span>
+              <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
+              <span
+                class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
+                :class="selectedPayment === method.key ? 'bg-accent ring-accent' : 'ring-n20'"
+              >
+                <span v-if="selectedPayment === method.key" class="size-1.5 rounded-full bg-ink" />
+              </span>
+            </button>
+          </div>
+          <div v-else class="surface py-8 text-center text-sm font-semibold text-n56">
+            {{ $t('orderConfirm.noPayMethods') }}
+          </div>
+        </div>
+
+        <!-- 4. Coupon -->
+        <button
+          type="button"
+          class="card card--hover flex w-full items-center gap-3 p-4 text-left transition-colors"
+          @click="showCouponModal = true"
+        >
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-fg">
+            <UIcon name="i-lucide-ticket" class="size-5" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-bold tracking-tight text-fg">{{ $t('orderConfirm.couponTitle') }}</span>
+            <span class="block truncate text-xs font-semibold text-n56">
+              <template v-if="selectedCoupon">{{ selectedCoupon.name }}</template>
+              <template v-else-if="availableCoupons.length">{{ $t('orderConfirm.couponAvailableCount', { count: availableCoupons.length }) }}</template>
+              <template v-else>{{ $t('orderConfirm.noCouponAvailable') }}</template>
+            </span>
+          </span>
+          <span v-if="selectedCoupon && couponDiscount > 0" class="badge badge--green tabular-nums">-{{ fmtBase(couponDiscount) }}</span>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n56" />
+        </button>
       </div>
 
+      <!-- ── Right column: summary ───────────────────────────────────── -->
       <aside class="card p-5 desk:sticky desk:top-20">
         <h2 class="h-card mb-4 text-fg">{{ $t('orderConfirm.feeDetailTitle') }}</h2>
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold text-n56">{{ $t('orderConfirm.productTotal') }}</span>
-          <span class="text-2xl font-extrabold tabular-nums text-fg">
-            {{ formatMoney(item.priceAmount * item.quantity, item.priceCurrency) }}
-          </span>
+
+        <div class="flex flex-col gap-2.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.productTotal') }}</span>
+            <span class="font-semibold tabular-nums text-fg">{{ fmtBase(subtotal) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.couponDiscount') }}</span>
+            <span class="font-semibold tabular-nums text-green">-{{ fmtBase(couponDiscount) }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.payableAmount') }}</span>
+            <span class="font-semibold tabular-nums text-fg">{{ fmtBase(finalTotal) }}</span>
+          </div>
+
+          <div class="divider my-1" />
+
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-fg">{{ $t('orderConfirm.payAmount') }}</div>
+              <div v-if="fxNote" class="mt-0.5 text-xs text-n56">{{ fxNote }}</div>
+              <div class="text-xs text-n56">{{ $t('orderConfirm.fxNote') }}</div>
+            </div>
+            <div class="shrink-0 text-2xl font-extrabold tabular-nums tracking-tight text-fg">
+              {{ payAmountDisplay }}
+            </div>
+          </div>
         </div>
-        <button type="button" class="btn btn--filled btn--lg mt-5 w-full" disabled>
-          {{ $t('storeContext.features.checkoutUnavailableButton') }}
+
+        <p v-if="previewError" class="mt-4 flex items-start gap-2 text-xs font-semibold leading-4 text-red-hover">
+          <UIcon name="i-lucide-circle-alert" class="mt-0.5 size-3.5 shrink-0" />
+          <span>{{ previewError }}</span>
+        </p>
+
+        <button
+          type="button"
+          class="btn btn--filled btn--lg mt-5 w-full"
+          :disabled="submitting"
+          @click="handleConfirmPay"
+        >
+          <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-5 animate-spin" />
+          <span>{{ $t('orderConfirm.confirmPay') }}</span>
         </button>
-        <p class="mt-3 text-center text-xs font-semibold leading-5 text-n56">
-          {{ $t('apiErrors.STORE_CHECKOUT_NOT_AVAILABLE') }}
+
+        <p class="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-n56">
+          <UIcon name="i-lucide-shield-check" class="size-3.5" />
+          {{ $t('paymentResult.securityGuarantee') }}
         </p>
       </aside>
     </div>
+
+    <!-- Coupon picker -->
+    <UModal v-model:open="showCouponModal" :title="$t('orderConfirm.selectCouponModalTitle')" :ui="{ content: 'max-w-md' }">
+      <template #body>
+        <div class="flex flex-col gap-2.5">
+          <!-- Option: Do not use coupon -->
+          <button
+            type="button"
+            class="group flex w-full items-center justify-between rounded-md px-3 py-2 text-left border transition-all duration-150"
+            :class="!selectedCoupon ? 'border-accent/40 bg-accent/5' : 'border-fg/[0.08] bg-surface-coupon hover:border-fg/20 hover:bg-surface-card-hover'"
+            @click="selectCoupon(null)"
+          >
+            <div class="flex items-center gap-2.5">
+              <span
+                class="flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
+                :class="!selectedCoupon ? 'bg-accent/15 text-accent' : 'bg-fg/5 text-n56 group-hover:text-fg'"
+              >
+                <UIcon name="i-lucide-ban" class="size-3.5" />
+              </span>
+              <span
+                class="text-xs font-semibold transition-colors"
+                :class="!selectedCoupon ? 'text-fg' : 'text-n72 group-hover:text-fg'"
+              >
+                {{ $t('orderConfirm.doNotUseCoupon') }}
+              </span>
+            </div>
+            <div
+              class="flex size-4 shrink-0 items-center justify-center rounded-full border transition-all"
+              :class="!selectedCoupon ? 'border-accent bg-accent text-ink' : 'border-fg/20 bg-fg/5'"
+            >
+              <UIcon v-if="!selectedCoupon" name="i-lucide-check" class="size-2.5 font-bold" />
+            </div>
+          </button>
+
+          <!-- List of available coupons -->
+          <div v-if="availableCoupons.length" class="flex max-h-80 flex-col gap-2 overflow-y-auto pr-0.5">
+            <button
+              v-for="c in availableCoupons"
+              :key="c.userCouponId"
+              type="button"
+              class="group relative flex overflow-hidden rounded-md border text-left transition-all duration-150"
+              :class="selectedCoupon?.userCouponId === c.userCouponId
+                ? 'border-accent bg-surface-card-hover ring-1 ring-accent/30 shadow-md shadow-accent/5'
+                : 'border-fg/[0.08] bg-surface-coupon hover:border-fg/20 hover:bg-surface-card-hover'"
+              @click="selectCoupon(c)"
+            >
+              <!-- Left stub with ticket cutouts -->
+              <div
+                class="relative flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-fg/10 py-2 px-2 text-center transition-colors"
+                :class="selectedCoupon?.userCouponId === c.userCouponId ? 'bg-accent/10' : 'bg-fg/[0.02] group-hover:bg-fg/[0.04]'"
+              >
+                <!-- Perforation notches -->
+                <div class="absolute -top-1.5 -right-1.5 size-3 rounded-full bg-bg border border-fg/[0.08]" />
+                <div class="absolute -bottom-1.5 -right-1.5 size-3 rounded-full bg-bg border border-fg/[0.08]" />
+
+                <!-- Amount / Rate -->
+                <div class="flex items-baseline justify-center text-accent tracking-tight">
+                  <span class="text-xl font-black tabular-nums">{{ c.valueText }}</span>
+                  <span v-if="c.isPercent" class="ml-0.5 text-xs font-extrabold">{{ $t('coupons.discountOff') }}</span>
+                </div>
+
+                <!-- Condition -->
+                <span class="mt-0.5 text-[10px] font-medium text-n56 line-clamp-1 leading-tight">
+                  {{ c.condition }}
+                </span>
+              </div>
+
+              <!-- Right stub: info & checkmark -->
+              <div class="flex min-w-0 flex-1 items-center justify-between gap-2.5 p-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-xs font-bold text-fg transition-colors group-hover:text-accent">
+                    {{ c.name }}
+                  </div>
+                  <div v-if="c.expiresAt" class="mt-1 flex items-center gap-1 text-[10px] font-medium text-n56">
+                    <UIcon name="i-lucide-clock" class="size-2.5 shrink-0 text-n48" />
+                    <span>{{ $t('coupons.validUntil') }} {{ formatDateTime(c.expiresAt, false) }}</span>
+                  </div>
+                </div>
+
+                <!-- Radio / Checkmark -->
+                <div
+                  class="flex size-4 shrink-0 items-center justify-center rounded-full border transition-all"
+                  :class="selectedCoupon?.userCouponId === c.userCouponId ? 'border-accent bg-accent text-ink' : 'border-fg/20 bg-fg/5'"
+                >
+                  <UIcon v-if="selectedCoupon?.userCouponId === c.userCouponId" name="i-lucide-check" class="size-2.5 font-bold" />
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <div v-else class="flex flex-col items-center justify-center py-10 text-center">
+            <UIcon name="i-lucide-ticket" class="mb-2 size-8 text-n32" />
+            <div class="text-sm font-semibold text-n56">{{ $t('orderConfirm.noAvailableCoupons') }}</div>
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { OrderConfirmPageVM } from '~/composables/useOrderConfirmPage'
-import { formatMoney } from '~/utils/money'
+import { formatDateTime, formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: OrderConfirmPageVM }>()
-const { loading, item } = toRefs(props.vm)
+const {
+  loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
+  checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
+  selectedPayment, userBalance, paymentMethods, previewError,
+  subtotal, couponDiscount, finalTotal, payAmountDisplay, fxNote,
+  fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
+  onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
+  loadData, handleConfirmPay,
+} = toRefs(props.vm)
 
 const storeContext = useStoreContext()
 </script>

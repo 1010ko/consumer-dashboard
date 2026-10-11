@@ -9,9 +9,9 @@ import {
 } from '../app/utils/payment-result.ts'
 
 const paymentEntryFiles = [
-  'app/pages/order-confirm.vue',
-  'app/pages/payment-processing.vue',
-  'app/pages/order-detail/[id].vue',
+  'app/composables/useOrderConfirmPage.ts',
+  'app/composables/usePaymentProcessingPage.ts',
+  'app/composables/useOrderDetailPage.ts',
 ]
 
 test('payment provider return URLs contain only the order number', () => {
@@ -27,7 +27,7 @@ test('payment provider return URLs contain only the order number', () => {
 })
 
 test('payment result does not infer success from a missing status query', () => {
-  const source = readFileSync(new URL('../app/pages/payment-result.vue', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../app/composables/usePaymentResultPage.ts', import.meta.url), 'utf8')
 
   assert.doesNotMatch(
     source,

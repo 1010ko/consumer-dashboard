@@ -99,12 +99,30 @@ export interface StoreHomepageReply {
   requiredExternalChecks?: string[]
 }
 
-export interface StoreCheckoutRequest {
-  storeSkuIds: string[]
+export interface StoreCheckoutItem {
+  storeProductId: string
+  storeSkuId: string
+  qty: number
+  /** 下单要素 JSON 字符串（如 {"ACCOUNT":"a@b.com"}）；预览与可用券不需要 */
+  elementValues?: string
 }
 
-export interface StoreCheckoutUnavailableReply {
-  available: boolean
+export interface StoreCheckoutRequest {
+  items: StoreCheckoutItem[]
+  /** 所选持券 ID；空 = 不用券 */
+  userCouponId?: string
+  /** 支付国家（ISO 3166 二字码），只决定支付币 */
+  countryCode?: string
+}
+
+export interface StoreCreateOrderRequest {
+  items: StoreCheckoutItem[]
+  userCouponId?: string
+  countryCode?: string
+  /** 防重复提交令牌：同一令牌重复提交返回同一订单 */
+  clientToken: string
+  /** 选填的另一个通知邮箱；空 = 用账号邮箱 */
+  notifyEmail?: string
 }
 
 export interface StoreMutationReply {

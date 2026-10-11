@@ -3,5 +3,7 @@
 </template>
 
 <script setup lang="ts">
-const vm = await useOrderConfirmPage()
+definePageMeta({ middleware: 'auth' })
+
+const vm = useOrderConfirmPage()
 </script>

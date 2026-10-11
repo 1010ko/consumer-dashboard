@@ -1,70 +1,588 @@
+import type {
+  CheckoutCountryItem,
+  DescriptorField,
+  ElementOption,
+  PreviewCheckoutReply,
+} from '~/generated/api/consumer_bff.pb'
+import type { StoreCheckoutItem } from '~/types/store'
+import { formatMoney } from '~/utils/money'
+import { pickOrderElements } from '~/utils/order-elements'
+import { paymentResultPath } from '~/utils/payment-result'
 import { storeSkuIdOf } from '~/utils/store-context'
 
 interface CheckoutItem {
+  storeProductId: string
+  storeSkuId: string
   name: string
   spec: string
   image: string
+  /** 单价（最小货币单位） */
   priceAmount: number
   priceCurrency: string
   quantity: number
 }
 
+interface CheckoutCoupon {
+  userCouponId: string
+  name: string
+  isPercent: boolean
+  /** 展示用面值：满减券为「符号 + 金额」，折扣券为折扣数 */
+  valueText: string
+  condition: string
+  expiresAt: string
+}
+
+interface PayMethodOption {
+  key: string
+  name: string
+  iconUrl: string
+  payCurrency: string
+  requiresPaymentPassword: boolean
+}
+
 /**
- * 下单确认：按 query 的 storeProductId / storeSkuId / quantity 取商品，服务端渲染。
- * useAsyncData 必须是最后一个 await（之后组件实例上下文已丢失）。
+ * 下单确认：按 query 的 storeProductId / storeSkuId / quantity / elements 取商品与下单要素，
+ * 结算预览、本单可用券、提交订单都走商城接口（apiPath），建单后发起支付并跳支付处理页。
+ *
+ * 商城结算接口全部要求登录（页面挂 auth 中间件），所以不再有游客下单分支。
  */
-export async function useOrderConfirmPage() {
+export function useOrderConfirmPage() {
   const { t } = useI18n()
   const route = useRoute()
+  const router = useRouter()
   const productApi = useProductApi()
+  const orderApi = useOrderApi()
+  const balanceApi = useBalanceApi()
+  const authStore = useAuthStore()
+  const regionLangStore = useRegionLangStore()
   const storeContext = useStoreContext()
-  const loading = ref(true)
-  const item = ref<CheckoutItem | null>(null)
+  const toast = useToast()
 
-  function quantity(value: unknown): number {
-    return Math.max(1, Math.floor(Number(value) || 1))
+  const loading = ref(true)
+  const submitting = ref(false)
+
+  const items = ref<CheckoutItem[]>([])
+  /** 通知邮箱：预填账号邮箱，选填 */
+  const notifyEmail = ref('')
+  const elementValues = ref<Record<string, string>>({})
+  const descriptorFields = ref<DescriptorField[]>([])
+  const descriptorFailed = ref(false)
+  const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
+
+  const checkoutCountries = ref<CheckoutCountryItem[]>([])
+  const selectedCountry = ref<CheckoutCountryItem | null>(null)
+
+  const showCouponModal = ref(false)
+  const selectedCoupon = ref<CheckoutCoupon | null>(null)
+  const availableCoupons = ref<CheckoutCoupon[]>([])
+
+  const selectedPayment = ref('')
+  const userBalance = ref(0) // cents
+  const paymentMethods = ref<PayMethodOption[]>([])
+  /** 当前选中的方式（要判它需不需要支付密码） */
+  const currentMethod = computed(() => paymentMethods.value.find(m => m.key === selectedPayment.value))
+
+  /** 已创建但尚未支付的订单号（避免重复下单） */
+  const pendingOrderNo = ref('')
+
+  /**
+   * 防重复提交令牌：同一份下单意图（商品/数量/券）只生成一次，提交失败重试时复用，
+   * 后端据此返回同一张单；数量或券变了就是另一份下单意图，换新令牌。
+   */
+  function newClientToken(): string {
+    return `ORD-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  }
+  let clientToken = newClientToken()
+
+  const previewResult = ref<PreviewCheckoutReply | null>(null)
+  /** 结算预览失败的原因（已本地化），展示在费用明细里 */
+  const previewError = ref('')
+  let previewSeq = 0
+
+  function getFieldLabel(atomCode: string): string {
+    const map: Record<string, string> = {
+      ACCOUNT: t('orderConfirm.atomAccount'),
+      SERVER: t('orderConfirm.atomServer'),
+      REGION: t('orderConfirm.atomRegion'),
+      EMAIL: t('orderConfirm.atomEmail'),
+      ROLE_ID: t('orderConfirm.atomRoleId'),
+      CHARACTER_NAME: t('orderConfirm.atomCharacterName'),
+      PLAYER_TAG: t('orderConfirm.atomPlayerTag'),
+    }
+    return map[atomCode] || atomCode
   }
 
-  async function load() {
+  function getFieldPlaceholder(atomCode: string): string {
+    if (atomCode === 'ACCOUNT') return t('orderConfirm.phAccount')
+    if (atomCode === 'EMAIL') return t('orderConfirm.phEmail')
+    if (atomCode === 'SERVER') return t('orderConfirm.phServer')
+    if (atomCode === 'ROLE_ID') return t('orderConfirm.phRoleId')
+    return t('orderConfirm.phDefault', { label: getFieldLabel(atomCode) })
+  }
+
+  interface ActiveFieldItem {
+    atomCode: string
+    label: string
+    required: boolean
+    control: string
+    optionsMode: string
+  }
+
+  const activeFields = computed<ActiveFieldItem[]>(() => {
+    return descriptorFields.value.map(f => ({
+      atomCode: f.atomCode,
+      label: getFieldLabel(f.atomCode),
+      required: f.required,
+      control: f.control,
+      optionsMode: f.optionsMode,
+    }))
+  })
+
+  function isSelectField(field: ActiveFieldItem): boolean {
+    return field.control === 'SELECT' || field.optionsMode === 'LOOKUP' || (elementOptionsMap.value[field.atomCode]?.length ?? 0) > 0
+  }
+
+  function getFieldValue(atomCode: string): string {
+    return elementValues.value[atomCode] || ''
+  }
+
+  function setFieldValue(atomCode: string, val: string) {
+    elementValues.value[atomCode] = val
+  }
+
+  function getFieldOptions(field: ActiveFieldItem) {
+    const opts = elementOptionsMap.value[field.atomCode] || []
+    return opts.map(opt => ({ label: opt.nativeName || opt.value, value: opt.value }))
+  }
+
+  const methodNameMap: Record<string, string> = {
+    alipay: 'Alipay', alipay_hk: 'Alipay HK', wechat: 'WeChat Pay', wechat_pay: 'WeChat Pay',
+    card: 'Visa / Mastercard', paypal: 'PayPal', paynow: 'PayNow', fpx: 'FPX', gcash: 'GCash',
+    maya: 'Maya', stripe: 'Card', grabpay: 'GrabPay',
+  }
+
+  function getMethodName(m: any): string {
+    const code = m.methodCode || m.code || ''
+    // 后端返的 name 是运营在后台逐语言配好的展示名，优先用它；映射表只认小写码，留作最后兜底。
+    if (m.name || m.title) return m.name || m.title
+    if (methodNameMap[code]) return methodNameMap[code]
+    return String(code).replace(/_/g, ' ').replace(/\b\w/g, (ch: string) => ch.toUpperCase())
+  }
+
+  /** 结算币（商品币）：预览回来前用商品自己的币种 */
+  const baseCurrency = computed(() => previewResult.value?.currency || items.value[0]?.priceCurrency || 'USD')
+
+  /** 金额一律按最小货币单位计算与格式化 */
+  function fmtBase(minor: number | string | undefined | null): string {
+    return formatMoney(minor, baseCurrency.value)
+  }
+
+  const subtotal = computed(() => {
+    if (previewResult.value?.subtotalAmount) return Number(previewResult.value.subtotalAmount)
+    return items.value.reduce((sum, i) => sum + i.priceAmount * i.quantity, 0)
+  })
+
+  const couponDiscount = computed(() => Number(previewResult.value?.discountAmount || 0))
+
+  const finalTotal = computed(() => {
+    if (previewResult.value?.payableAmount) return Number(previewResult.value.payableAmount)
+    return Math.max(0, subtotal.value - couponDiscount.value)
+  })
+
+  const payAmountDisplay = computed(() => {
+    if (previewResult.value?.payAmount && previewResult.value.payCurrency) {
+      return formatMoney(previewResult.value.payAmount, previewResult.value.payCurrency)
+    }
+    return fmtBase(finalTotal.value)
+  })
+
+  const fxNote = computed(() => {
+    const payCurrency = previewResult.value?.payCurrency
+    const rate = Number(previewResult.value?.fxRateE8 || 0)
+    if (!payCurrency || payCurrency === baseCurrency.value || !rate) return ''
+    return `1 ${baseCurrency.value} ≈ ${(rate / 1e8).toFixed(4)} ${payCurrency}`
+  })
+
+  function checkoutItems(withElements = false): StoreCheckoutItem[] {
+    const elements = withElements ? JSON.stringify(pickOrderElements(activeFields.value, getFieldValue)) : undefined
+    return items.value.map(i => ({
+      storeProductId: i.storeProductId,
+      storeSkuId: i.storeSkuId,
+      qty: i.quantity,
+      ...(elements !== undefined ? { elementValues: elements } : {}),
+    }))
+  }
+
+  /** 1. 支付国家选择器 */
+  async function fetchCheckoutCountries() {
+    try {
+      const res = await orderApi.listCheckoutCountries()
+      checkoutCountries.value = res.items ?? []
+      const curCode = (route.query.countryCode as string) || regionLangStore.region || 'US'
+      selectedCountry.value = checkoutCountries.value.find(c => c.code === curCode) || checkoutCountries.value[0] || null
+    } catch {
+      checkoutCountries.value = []
+    }
+  }
+
+  /** 2. 本单可用支付方式 */
+  async function fetchPayMethods(countryCode?: string) {
+    try {
+      const code = countryCode || selectedCountry.value?.code || regionLangStore.region
+      const payRes = await orderApi.listPayMethods(code)
+      paymentMethods.value = (payRes.items ?? []).map(m => ({
+        key: m.methodCode,
+        name: getMethodName(m),
+        iconUrl: m.icon?.url || '',
+        payCurrency: m.payCurrency || '',
+        // 要不要先收支付密码只看后端这一位，不按方式码猜
+        requiresPaymentPassword: !!m.requiresPaymentPassword,
+      }))
+      if (!paymentMethods.value.some(p => p.key === selectedPayment.value)) {
+        selectedPayment.value = paymentMethods.value[0]?.key || ''
+      }
+    } catch {
+      paymentMethods.value = []
+    }
+  }
+
+  function toCheckoutCoupon(c: any): CheckoutCoupon {
+    const currency = (c.valueCurrency || 'USD').toUpperCase()
+    const isPercent = String(c.couponType || '').toLowerCase().includes('percent')
+    let valueText: string
+    if (isPercent) {
+      const raw = Number(c.valueAmount || 0)
+      const pct = raw > 100 ? raw / 10 : raw
+      valueText = Number.isInteger(pct) ? String(pct) : pct.toFixed(1)
+    } else {
+      valueText = formatMoney(c.valueAmount, currency)
+    }
+    const minVal = Number(c.thresholdAmount || 0)
+    const condition = minVal > 0
+      ? t('coupons.minSpend', { amount: formatMoney(minVal, (c.thresholdCurrency || currency).toUpperCase()) })
+      : t('coupons.noThreshold')
+    return {
+      userCouponId: c.userCouponId,
+      name: c.title || c.name || (isPercent ? t('coupons.typePercentage') : t('orderConfirm.couponTitle')),
+      isPercent,
+      valueText,
+      condition,
+      expiresAt: c.expiresAt,
+    }
+  }
+
+  /** 3. 本单可用券（后端只返回本单能抵扣的券） */
+  async function fetchOrderCoupons() {
+    if (items.value.length === 0) return
+    try {
+      const couponRes = await orderApi.listOrderCoupons({ items: checkoutItems() })
+      availableCoupons.value = (couponRes.items ?? []).map(toCheckoutCoupon)
+    } catch {
+      availableCoupons.value = []
+    }
+    // 数量变化后当前券可能不再可用
+    if (selectedCoupon.value && !availableCoupons.value.some(c => c.userCouponId === selectedCoupon.value?.userCouponId)) {
+      selectedCoupon.value = null
+    }
+  }
+
+  /** 4. 结算预览：商品 / 数量 / 券 / 国家变化时重算 */
+  async function triggerPreviewCheckout() {
+    if (items.value.length === 0) return
+    const seq = ++previewSeq
+    try {
+      const res = await orderApi.previewCheckout({
+        items: checkoutItems(),
+        userCouponId: selectedCoupon.value?.userCouponId || '',
+        countryCode: selectedCountry.value?.code || '',
+      })
+      if (seq !== previewSeq) return
+      previewResult.value = res
+      previewError.value = ''
+    } catch (err: any) {
+      if (seq !== previewSeq) return
+      // 券在两次请求之间失效：去掉券再算一次，而不是让整单卡在报错上
+      if (err?.reason === 'COUPON_NOT_APPLICABLE' && selectedCoupon.value) {
+        toast.add({ title: err.message, color: 'warning', icon: 'i-lucide-triangle-alert' })
+        await resetPendingOrder()
+        selectedCoupon.value = null
+        await fetchOrderCoupons()
+        await triggerPreviewCheckout()
+        return
+      }
+      previewResult.value = null
+      previewError.value = err?.message || t('common.networkError')
+    }
+  }
+
+  async function onSelectCountry(country: CheckoutCountryItem) {
+    selectedCountry.value = country
+    await fetchPayMethods(country.code)
+    await triggerPreviewCheckout()
+  }
+
+  function onCountryChange(e: Event) {
+    const code = (e.target as HTMLSelectElement).value
+    const country = checkoutCountries.value.find(c => c.code === code)
+    if (country) onSelectCountry(country)
+  }
+
+  function onSelectPaymentMethod(methodKey: string) {
+    selectedPayment.value = methodKey
+  }
+
+  /** 下单意图变了（数量 / 券）：作废本页已建未付的单，并换新的防重令牌 */
+  async function resetPendingOrder() {
+    clientToken = newClientToken()
+    if (pendingOrderNo.value) {
+      const oldNo = pendingOrderNo.value
+      pendingOrderNo.value = ''
+      try {
+        await orderApi.cancelPayment(oldNo)
+      } catch {}
+    }
+  }
+
+  async function selectCoupon(coupon: CheckoutCoupon | null) {
+    await resetPendingOrder()
+    selectedCoupon.value = coupon
+    showCouponModal.value = false
+    await triggerPreviewCheckout()
+  }
+
+  function normalizeQuantity(qty: number): number {
+    return Math.max(1, Math.floor(Number(qty) || 1))
+  }
+
+  async function setItemQty(item: CheckoutItem, qty: number) {
+    const next = normalizeQuantity(qty)
+    if (next === item.quantity) return
+    await resetPendingOrder()
+    item.quantity = next
+    await fetchOrderCoupons()
+    await triggerPreviewCheckout()
+  }
+
+  function onQtyInput(item: CheckoutItem, e: Event) {
+    const input = e.target as HTMLInputElement
+    setItemQty(item, Number(input.value))
+    input.value = String(item.quantity)
+  }
+
+  /** 商品 + 下单要素描述符（要素选项按所选商城 SKU 取） */
+  async function loadProduct(storeProductId: string, requestedStoreSkuId: string) {
+    const [product, elementDescRes] = await Promise.all([
+      productApi.getProductDetail(storeProductId),
+      productApi.getOrderElementDescriptor(storeProductId).catch(() => null),
+    ])
+    const sku = product.skus.find(candidate => storeSkuIdOf(candidate) === requestedStoreSkuId)
+      || product.skus.find(candidate => candidate.available)
+      || product.skus[0]
+    if (!sku) return
+
+    const storeSkuId = storeSkuIdOf(sku)
+    elementOptionsMap.value = {}
+    if (!elementDescRes || !Array.isArray(elementDescRes.fields)) {
+      descriptorFailed.value = true
+      descriptorFields.value = []
+    } else {
+      descriptorFailed.value = false
+      descriptorFields.value = elementDescRes.fields
+      await Promise.all(elementDescRes.fields
+        .filter(field => field.optionsMode === 'LOOKUP')
+        .map(async (field) => {
+          try {
+            const optRes = await productApi.getElementOptions(storeProductId, storeSkuId, field.atomCode)
+            if (optRes?.items?.length) elementOptionsMap.value[field.atomCode] = optRes.items
+          } catch {
+            toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+          }
+        }))
+    }
+
+    items.value = [{
+      storeProductId,
+      storeSkuId,
+      name: product.name,
+      spec: sku.specName || t('common.standardSpec'),
+      image: product.coverImageUrl,
+      priceAmount: Number(sku.priceAmount || 0),
+      priceCurrency: sku.priceCurrency || 'USD',
+      quantity: normalizeQuantity(Number(route.query.quantity || 1)),
+    }]
+  }
+
+  async function loadData() {
     loading.value = true
-    item.value = null
+    items.value = []
+    previewResult.value = null
+    previewError.value = ''
+
+    // 只有商品页带过来的选择才能预填业务账号；通知邮箱预填账号邮箱
+    notifyEmail.value = (route.query.notifyEmail as string) || authStore.user?.email || ''
+    const values: Record<string, string> = {}
+    if (route.query.elements) {
+      try {
+        const parsed = JSON.parse(route.query.elements as string)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('invalid checkout elements')
+        }
+        for (const [key, value] of Object.entries(parsed)) {
+          if (typeof value === 'string') values[key] = value
+        }
+      } catch {
+        toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+      }
+    }
+    values.ACCOUNT = values.ACCOUNT || (route.query.account as string) || ''
+    values.EMAIL = values.EMAIL || (route.query.email as string) || authStore.user?.email || ''
+    values.SERVER = values.SERVER || (route.query.server as string) || ''
+    elementValues.value = values
+
     const storeProductId = String(route.query.storeProductId || '')
-    const requestedStoreSkuId = String(route.query.storeSkuId || '')
-    if (!storeProductId) {
-      loading.value = false
+    if (storeProductId) {
+      try {
+        await loadProduct(storeProductId, String(route.query.storeSkuId || ''))
+      } catch (err: any) {
+        items.value = []
+        toast.add({ title: err?.message || t('common.networkError'), color: 'error' })
+      }
+    }
+
+    if (items.value.length) {
+      await Promise.all([
+        fetchCheckoutCountries(),
+        fetchOrderCoupons(),
+        (async () => {
+          try {
+            const balRes: any = await balanceApi.getBalance()
+            if (balRes && balRes.balanceAmount !== undefined) {
+              userBalance.value = Number(balRes.balanceAmount)
+            }
+          } catch {}
+        })(),
+      ])
+      // 支付方式依赖选中的国家
+      await Promise.all([fetchPayMethods(), triggerPreviewCheckout()])
+    }
+
+    loading.value = false
+  }
+
+  /** 5a. 提交商城订单；本页已建未付的单直接复用 */
+  async function ensureOrderNo(): Promise<string> {
+    if (pendingOrderNo.value) return pendingOrderNo.value
+
+    const orderRes = await orderApi.createOrder({
+      items: checkoutItems(true),
+      userCouponId: selectedCoupon.value?.userCouponId || '',
+      countryCode: selectedCountry.value?.code || '',
+      clientToken,
+      notifyEmail: notifyEmail.value.trim(),
+    })
+
+    pendingOrderNo.value = orderRes.orderNo
+    return orderRes.orderNo
+  }
+
+  /** 支付回跳地址：带上商城路径前缀，回来后仍落在本商城 */
+  function storeUrl(path: string): string {
+    return new URL(storeContext.path(path), window.location.origin).toString()
+  }
+
+  function processingPath(query: Record<string, string>): string {
+    return `/payment-processing?${new URLSearchParams(query).toString()}`
+  }
+
+  /** 5b. 确认支付：需要验密的方式交给支付处理页承接密码输入 */
+  async function handleConfirmPay() {
+    if (!pendingOrderNo.value) {
+      if (descriptorFailed.value) {
+        toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+        return
+      }
+      for (const field of activeFields.value) {
+        if (field.required && isSelectField(field) && getFieldOptions(field).length === 0) {
+          toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
+          return
+        }
+        if (field.required && !getFieldValue(field.atomCode).trim()) {
+          toast.add({ title: t('orderConfirm.pleaseFillField', { label: field.label }), color: 'warning', icon: 'i-lucide-triangle-alert' })
+          return
+        }
+      }
+    }
+    if (!currentMethod.value) {
+      toast.add({ title: t('orderDetail.noPayMethod'), color: 'error' })
       return
     }
 
+    submitting.value = true
     try {
-      const product = await productApi.getProductDetail(storeProductId)
-      const sku = product.skus.find(candidate => storeSkuIdOf(candidate) === requestedStoreSkuId)
-        || product.skus.find(candidate => candidate.available)
-        || product.skus[0]
-      if (!sku) return
-      item.value = {
-        name: product.name,
-        spec: sku.specName || t('common.standardSpec'),
-        image: product.coverImageUrl,
-        priceAmount: Number(sku.priceAmount || 0),
-        priceCurrency: sku.priceCurrency || 'USD',
-        quantity: quantity(route.query.quantity),
+      const orderNo = await ensureOrderNo()
+
+      if (currentMethod.value.requiresPaymentPassword) {
+        router.replace(storeContext.path(processingPath({ orderNo, needPassword: '1', methodCode: selectedPayment.value })))
+        return
       }
+
+      try {
+        await doInitiatePayment(orderNo)
+      } catch (err: any) {
+        toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
+      }
+    } catch (err: any) {
+      toast.add({ title: t('orderConfirm.createOrderFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
     } finally {
-      loading.value = false
+      submitting.value = false
     }
   }
 
-  const vm = reactive({ loading, item })
+  /**
+   * 发起支付（所有方式共用）。
+   *
+   * 内部账户支付当场完成，没有 clientActionPayload：直接去结果页；
+   * OKPay 方式在本页跳转，回跳处理页再核验支付状态；其余方式新开收银台并进处理页轮询。
+   */
+  async function doInitiatePayment(orderNo: string) {
+    const isOKPay = selectedPayment.value.toUpperCase() === 'OKPAY'
+    const payInit = await orderApi.initiatePayment(orderNo, {
+      orderNo,
+      methodCode: selectedPayment.value,
+      countryCode: selectedCountry.value?.code || '',
+      returnUrl: isOKPay ? storeUrl(processingPath({ orderNo })) : storeUrl(paymentResultPath(orderNo)),
+      paymentPassword: '',
+    })
 
-  await useAsyncData(
-    `store-checkout:${storeContext.store.value?.storeId || 'missing'}:${String(route.query.storeProductId || '')}`,
-    async () => {
-      await load()
-      return true
-    },
-  )
+    if (isOKPay && payInit?.clientActionType === 'redirect' && payInit.clientActionPayload) {
+      const target = new URL(payInit.clientActionPayload)
+      if (!['https:', 'http:'].includes(target.protocol)) {
+        throw new Error('Invalid payment redirect URL')
+      }
+      window.location.assign(target.href)
+      return
+    }
+    if (payInit?.clientActionPayload) {
+      window.open(payInit.clientActionPayload, '_blank')
+      router.replace(storeContext.path(processingPath({ orderNo, paymentNo: payInit.paymentNo || '', methodCode: selectedPayment.value })))
+      return
+    }
+    router.replace(storeContext.path(paymentResultPath(orderNo)))
+  }
 
-  return vm
+  onMounted(() => {
+    loadData()
+  })
+
+  return reactive({
+    loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
+    checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
+    selectedPayment, userBalance, paymentMethods, previewError,
+    subtotal, couponDiscount, finalTotal, payAmountDisplay, fxNote,
+    fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
+    onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
+    loadData, handleConfirmPay,
+  })
 }
 
-export type OrderConfirmPageVM = Awaited<ReturnType<typeof useOrderConfirmPage>>
+export type OrderConfirmPageVM = ReturnType<typeof useOrderConfirmPage>

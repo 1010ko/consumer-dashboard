@@ -1,6 +1,225 @@
-/** 商城订单链路未开放（STORE_ORDERS_NOT_AVAILABLE），页面只渲染占位提示，没有数据。 */
+import { formatMoney } from '~/utils/money'
+import { paymentResultPath } from '~/utils/payment-result'
+
+/**
+ * 支付处理中：轮询支付 / 订单状态，到终态跳结果页；需要支付密码的方式在这里收密码，
+ * 三方方式可重新打开收银台，也可取消支付。
+ */
 export function usePaymentProcessingPage() {
-  return reactive({})
+  const { t } = useI18n()
+  const route = useRoute()
+  const router = useRouter()
+  const orderApi = useOrderApi()
+  const toast = useToast()
+  const storeContext = useStoreContext()
+  const storeName = computed(() => storeContext.storeName.value)
+  const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
+
+  const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
+  const paymentNo = computed(() => (route.query.paymentNo as string) || '')
+  const queryMethodCode = computed(() => (route.query.methodCode as string) || (route.query.paymentMethod as string) || '')
+
+  const orderDetail = ref<any>(null)
+  let pollTimer: ReturnType<typeof setInterval> | undefined
+
+  // Payment Password Modal
+  const showPayPasswordModal = ref(false)
+  const payPassword = ref('')
+  const payingWithPassword = ref(false)
+
+  watch(payPassword, (v) => {
+    const clean = v.replace(/\D/g, '').slice(0, 6)
+    if (clean !== v) payPassword.value = clean
+  })
+
+  const isPasswordRequired = computed(() => {
+    if (route.query.needPassword === '1') return true
+    const pm = (queryMethodCode.value || orderDetail.value?.paymentMethod || '').toUpperCase()
+    return pm === 'BALANCE'
+  })
+
+  /** 收银台按钮：OKPay 已在本页外跳转过，带着 paymentNo 回来时不再显示 */
+  const showCashierButton = computed(() => !paymentNo.value || queryMethodCode.value.toUpperCase() !== 'OKPAY')
+
+  function openPasswordModal() {
+    payPassword.value = ''
+    showPayPasswordModal.value = true
+  }
+
+  const productName = computed(() => {
+    if (orderDetail.value?.items && orderDetail.value.items.length > 0) {
+      const first = orderDetail.value.items[0]
+      return first.productName || first.name || first.title || t('common.details')
+    }
+    return orderDetail.value?.brief?.productName || orderDetail.value?.brief?.name || t('common.details')
+  })
+
+  const payAmountDisplay = computed(() => {
+    const d = orderDetail.value
+    if (d?.payAmount) return formatMoney(d.payAmount, d.payCurrency || d.brief?.totalCurrency || 'USD')
+    return formatMoney(d?.brief?.totalAmount || 0, d?.brief?.totalCurrency || 'USD')
+  })
+
+  /** 支付回跳地址：带上商城路径前缀，回来后仍落在本商城 */
+  function storeUrl(path: string): string {
+    return new URL(storeContext.path(path), window.location.origin).toString()
+  }
+
+  function goResult() {
+    if (pollTimer) clearInterval(pollTimer)
+    router.replace(storeContext.path(paymentResultPath(orderNo.value)))
+  }
+
+  async function fetchOrderDetail() {
+    if (!orderNo.value) return
+    try {
+      orderDetail.value = await orderApi.getOrderDetail(orderNo.value)
+    } catch {}
+  }
+
+  /** 已有支付单时改走换方式接口 */
+  function isExistingPaymentError(err: any): boolean {
+    return ['PAY_STATUS_INVALID', 'PAYMENT_EXISTS', 'ALREADY_EXISTS'].some(s => err.reason?.includes(s) || err.message?.includes(s))
+  }
+
+  async function confirmPasswordPay() {
+    if (payPassword.value.length !== 6) {
+      toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning' })
+      return
+    }
+    if (!orderNo.value) return
+    payingWithPassword.value = true
+    try {
+      const payReq = {
+        orderNo: orderNo.value,
+        methodCode: queryMethodCode.value || orderDetail.value?.paymentMethod || 'BALANCE',
+        countryCode: orderDetail.value?.region || 'US',
+        returnUrl: storeUrl(paymentResultPath(orderNo.value)),
+        paymentPassword: payPassword.value,
+      }
+      let payInit: any
+      try {
+        payInit = await orderApi.initiatePayment(orderNo.value, payReq)
+      } catch (err: any) {
+        if (!isExistingPaymentError(err)) throw err
+        payInit = await orderApi.switchPayMethod(orderNo.value, payReq)
+      }
+      showPayPasswordModal.value = false
+      if (payInit?.clientActionPayload) {
+        window.open(payInit.clientActionPayload, '_blank')
+      } else {
+        goResult()
+      }
+    } catch (err: any) {
+      toast.add({
+        title: t('orderConfirm.passwordPayFailed'),
+        description: err.message || t('orderConfirm.passwordPayFailedDesc'),
+        color: 'error',
+        icon: 'i-lucide-circle-x',
+      })
+    } finally {
+      payingWithPassword.value = false
+    }
+  }
+
+  async function handleGoToCashier() {
+    if (!orderNo.value) return
+
+    const countryCode = orderDetail.value?.region || 'US'
+    let methodCode: string = queryMethodCode.value || orderDetail.value?.paymentMethod || ''
+    if (!methodCode) {
+      try {
+        const res = await orderApi.listPayMethods(countryCode)
+        methodCode = res?.items?.find(m => m.methodCode !== 'BALANCE')?.methodCode || ''
+      } catch {}
+    }
+    if (!methodCode) {
+      toast.add({ title: t('paymentProcessing.getCashierFailed'), color: 'error' })
+      return
+    }
+
+    try {
+      const isOKPay = methodCode.toUpperCase() === 'OKPAY'
+      const payReq = {
+        orderNo: orderNo.value,
+        methodCode,
+        countryCode,
+        returnUrl: isOKPay
+          ? storeUrl(`/payment-processing?orderNo=${encodeURIComponent(orderNo.value)}`)
+          : storeUrl(paymentResultPath(orderNo.value)),
+        paymentPassword: '',
+      }
+      let payInit: any
+      try {
+        payInit = await orderApi.initiatePayment(orderNo.value, payReq)
+      } catch (err: any) {
+        if (!isExistingPaymentError(err)) throw err
+        payInit = await orderApi.switchPayMethod(orderNo.value, payReq)
+      }
+      if (isOKPay && payInit?.clientActionType === 'redirect' && payInit.clientActionPayload) {
+        const target = new URL(payInit.clientActionPayload)
+        if (!['https:', 'http:'].includes(target.protocol)) {
+          throw new Error('Invalid payment redirect URL')
+        }
+        window.location.assign(target.href)
+      } else if (payInit?.clientActionPayload) {
+        window.open(payInit.clientActionPayload, '_blank')
+      } else {
+        toast.add({ title: t('paymentProcessing.getCashierFailed'), color: 'error' })
+      }
+    } catch (err: any) {
+      toast.add({ title: t('paymentProcessing.getCashierError') + (err.message || ''), color: 'error' })
+    }
+  }
+
+  async function checkStatusManual(isManualClick = false) {
+    if (!paymentNo.value && !orderNo.value) return
+    try {
+      let status = ''
+      let orderStatus = ''
+      if (paymentNo.value) {
+        const res = await orderApi.queryPaymentStatus(paymentNo.value)
+        status = (res.status || '').toUpperCase()
+        orderStatus = (res.orderStatus || '').toUpperCase()
+      } else {
+        await fetchOrderDetail()
+        orderStatus = (orderDetail.value?.brief?.status || orderDetail.value?.status || '').toUpperCase()
+      }
+
+      const done = ['SUCCEEDED', 'PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS', 'FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED']
+      if (done.includes(status) || done.includes(orderStatus)) {
+        goResult()
+      } else if (isManualClick) {
+        toast.add({ title: t('paymentProcessing.confirmingToast'), color: 'info' })
+      }
+    } catch {}
+  }
+
+  async function handleCancelPay() {
+    if (orderNo.value) {
+      try {
+        await orderApi.cancelPayment(orderNo.value)
+        toast.add({ title: t('orders.orderCancelledToast'), color: 'neutral' })
+      } catch {}
+    }
+    router.replace(storeContext.path('/orders'))
+  }
+
+  onMounted(async () => {
+    await fetchOrderDetail()
+    if (isPasswordRequired.value) openPasswordModal()
+    pollTimer = setInterval(checkStatusManual, 3000)
+  })
+
+  onUnmounted(() => {
+    if (pollTimer) clearInterval(pollTimer)
+  })
+
+  return reactive({
+    storeName, storeLogo, orderNo, orderDetail, showPayPasswordModal, payPassword, payingWithPassword,
+    isPasswordRequired, showCashierButton, productName, payAmountDisplay,
+    openPasswordModal, confirmPasswordPay, handleGoToCashier, checkStatusManual, handleCancelPay,
+  })
 }
 
 export type PaymentProcessingPageVM = ReturnType<typeof usePaymentProcessingPage>

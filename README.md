@@ -68,9 +68,10 @@ pnpm build
 - Host 未绑定、商城关闭/停用或 Host 与路径 slug 冲突时均 fail-closed，不会回退到默认商城。
 - 商城首页、分类、商品、搜索和下单要素统一走 `/v1/consumer/stores/{slug}/...`；
   首页的 `blocksJson` 会在前端边界严格解析并适配现有页面模型，非法配置不会回退全局首页。
-- 商城 checkout/create 契约只提交 `storeSkuIds`，但后端当前固定返回
-  `STORE_CHECKOUT_NOT_AVAILABLE`；确认页会明确禁用下单。商城订单列表、详情、支付和售后
-  尚无 store-scoped 路由，前端会显式阻断，不会调用或伪装成全局订单。
+- 商城结算预览、本单可用券、提交订单走 `/v1/consumer/stores/{slug}/checkout/preview`、
+  `/checkout/coupons`、`/orders`（明细为 `storeProductId` + `storeSkuId`，提交带 `clientToken` 防重）；
+  订单列表、详情、支付仍走 `/v1/consumer/orders...`，由 consumer-bff 按 Host / `X-Store-Slug` 限定本商城。
+  售后尚无 store-scoped 路由，前端会显式阻断。
 
 ### 开关 slug 调试入口
 
