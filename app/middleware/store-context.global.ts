@@ -23,6 +23,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const language = regionLang.syncWithStoreLanguage(
     resolution.context.defaultLanguage || '',
   )
+  regionLang.syncWithStoreCountry(resolution.context.defaultCountry || '')
   const i18n = useNuxtApp().$i18n as any
   if (
     language

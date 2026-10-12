@@ -60,6 +60,7 @@ function normalizeStoreContextResponse(payload: any): StoreContext | null {
         ? raw.enabledLanguages.filter((value: unknown): value is string => typeof value === 'string')
         : [],
     defaultLanguage: stringValue(raw.defaultLanguage, raw.default_language),
+    defaultCountry: stringValue(raw.defaultCountry, raw.default_country),
     customerServiceEmail: stringValue(
       raw.customerServiceEmail,
       raw.customer_service_email,

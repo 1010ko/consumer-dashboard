@@ -24,6 +24,8 @@ export interface StoreContext {
   branding: StoreBranding
   languages: string[]
   defaultLanguage?: string
+  /** 商城默认国家（ISO 3166 二字码）；空 = 商城无偏好 */
+  defaultCountry?: string
   customerServiceEmail?: string
   customerServiceUrl?: string
   socialLinks?: Record<string, string>
