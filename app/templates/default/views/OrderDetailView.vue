@@ -435,11 +435,7 @@
               {{ $t("orders.btnBuyAgain") }}
             </button>
             <button
-              v-if="
-                isCompleted &&
-                !hasActiveAfterSale &&
-                !orderDetail.afterSaleUnavailable
-              "
+              v-if="canApplyAfterSale"
               class="btn btn--tonal btn--md w-full"
               @click="handleApplyAfterSale"
             >
@@ -818,7 +814,7 @@ const {
   orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed, secretMaskedTip,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, payableMinor, productTotalMinor, showPaidRow,
-  statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, hasActiveAfterSale, timelineSteps,
+  statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
   secretItemTitle, safeRedeemHref, shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
   openUrlInNewTab, afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, copyAllCards,

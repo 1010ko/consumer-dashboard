@@ -292,6 +292,13 @@ export function useOrderDetailPage() {
     ['pending', 'approved', 'refunding'].includes(orderDetail.value?.afterSale?.status || ''),
   )
 
+  // 能否申请售后以服务端下发的动作为准（已付款待确认完成、已完成都可申请），没有处理中的售后才显示入口
+  const canApplyAfterSale = computed(() =>
+    !!orderDetail.value?.brief?.actions?.includes('after_sale')
+    && !hasActiveAfterSale.value
+    && !orderDetail.value?.afterSaleUnavailable,
+  )
+
   function afterSaleStatusText(status: string) {
     const map: Record<string, string> = {
       pending: t('afterSale.asPending'),
@@ -609,7 +616,7 @@ export function useOrderDetailPage() {
     orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed, secretMaskedTip,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, payableMinor, productTotalMinor, showPaidRow,
-    statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, hasActiveAfterSale, timelineSteps,
+    statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
     secretItemTitle, safeRedeemHref, shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
     openUrlInNewTab, afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, copyAllCards,

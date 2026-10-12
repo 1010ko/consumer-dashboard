@@ -71,7 +71,8 @@ pnpm build
 - 商城结算预览、本单可用券、提交订单走 `/v1/consumer/stores/{slug}/checkout/preview`、
   `/checkout/coupons`、`/orders`（明细为 `storeProductId` + `storeSkuId`，提交带 `clientToken` 防重）；
   订单列表、详情、支付仍走 `/v1/consumer/orders...`，由 consumer-bff 按 Host / `X-Store-Slug` 限定本商城。
-  售后尚无 store-scoped 路由，前端会显式阻断。
+  售后（列表、详情、申请、凭证上传、会话）走 `/v1/consumer/after-sales...`，同样按当前商城限定，
+  由本商城商户处理；消费端只展示「商家 / 商家客服」，不出现平台。
 
 ### 开关 slug 调试入口
 
