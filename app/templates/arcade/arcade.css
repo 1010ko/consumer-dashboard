@@ -203,4 +203,8 @@ html[data-template="arcade"] {
   .ac-footer a, .ac-footer button { color: inherit; }
   .ac-footer__link { font-size: 13px; font-weight: 600; opacity: 0.8; transition: opacity 0.15s ease; }
   .ac-footer__link:hover { opacity: 1; text-decoration: underline; }
+
+  /* 富文本：紫色 accent 在深紫卡片上对比度不够，链接用前景色 + accent 下划线 */
+  html[data-template="arcade"] .rich-text a { color: var(--color-fg) !important; text-decoration-color: var(--color-accent-hover) !important; text-decoration-thickness: 2px; }
+  html[data-template="arcade"] .rich-text li::marker { color: var(--color-accent-hover); }
 }

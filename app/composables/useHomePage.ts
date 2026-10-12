@@ -1,4 +1,5 @@
-import type { BannerItem, HomepageSection, FaqItem } from '~/generated/api/consumer_bff.pb'
+import type { BannerItem, FaqItem } from '~/generated/api/consumer_bff.pb'
+import type { StorefrontHomepageSection } from '~/utils/storefront-adapters'
 import { storeProductIdOf } from '~/utils/store-context'
 
 /**
@@ -21,7 +22,7 @@ export async function useHomePage() {
    */
   const loading = useState('home-loading', () => true)
   const banners = useState<BannerItem[]>('home-banners', () => [])
-  const productSections = useState<HomepageSection[]>('home-sections', () => [])
+  const productSections = useState<StorefrontHomepageSection[]>('home-sections', () => [])
   const faqItems = useState<FaqItem[]>('home-faq', () => [])
   const homeError = useState('home-error', () => '')
 
@@ -40,8 +41,9 @@ export async function useHomePage() {
     ])
 
     if (home.status === 'fulfilled') {
-      banners.value = [...(home.value.banners ?? [])].sort((a, b) => b.sortOrder - a.sortOrder).slice(0, 3)
-      productSections.value = [...(home.value.sections ?? [])].sort((a, b) => b.sortOrder - a.sortOrder)
+      // 商户编辑器按位置写 sortOrder（0、1、2…），升序展示；缺省时解析层已回落到数组下标
+      banners.value = [...(home.value.banners ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
+      productSections.value = [...(home.value.sections ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
     } else {
       const error = home.reason as Error & { reason?: string }
       homeError.value = error.reason
@@ -57,7 +59,7 @@ export async function useHomePage() {
         if (res.items?.length) {
           productSections.value = [{
             sectionId: 'fallback', name: t('home.hotPicks'), sectionType: 'PRODUCT_LIST', sortOrder: 1,
-            activityUrl: '', customContent: '', productCount: res.items.length,
+            activityUrl: '', customContent: '', subtitle: '', imageUrl: '', productCount: res.items.length,
             products: res.items.map(i => ({
               productId: storeProductIdOf(i), name: i.name, coverImageUrl: i.coverImageUrl,
               priceAmount: (Number(i.priceAmount || 0) / 100).toFixed(2), priceCurrency: i.priceCurrency || 'USD',

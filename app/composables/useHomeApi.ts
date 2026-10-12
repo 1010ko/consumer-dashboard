@@ -3,10 +3,10 @@ import type {
   GetSearchSuggestionsRequest,
   HomeProduct,
   HomepageReply,
-  HomepageSection,
   SearchSuggestionsReply,
 } from '~/generated/api/consumer_bff.pb'
 import type { StoreHomepageReply } from '~/types/store'
+import type { StorefrontHomepageSection } from '~/utils/storefront-adapters'
 import {
   StorefrontContractError,
   homepageBanners,
@@ -22,7 +22,9 @@ export function useHomeApi() {
   const productApi = useProductApi()
   const { locale } = useI18n()
 
-  async function getHomepage(_payload?: GetHomepageRequest): Promise<HomepageReply> {
+  async function getHomepage(
+    _payload?: GetHomepageRequest,
+  ): Promise<Omit<HomepageReply, 'sections'> & { sections: StorefrontHomepageSection[] }> {
     const reply = await get<StoreHomepageReply>(storeContext.apiPath('/homepage'))
     const currentStore = storeContext.requireStore()
     if (!reply?.context || reply.context.storeId !== currentStore.storeId) {
@@ -61,7 +63,7 @@ export function useHomeApi() {
       }),
     ]))
 
-    const sections: HomepageSection[] = blocks.flatMap(block => {
+    const sections: StorefrontHomepageSection[] = blocks.flatMap(block => {
       if (block.type === 'BANNER' || block.type === 'CATEGORY_SHORTCUTS') return []
       const base = homepageSectionBase(block, String(locale.value || 'zh-CN'))
       if (block.type === 'PRODUCT_LIST') {

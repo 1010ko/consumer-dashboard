@@ -271,6 +271,23 @@ img[src*="logo"] {
     color: transparent;
   }
 
+  /* 商户富文本（首页 CUSTOM 板块，v-html）。首屏 CSS 对 a / ul / ol 有 !important 重置，这里要压回去 */
+  .rich-text { @apply text-sm font-medium leading-7 text-n72 tab:text-base; overflow-wrap: anywhere; }
+  .rich-text > * + * { @apply mt-3; }
+  .rich-text :is(h1, h2, h3, h4, h5, h6) { @apply font-extrabold tracking-tight text-fg; }
+  .rich-text h1 { @apply text-2xl leading-9; }
+  .rich-text h2 { @apply text-xl leading-8; }
+  .rich-text h3 { @apply text-lg leading-7; }
+  .rich-text h4, .rich-text h5, .rich-text h6 { @apply text-base leading-6; }
+  .rich-text :is(strong, b) { @apply font-bold text-fg; }
+  .rich-text ul { list-style: disc !important; padding-left: 1.25rem !important; }
+  .rich-text ol { list-style: decimal !important; padding-left: 1.25rem !important; }
+  .rich-text li + li { @apply mt-1; }
+  .rich-text li::marker { color: var(--color-accent); }
+  .rich-text a { color: var(--color-accent) !important; text-decoration: underline !important; text-underline-offset: 3px; }
+  .rich-text blockquote { @apply border-l-2 border-accent pl-4 italic text-n56; }
+  .rich-text img { @apply rounded-lg; height: auto; }
+
   /* Chips / tabs */
   .chip { @apply inline-flex h-9 items-center gap-1.5 rounded-10 px-3.5 text-sm font-bold tracking-tight text-n72 bg-n8 hover:bg-n12 hover:text-fg transition-colors duration-150 cursor-pointer whitespace-nowrap; }
   .chip--active { @apply bg-fg text-ink hover:bg-fg hover:text-ink; }

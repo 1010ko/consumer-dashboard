@@ -67,7 +67,7 @@
 
     <template v-else>
       <section v-for="section in productSections" :key="section.sectionId">
-        <div class="mb-4 flex items-end justify-between gap-3">
+        <div v-if="section.name && section.sectionType !== 'ACTIVITY_ENTRY'" class="mb-4 flex items-end justify-between gap-3">
           <h2 class="ac-title">{{ section.name }}</h2>
           <NuxtLink
             v-if="section.sectionType === 'PRODUCT_LIST'"
@@ -88,23 +88,35 @@
           </div>
         </template>
 
-        <NuxtLink
+        <component
+          :is="section.activityUrl ? BannerLink : 'div'"
           v-else-if="section.sectionType === 'ACTIVITY_ENTRY'"
-          :to="storeAwareActivityUrl(section.activityUrl)"
-          class="group flex min-h-36 items-center justify-between gap-6 overflow-hidden rounded-xl bg-gradient-to-r from-accent to-fuchsia-600 p-6 no-underline tab:p-8"
+          :to="section.activityUrl ? storeAwareActivityUrl(section.activityUrl) : undefined"
+          class="group flex min-h-36 flex-col overflow-hidden rounded-xl bg-gradient-to-r from-accent to-fuchsia-600 no-underline tab:flex-row tab:items-stretch"
         >
-          <div>
-            <span class="badge mb-2 bg-white/20 text-white">{{ $t('home.activityBadge') }}</span>
-            <p class="max-w-lg text-sm font-semibold leading-6 text-white/90">{{ $t('home.activityDesc') }}</p>
+          <div v-if="section.imageUrl" class="relative aspect-[16/9] shrink-0 overflow-hidden tab:aspect-auto tab:w-2/5">
+            <img
+              :src="section.imageUrl"
+              :alt="section.name"
+              class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
           </div>
-          <span class="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-white px-5 text-sm font-black text-accent">
-            {{ $t('home.activityCta') }}
-            <UIcon name="i-lucide-arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </NuxtLink>
+          <div class="flex flex-1 flex-col gap-4 p-6 tab:flex-row tab:items-center tab:justify-between tab:gap-6 tab:p-8">
+            <div class="min-w-0">
+              <span class="badge mb-2 bg-white/20 text-white">{{ $t('home.activityBadge') }}</span>
+              <h2 v-if="section.name" class="text-xl font-black uppercase leading-7 text-white tab:text-2xl">{{ section.name }}</h2>
+              <p class="mt-1 max-w-lg text-sm font-semibold leading-6 text-white/90">{{ section.subtitle || $t('home.activityDesc') }}</p>
+            </div>
+            <span v-if="section.activityUrl" class="inline-flex h-10 shrink-0 items-center gap-1 self-start rounded-full bg-white px-5 text-sm font-black text-accent tab:self-center">
+              {{ $t('home.activityCta') }}
+              <UIcon name="i-lucide-arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </div>
+        </component>
 
         <div v-else-if="section.sectionType === 'CUSTOM'" class="card p-6 tab:p-8">
-          <p class="max-w-4xl whitespace-pre-line text-sm font-medium leading-7 text-n72 tab:text-base">{{ section.customContent }}</p>
+          <!-- 后端写入时已按白名单过滤，这里再过一遍（纵深防御） -->
+          <div class="rich-text max-w-4xl" v-html="sanitizeRichHtml(section.customContent)" />
         </div>
       </section>
 
@@ -136,6 +148,7 @@
 
 <script setup lang="ts">
 import type { HomePageVM } from '~/composables/useHomePage'
+import { sanitizeRichHtml } from '~/utils/rich-text'
 import { storeProductIdOf } from '~/utils/store-context'
 import ArcadeTile from '../components/ArcadeTile.vue'
 

@@ -3,6 +3,8 @@ import test from 'node:test'
 
 import {
   StorefrontContractError,
+  homepageBanners,
+  homepageSectionBase,
   normalizeStoreCategory,
   normalizeStoreProductCard,
   normalizeStoreProductDetail,
@@ -97,4 +99,26 @@ test('product adapter uses the cheapest available store SKU and never exposes pl
   assert.equal(detail.skus[0]?.storeSkuId, 'store-sku-cheap')
   assert.equal(detail.skus[0]?.platformSkuId, 'platform-sku-b')
   assert.notEqual(detail.skus[0]?.skuId, detail.skus[0]?.platformSkuId)
+})
+
+test('homepage blocks map canonical merchant-editor fields', () => {
+  const [banner, activity, custom] = parseStoreHomepageBlocks(JSON.stringify([
+    { type: 'BANNER', id: 'b1', imageUrl: 'https://e.com/b.png', linkUrl: '/products', displayDuration: 4, titleI18n: { en: 'Sale', zh: '促销' }, subtitleI18n: { en: 'Now' }, sortOrder: 0 },
+    { type: 'ACTIVITY_ENTRY', id: 'a1', titleI18n: { en: 'Event' }, subtitleI18n: { en: 'Join' }, imageUrl: 'https://e.com/a.png', linkUrl: '/products', sortOrder: 2 },
+    { type: 'CUSTOM', id: 'c1', titleI18n: { en: 'About' }, contentI18n: { en: '<p>Hi</p>', zh: '<p>你好</p>' } },
+  ]))
+  assert.deepEqual(
+    homepageBanners(banner!, 'en-US').map(({ id, title, subtitle, linkUrl, displayDuration, sortOrder }) => ({ id, title, subtitle, linkUrl, displayDuration, sortOrder })),
+    [{ id: 'b1', title: 'Sale', subtitle: 'Now', linkUrl: '/products', displayDuration: 4, sortOrder: 0 }],
+  )
+  const activityBase = homepageSectionBase(activity!, 'en-US')
+  assert.equal(activityBase.name, 'Event')
+  assert.equal(activityBase.subtitle, 'Join')
+  assert.equal(activityBase.imageUrl, 'https://e.com/a.png')
+  assert.equal(activityBase.activityUrl, '/products')
+  assert.equal(activityBase.sortOrder, 2)
+  const customBase = homepageSectionBase(custom!, 'zh-CN')
+  assert.equal(customBase.name, 'About')
+  assert.equal(customBase.customContent, '<p>你好</p>')
+  assert.equal(customBase.sortOrder, 2)
 })

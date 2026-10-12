@@ -3,6 +3,7 @@ import type {
   ConsumerCategoryItem,
   ConsumerProductDetailReply,
   HomeProduct,
+  HomepageSection,
   ProductCard,
   SkuInfo,
 } from '../generated/api/consumer_bff.pb'
@@ -18,6 +19,12 @@ export interface ParsedHomepageBlock {
   type: 'BANNER' | 'CATEGORY_SHORTCUTS' | 'PRODUCT_LIST' | 'ACTIVITY_ENTRY' | 'CUSTOM'
   value: JsonObject
   index: number
+}
+
+/** 首页板块 VM：在 HomepageSection 上补活动入口的副标题和配图。 */
+export type StorefrontHomepageSection = HomepageSection & {
+  subtitle: string
+  imageUrl: string
 }
 
 export type StorefrontSku = SkuInfo & {
@@ -356,6 +363,8 @@ export function homepageSectionBase(block: ParsedHomepageBlock, locale: string) 
       || localizedBlockText(value, 'name', locale),
     sortOrder: numberValue(value.sortOrder, value.sort_order, value.sort, block.index),
     activityUrl: stringValue(value.activityUrl, value.activity_url, value.linkUrl, value.link_url, value.url),
+    subtitle: localizedBlockText(value, 'subtitle', locale),
+    imageUrl: stringValue(value.imageUrl, value.image_url, value.coverUrl, value.cover_url),
     customContent: localizedBlockText(value, 'content', locale)
       || localizedBlockText(value, 'customContent', locale),
   }
