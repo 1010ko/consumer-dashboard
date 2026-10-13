@@ -122,3 +122,12 @@ test('homepage blocks map canonical merchant-editor fields', () => {
   assert.equal(customBase.customContent, '<p>你好</p>')
   assert.equal(customBase.sortOrder, 2)
 })
+
+test('homepage blocks hidden by the merchant are skipped', () => {
+  const blocks = parseStoreHomepageBlocks(JSON.stringify([
+    { type: 'BANNER', id: 'b1', hidden: true },
+    { type: 'CUSTOM', id: 'c1' },
+    { type: 'ACTIVITY_ENTRY', id: 'a1', hidden: false },
+  ]))
+  assert.deepEqual(blocks.map(block => [block.type, block.index]), [['CUSTOM', 1], ['ACTIVITY_ENTRY', 2]])
+})

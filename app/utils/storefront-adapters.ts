@@ -136,6 +136,8 @@ export function parseStoreHomepageBlocks(blocksJson: string): ParsedHomepageBloc
     }
     return { type, value, index }
   })
+    // 商户在编辑器里隐藏的板块不展示（保留在配置里，index 仍按原位置算，排序不受影响）
+    .filter(block => block.value.hidden !== true)
 }
 
 export function normalizeStoreCategory(
