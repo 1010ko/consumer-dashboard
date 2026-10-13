@@ -360,7 +360,10 @@
               :placeholder="$t('profile.redeemPlaceholder')"
               @keyup.enter="submitRedeemCode"
             />
-            <button class="btn btn--filled btn--md shrink-0" @click="submitRedeemCode">{{ $t('profile.redeemBtn') }}</button>
+            <button class="btn btn--filled btn--md shrink-0" :disabled="redeemSubmitting || !redeemCode.trim()" @click="submitRedeemCode">
+              <UIcon v-if="redeemSubmitting" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+              {{ $t('profile.redeemBtn') }}
+            </button>
           </div>
 
           <div class="tabs w-full">
@@ -372,103 +375,52 @@
             </button>
           </div>
 
-          <div v-if="redeemTab === 'available'" class="flex max-h-72 flex-col gap-2 overflow-y-auto">
+          <div v-if="redeemLoading" class="flex flex-col gap-2">
+            <div v-for="i in 3" :key="i" class="skeleton h-16 rounded-xl" />
+          </div>
+
+          <div v-else-if="redeemTab === 'available'" class="flex max-h-72 flex-col gap-2 overflow-y-auto">
             <div v-for="item in redeemAvailableList" :key="item.id" class="surface flex items-center gap-3 p-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n12 text-fg">
-                <UIcon :name="item.icon" class="size-5" />
+              <img v-if="item.coverUrl" :src="item.coverUrl" :alt="item.productName" class="h-10 w-10 shrink-0 rounded-xl object-cover" />
+              <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n12 text-fg">
+                <UIcon name="i-lucide-gift" class="size-5" />
               </span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                  <span class="truncate text-sm font-bold text-fg">{{ item.name }}</span>
-                  <span class="badge" :class="item.type === 'direct' ? 'badge--green' : 'badge--accent'">
-                    {{ item.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
-                  </span>
+                  <span class="truncate text-sm font-bold text-fg">{{ item.productName }}</span>
+                  <span class="badge shrink-0" :class="entitlementStatusBadge(item.status)">{{ $te(`entitlement.status.${item.status}`) ? $t(`entitlement.status.${item.status}`) : $t('entitlement.status.unknown') }}</span>
                 </div>
-                <div class="truncate text-xs text-n56">{{ item.desc }}</div>
+                <div class="truncate text-xs text-n56">
+                  {{ item.enterpriseName }} · {{ $t('entitlement.remainingDays', { n: item.remainingDays }) }}
+                </div>
               </div>
-              <button class="btn btn--tonal btn--sm shrink-0" @click="openDirectRecharge(item)">{{ $t('profile.useNow') }}</button>
+              <button class="btn btn--tonal btn--sm shrink-0" @click="openEntitlement(item)">{{ $t('entitlement.viewDetail') }}</button>
             </div>
+            <div v-if="!redeemAvailableList.length" class="py-8 text-center text-xs font-semibold text-n56">{{ $t('profile.noRedeemAvailable') }}</div>
           </div>
 
           <div v-else class="max-h-72 overflow-y-auto">
-            <table class="w-full text-left text-xs">
+            <table v-if="redeemHistoryList.length" class="w-full text-left text-xs">
               <thead class="text-n56">
                 <tr>
                   <th class="pb-2 font-bold">{{ $t('profile.redeemTime') }}</th>
                   <th class="pb-2 font-bold">{{ $t('profile.redeemProduct') }}</th>
-                  <th class="pb-2 font-bold">{{ $t('profile.redeemType') }}</th>
                   <th class="pb-2 text-right font-bold">{{ $t('profile.redeemStatus') }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-n8">
-                <tr v-for="(h, idx) in redeemHistoryList" :key="idx">
-                  <td class="py-2.5 tabular-nums text-n56">{{ h.time }}</td>
-                  <td class="py-2.5 font-semibold text-fg">{{ h.name }}</td>
-                  <td class="py-2.5">
-                    <span class="badge" :class="h.type === 'direct' ? 'badge--green' : 'badge--accent'">
-                      {{ h.type === 'direct' ? $t('profile.typeDirect') : $t('profile.typeCard') }}
-                    </span>
-                  </td>
+                <tr v-for="h in redeemHistoryList" :key="h.id" class="cursor-pointer" @click="openEntitlement(h)">
+                  <td class="py-2.5 tabular-nums text-n56">{{ h.status === 'expired' ? $t('profile.redeemExpiredAt', { time: formatDateTime(h.expiresAt) }) : $t('profile.redeemUsedAt', { time: formatDateTime(h.usedAt) }) }}</td>
+                  <td class="py-2.5 font-semibold text-fg">{{ h.productName }}</td>
                   <td class="py-2.5 text-right">
-                    <span class="badge" :class="h.status === 'used' ? 'badge--green' : 'badge--neutral'">
-                      {{ h.status === 'used' ? $t('profile.statusUsed') : $t('profile.statusExpired') }}
-                    </span>
+                    <span class="badge" :class="entitlementStatusBadge(h.status)">{{ $te(`entitlement.status.${h.status}`) ? $t(`entitlement.status.${h.status}`) : $t('entitlement.status.unknown') }}</span>
                   </td>
                 </tr>
               </tbody>
             </table>
+            <div v-else class="py-8 text-center text-xs font-semibold text-n56">{{ $t('profile.noRedeemHistory') }}</div>
           </div>
         </div>
-      </template>
-    </UModal>
-
-    <!-- Direct recharge -->
-    <UModal
-      v-model:open="showDirectRechargeModal"
-      :title="$t('profile.useNowTitle', { name: activeRechargeItem?.name || '' })"
-      :ui="{ content: 'max-w-md' }"
-    >
-      <template #body>
-        <div class="flex flex-col gap-4">
-          <div class="flex items-start gap-2 rounded-xl bg-yellow-16 p-3 text-xs font-semibold leading-4 text-yellow">
-            <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" />
-            <span>{{ $t('profile.directWarning') }}</span>
-          </div>
-
-          <div>
-            <label class="label">{{ $t('profile.accountType') }} <span class="text-red-hover">*</span></label>
-            <div class="tabs w-full">
-              <button class="tab flex-1" :class="{ 'tab--active': rechargeForm.accountType === 'qq' }" @click="rechargeForm.accountType = 'qq'">
-                {{ $t('profile.accountTypeQQ') }}
-              </button>
-              <button class="tab flex-1" :class="{ 'tab--active': rechargeForm.accountType === 'wechat' }" @click="rechargeForm.accountType = 'wechat'">
-                {{ $t('profile.accountTypeWechat') }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label class="label">{{ $t('profile.directAccountLabel') }} <span class="text-red-hover">*</span></label>
-            <input v-model="rechargeForm.account" type="text" class="field" :placeholder="$t('profile.rechargePlaceholder')" />
-          </div>
-
-          <div>
-            <label class="label">{{ $t('profile.gameRegion') }} <span class="text-red-hover">*</span></label>
-            <div class="relative">
-              <select v-model="rechargeForm.region" class="field appearance-none pr-10">
-                <option value="ios-qq">{{ $t('profile.qqIos') }}</option>
-                <option value="android-qq">{{ $t('profile.qqAndroid') }}</option>
-                <option value="ios-wechat">{{ $t('profile.wechatIos') }}</option>
-                <option value="android-wechat">{{ $t('profile.wechatAndroid') }}</option>
-              </select>
-              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
-            </div>
-          </div>
-        </div>
-      </template>
-      <template #footer>
-        <button class="btn btn--tonal btn--md flex-1" @click="showDirectRechargeModal = false">{{ $t('profile.cancel') }}</button>
-        <button class="btn btn--filled btn--md flex-1" @click="submitDirectRecharge">{{ $t('profile.confirmRecharge') }}</button>
       </template>
     </UModal>
 
@@ -755,18 +707,20 @@
 
 <script setup lang="ts">
 import type { ProfilePageVM } from '~/composables/useProfilePage'
+import { entitlementStatusBadge } from '~/utils/entitlement'
+import { formatDateTime } from '~/utils/money'
 
 const props = defineProps<{ vm: ProfilePageVM }>()
 const {
-  availableLanguages, currentSelectedLangName, profile, loading, error, showRedeemModal, showDirectRechargeModal,
+  availableLanguages, currentSelectedLangName, profile, loading, error, showRedeemModal,
   showTxHistoryModal, receivingAccountsLoading, receivingAccountsList, showAddReceivingModal, editingReceivingId,
   addReceivingForm, showChangePwdModal, showSetPayPwdModal, showChangePayPwdModal, showBindPhoneModal,
   showBindEmailModal, hasPaymentPassword, setPayPwdLoading, changePayPwdLoading, phoneCodeCooldown, emailCodeCooldown,
   userPhone, userEmail, displayName, avatarInitial, maskedPhone, maskedEmail, stats, serviceItems, toggleSettings,
   txFilters, changePwdForm, setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm, redeemCode,
-  activeRechargeItem, rechargeForm, txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
+  redeemSubmitting, redeemLoading, txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
   formatHistoryPrice, formatRelativeTime, redeemAvailableList, redeemHistoryList, fetchData, switchTxFilter,
-  submitRedeemCode, openDirectRecharge, submitDirectRecharge, submitChangePassword, submitSetPayPassword,
+  submitRedeemCode, openEntitlement, submitChangePassword, submitSetPayPassword,
   submitChangePayPassword, sendPhoneSmsCode, submitBindPhone, sendEmailVerifyCode, submitBindEmail,
   submitSaveSettings, handleSetDefaultReceivingAccount, handleDeleteReceivingAccount, openAddReceiving,
   openEditReceiving, submitAddReceivingAccount, handleLogout,

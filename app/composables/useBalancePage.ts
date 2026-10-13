@@ -255,6 +255,7 @@ export function useBalancePage() {
     recharge: 'balance.typeRecharge',
     consume: 'balance.typeConsume',
     refund: 'balance.typeRefund',
+    grant_receive: 'balance.typeGrantReceive',
   }
 
   function bizTypeLabel(type: string) {

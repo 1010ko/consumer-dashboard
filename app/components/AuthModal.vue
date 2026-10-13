@@ -570,8 +570,14 @@ async function finishAuth() {
 }
 
 async function stripAuthQuery() {
-  if (!('auth' in route.query) && !('redirect' in route.query) && !('token' in route.query)) return
-  const { auth: _a, redirect: _r, token: _t, verify_token: _v, ...rest } = route.query
+  const hasAuth = 'auth' in route.query
+  if (!hasAuth && !('redirect' in route.query)) return
+  const { auth: _a, redirect: _r, ...rest } = route.query
+  // token / verify_token 只属于 ?auth=…&token= 邮箱验证；无 auth 时是页面自己的参数（如领取页 ?token=），保留
+  if (hasAuth) {
+    delete rest.token
+    delete rest.verify_token
+  }
   await router.replace({ path: route.path, query: rest })
 }
 

@@ -1,4 +1,4 @@
-import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
+import type { MyEntitlementItem, ProfileReply } from '~/generated/api/consumer_bff.pb'
 import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
 import { formatDateTime, formatMoney } from '~/utils/money'
@@ -33,6 +33,7 @@ export function useProfilePage() {
   const couponApi = useCouponApi()
   const productApi = useProductApi()
   const browseHistoryApi = useBrowseHistoryApi()
+  const entitlementApi = useEntitlementApi()
   const { get } = useApi()
   const router = useRouter()
   const toast = useToast()
@@ -46,7 +47,6 @@ export function useProfilePage() {
 
   // Modals State
   const showRedeemModal = ref(false)
-  const showDirectRechargeModal = ref(false)
   const showTxHistoryModal = ref(false)
   const showBalanceModal = ref(false)
 
@@ -122,7 +122,7 @@ export function useProfilePage() {
   ])
 
   const serviceItems = computed(() => [
-    { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => { showRedeemModal.value = true } },
+    { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: openRedeemModal },
     { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
     { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo(storeContext.path('/favorites')) },
     { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo(storeContext.path('/history')) },
@@ -157,12 +157,7 @@ export function useProfilePage() {
 
   // Forms & Tab State
   const redeemCode = ref('')
-  const activeRechargeItem = ref<any>(null)
-  const rechargeForm = reactive({
-    accountType: 'qq',
-    account: '',
-    region: 'ios-qq',
-  })
+  const redeemSubmitting = ref(false)
 
   const txFilter = ref('all')
   const txLoading = ref(false)
@@ -194,23 +189,10 @@ export function useProfilePage() {
     newPassword: '',
   })
 
-  // Mock lists fallback
-  const redeemAvailableList = [
-    { id: '1', name: '王者荣耀点券直充', icon: 'i-lucide-gamepad-2', type: 'direct', desc: '企业福利 · 价值 ¥68 · 直接充入游戏账号' },
-    { id: '2', name: '视频VIP月卡', icon: 'i-lucide-clapperboard', type: 'card', desc: '企业福利 · 价值 ¥30 · 卡密使用' },
-    { id: '3', name: '音乐会员季卡', icon: 'i-lucide-music', type: 'card', desc: '企业福利 · 价值 ¥45 · 卡密使用' },
-    { id: '4', name: '外卖会员月卡', icon: 'i-lucide-utensils', type: 'direct', desc: '企业福利 · 价值 ¥25 · 手机号直充' },
-    { id: '5', name: 'Steam充值卡 ¥50', icon: 'i-lucide-gamepad-2', type: 'card', desc: '企业福利 · 价值 ¥50 · 卡密使用' },
-  ]
-
-  const redeemHistoryList = [
-    { time: '2026-07-10 14:30', name: '视频VIP月卡', type: 'card', status: 'used' },
-    { time: '2026-07-08 10:20', name: '王者荣耀点券', type: 'direct', status: 'used' },
-    { time: '2026-07-05 09:15', name: '音乐会员月卡', type: 'card', status: 'used' },
-    { time: '2026-06-28 16:45', name: '外卖会员月卡', type: 'direct', status: 'expired' },
-  ]
-
-
+  // 兑换管理：可使用 = 未使用且未过期；记录 = 已使用 + 已过期
+  const redeemLoading = ref(false)
+  const redeemAvailableList = ref<MyEntitlementItem[]>([])
+  const redeemHistoryList = ref<MyEntitlementItem[]>([])
 
   async function fetchData() {
     loading.value = true
@@ -324,29 +306,60 @@ export function useProfilePage() {
     }
   }
 
-  function submitRedeemCode() {
-    if (!redeemCode.value) return
-    toast.add({ title: t('profile.toastRedeemSuccess'), description: t('profile.toastRedeemSuccessDesc', { code: redeemCode.value }), color: 'success', icon: 'i-lucide-circle-check' })
-    redeemCode.value = ''
+  function openRedeemModal() {
+    showRedeemModal.value = true
+    fetchRedeemLists()
   }
 
-  function openDirectRecharge(item: any) {
-    if (item.type === 'card') {
-      const code = `XXXX-XXXX-XXXX-${Math.floor(1000 + Math.random() * 9000)}`
-      toast.add({ title: t('profile.toastCardSent'), description: t('profile.toastCardSentDesc', { code }), color: 'success', icon: 'i-lucide-key-round' })
-      return
+  async function fetchRedeemLists() {
+    redeemLoading.value = true
+    // 按 total 逐页拉全该状态的权益
+    const listAll = async (status: string) => {
+      const items: MyEntitlementItem[] = []
+      for (let page = 1; ; page++) {
+        const res = await entitlementApi.listMyEntitlements({ status, page, pageSize: 100 })
+        const batch = res.items || []
+        items.push(...batch)
+        if (!batch.length || items.length >= Number(res.total || 0)) return items
+      }
     }
-    activeRechargeItem.value = item
-    showDirectRechargeModal.value = true
+    try {
+      const [available, used, expired] = await Promise.all([
+        listAll('unused'),
+        listAll('used'),
+        listAll('expired'),
+      ])
+      redeemAvailableList.value = available
+      const recordTime = (e: MyEntitlementItem) => e.usedAt || e.expiresAt || ''
+      redeemHistoryList.value = [...used, ...expired]
+        .sort((a, b) => recordTime(b).localeCompare(recordTime(a)))
+    } catch (err: any) {
+      toast.add({ title: err?.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
+    } finally {
+      redeemLoading.value = false
+    }
   }
 
-  function submitDirectRecharge() {
-    if (!rechargeForm.account) {
-      toast.add({ title: t('profile.toastEnterAccount'), color: 'warning', icon: 'i-lucide-triangle-alert' })
-      return
+  async function submitRedeemCode() {
+    const code = redeemCode.value.trim()
+    if (!code || redeemSubmitting.value) return
+    redeemSubmitting.value = true
+    try {
+      const res = await entitlementApi.redeemCode(code)
+      toast.add({ title: t('redeem.success'), color: 'success', icon: 'i-lucide-circle-check' })
+      redeemCode.value = ''
+      showRedeemModal.value = false
+      await navigateTo(storeContext.path(`/entitlements/${res.entitlementId}`))
+    } catch (err: any) {
+      toast.add({ title: t('redeem.failed'), description: err?.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
+    } finally {
+      redeemSubmitting.value = false
     }
-    toast.add({ title: t('profile.toastRechargeSubmitted'), description: t('profile.toastRechargeSubmittedDesc', { account: rechargeForm.account }), color: 'success', icon: 'i-lucide-circle-check' })
-    showDirectRechargeModal.value = false
+  }
+
+  function openEntitlement(item: MyEntitlementItem) {
+    showRedeemModal.value = false
+    navigateTo(storeContext.path(`/entitlements/${item.id}`))
   }
 
   async function submitChangePassword() {
@@ -626,15 +639,15 @@ export function useProfilePage() {
 
   return reactive({
     availableLanguages, currentSelectedLangName, profile, loading, error, showRedeemModal,
-    showDirectRechargeModal, showTxHistoryModal, receivingAccountsLoading, receivingAccountsList,
+    showTxHistoryModal, receivingAccountsLoading, receivingAccountsList,
     showAddReceivingModal, editingReceivingId, addReceivingForm, showChangePwdModal, showSetPayPwdModal,
     showChangePayPwdModal, showBindPhoneModal, showBindEmailModal, hasPaymentPassword, setPayPwdLoading,
     changePayPwdLoading, phoneCodeCooldown, emailCodeCooldown, userPhone, userEmail, displayName,
     avatarInitial, maskedPhone, maskedEmail, stats, serviceItems, toggleSettings, txFilters, changePwdForm,
     setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm, redeemCode,
-    activeRechargeItem, rechargeForm, txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
+    redeemSubmitting, redeemLoading, txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
     formatHistoryPrice, formatRelativeTime, redeemAvailableList, redeemHistoryList, fetchData, switchTxFilter,
-    submitRedeemCode, openDirectRecharge, submitDirectRecharge, submitChangePassword, submitSetPayPassword,
+    submitRedeemCode, openEntitlement, submitChangePassword, submitSetPayPassword,
     submitChangePayPassword, sendPhoneSmsCode, submitBindPhone, sendEmailVerifyCode, submitBindEmail,
     submitSaveSettings, handleSetDefaultReceivingAccount, handleDeleteReceivingAccount, openAddReceiving,
     openEditReceiving, submitAddReceivingAccount, handleLogout,
