@@ -1,12 +1,12 @@
-import type { GrantClaimViewBFF } from '~/generated/api/consumer_bff.pb'
-import { grantClaimState, type GrantClaimState } from '~/utils/grant-claim'
+import { activityResultTarget, grantClaimActivityPath, grantClaimState, type GrantClaimCover, type GrantClaimMine, type GrantClaimState } from '~/utils/grant-claim'
 import { formatDateTime, formatMoney } from '~/utils/money'
 
 /**
  * 企业福利领取落地页：领取邮件里的链接形如 <商城地址>/grant/claim?token=xxx。
  *
- * 未登录也能看领取信息（发放企业、金额/商品、祝福语、有效期）并被引导登录/注册，登录后留在本页
- * 重新拉视图。状态码 → 页面态见 utils/grant-claim，文案归语言包。
+ * 封面走公开接口（发放企业、祝福语、有效期、任务状态），未登录只看封面并被引导登录/注册；有登录态时
+ * 并行拉 /me 取本人状态与金额/商品，/me 401（令牌失效）按未登录。登录后留在本页重新拉。
+ * 状态码 → 页面态见 utils/grant-claim，文案归语言包。
  */
 export function useGrantClaimPage() {
   const route = useRoute()
@@ -22,7 +22,9 @@ export function useGrantClaimPage() {
   watch(() => route.query.token, (v) => {
     if (typeof v === 'string' && v) token.value = v
   })
-  const view = ref<GrantClaimViewBFF | null>(null)
+  const view = ref<GrantClaimCover | null>(null)
+  /** 本人状态与内容；null = 未登录（没有登录态或 /me 401） */
+  const mine = ref<GrantClaimMine | null>(null)
   const loadFailed = ref(false)
   const loadErrorMessage = ref('')
   const loading = ref(true)
@@ -33,69 +35,92 @@ export function useGrantClaimPage() {
     if (loading.value) return 'loading'
     if (loadFailed.value) return 'error'
     if (!view.value) return 'invalid'
-    return grantClaimState(view.value, !!authStore.token)
+    return grantClaimState(view.value, mine.value)
   })
 
   const enterpriseName = computed(() => view.value?.enterpriseName || t('grantClaim.unknownEnterprise'))
   const enterpriseInitial = computed(() => enterpriseName.value.charAt(0).toUpperCase())
   const isBalance = computed(() => view.value?.grantType === 'balance')
-  /** 已过期/任务不可领时后端不返金额与商品明细 */
+  /** 未登录、已过期/任务不可领、揭晓类未领取时没有金额与商品明细 */
   const hasContent = computed(() => {
-    const v = view.value
-    if (!v) return false
-    return isBalance.value ? Number(v.amount) > 0 : !!v.productId
+    const m = mine.value
+    if (!m) return false
+    return isBalance.value ? Number(m.amount) > 0 : !!m.productId
   })
-  const amountText = computed(() => view.value ? formatMoney(view.value.amount, view.value.currency || 'USD') : '')
+  const amountText = computed(() => mine.value ? formatMoney(mine.value.amount, mine.value.currency || 'USD') : '')
   const productValueText = computed(() =>
-    view.value && Number(view.value.displayPrice) > 0
-      ? formatMoney(view.value.displayPrice, view.value.displayCurrency || 'USD')
+    mine.value && Number(mine.value.displayPrice) > 0
+      ? formatMoney(mine.value.displayPrice, mine.value.displayCurrency || 'USD')
       : '',
   )
   const expiresText = computed(() => view.value?.expiresAt ? formatDateTime(view.value.expiresAt) : '')
 
-  /** 自增序号：并发 load 只采纳最后一次请求的结果 */
+  /** 有登录态才拉 /me；401（令牌失效，useApi 已清登录态）按未登录 */
+  async function fetchMine(): Promise<GrantClaimMine | null> {
+    if (!authStore.token) return null
+    try {
+      return await entitlementApi.getMyGrantClaimView(token.value)
+    } catch (err: any) {
+      if (err?.status === 401) return null
+      throw err
+    }
+  }
+
+  /** 自增序号：封面与 /me 同一序号，并发 load 只采纳最后一次的结果 */
   let loadSeq = 0
+  let redirecting = false
   async function load() {
     const seq = ++loadSeq
     loadFailed.value = false
     loadErrorMessage.value = ''
     if (!token.value) {
       view.value = null
+      mine.value = null
       loading.value = false
       return
     }
     loading.value = true
     try {
-      const res = await entitlementApi.getGrantClaimView(token.value)
+      const [res, me] = await Promise.all([entitlementApi.getGrantClaimView(token.value), fetchMine()])
       if (seq !== loadSeq) return
+      // 自选礼包只能在活动页领取：保持骨架屏直接跳过去
+      const activityPath = grantClaimActivityPath(res, token.value)
+      if (activityPath) {
+        redirecting = true
+        await navigateTo(storeContext.path(activityPath), { replace: true })
+        return
+      }
       view.value = res
+      mine.value = me
     } catch (err: any) {
       if (seq !== loadSeq) return
       view.value = null
+      mine.value = null
       // 查不到 token = 链接无效；其余（网络/服务异常）给重试
       if (err?.reason !== 'GRANT_TASK_NOT_FOUND') {
         loadFailed.value = true
         loadErrorMessage.value = err?.message || t('common.networkError')
       }
     } finally {
-      if (seq === loadSeq) loading.value = false
+      if (seq === loadSeq && !redirecting) loading.value = false
     }
   }
 
-  const redirectHere = () => route.fullPath
+  /** 登录后留在本页；注册后邮箱验证完回本页（见 utils/verify-return） */
+  const authOpts = () => ({ redirect: route.fullPath, verifyReturn: route.fullPath })
 
   function login() {
-    openLogin({ redirect: redirectHere() })
+    openLogin(authOpts())
   }
 
   function register() {
-    openRegister({ redirect: redirectHere() })
+    openRegister(authOpts())
   }
 
   /** 当前账号领不了：退出后重新登录别的账号 */
   function switchAccount() {
     authStore.logout()
-    openLogin({ redirect: redirectHere() })
+    openLogin(authOpts())
   }
 
   async function claim() {
@@ -117,8 +142,10 @@ export function useGrantClaimPage() {
     }
   }
 
-  /** 已领取：余额去余额页，商品去个人中心看权益 */
-  const claimedTarget = computed(() => storeContext.path(isBalance.value ? '/balance' : '/profile'))
+  /** 已领取：余额去余额页；商品 1 个权益去权益详情，多个或没给 id 去个人中心权益列表 */
+  const claimedEntitlementIds = computed(() => mine.value?.entitlementIds || [])
+  const claimedTarget = computed(() =>
+    storeContext.path(activityResultTarget(view.value?.grantType || '', claimedEntitlementIds.value)))
 
   // 登录/退出后（AuthModal 留在本页）重新拉视图
   watch(() => authStore.token, () => { load() })
@@ -127,8 +154,8 @@ export function useGrantClaimPage() {
   onMounted(load)
 
   return reactive({
-    state, view, enterpriseName, enterpriseInitial, isBalance, hasContent, amountText, productValueText,
-    expiresText, loadErrorMessage, claiming, claimedTarget, load, login, register, switchAccount, claim,
+    state, view, mine, enterpriseName, enterpriseInitial, isBalance, hasContent, amountText, productValueText,
+    expiresText, loadErrorMessage, claiming, claimedTarget, claimedEntitlementIds, load, login, register, switchAccount, claim,
   })
 }
 

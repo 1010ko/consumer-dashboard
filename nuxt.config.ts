@@ -81,6 +81,9 @@ export default defineNuxtConfig({
     // 改成在 server/plugins/i18n-cache-header.ts 的 beforeResponse 钩子里覆盖。
     // 其余（HTML 与无指纹的 public 静态文件）每次回源校验
     "/**": { headers: { "cache-control": "no-cache" } },
+    // 发放活动页纯客户端渲染（可被企业官网 iframe 嵌入，见 public/embed.js）；平台路径入口带 /s/<slug> 前缀
+    "/e/**": { ssr: false },
+    "/s/*/e/**": { ssr: false },
   },
   hooks: {
     "pages:extend"(pages) {

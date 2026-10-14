@@ -5,6 +5,8 @@
  * consumer_site_base_url）。此前这个页面不存在 —— 邮件发得出去、接口也有
  * （useAuthApi.verifyEmail），点进来却是 404，整条注册激活链路断在最后一步。
  */
+import { takeVerifyReturn } from '~/utils/verify-return'
+
 export type VerifyState = 'verifying' | 'success' | 'failed' | 'expired'
 
 export function useVerifyEmailPage() {
@@ -20,6 +22,8 @@ export function useVerifyEmailPage() {
   const errorReason = ref('')
   const resendEmail = ref('')
   const resending = ref(false)
+  /** 触发注册的原页面（活动/领取/兑换页）；拿不到（过期、换了浏览器、嵌入场景分区存储）为空 */
+  const returnTo = ref('')
 
   /** token 失效与过期分开提示：过期可自助重发，失效（已用过/伪造）重发也没用，但仍给入口以防用户拿错链接。 */
   function classifyError(err: any): VerifyState {
@@ -39,6 +43,7 @@ export function useVerifyEmailPage() {
     try {
       await authApi.verifyEmail({ token })
       state.value = 'success'
+      returnTo.value = takeVerifyReturn()
     } catch (err: any) {
       state.value = classifyError(err)
       // 后端只返稳定 reason，useApi 已按 apiErrors.<REASON> 换成本地化文案；
@@ -64,7 +69,7 @@ export function useVerifyEmailPage() {
     verify()
   })
 
-  return reactive({ storeName, storeLogo, state, errorReason, resendEmail, resending, handleResend })
+  return reactive({ storeName, storeLogo, state, errorReason, resendEmail, resending, returnTo, handleResend })
 }
 
 export type VerifyEmailPageVM = ReturnType<typeof useVerifyEmailPage>

@@ -2,6 +2,7 @@ import {
   FALLBACK_REGIONS,
   detectDefaultRegion,
   detectDefaultLanguage,
+  matchLanguage,
   selectStoreLanguage,
   type RegionOption,
   type LanguageOption,
@@ -55,6 +56,19 @@ export const useRegionLangStore = defineStore('regionLang', () => {
   function syncWithStoreLanguage(defaultLanguage: string) {
     storeDefaultLanguage.value = defaultLanguage
     return applyStoreLanguageScope()
+  }
+
+  /**
+   * 嵌入模式（活动页被企业官网 iframe 嵌入）按宿主语言显示：只接受平台启用且有语言包的语言，
+   * 只在内存里设偏好、不写 cookie（跨站 iframe 里 cookie 读写不了）；匹配不上不动，回退商城默认。
+   */
+  function applyEmbedLanguage(requested: string, bundled: readonly string[]) {
+    const enabled = platformLanguages.value.map(l => l.code)
+    const supported = enabled.length ? enabled.filter(code => bundled.includes(code)) : bundled
+    const code = matchLanguage(requested, supported)
+    if (!code) return
+    lang.value = code
+    hasLanguagePreference.value = true
   }
 
   /**
@@ -247,6 +261,7 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     syncWithAvailableRegions,
     syncWithStoreLanguage,
     syncWithStoreCountry,
+    applyEmbedLanguage,
     languageLoadFailed,
   }
 })

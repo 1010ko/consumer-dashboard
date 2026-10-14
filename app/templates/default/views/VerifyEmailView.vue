@@ -31,7 +31,7 @@
       </h1>
       <p class="sub mt-2">
         <template v-if="state === 'verifying'">{{ $t('verifyEmail.verifyingDesc') }}</template>
-        <template v-else-if="state === 'success'">{{ $t('verifyEmail.successDesc') }}</template>
+        <template v-else-if="state === 'success'">{{ $t('verifyEmail.successDesc') }}<template v-if="!returnTo"> {{ $t('verifyEmail.returnHint') }}</template></template>
         <template v-else-if="state === 'expired'">{{ $t('verifyEmail.expiredDesc') }}</template>
         <template v-else>{{ $t('verifyEmail.failedDesc') }}</template>
       </p>
@@ -60,7 +60,10 @@
       <!-- Actions -->
       <div class="mt-6 flex flex-col gap-2">
         <template v-if="state === 'success'">
-          <NuxtLink :to="storeContext.path('/?auth=login')" class="btn btn--filled btn--lg w-full no-underline">
+          <NuxtLink v-if="returnTo" :to="returnTo" class="btn btn--filled btn--lg w-full no-underline">
+            {{ $t('verifyEmail.continueClaim') }}
+          </NuxtLink>
+          <NuxtLink :to="storeContext.path('/?auth=login')" class="btn btn--lg w-full no-underline" :class="returnTo ? 'btn--tonal' : 'btn--filled'">
             {{ $t('verifyEmail.gotoLogin') }}
           </NuxtLink>
           <NuxtLink :to="storeContext.path('/')" class="btn btn--tonal btn--lg w-full no-underline">
@@ -95,7 +98,7 @@
 import type { VerifyEmailPageVM } from '~/composables/useVerifyEmailPage'
 
 const props = defineProps<{ vm: VerifyEmailPageVM }>()
-const { storeName, storeLogo, state, errorReason, resendEmail, resending, handleResend } = toRefs(props.vm)
+const { storeName, storeLogo, state, errorReason, resendEmail, resending, returnTo, handleResend } = toRefs(props.vm)
 
 const storeContext = useStoreContext()
 

@@ -162,3 +162,13 @@ export function detectDefaultLanguage(
 
   return platformDefault || languages[0]?.code || 'zh-CN'
 }
+
+/** 把外部给的语言（如嵌入宿主页的 lang）匹配到已支持语言：先完全匹配，再按主语言前缀；匹配不上返回空串 */
+export function matchLanguage(requested: string, supported: readonly string[]): string {
+  const norm = requested.trim().toLowerCase().replaceAll('_', '-')
+  if (!norm) return ''
+  const exact = supported.find(code => code.toLowerCase() === norm)
+  if (exact) return exact
+  const prefix = norm.split('-')[0]
+  return supported.find(code => code.toLowerCase().split('-')[0] === prefix) || ''
+}

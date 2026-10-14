@@ -860,7 +860,9 @@
     "resendFailed": "重发失败，请稍后再试",
     "gotoLogin": "去登录",
     "backHome": "返回首页",
-    "securityNote": "激活链接一次性有效，请勿转发他人"
+    "securityNote": "激活链接一次性有效，请勿转发他人",
+    "continueClaim": "返回继续领取",
+    "returnHint": "请回到原页面继续。"
   },
   "productDetail": {
     "title": "商品详情",
@@ -1406,7 +1408,11 @@
     "GRANT_NOT_CLAIMABLE": "当前账号无法领取这份福利",
     "GRANT_TASK_EXPIRED": "这份福利已过领取有效期",
     "GRANT_TASK_NOT_FOUND": "领取链接无效或已失效",
-    "GRANT_QUOTA_CONFLICT": "领取人数较多，请稍后重试"
+    "GRANT_QUOTA_CONFLICT": "领取人数较多，请稍后重试",
+    "ACTIVITY_NOT_FOUND": "活动不存在或已下线",
+    "GIFT_OPTION_REQUIRED": "请先选择一份礼品",
+    "GIFT_OPTION_SOLD_OUT": "这份礼品已被选完，请换一份",
+    "GIFT_OPTION_INVALID": "礼品选项无效，请刷新后重试"
   },
   "points": {
     "title": "我的积分",
@@ -1449,6 +1455,32 @@
     "pendingResendNotice": "福利通知尚未成功送达，暂不能领取，请稍后再试或联系发放企业。",
     "accountIneligibleNotice": "当前账号暂不能领取：请确认使用收到邮件的邮箱在本商城注册、已完成邮箱验证且账号状态正常。",
     "notEligibleNotice": "这份福利当前不可领取。"
+  },
+  "activity": {
+    "signedIn": "已登录",
+    "login": "登录",
+    "notFoundTitle": "活动不存在",
+    "notFoundDesc": "活动链接无效或已下线，请确认是否打开了完整的链接。",
+    "guestNotice": "请登录或注册本商城账号后参与活动；通过邮件进入的，请使用收到邮件的邮箱。",
+    "guestLinkNotice": "登录后查看你的福利，请使用收到邮件的邮箱登录或注册。",
+    "notInListNotice": "这个活动暂时不对你开放。",
+    "linkRequiredNotice": "请通过邮件里的专属链接参与这个活动。",
+    "claimedNow": "领取成功，已存入你的账户。",
+    "viewEntitlement": "查看权益",
+    "placeholder": "惊喜就在下面",
+    "scratchHint": "刮开涂层看看",
+    "scratchAria": "刮刮卡涂层，用手指或鼠标刮开",
+    "revealNow": "直接揭晓",
+    "revealing": "正在揭晓…",
+    "boxHint": "点击拆开盲盒",
+    "boxOpening": "正在拆开…",
+    "chooseTitle": "选一份礼品",
+    "chooseDesc": "以下礼品任选其一，选定后不能更改。",
+    "remaining": "剩余 {n} 份",
+    "soldOut": "已选完",
+    "confirmTitle": "确认选择这份礼品？",
+    "confirmDesc": "选定后不能更改。",
+    "confirmBtn": "确认领取"
   },
   "redeem": {
     "title": "兑换福利",

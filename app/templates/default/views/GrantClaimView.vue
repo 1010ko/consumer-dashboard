@@ -38,8 +38,8 @@
         <template v-else>
           <div class="text-xs font-bold text-n56">{{ $t('grantClaim.productLabel') }}</div>
           <div class="mt-1 text-lg font-extrabold text-fg">
-            {{ view?.productName || $t('grantClaim.unknownProduct') }}
-            <span v-if="(view?.qty || 0) > 1" class="text-n56">× {{ view?.qty }}</span>
+            {{ mine?.productName || $t('grantClaim.unknownProduct') }}
+            <span v-if="(mine?.qty || 0) > 1" class="text-n56">× {{ mine?.qty }}</span>
           </div>
           <div v-if="productValueText" class="mt-1 text-xs font-semibold text-n56">
             {{ $t('grantClaim.productValue', { value: productValueText }) }}
@@ -78,7 +78,7 @@
           <button class="btn btn--tonal btn--lg w-full" @click="register">{{ $t('grantClaim.registerToClaim') }}</button>
         </template>
         <NuxtLink v-else-if="state === 'claimed'" :to="claimedTarget" class="btn btn--filled btn--lg w-full no-underline">
-          {{ isBalance ? $t('grantClaim.viewBalance') : $t('grantClaim.viewEntitlements') }}
+          {{ isBalance ? $t('grantClaim.viewBalance') : claimedEntitlementIds.length === 1 ? $t('activity.viewEntitlement') : $t('grantClaim.viewEntitlements') }}
         </NuxtLink>
         <button
           v-else-if="state === 'accountIneligible' || state === 'emailMismatch'"
@@ -98,8 +98,8 @@ import type { GrantClaimPageVM } from '~/composables/useGrantClaimPage'
 
 const props = defineProps<{ vm: GrantClaimPageVM }>()
 const {
-  state, view, enterpriseName, enterpriseInitial, isBalance, hasContent, amountText, productValueText,
-  expiresText, loadErrorMessage, claiming, claimedTarget, load, login, register, switchAccount, claim,
+  state, view, mine, enterpriseName, enterpriseInitial, isBalance, hasContent, amountText, productValueText,
+  expiresText, loadErrorMessage, claiming, claimedTarget, claimedEntitlementIds, load, login, register, switchAccount, claim,
 } = toRefs(props.vm)
 
 const { t } = useI18n()

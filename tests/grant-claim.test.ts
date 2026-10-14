@@ -1,26 +1,34 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { grantClaimState } from '../app/utils/grant-claim.ts'
+import { grantClaimActivityPath, grantClaimState } from '../app/utils/grant-claim.ts'
 
-const view = (claimStatus: string, notClaimableReason = '', loggedIn = true) => ({ claimStatus, notClaimableReason, loggedIn })
+const cover = (taskStatus = 'active') => ({ taskStatus })
+const me = (claimStatus: string, notClaimableReason = '') => ({ claimStatus, notClaimableReason })
 
-test('claim status values map directly', () => {
-  assert.equal(grantClaimState(view('claimable'), true), 'claimable')
-  assert.equal(grantClaimState(view('claimed'), true), 'claimed')
-  assert.equal(grantClaimState(view('expired', '', false), false), 'expired')
+test('claimed wins, then task status, then sign-in, then my status', () => {
+  assert.equal(grantClaimState(cover('expired'), me('claimed')), 'claimed')
+  assert.equal(grantClaimState(cover('expired'), null), 'expired')
+  assert.equal(grantClaimState(cover(), me('expired')), 'expired')
+  assert.equal(grantClaimState(cover('ended'), null), 'cancelled')
+  assert.equal(grantClaimState(cover(), null), 'guest')
+  assert.equal(grantClaimState(cover(), me('claimable')), 'claimable')
 })
 
 test('not_eligible sub reasons get their own states', () => {
-  assert.equal(grantClaimState(view('not_eligible', 'TASK_NOT_CLAIMABLE', false), false), 'cancelled')
-  assert.equal(grantClaimState(view('not_eligible', 'EMAIL_MISMATCH'), true), 'emailMismatch')
-  assert.equal(grantClaimState(view('not_eligible', 'PENDING_RESEND'), true), 'pendingResend')
-  assert.equal(grantClaimState(view('not_eligible', 'ACCOUNT_INACTIVE'), true), 'accountIneligible')
+  assert.equal(grantClaimState(cover(), me('not_eligible', 'TASK_NOT_CLAIMABLE')), 'cancelled')
+  assert.equal(grantClaimState(cover(), me('not_eligible', 'EMAIL_MISMATCH')), 'emailMismatch')
+  assert.equal(grantClaimState(cover(), me('not_eligible', 'PENDING_RESEND')), 'pendingResend')
+  assert.equal(grantClaimState(cover(), me('not_eligible', 'SOMETHING_NEW')), 'notEligible')
 })
 
-test('backend treating a signed-in account as anonymous means the account cannot claim', () => {
-  // 未验证邮箱 / 不属于本商城 / 已停用：后端 logged_in=false 且不给子码
-  assert.equal(grantClaimState(view('not_eligible', '', false), true), 'accountIneligible')
-  assert.equal(grantClaimState(view('not_eligible', '', false), false), 'guest')
-  assert.equal(grantClaimState(view('not_eligible', '', true), true), 'notEligible')
+test('not_eligible without a reason means this account cannot claim (backend hides why)', () => {
+  assert.equal(grantClaimState(cover(), me('not_eligible')), 'accountIneligible')
+})
+
+test('legacy claim link sends gift packs to the activity page with the personal token', () => {
+  assert.equal(grantClaimActivityPath({ grantType: 'gift_pack', pathKey: 'lsl7pcxj', activityCode: 'c2-gift' }, 'a/b+c'), '/e/lsl7pcxj/c2-gift?t=a%2Fb%2Bc')
+  assert.equal(grantClaimActivityPath({ grantType: 'gift_pack', pathKey: '', activityCode: '' }, 'x'), '')
+  assert.equal(grantClaimActivityPath({ grantType: 'product', pathKey: 'lsl7pcxj', activityCode: 'gt0001' }, 'x'), '')
+  assert.equal(grantClaimActivityPath({ grantType: 'balance', pathKey: 'lsl7pcxj', activityCode: 'gt0002' }, 'x'), '')
 })

@@ -270,13 +270,20 @@
 </template>
 
 <script setup lang="ts">
+import { clearVerifyReturn, saveVerifyReturn } from '~/utils/verify-return'
+
 const { t } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 const router = useRouter()
 const route = useRoute()
 const storeContext = useStoreContext()
-const { open, tab: activeTab, redirect, close } = useAuthModal()
+const { open, tab: activeTab, redirect, verifyReturn, close } = useAuthModal()
+
+// 邮箱验证后回原页面：只在注册时记下（切到注册视图 / 提交注册），登录成功清掉（见 utils/verify-return）
+watch([open, activeTab], ([isOpen, tab]) => {
+  if (isOpen && tab === 'register' && verifyReturn.value) saveVerifyReturn(verifyReturn.value)
+})
 
 const formWrapperRef = ref<HTMLElement | null>(null)
 
@@ -365,6 +372,7 @@ async function handleLogin() {
     if (res.token) {
       authStore.setToken(res.token)
     }
+    clearVerifyReturn()
 
     try {
       const me = await authApi.getMe()
@@ -419,6 +427,7 @@ async function handleRegister() {
     errorMsg.value = t('login.agreeRequired')
     return
   }
+  if (verifyReturn.value) saveVerifyReturn(verifyReturn.value)
   loading.value = true
   try {
     const res = await authApi.register({

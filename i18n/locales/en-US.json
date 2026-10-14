@@ -860,7 +860,9 @@
     "resendFailed": "Couldn't resend. Please try again later.",
     "gotoLogin": "Sign in",
     "backHome": "Back to home",
-    "securityNote": "Activation links are single-use — don't forward them"
+    "securityNote": "Activation links are single-use — don't forward them",
+    "continueClaim": "Back to continue claiming",
+    "returnHint": "Please return to the page you came from to continue."
   },
   "productDetail": {
     "title": "Product Details",
@@ -1406,7 +1408,11 @@
     "GRANT_NOT_CLAIMABLE": "This account can't claim this gift.",
     "GRANT_TASK_EXPIRED": "The claim period for this gift has ended.",
     "GRANT_TASK_NOT_FOUND": "This claim link is invalid or no longer valid.",
-    "GRANT_QUOTA_CONFLICT": "Too many people are claiming right now. Please try again shortly."
+    "GRANT_QUOTA_CONFLICT": "Too many people are claiming right now. Please try again shortly.",
+    "ACTIVITY_NOT_FOUND": "This campaign doesn't exist or is no longer available.",
+    "GIFT_OPTION_REQUIRED": "Please choose a gift first.",
+    "GIFT_OPTION_SOLD_OUT": "This gift has run out. Please choose another one.",
+    "GIFT_OPTION_INVALID": "This gift option is invalid. Please refresh and try again."
   },
   "points": {
     "title": "My points",
@@ -1449,6 +1455,32 @@
     "pendingResendNotice": "The gift notice hasn't been delivered yet, so it can't be claimed right now. Please try later or contact the company.",
     "accountIneligibleNotice": "This account can't claim the gift yet. Make sure it was registered in this store with the email that received the gift, the email is verified, and the account is active.",
     "notEligibleNotice": "This gift can't be claimed right now."
+  },
+  "activity": {
+    "signedIn": "Signed in",
+    "login": "Sign in",
+    "notFoundTitle": "Campaign not found",
+    "notFoundDesc": "This link is invalid or the campaign is no longer available. Please check that you opened the full link.",
+    "guestNotice": "Sign in or create an account in this store to take part. If you came from an email, use the email address it was sent to.",
+    "guestLinkNotice": "Sign in to see your gift. Use the email address the invitation was sent to.",
+    "notInListNotice": "This campaign isn't open to you right now.",
+    "linkRequiredNotice": "Please open this campaign from the personal link in your email.",
+    "claimedNow": "Claimed! It's now in your account.",
+    "viewEntitlement": "View benefit",
+    "placeholder": "Your surprise is underneath",
+    "scratchHint": "Scratch to reveal",
+    "scratchAria": "Scratch card coating. Scratch it with your finger or mouse.",
+    "revealNow": "Reveal now",
+    "revealing": "Revealing…",
+    "boxHint": "Tap to open the mystery box",
+    "boxOpening": "Opening…",
+    "chooseTitle": "Choose one gift",
+    "chooseDesc": "Pick any one of the gifts below. Your choice can't be changed.",
+    "remaining": "{n} left",
+    "soldOut": "All taken",
+    "confirmTitle": "Choose this gift?",
+    "confirmDesc": "Your choice can't be changed afterwards.",
+    "confirmBtn": "Confirm and claim"
   },
   "redeem": {
     "title": "Redeem a gift",

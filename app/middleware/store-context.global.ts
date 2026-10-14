@@ -20,11 +20,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (resolution.state !== 'ready' || !resolution.context) return
 
   const regionLang = useRegionLangStore()
+  const i18n = useNuxtApp().$i18n as any
+  // 活动页被 iframe 嵌入：按 embed.js 传来的宿主语言显示
+  if (to.query.embed === '1' && typeof to.query.lang === 'string') {
+    regionLang.applyEmbedLanguage(to.query.lang, i18n?.localeCodes?.value || [])
+  }
   const language = regionLang.syncWithStoreLanguage(
     resolution.context.defaultLanguage || '',
   )
   regionLang.syncWithStoreCountry(resolution.context.defaultCountry || '')
-  const i18n = useNuxtApp().$i18n as any
   if (
     language
     && typeof i18n?.setLocale === 'function'

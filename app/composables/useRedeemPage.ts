@@ -26,7 +26,8 @@ export function useRedeemPage() {
     const value = code.value.trim()
     if (!value || submitting.value) return
     if (!authStore.token) {
-      openLogin({ redirect: router.resolve({ path: route.path, query: { code: value } }).fullPath })
+      const redirect = router.resolve({ path: route.path, query: { code: value } }).fullPath
+      openLogin({ redirect, verifyReturn: redirect })
       return
     }
     submitting.value = true

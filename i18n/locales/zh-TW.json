@@ -860,7 +860,9 @@
     "resendFailed": "重發失敗，請稍後再試",
     "gotoLogin": "去登入",
     "backHome": "返回首頁",
-    "securityNote": "啟用連結一次性有效，請勿轉發他人"
+    "securityNote": "啟用連結一次性有效，請勿轉發他人",
+    "continueClaim": "返回繼續領取",
+    "returnHint": "請回到原頁面繼續。"
   },
   "productDetail": {
     "title": "商品詳情",
@@ -1408,7 +1410,11 @@
     "GRANT_NOT_CLAIMABLE": "目前帳號無法領取這份福利",
     "GRANT_TASK_EXPIRED": "這份福利已過領取有效期",
     "GRANT_TASK_NOT_FOUND": "領取連結無效或已失效",
-    "GRANT_QUOTA_CONFLICT": "領取人數較多，請稍後重試"
+    "GRANT_QUOTA_CONFLICT": "領取人數較多，請稍後重試",
+    "ACTIVITY_NOT_FOUND": "活動不存在或已下線",
+    "GIFT_OPTION_REQUIRED": "請先選擇一份禮品",
+    "GIFT_OPTION_SOLD_OUT": "這份禮品已被選完，請換一份",
+    "GIFT_OPTION_INVALID": "禮品選項無效，請重新整理後再試"
   },
   "points": {
     "title": "我的積分",
@@ -1451,6 +1457,32 @@
     "pendingResendNotice": "福利通知尚未成功送達，暫不能領取，請稍後再試或聯絡發放企業。",
     "accountIneligibleNotice": "目前帳號暫不能領取：請確認使用收到郵件的郵箱在本商城註冊、已完成郵箱驗證且帳號狀態正常。",
     "notEligibleNotice": "這份福利目前不可領取。"
+  },
+  "activity": {
+    "signedIn": "已登入",
+    "login": "登入",
+    "notFoundTitle": "活動不存在",
+    "notFoundDesc": "活動連結無效或已下線，請確認是否開啟了完整的連結。",
+    "guestNotice": "請登入或註冊本商城帳號後參與活動；透過郵件進入的，請使用收到郵件的信箱。",
+    "guestLinkNotice": "登入後查看你的福利，請使用收到郵件的信箱登入或註冊。",
+    "notInListNotice": "這個活動暫時不對你開放。",
+    "linkRequiredNotice": "請透過郵件裡的專屬連結參與這個活動。",
+    "claimedNow": "領取成功，已存入你的帳戶。",
+    "viewEntitlement": "查看權益",
+    "placeholder": "驚喜就在下面",
+    "scratchHint": "刮開塗層看看",
+    "scratchAria": "刮刮卡塗層，用手指或滑鼠刮開",
+    "revealNow": "直接揭曉",
+    "revealing": "正在揭曉…",
+    "boxHint": "點擊拆開盲盒",
+    "boxOpening": "正在拆開…",
+    "chooseTitle": "選一份禮品",
+    "chooseDesc": "以下禮品任選其一，選定後不能更改。",
+    "remaining": "剩餘 {n} 份",
+    "soldOut": "已選完",
+    "confirmTitle": "確認選擇這份禮品？",
+    "confirmDesc": "選定後不能更改。",
+    "confirmBtn": "確認領取"
   },
   "redeem": {
     "title": "兌換福利",
