@@ -29,7 +29,7 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="h-card truncate text-fg">{{ displayName }}</span>
-              <span class="badge badge--accent">{{ profile?.memberLevel || 'VIP 1' }}</span>
+              <span v-if="memberLevelName" class="badge badge--accent">{{ memberLevelName }}</span>
             </div>
             <div class="mt-0.5 flex flex-wrap gap-x-3 text-sm text-n56">
               <span v-if="userEmail" class="truncate">{{ userEmail }}</span>
@@ -634,13 +634,13 @@ import type { ProfilePageVM } from '~/composables/useProfilePage'
 
 const props = defineProps<{ vm: ProfilePageVM }>()
 const {
-  availableLanguages, currentSelectedLangName, profile, loading, error,
+  availableLanguages, currentSelectedLangName, loading, error,
   showTxHistoryModal, receivingAccountsLoading, receivingAccountsList, showAddReceivingModal, editingReceivingId,
   addReceivingForm, showChangePwdModal, showSetPayPwdModal, showChangePayPwdModal, showBindPhoneModal,
   showBindEmailModal, hasPaymentPassword, setPayPwdLoading, changePayPwdLoading, phoneCodeCooldown, emailCodeCooldown,
   userPhone, userEmail, displayName, avatarInitial, maskedPhone, maskedEmail, stats, serviceItems, toggleSettings,
   txFilters, changePwdForm, setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm,
-  txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
+  txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems, memberLevelName,
   formatHistoryPrice, formatRelativeTime, fetchData, switchTxFilter,
   submitChangePassword, submitSetPayPassword,
   submitChangePayPassword, sendPhoneSmsCode, submitBindPhone, sendEmailVerifyCode, submitBindEmail,

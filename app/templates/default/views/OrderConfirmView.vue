@@ -239,6 +239,10 @@
             <span class="text-n56">{{ $t('orderConfirm.productTotal') }}</span>
             <span class="font-semibold tabular-nums text-fg">{{ fmtBase(subtotal) }}</span>
           </div>
+          <div v-if="memberDiscount > 0" class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.memberDiscount') }}</span>
+            <span class="font-semibold tabular-nums text-green">-{{ fmtBase(memberDiscount) }}</span>
+          </div>
           <div class="flex justify-between">
             <span class="text-n56">{{ $t('orderConfirm.couponDiscount') }}</span>
             <span class="font-semibold tabular-nums text-green">-{{ fmtBase(couponDiscount) }}</span>
@@ -392,7 +396,7 @@ const {
   loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
   selectedPayment, userBalance, paymentMethods, previewError,
-  subtotal, couponDiscount, finalTotal, payAmountDisplay, fxNote,
+  subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, fxNote,
   fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
   onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
   loadData, handleConfirmPay,

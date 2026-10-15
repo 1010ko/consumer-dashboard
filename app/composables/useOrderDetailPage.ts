@@ -162,9 +162,10 @@ export function useOrderDetailPage() {
   const discountMinor = computed(() =>
     Number(orderDetail.value?.couponDiscountAmount || orderDetail.value?.discountAmount || 0),
   )
-  // brief.totalAmount 是订单总额（已扣券后的应付）；商品总额 = 应付 + 券抵扣
+  const memberDiscountMinor = computed(() => Number(orderDetail.value?.memberDiscountAmount || 0))
+  // brief.totalAmount 是订单总额（已扣会员折扣与券后的应付）；商品总额 = 应付 + 会员折扣 + 券抵扣
   const payableMinor = computed(() => Number(orderDetail.value?.brief?.totalAmount || 0))
-  const productTotalMinor = computed(() => payableMinor.value + discountMinor.value)
+  const productTotalMinor = computed(() => payableMinor.value + memberDiscountMinor.value + discountMinor.value)
   const showPaidRow = computed(() => {
     const d = orderDetail.value
     return !!d?.payAmount && !!d.payCurrency && d.payCurrency !== d.brief?.totalCurrency
@@ -566,7 +567,7 @@ export function useOrderDetailPage() {
   return reactive({
     orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
-    isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, payableMinor, productTotalMinor, showPaidRow,
+    isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
     shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

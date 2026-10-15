@@ -5,6 +5,7 @@
 // source: v1/consumer_growth.proto
 
 /* eslint-disable */
+import type { CouponItem } from "./consumer_bff.pb";
 
 export interface GetMyMemberRequest {
 }
@@ -58,7 +59,7 @@ export interface MyMemberLog {
   fromLevelName: string;
   /** 变动后等级名称 */
   toLevelName: string;
-  /** 原因原值：spend_upgrade / refund_rollback / quarterly_review / manual / level_deleted（标签归前端） */
+  /** 原因原值：spend_upgrade / refund_rollback / quarterly_review / manual / level_deleted / config_upgrade（标签归前端） */
   reason: string;
   /** 变动时间 */
   createdAt: string;
@@ -130,7 +131,7 @@ export interface MyDistributionSummaryReply {
 }
 
 export interface ListMyCommissionsRequest {
-  /** 状态筛选：pending / maturing / held / credited / cancelled；空 = 全部 */
+  /** 状态筛选：pending / maturing / held / crediting / credited / cancelled；空 = 全部 */
   status: string;
   /** 页码，从 1 开始 */
   page: number;
@@ -271,6 +272,16 @@ export interface MyInviteReply {
   rewardedCount: string;
   /** 已到账余额奖励合计 */
   rewardAmount: string;
+  /** 冷却期（天）：首单完成后过这么多天且无退款才发余额 / 邀请人奖励 */
+  cooldownDays: number;
+  /** 首单须非余额支付 */
+  requireNonBalancePayment: boolean;
+  /** 邀请人奖励券（inviter_reward_type = coupon 时） */
+  inviterCoupon:
+    | CouponItem
+    | undefined;
+  /** 被邀请人奖励券（invitee_reward_type = coupon 时） */
+  inviteeCoupon: CouponItem | undefined;
 }
 
 export interface ListMyInviteRecordsRequest {
@@ -281,7 +292,7 @@ export interface ListMyInviteRecordsRequest {
 }
 
 export interface MyInviteRecord {
-  /** 被邀请人昵称（脱敏） */
+  /** 保留不填（被邀请人只展示脱敏邮箱，见 invitee_email） */
   inviteeNickname: string;
   /** 状态原值：registered / first_paid / cooling / rewarded / voided / risk_hold（标签归前端） */
   status: string;
@@ -293,6 +304,8 @@ export interface MyInviteRecord {
   currency: string;
   /** 注册时间 */
   createdAt: string;
+  /** 被邀请人邮箱（脱敏，如 ab***@gmail.com） */
+  inviteeEmail: string;
 }
 
 export interface ListMyInviteRecordsReply {

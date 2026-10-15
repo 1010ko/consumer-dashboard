@@ -327,6 +327,8 @@ export interface CreateOrderReply {
   payAmount: string;
   /** 支付币种（由所选国家决定，可能≠商品币） */
   payCurrency: string;
+  /** 会员折扣（商品币，C8） */
+  memberDiscountAmount: string;
 }
 
 export interface ListOrdersRequest {
@@ -426,6 +428,8 @@ export interface OrderDetailReply {
   afterSaleUnavailable: boolean;
   /** 使用有效期截止（UTC RFC3339） */
   usageValidUntil: string;
+  /** 会员折扣（商品币，C8；展示顺序 小计 → 会员折扣 → 优惠券 → 应付，与结算页同口径） */
+  memberDiscountAmount: string;
 }
 
 export interface ConsumerOrderItem {
@@ -1494,6 +1498,8 @@ export interface PreviewCheckoutReply {
   payCurrency: string;
   /** 换算用汇率快照；同币种不折算时为 0 */
   fxRateE8: string;
+  /** 会员折扣（商品币，C8：先会员折扣再券；展示顺序 小计 → 会员折扣 → 优惠券 → 应付） */
+  memberDiscountAmount: string;
 }
 
 export interface ListConsumerPayMethodsRequest {

@@ -238,6 +238,7 @@ export function useAdTracking() {
   }
 
   return {
+    visitorId,
     currentTouchId,
     recordTouch,
     ensurePixels,

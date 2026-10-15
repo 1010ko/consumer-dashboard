@@ -620,6 +620,7 @@
     "priceDetailTitle": "费用明细",
     "productTotal": "商品总额",
     "couponDiscount": "优惠券抵扣",
+    "memberDiscount": "会员折扣",
     "payableAmount": "实付金额",
     "paidAmount": "支付币种金额",
     "payCountdown": "剩余支付时间 {time}",
@@ -660,6 +661,7 @@
     "noCouponAvailable": "无可用券 ›",
     "feeDetailTitle": "费用明细",
     "productTotal": "商品总额",
+    "memberDiscount": "会员折扣",
     "couponDiscount": "优惠券抵扣",
     "payableAmount": "应付金额",
     "orderRemarkTitle": "订单备注",
@@ -766,6 +768,8 @@
     "typeConsume": "消费",
     "typeRefund": "退款",
     "typeGrantReceive": "企业福利",
+    "typeCommission": "推广佣金",
+    "typeInviteReward": "邀请奖励",
     "payAmount": "支付金额",
     "fxRate": "汇率",
     "minAmountTip": "最低 {amount}",
@@ -1098,8 +1102,8 @@
     "dangerZone": "危险操作",
     "addReceiving": "添加账号",
     "editReceivingModalTitle": "编辑接收账号",
-    "myPoints": "我的积分",
-    "pointsBalance": "{count} 积分"
+    "myMember": "我的会员",
+    "myMemberSub": "查看等级、折扣与升级进度"
   },
   "auth": {
     "loginTitle": "欢迎登录",
@@ -1137,7 +1141,10 @@
     "recharge": "充值",
     "guest": "游客",
     "loginHint": "登录后查看订单与余额",
-    "points": "我的积分",
+    "member": "我的会员",
+    "invite": "邀请有礼",
+    "distribution": "分销中心",
+    "agent": "代理中心",
     "entitlements": "使用管理"
   },
   "install": {
@@ -1398,25 +1405,119 @@
     "ENTITLEMENT_ALREADY_USED": "该权益已使用，请勿重复提交",
     "ENTITLEMENT_EXPIRED": "该权益已过期，无法使用",
     "MEMBER_DISCOUNT_MISMATCH": "您的会员折扣已变化，请返回确认最新价格后再提交订单。",
-    "REFERRAL_CODE_NOT_FOUND": "推广码无效或已失效。",
-    "REFERRAL_SELF_BIND": "不能使用自己的推广码。",
     "AGENT_APPLICATION_PENDING": "您已提交代理申请，正在等待审核，请勿重复申请。",
     "AGENT_ALREADY_ACTIVE": "您已经是该商户的代理，无需重复申请。",
-    "AGENT_TIER_CANNOT_RECRUIT": "二级代理不能再发展下级代理。",
     "GROWTH_EMAIL_NOT_VERIFIED": "请先验证邮箱后再继续。",
     "AGENT_NOT_FOUND": "找不到该代理。"
   },
-  "points": {
-    "title": "我的积分",
-    "balance": "当前积分",
-    "hint": "积分由本商城发放与管理，消费累计与抵扣即将开放",
-    "historyTitle": "积分明细",
-    "balanceAfter": "余额 {n}",
-    "empty": "还没有积分记录",
-    "emptyDesc": "本商城发放的积分会显示在这里",
-    "bizType": {
-      "manual_adjust": "商家调整"
+  "member": {
+    "title": "我的会员",
+    "noLevel": "暂无等级",
+    "rollingSpend": "近 12 个月消费",
+    "discount": "{zhe} 折",
+    "noDiscount": "无折扣",
+    "nextGap": "再消费 {amount} 即可升级到「{name}」",
+    "topLevel": "已是最高等级",
+    "nextReview": "下次等级复核：{date}",
+    "levelsTitle": "等级与权益",
+    "current": "当前",
+    "threshold": "近 12 个月消费满 {amount}",
+    "thresholdZero": "注册即享",
+    "rulesTitle": "等级规则",
+    "rules": {
+      "rolling": "等级按您近 12 个月（滚动 365 天）在本商家（旗下全部商城）的实付消费额（美元计）计算",
+      "upgrade": "消费额达到更高等级门槛时立即升级，折扣下单即享",
+      "review": "每季度首日复核一次，近 12 个月消费额未达当前等级门槛的，调整为达标的等级",
+      "refund": "发生退款导致近 12 个月消费额低于当前等级门槛时，等级立即回退",
+      "scope": "会员折扣在本商家旗下全部商城通用，先享会员折扣再叠加优惠券"
+    },
+    "logsTitle": "等级变动记录",
+    "logsEmpty": "还没有等级变动记录",
+    "reason": {
+      "spend_upgrade": "消费升级",
+      "refund_rollback": "退款回退",
+      "quarterly_review": "季度复核",
+      "manual": "商家调整",
+      "level_deleted": "等级调整",
+      "config_upgrade": "升级"
     }
+  },
+  "growth": {
+    "shareLink": "我的推广链接",
+    "pendingAmount": "待结算",
+    "creditedAmount": "已入账",
+    "balanceNote": "佣金入账后自动转入商城余额，可直接用于购物。",
+    "commissionsTitle": "佣金明细",
+    "listEmpty": "暂无佣金记录",
+    "matureAt": "预计 {date} 入账",
+    "creditedAt": "{date} 已入账",
+    "base": "订单实付 {amount}",
+    "status": {
+      "pending": "待结算",
+      "maturing": "结算中",
+      "held": "冻结中",
+      "crediting": "入账中",
+      "credited": "已入账",
+      "cancelled": "已作废"
+    },
+    "kind": {
+      "distribution": "分销佣金",
+      "agent_direct": "直推佣金",
+      "agent_override": "间推佣金",
+      "agent_recruit": "发展奖励"
+    }
+  },
+  "distribution": {
+    "title": "分销中心",
+    "rate": "按订单实付的 {rate}% 计佣",
+    "fixed": "每件商品佣金 {amount}",
+    "endsAt": "活动截止：{date}",
+    "shareHint": "好友通过链接进入本商城并下单，订单完成后你即可获得佣金。",
+    "agentNotice": "你已是代理，佣金按代理计算。",
+    "gotoAgent": "去代理中心",
+    "noActivity": "当前没有进行中的分销活动，敬请期待"
+  },
+  "agent": {
+    "applyTitle": "成为代理",
+    "centerTitle": "代理中心",
+    "tier1": "一级代理",
+    "tier2": "二级代理",
+    "status": {
+      "active": "正常",
+      "frozen": "已冻结",
+      "terminated": "已终止"
+    },
+    "customerCount": "名下客户",
+    "frozenNotice": "你的代理资格已被商家冻结，冻结期间产生的佣金暂缓结算。如有疑问请联系商家客服。",
+    "inviteLink": "邀请链接",
+    "inviteHint": "客户通过链接进入本商城后与你绑定，之后的订单为你带来佣金。",
+    "recruitLink": "招募链接",
+    "recruitHint": "通过此链接申请并获批的代理将成为你的二级代理。",
+    "tabCommissions": "佣金明细",
+    "tabOrders": "代理订单",
+    "tabTeam": "我的团队",
+    "joinedAt": "{date} 加入",
+    "overrideAmount": "间推佣金",
+    "teamEmpty": "还没有团队成员",
+    "introTitle": "推广本商城商品，赚取佣金",
+    "intro": {
+      "commission": "客户通过你的邀请链接进入本商城后与你绑定，其订单为你带来佣金",
+      "settle": "佣金在订单完成并过结算期后转入商城余额，可直接用于购物；结算期内发生退款的，佣金相应调整",
+      "review": "提交申请后由商家审核，申请前请先完成邮箱验证"
+    },
+    "pendingTitle": "申请审核中",
+    "submittedAt": "提交于 {date}，请耐心等待商家审核",
+    "rejectedTitle": "申请未通过",
+    "rejectReason": "原因：{reason}",
+    "reapplyHint": "你可以修改后重新提交申请。",
+    "emailNotVerified": "申请代理前请先完成邮箱验证。",
+    "gotoVerifyEmail": "去验证邮箱",
+    "recruitCode": "招募码（选填）",
+    "recruitCodePlaceholder": "一级代理提供的招募码",
+    "remark": "申请说明（选填）",
+    "remarkPlaceholder": "简单介绍你的推广渠道或经验",
+    "submit": "提交申请",
+    "applySubmitted": "申请已提交，请等待商家审核"
   },
   "grantClaim": {
     "title": "送你一份福利",
@@ -1565,5 +1666,58 @@
     "secret": "卡密",
     "copyAll": "复制全部",
     "dialogDesc": "卡密默认隐藏，验证登录密码后显示 60 秒"
+  },
+  "invite": {
+    "title": "邀请有礼",
+    "endsAt": "活动截止：{date}",
+    "side": {
+      "inviter": "你可获得",
+      "invitee": "好友可获得"
+    },
+    "reward": {
+      "balance": "{amount} 商城余额",
+      "coupon": "优惠券",
+      "none": "本活动无此项奖励"
+    },
+    "minSpend": "满 {amount} 可用",
+    "when": {
+      "onRegister": "好友注册并验证邮箱后立即发放",
+      "afterFirstOrder": "好友首个合格订单完成 {days} 天后发放（期间退款则不发）"
+    },
+    "cond": {
+      "minAmount": "好友订单实付不低于 {amount}",
+      "nonBalance": "需使用余额以外的方式支付",
+      "sep": "；"
+    },
+    "condition": "合格订单：{text}",
+    "rules": "仅限新注册用户；不能邀请自己；双方邮箱验证后才发放奖励；活动结束前好友仍无合格订单则不发。余额奖励直接转入商城余额，可用于购物。",
+    "noActivity": "当前商城没有进行中的邀请活动，敬请期待",
+    "shareLink": "我的邀请链接",
+    "shareHint": "好友通过链接注册本商城即算你邀请成功。",
+    "scanHint": "扫码打开邀请链接",
+    "stats": {
+      "invited": "已邀请",
+      "rewarded": "已发奖",
+      "amount": "已到账奖励"
+    },
+    "balanceNote": "已到账奖励只统计余额奖励；优惠券奖励请在「优惠券」中查看。",
+    "recordsTitle": "我邀请的好友",
+    "recordsEmpty": "还没有邀请记录，快去分享吧",
+    "anonymous": "好友",
+    "registeredAt": "{date} 注册",
+    "status": {
+      "registered": "已注册",
+      "first_paid": "已下首单",
+      "cooling": "等待发放",
+      "rewarded": "已发奖",
+      "risk_hold": "审核中",
+      "voided": "未达成"
+    },
+    "rewardStatus": {
+      "pending": "待发放",
+      "issuing": "发放中",
+      "issued": "已发放",
+      "voided": "已作废"
+    }
   }
 }

@@ -620,6 +620,7 @@
     "priceDetailTitle": "Fee Breakdown",
     "productTotal": "Product Total",
     "couponDiscount": "Coupon Discount",
+    "memberDiscount": "Member discount",
     "payableAmount": "Amount Paid",
     "paidAmount": "Charged in payment currency",
     "payCountdown": "Pay within {time}",
@@ -660,6 +661,7 @@
     "noCouponAvailable": "No coupons available ›",
     "feeDetailTitle": "Cost Details",
     "productTotal": "Product Total",
+    "memberDiscount": "Member discount",
     "couponDiscount": "Coupon Discount",
     "payableAmount": "Payable Amount",
     "orderRemarkTitle": "Order Remark",
@@ -766,6 +768,8 @@
     "typeConsume": "Consume",
     "typeRefund": "Refund",
     "typeGrantReceive": "Company gift",
+    "typeCommission": "Referral commission",
+    "typeInviteReward": "Invite reward",
     "payAmount": "Pay Amount",
     "fxRate": "Exchange Rate",
     "minAmountTip": "Minimum {amount}",
@@ -1098,8 +1102,8 @@
     "dangerZone": "Danger Zone",
     "addReceiving": "Add Account",
     "editReceivingModalTitle": "Edit Delivery Account",
-    "myPoints": "My points",
-    "pointsBalance": "{count} points"
+    "myMember": "Membership",
+    "myMemberSub": "See your level, discount and progress"
   },
   "auth": {
     "loginTitle": "Welcome Back",
@@ -1137,7 +1141,10 @@
     "recharge": "Top up",
     "guest": "Guest",
     "loginHint": "Sign in to see orders and balance",
-    "points": "My points",
+    "member": "Membership",
+    "invite": "Invite friends",
+    "distribution": "Distribution",
+    "agent": "Agent center",
     "entitlements": "My benefits"
   },
   "install": {
@@ -1398,25 +1405,119 @@
     "ENTITLEMENT_ALREADY_USED": "This benefit has already been used",
     "ENTITLEMENT_EXPIRED": "This benefit has expired",
     "MEMBER_DISCOUNT_MISMATCH": "Your member discount has changed. Please review the latest price and submit the order again.",
-    "REFERRAL_CODE_NOT_FOUND": "This referral code is invalid or no longer active.",
-    "REFERRAL_SELF_BIND": "You cannot use your own referral code.",
     "AGENT_APPLICATION_PENDING": "You already have an agent application under review. Please wait for the result.",
     "AGENT_ALREADY_ACTIVE": "You are already an agent of this merchant.",
-    "AGENT_TIER_CANNOT_RECRUIT": "Second-tier agents cannot recruit sub-agents.",
     "GROWTH_EMAIL_NOT_VERIFIED": "Please verify your email address before continuing.",
     "AGENT_NOT_FOUND": "Agent not found."
   },
-  "points": {
-    "title": "My points",
-    "balance": "Points balance",
-    "hint": "Points are issued and managed by this store; earning on purchases and redemption are coming soon",
-    "historyTitle": "Points history",
-    "balanceAfter": "Balance {n}",
-    "empty": "No points activity yet",
-    "emptyDesc": "Points issued by this store will show up here",
-    "bizType": {
-      "manual_adjust": "Adjusted by store"
+  "member": {
+    "title": "Membership",
+    "noLevel": "No level yet",
+    "rollingSpend": "Spent in the last 12 months",
+    "discount": "{pct}% off",
+    "noDiscount": "No discount",
+    "nextGap": "Spend {amount} more to reach {name}",
+    "topLevel": "You're at the highest level",
+    "nextReview": "Next level review: {date}",
+    "levelsTitle": "Levels & benefits",
+    "current": "Current",
+    "threshold": "Spend {amount} in 12 months",
+    "thresholdZero": "On sign-up",
+    "rulesTitle": "How levels work",
+    "rules": {
+      "rolling": "Your level is based on what you actually paid with this seller (across all of its stores) over the last 12 months (rolling 365 days), counted in USD",
+      "upgrade": "You move up as soon as your spend reaches a higher level, and the discount applies to your next order",
+      "review": "Levels are reviewed on the first day of each quarter; if your 12-month spend is below your current level, you move to the level you qualify for",
+      "refund": "If a refund brings your 12-month spend below your current level, your level drops right away",
+      "scope": "Your member discount works in all of this seller's stores and applies before coupons"
+    },
+    "logsTitle": "Level history",
+    "logsEmpty": "No level changes yet",
+    "reason": {
+      "spend_upgrade": "Upgrade",
+      "refund_rollback": "Refund rollback",
+      "quarterly_review": "Quarterly review",
+      "manual": "Adjusted by store",
+      "level_deleted": "Level change",
+      "config_upgrade": "Upgrade"
     }
+  },
+  "growth": {
+    "shareLink": "My referral link",
+    "pendingAmount": "Pending",
+    "creditedAmount": "Credited",
+    "balanceNote": "Credited commission goes to your store balance and can be spent on purchases.",
+    "commissionsTitle": "Commissions",
+    "listEmpty": "No commissions yet",
+    "matureAt": "Expected to be credited on {date}",
+    "creditedAt": "Credited on {date}",
+    "base": "Order paid {amount}",
+    "status": {
+      "pending": "Pending",
+      "maturing": "Settling",
+      "held": "On hold",
+      "crediting": "Crediting",
+      "credited": "Credited",
+      "cancelled": "Voided"
+    },
+    "kind": {
+      "distribution": "Referral commission",
+      "agent_direct": "Direct commission",
+      "agent_override": "Team commission",
+      "agent_recruit": "Recruiting bonus"
+    }
+  },
+  "distribution": {
+    "title": "Referral program",
+    "rate": "{rate}% of the amount paid",
+    "fixed": "{amount} commission per item",
+    "endsAt": "Ends {date}",
+    "shareHint": "When friends shop in this store through your link, you earn a commission once their order is completed.",
+    "agentNotice": "You're an agent, so your commission is calculated under the agent program.",
+    "gotoAgent": "Agent center",
+    "noActivity": "No referral campaign is running right now. Check back soon."
+  },
+  "agent": {
+    "applyTitle": "Become an agent",
+    "centerTitle": "Agent center",
+    "tier1": "Tier 1 agent",
+    "tier2": "Tier 2 agent",
+    "status": {
+      "active": "Active",
+      "frozen": "Frozen",
+      "terminated": "Terminated"
+    },
+    "customerCount": "Customers",
+    "frozenNotice": "Your agent status has been frozen by the seller. Commissions earned while frozen are on hold. Contact the seller if you have questions.",
+    "inviteLink": "Invite link",
+    "inviteHint": "Customers who enter this store through your link are linked to you, and their orders earn you commission.",
+    "recruitLink": "Recruiting link",
+    "recruitHint": "Agents who apply through this link and are approved join your team as tier 2 agents.",
+    "tabCommissions": "Commissions",
+    "tabOrders": "Agent orders",
+    "tabTeam": "My team",
+    "joinedAt": "Joined {date}",
+    "overrideAmount": "Team commission",
+    "teamEmpty": "No team members yet",
+    "introTitle": "Promote this store and earn commission",
+    "intro": {
+      "commission": "Customers who enter this store through your invite link are linked to you, and their orders earn you commission",
+      "settle": "Commission goes to your store balance after the order is completed and the settlement period ends, and can be spent on purchases. Refunds during the settlement period adjust the commission",
+      "review": "The seller reviews each application. Please verify your email before applying"
+    },
+    "pendingTitle": "Application under review",
+    "submittedAt": "Submitted {date}. The seller will review it soon",
+    "rejectedTitle": "Application not approved",
+    "rejectReason": "Reason: {reason}",
+    "reapplyHint": "You can update your details and apply again.",
+    "emailNotVerified": "Please verify your email before applying.",
+    "gotoVerifyEmail": "Verify email",
+    "recruitCode": "Recruiting code (optional)",
+    "recruitCodePlaceholder": "Code from a tier 1 agent",
+    "remark": "About you (optional)",
+    "remarkPlaceholder": "Briefly describe how you plan to promote",
+    "submit": "Submit application",
+    "applySubmitted": "Application submitted. Please wait for the seller to review it"
   },
   "grantClaim": {
     "title": "A gift for you",
@@ -1565,5 +1666,58 @@
     "secret": "Code",
     "copyAll": "Copy all",
     "dialogDesc": "Codes are hidden by default and shown for 60 seconds after password verification"
+  },
+  "invite": {
+    "title": "Invite friends",
+    "endsAt": "Ends {date}",
+    "side": {
+      "inviter": "You get",
+      "invitee": "Your friend gets"
+    },
+    "reward": {
+      "balance": "{amount} store balance",
+      "coupon": "Coupon",
+      "none": "No reward on this side"
+    },
+    "minSpend": "min. spend {amount}",
+    "when": {
+      "onRegister": "Granted right after your friend signs up and verifies their email",
+      "afterFirstOrder": "Paid after your friend's first qualifying order is completed and a {days}-day cooldown passes (not paid if refunded)"
+    },
+    "cond": {
+      "minAmount": "at least {amount} paid",
+      "nonBalance": "not paid with balance",
+      "sep": "; "
+    },
+    "condition": "Qualifying order: {text}",
+    "rules": "New sign-ups only; you can't invite yourself; rewards are granted once both emails are verified; no reward if your friend has no qualifying order before the campaign ends. Balance rewards go straight to your store balance for shopping.",
+    "noActivity": "No referral campaign is running in this store right now. Stay tuned",
+    "shareLink": "My invite link",
+    "shareHint": "When a friend signs up to this store through your link, the invite counts for you.",
+    "scanHint": "Scan to open the invite link",
+    "stats": {
+      "invited": "Invited",
+      "rewarded": "Rewarded",
+      "amount": "Rewards received"
+    },
+    "balanceNote": "Rewards received only include balance rewards; find coupon rewards under Coupons.",
+    "recordsTitle": "Friends I invited",
+    "recordsEmpty": "No invites yet. Share your link to get started",
+    "anonymous": "Friend",
+    "registeredAt": "Signed up {date}",
+    "status": {
+      "registered": "Signed up",
+      "first_paid": "First order placed",
+      "cooling": "Reward pending",
+      "rewarded": "Rewarded",
+      "risk_hold": "Under review",
+      "voided": "Not qualified"
+    },
+    "rewardStatus": {
+      "pending": "Pending",
+      "issuing": "Paying out",
+      "issued": "Paid",
+      "voided": "Voided"
+    }
   }
 }

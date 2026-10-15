@@ -297,6 +297,16 @@
                 )
               }}</span>
             </div>
+            <div v-if="memberDiscountMinor > 0" class="flex justify-between">
+              <span class="text-n56">{{
+                $t("orderDetail.memberDiscount")
+              }}</span>
+              <span class="font-semibold tabular-nums text-green"
+                >-{{
+                  formatMoney(memberDiscountMinor, orderDetail.brief.totalCurrency)
+                }}</span
+              >
+            </div>
             <div v-if="discountMinor > 0" class="flex justify-between">
               <span class="text-n56">{{
                 $t("orderDetail.couponDiscount")
@@ -677,7 +687,7 @@ const props = defineProps<{ vm: OrderDetailPageVM }>()
 const {
   orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
-  isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, payableMinor, productTotalMinor, showPaidRow,
+  isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
   statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
   shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

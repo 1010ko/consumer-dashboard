@@ -44,7 +44,10 @@
         <SidebarItem :to="storeContext.path('/favorites')" icon="i-lucide-heart" :label="$t('nav.favorites')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/history')" icon="i-lucide-footprints" :label="$t('nav.history')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/coupons')" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" />
-        <SidebarItem :to="storeContext.path('/points')" icon="i-lucide-coins" :label="$t('nav.points')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/member')" icon="i-lucide-crown" :label="$t('nav.member')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/invite')" icon="i-lucide-gift" :label="$t('nav.invite')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/distribution')" icon="i-lucide-share-2" :label="$t('nav.distribution')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/agent')" icon="i-lucide-users" :label="$t('nav.agent')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/balance')" icon="i-lucide-wallet" :label="$t('nav.balance')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/after-sale')" icon="i-lucide-shield-check" :label="$t('nav.afterSale')" :compact="isCompact" />
       </SidebarGroup>

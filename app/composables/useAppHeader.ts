@@ -83,7 +83,7 @@ export function useAppHeader() {
     { label: t('nav.history'), icon: 'i-lucide-footprints', onSelect: () => navigateTo(storeContext.path('/history')) },
     { label: t('nav.balance'), icon: 'i-lucide-wallet', onSelect: () => navigateTo(storeContext.path('/balance')) },
     { label: t('nav.coupons'), icon: 'i-lucide-ticket-percent', onSelect: () => navigateTo(storeContext.path('/coupons')) },
-    { label: t('nav.points'), icon: 'i-lucide-coins', onSelect: () => navigateTo(storeContext.path('/points')) },
+    { label: t('nav.member'), icon: 'i-lucide-crown', onSelect: () => navigateTo(storeContext.path('/member')) },
   ], [
     { label: t('header.logout'), icon: 'i-lucide-log-out', class: 'text-red-hover data-highlighted:bg-red-16', onSelect: handleLogout },
   ]])

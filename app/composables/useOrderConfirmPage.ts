@@ -182,11 +182,14 @@ export function useOrderConfirmPage() {
     return items.value.reduce((sum, i) => sum + i.priceAmount * i.quantity, 0)
   })
 
+  /** 会员折扣（C8）：先于券计算；展示顺序 小计 → 会员折扣 → 优惠券 → 应付 */
+  const memberDiscount = computed(() => Number(previewResult.value?.memberDiscountAmount || 0))
+
   const couponDiscount = computed(() => Number(previewResult.value?.discountAmount || 0))
 
   const finalTotal = computed(() => {
     if (previewResult.value?.payableAmount) return Number(previewResult.value.payableAmount)
-    return Math.max(0, subtotal.value - couponDiscount.value)
+    return Math.max(0, subtotal.value - memberDiscount.value - couponDiscount.value)
   })
 
   const payAmountDisplay = computed(() => {
@@ -532,6 +535,12 @@ export function useOrderConfirmPage() {
         toast.add({ title: t('orderDetail.payInitFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
       }
     } catch (err: any) {
+      // 预览后会员等级 / 折扣变了：重新预览让用户看到最新应付，再自行提交
+      if (err?.reason === 'MEMBER_DISCOUNT_MISMATCH') {
+        toast.add({ title: err.message, color: 'warning', icon: 'i-lucide-triangle-alert' })
+        await triggerPreviewCheckout()
+        return
+      }
       toast.add({ title: t('orderConfirm.createOrderFailed'), description: err.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
     } finally {
       submitting.value = false
@@ -578,7 +587,7 @@ export function useOrderConfirmPage() {
     loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
     selectedPayment, userBalance, paymentMethods, previewError,
-    subtotal, couponDiscount, finalTotal, payAmountDisplay, fxNote,
+    subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, fxNote,
     fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
     onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
     loadData, handleConfirmPay,

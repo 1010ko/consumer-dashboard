@@ -1,4 +1,5 @@
 import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
+import type { MyMemberReply } from '~/generated/api/consumer_growth.pb'
 import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
 import { formatDateTime, formatMoney } from '~/utils/money'
@@ -125,7 +126,7 @@ export function useProfilePage() {
     { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
     { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo(storeContext.path('/favorites')) },
     { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo(storeContext.path('/history')) },
-    { icon: 'i-lucide-coins', label: t('profile.myPoints'), sub: t('profile.pointsBalance', { count: pointsBalance.value }), action: () => navigateTo(storeContext.path('/points')) },
+    { icon: 'i-lucide-crown', label: t('profile.myMember'), sub: memberLevelName.value || t('profile.myMemberSub'), action: () => navigateTo(storeContext.path('/member')) },
   ])
 
   const toggleSettings = computed(() => [
@@ -161,7 +162,8 @@ export function useProfilePage() {
 
   const favoritesCount = ref(0)
   const browseHistoryCount = ref(0)
-  const pointsBalance = ref(0)
+  /** 本商户会员等级名（GET /v1/consumer/member）；无等级为空，徽标不显示 */
+  const memberLevelName = ref('')
   const recentHistoryItems = ref<BrowseHistoryItem[]>([])
 
   function formatHistoryPrice(amount?: string | number, currency = 'USD') {
@@ -215,8 +217,8 @@ export function useProfilePage() {
         }
       } catch {}
       try {
-        const pointsRes = await get<{ balance?: string }>('/v1/consumer/points', { page: 1, pageSize: 1 }).catch(() => null)
-        if (pointsRes) pointsBalance.value = Number(pointsRes.balance ?? 0)
+        const memberRes = await get<MyMemberReply>('/v1/consumer/member').catch(() => null)
+        memberLevelName.value = memberRes?.level?.name || ''
       } catch {}
       if (p.settings) {
         if (p.settings.language) settingsForm.language = normalizeLocale(p.settings.language)
@@ -580,7 +582,7 @@ export function useProfilePage() {
     changePayPwdLoading, phoneCodeCooldown, emailCodeCooldown, userPhone, userEmail, displayName,
     avatarInitial, maskedPhone, maskedEmail, stats, serviceItems, toggleSettings, txFilters, changePwdForm,
     setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm,
-    txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
+    txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems, memberLevelName,
     formatHistoryPrice, formatRelativeTime, fetchData, switchTxFilter,
     submitChangePassword, submitSetPayPassword,
     submitChangePayPassword, sendPhoneSmsCode, submitBindPhone, sendEmailVerifyCode, submitBindEmail,

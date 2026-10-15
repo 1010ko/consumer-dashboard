@@ -275,6 +275,7 @@ import { clearVerifyReturn, saveVerifyReturn } from '~/utils/verify-return'
 const { t } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
+const referral = useReferral()
 const router = useRouter()
 const route = useRoute()
 const storeContext = useStoreContext()
@@ -371,6 +372,7 @@ async function handleLogin() {
     })
     if (res.token) {
       authStore.setToken(res.token)
+      referral.bindPending()
     }
     clearVerifyReturn()
 
@@ -439,6 +441,7 @@ async function handleRegister() {
     })
     if (res.token) {
       authStore.setToken(res.token)
+      referral.bindPending()
       try {
         const me = await authApi.getMe()
         authStore.setUser(me)
