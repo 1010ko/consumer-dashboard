@@ -62,6 +62,7 @@ export type Empty = Record<string, never>
  */
 export function useAuthApi() {
   const { post, get, put, del } = useApi()
+  const ads = useAdTracking()
 
   /**
    * 账号密码登录
@@ -75,8 +76,12 @@ export function useAuthApi() {
    * 邮箱注册（注册后发激活链接邮件，激活前不可登录）
    * rpc Register (RegisterRequest) returns (RegisterReply)
    */
-  function register(payload: RegisterRequest): Promise<RegisterReply> {
-    return post<RegisterReply>('/v1/consumer/auth/register', payload)
+  async function register(payload: RegisterRequest): Promise<RegisterReply> {
+    // 投放归因（M1）：带上本商城的首触点；注册成功后上报像素注册事件（eventID 与服务端回传一致）
+    const body: RegisterRequest & { adTouchId?: string } = { ...payload, adTouchId: ads.currentTouchId() || undefined }
+    const reply = await post<RegisterReply>('/v1/consumer/auth/register', body)
+    if (reply?.userId) ads.track('register', { eventId: `register_${reply.userId}` })
+    return reply
   }
 
   /**

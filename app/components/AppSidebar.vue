@@ -40,6 +40,7 @@
       <!-- Account -->
       <SidebarGroup id="account" :to="storeContext.path('/profile')" icon="i-lucide-user" :label="$t('nav.account')" :compact="isCompact" :group-index="2">
         <SidebarItem :to="storeContext.path('/orders')" icon="i-lucide-receipt-text" :label="$t('nav.orders')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/entitlements')" icon="i-lucide-gift" :label="$t('nav.entitlements')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/favorites')" icon="i-lucide-heart" :label="$t('nav.favorites')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/history')" icon="i-lucide-footprints" :label="$t('nav.history')" :compact="isCompact" />
         <SidebarItem :to="storeContext.path('/coupons')" icon="i-lucide-ticket-percent" :label="$t('nav.coupons')" :compact="isCompact" />

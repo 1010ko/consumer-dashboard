@@ -348,82 +348,6 @@
 
     <!-- ==================== MODALS ==================== -->
 
-    <!-- Redeem management -->
-    <UModal v-model:open="showRedeemModal" :title="$t('profile.redeemModalTitle')" :description="$t('profile.redeemDesc')">
-      <template #body>
-        <div class="flex flex-col gap-4">
-          <div class="flex gap-2">
-            <input
-              v-model="redeemCode"
-              type="text"
-              class="field field--sm flex-1"
-              :placeholder="$t('profile.redeemPlaceholder')"
-              @keyup.enter="submitRedeemCode"
-            />
-            <button class="btn btn--filled btn--md shrink-0" :disabled="redeemSubmitting || !redeemCode.trim()" @click="submitRedeemCode">
-              <UIcon v-if="redeemSubmitting" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-              {{ $t('profile.redeemBtn') }}
-            </button>
-          </div>
-
-          <div class="tabs w-full">
-            <button class="tab flex-1" :class="{ 'tab--active': redeemTab === 'available' }" @click="redeemTab = 'available'">
-              {{ $t('profile.redeemAvailableTab', { count: redeemAvailableList.length }) }}
-            </button>
-            <button class="tab flex-1" :class="{ 'tab--active': redeemTab === 'history' }" @click="redeemTab = 'history'">
-              {{ $t('profile.redeemHistoryTab') }}
-            </button>
-          </div>
-
-          <div v-if="redeemLoading" class="flex flex-col gap-2">
-            <div v-for="i in 3" :key="i" class="skeleton h-16 rounded-xl" />
-          </div>
-
-          <div v-else-if="redeemTab === 'available'" class="flex max-h-72 flex-col gap-2 overflow-y-auto">
-            <div v-for="item in redeemAvailableList" :key="item.id" class="surface flex items-center gap-3 p-3">
-              <img v-if="item.coverUrl" :src="item.coverUrl" :alt="item.productName" class="h-10 w-10 shrink-0 rounded-xl object-cover" />
-              <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n12 text-fg">
-                <UIcon name="i-lucide-gift" class="size-5" />
-              </span>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                  <span class="truncate text-sm font-bold text-fg">{{ item.productName }}</span>
-                  <span class="badge shrink-0" :class="entitlementStatusBadge(item.status)">{{ $te(`entitlement.status.${item.status}`) ? $t(`entitlement.status.${item.status}`) : $t('entitlement.status.unknown') }}</span>
-                </div>
-                <div class="truncate text-xs text-n56">
-                  {{ item.enterpriseName }} · {{ $t('entitlement.remainingDays', { n: item.remainingDays }) }}
-                </div>
-              </div>
-              <button class="btn btn--tonal btn--sm shrink-0" @click="openEntitlement(item)">{{ $t('entitlement.viewDetail') }}</button>
-            </div>
-            <div v-if="!redeemAvailableList.length" class="py-8 text-center text-xs font-semibold text-n56">{{ $t('profile.noRedeemAvailable') }}</div>
-          </div>
-
-          <div v-else class="max-h-72 overflow-y-auto">
-            <table v-if="redeemHistoryList.length" class="w-full text-left text-xs">
-              <thead class="text-n56">
-                <tr>
-                  <th class="pb-2 font-bold">{{ $t('profile.redeemTime') }}</th>
-                  <th class="pb-2 font-bold">{{ $t('profile.redeemProduct') }}</th>
-                  <th class="pb-2 text-right font-bold">{{ $t('profile.redeemStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-n8">
-                <tr v-for="h in redeemHistoryList" :key="h.id" class="cursor-pointer" @click="openEntitlement(h)">
-                  <td class="py-2.5 tabular-nums text-n56">{{ h.status === 'expired' ? $t('profile.redeemExpiredAt', { time: formatDateTime(h.expiresAt) }) : $t('profile.redeemUsedAt', { time: formatDateTime(h.usedAt) }) }}</td>
-                  <td class="py-2.5 font-semibold text-fg">{{ h.productName }}</td>
-                  <td class="py-2.5 text-right">
-                    <span class="badge" :class="entitlementStatusBadge(h.status)">{{ $te(`entitlement.status.${h.status}`) ? $t(`entitlement.status.${h.status}`) : $t('entitlement.status.unknown') }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div v-else class="py-8 text-center text-xs font-semibold text-n56">{{ $t('profile.noRedeemHistory') }}</div>
-          </div>
-        </div>
-      </template>
-    </UModal>
-
     <!-- Transaction history -->
     <UModal v-model:open="showTxHistoryModal" :title="$t('profile.txHistory')" :description="$t('profile.txHistorySub')" :ui="{ content: 'max-w-xl' }">
       <template #body>
@@ -707,20 +631,18 @@
 
 <script setup lang="ts">
 import type { ProfilePageVM } from '~/composables/useProfilePage'
-import { entitlementStatusBadge } from '~/utils/entitlement'
-import { formatDateTime } from '~/utils/money'
 
 const props = defineProps<{ vm: ProfilePageVM }>()
 const {
-  availableLanguages, currentSelectedLangName, profile, loading, error, showRedeemModal,
+  availableLanguages, currentSelectedLangName, profile, loading, error,
   showTxHistoryModal, receivingAccountsLoading, receivingAccountsList, showAddReceivingModal, editingReceivingId,
   addReceivingForm, showChangePwdModal, showSetPayPwdModal, showChangePayPwdModal, showBindPhoneModal,
   showBindEmailModal, hasPaymentPassword, setPayPwdLoading, changePayPwdLoading, phoneCodeCooldown, emailCodeCooldown,
   userPhone, userEmail, displayName, avatarInitial, maskedPhone, maskedEmail, stats, serviceItems, toggleSettings,
-  txFilters, changePwdForm, setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm, redeemCode,
-  redeemSubmitting, redeemLoading, txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
-  formatHistoryPrice, formatRelativeTime, redeemAvailableList, redeemHistoryList, fetchData, switchTxFilter,
-  submitRedeemCode, openEntitlement, submitChangePassword, submitSetPayPassword,
+  txFilters, changePwdForm, setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm,
+  txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
+  formatHistoryPrice, formatRelativeTime, fetchData, switchTxFilter,
+  submitChangePassword, submitSetPayPassword,
   submitChangePayPassword, sendPhoneSmsCode, submitBindPhone, sendEmailVerifyCode, submitBindEmail,
   submitSaveSettings, handleSetDefaultReceivingAccount, handleDeleteReceivingAccount, openAddReceiving,
   openEditReceiving, submitAddReceivingAccount, handleLogout,
@@ -728,6 +650,5 @@ const {
 
 const storeContext = useStoreContext()
 
-const redeemTab = ref<'available' | 'history'>('available')
 const showLogoutConfirm = ref(false)
 </script>

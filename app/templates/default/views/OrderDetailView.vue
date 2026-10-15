@@ -485,7 +485,7 @@
         isCurrentTopup
           ? $t('orderDetail.topupDeliveredDesc')
           : secretRevealed
-            ? (currentSecretData?.masked ? $t('orderDetail.cardSecretMaskedTip') : $t('orderDetail.cardSecretViewTip'))
+            ? (currentSecretData?.masked ? $t('cardSecret.dialogDesc') : $t('orderDetail.cardSecretViewTip'))
             : $t('orderDetail.cardSecretClickToView')
       "
       :ui="{ content: 'max-w-lg' }"
@@ -580,142 +580,17 @@
             </div>
           </div>
 
-          <!-- 2. 兑换链接形态展示卡片 -->
-          <div v-else-if="isCurrentRedeemUrl && secretRevealed" class="flex flex-col gap-2.5">
-            <div
-              v-for="(card, cIdx) in currentCards"
-              :key="cIdx"
-              class="surface relative flex flex-col gap-2 rounded-xl border border-n8/60 p-3.5"
-            >
-              <div class="text-xs font-bold text-n56">
-                {{ $t("orderDetail.redeemUrlDesc") }}
-              </div>
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm">
-                <a
-                  :href="card.cardSecret"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="break-all font-bold text-accent underline select-all hover:text-accent/80"
-                >
-                  {{ card.cardSecret }}
-                </a>
-              </div>
-              <div class="flex gap-2 mt-1">
-                <button
-                  type="button"
-                  class="btn btn--filled btn--sm flex-1 gap-1.5"
-                  @click="openUrlInNewTab(card.cardSecret)"
-                >
-                  <UIcon name="i-lucide-external-link" class="size-3.5" />
-                  {{ $t("orderDetail.openRedeemUrl") }}
-                </button>
-                <button
-                  type="button"
-                  class="btn btn--tonal btn--sm flex-1 gap-1.5"
-                  @click="copyText(card.cardSecret)"
-                >
-                  <UIcon name="i-lucide-copy" class="size-3.5" />
-                  {{ $t("orderDetail.copyRedeemUrl") }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. 卡密已揭晓形态 -->
-          <div
+          <!-- 2. 卡密 / 兑换链接：默认脱敏，「显示」需登录密码二次验证，60 秒后回落（X6） -->
+          <CardSecretPanel
             v-else-if="secretRevealed"
-            class="flex max-h-[60vh] flex-col gap-2.5 overflow-y-auto"
-          >
-            <div
-              v-for="(card, cIdx) in currentCards"
-              :key="cIdx"
-              class="surface relative flex flex-col gap-2 rounded-xl border border-n8/60 p-3.5"
-            >
-              <!-- Card Header (if multiple) -->
-              <div
-                v-if="currentCards.length > 1"
-                class="flex items-center justify-between text-xs font-bold text-n56"
-              >
-                <span>{{ secretItemTitle(cIdx + 1) }}</span>
-                <span v-if="card.expiresAt" class="text-[11px] font-normal tabular-nums text-n40">
-                  {{ formatDateTime(card.expiresAt, false) }}
-                </span>
-              </div>
+            :cards="currentCards"
+            :masked="!!currentSecretData?.masked"
+            :reveal="revealCurrentCards"
+          />
 
-              <!-- Card No (if deliveryForm has cardNo) -->
-              <div
-                v-if="card.cardNo"
-                class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-1.5 font-mono text-xs"
-              >
-                <span class="shrink-0 text-n56">{{ $t("orderDetail.cardNoLabel") }}:</span>
-                <span class="truncate font-semibold text-fg select-all">{{ card.cardNo }}</span>
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--icon size-6 shrink-0 text-n56 hover:text-fg"
-                  :aria-label="$t('common.copy')"
-                  @click="copyText(card.cardNo)"
-                >
-                  <UIcon name="i-lucide-copy" class="size-3.5" />
-                </button>
-              </div>
-
-              <!-- HTTP(S) credentials remain clickable without a dedicated delivery form. -->
-              <div
-                v-if="safeRedeemHref(card.cardSecret)"
-                class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm"
-              >
-                <a
-                  v-if="safeRedeemHref(card.cardSecret)"
-                  :href="safeRedeemHref(card.cardSecret)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="break-all font-bold text-yellow underline"
-                >
-                  {{ card.cardSecret }}
-                </a>
-                <span v-else class="break-all font-bold text-fg select-all">{{ card.cardSecret }}</span>
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--icon size-7 shrink-0 text-n56 hover:text-fg"
-                  :aria-label="$t('common.copy')"
-                  @click="copyText(card.cardSecret)"
-                >
-                  <UIcon name="i-lucide-copy" class="size-4" />
-                </button>
-              </div>
-
-              <!-- Card Secret Key -->
-              <div
-                v-else
-                class="flex items-center justify-between gap-2 rounded-lg bg-n4 px-2.5 py-2 font-mono text-sm"
-              >
-                <span v-if="card.cardNo" class="shrink-0 text-xs text-n56">{{ $t("orderDetail.cardSecretKeyLabel") }}:</span>
-                <span class="break-all font-bold text-fg select-all">{{ card.cardSecret }}</span>
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--icon size-7 shrink-0 text-n56 hover:text-fg"
-                  :aria-label="$t('common.copy')"
-                  @click="copyText(card.cardSecret)"
-                >
-                  <UIcon name="i-lucide-copy" class="size-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4. 未揭晓的卡密形态占位（Masked placeholder if NOT revealed） -->
-          <div v-else class="flex flex-col gap-2">
-            <div
-              class="surface p-5 text-center font-mono text-lg tracking-widest text-n48 select-none"
-            >
-              ••••• - ••••• - •••••
-            </div>
-            <p
-              v-if="activeSecretItem.cardSecretViewStatus !== 'unviewed'"
-              class="text-xs font-semibold text-amber-400/90"
-            >
-              {{ secretMaskedTip }}
-            </p>
+          <!-- 3. 尚未拉到交付物 -->
+          <div v-else class="surface p-5 text-center font-mono text-lg tracking-widest text-n48 select-none">
+            ••••• - ••••• - •••••
           </div>
         </div>
       </template>
@@ -745,17 +620,6 @@
               class="size-4 animate-spin"
             />
             {{ $t("orderDetail.viewCardSecret") }}
-          </button>
-
-          <!-- 复制按钮：多张卡密展示复制全部，单张复制单个 -->
-          <button
-            v-else-if="activeSecretItem && secretRevealed"
-            type="button"
-            class="btn btn--filled btn--md flex-1 gap-1.5"
-            @click="currentCards.length > 1 ? copyAllCards() : copyText(currentCards[0]?.cardSecret || '')"
-          >
-            <UIcon name="i-lucide-copy" class="size-4" />
-            {{ currentCards.length > 1 ? $t("orderDetail.copyAllCards") : $t("common.copy") }}
           </button>
         </template>
       </template>
@@ -812,12 +676,12 @@ import { elementDisplayValue } from '~/utils/order-elements'
 const props = defineProps<{ vm: OrderDetailPageVM }>()
 const {
   orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
-  cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed, secretMaskedTip,
+  cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, payableMinor, productTotalMinor, showPaidRow,
   statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
-  secretItemTitle, safeRedeemHref, shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
-  openUrlInNewTab, afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, copyAllCards,
+  shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
+  afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, revealCurrentCards,
   copyText, handleCancelOrder, handlePayNow, confirmPasswordPay, handleBuyAgain, handleContactCS,
   handleApplyAfterSale, openAfterSaleDetail,
 } = toRefs(props.vm)

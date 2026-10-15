@@ -47,6 +47,7 @@ import type {
 export function useOrderApi() {
   const { get, post } = useApi()
   const storeContext = useStoreContext()
+  const ads = useAdTracking()
 
   /** 我的订单列表（按页签过滤，支持关键词搜索） */
   function listOrders(params?: Partial<ListOrdersRequest>): Promise<ListOrdersReply> {
@@ -55,7 +56,8 @@ export function useOrderApi() {
 
   /** 提交商城订单（金额由服务端重算，不采信前端传值；clientToken 防重复提交） */
   function createOrder(body: StoreCreateOrderRequest): Promise<CreateOrderReply> {
-    return post<CreateOrderReply>(storeContext.apiPath('/orders'), body)
+    // 投放归因（M1）：带上本商城的首触点；没有时服务端回退到该用户的注册归因
+    return post<CreateOrderReply>(storeContext.apiPath('/orders'), { ...body, adTouchId: body.adTouchId || ads.currentTouchId() || undefined })
   }
 
   /** 订单详情（非本人 / 非本商城订单返 ORDER_NOT_FOUND） */
@@ -75,6 +77,14 @@ export function useOrderApi() {
       itemId ? { itemId } : undefined,
     )
   }
+  /** 显示卡密明文（X6）：登录密码二次验证，GET 只给脱敏值。 */
+  function revealCardSecret(orderId: string, itemId: string, password: string): Promise<CardSecretReply> {
+    return post<CardSecretReply>(
+      `/v1/consumer/orders/${encodeURIComponent(orderId)}/card-secret/reveal`,
+      { itemId, password },
+    )
+  }
+
 
   /** 商城结算预览（只读，不落库） */
   function previewCheckout(body: StoreCheckoutRequest): Promise<PreviewCheckoutReply> {
@@ -128,6 +138,7 @@ export function useOrderApi() {
     getOrderDetail,
     cancelOrder,
     getCardSecret,
+    revealCardSecret,
     previewCheckout,
     listCheckoutCountries,
     listPayMethods,

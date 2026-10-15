@@ -49,10 +49,6 @@ export function useOrderDetailPage() {
   const secretDialogOpen = ref(false)
   const activeSecretItem = ref<ConsumerOrderItem | null>(null)
 
-  function getCachedSecretKey(oId: string, itemId: string) {
-    return `card_secrets_${oId}_${itemId || 'single'}`
-  }
-
   const currentSecretData = computed<ItemCardSecretData | null>(() => {
     if (!activeSecretItem.value) return null
     return itemCardSecrets.value[activeSecretItem.value.itemId] || null
@@ -61,20 +57,6 @@ export function useOrderDetailPage() {
   const currentCards = computed<CardSecretItem[]>(() => currentSecretData.value?.cards || [])
 
   const secretRevealed = computed(() => !!currentSecretData.value && currentCards.value.length > 0)
-  const secretMaskedTip = computed(() => t('orderDetail.cardSecretMaskedTip'))
-
-  function secretItemTitle(index: number) {
-    return t('orderDetail.cardSecretItemTitle', { index })
-  }
-
-  function safeRedeemHref(value: string) {
-    try {
-      const url = new URL(value)
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''
-    } catch {
-      return ''
-    }
-  }
 
   // 解析要素快照 JSON
   function parseElementValues(rawJson?: string): Record<string, any> {
@@ -153,13 +135,6 @@ export function useOrderDetailPage() {
 
   function getDeliverableIcon(item: ConsumerOrderItem): string {
     return isTopupDeliverable(item) ? 'i-lucide-package-check' : 'i-lucide-key-round'
-  }
-
-  function openUrlInNewTab(url: string) {
-    if (!url) return
-    if (import.meta.client) {
-      window.open(url, '_blank')
-    }
   }
 
   // Items to render: API items, or a single synthetic row built from the brief
@@ -376,22 +351,6 @@ export function useOrderDetailPage() {
 
   async function openSecretDialog(item: ConsumerOrderItem) {
     activeSecretItem.value = item
-    const oId = orderDetail.value?.brief?.orderId || orderId.value
-    const key = getCachedSecretKey(oId, item.itemId)
-
-    // 内存中没有就从 localStorage 恢复（已查看过的交付物不会因刷新而丢失）
-    if (!itemCardSecrets.value[item.itemId] && import.meta.client) {
-      try {
-        const cached = localStorage.getItem(key)
-        if (cached) {
-          const parsed = JSON.parse(cached)
-          if (parsed) itemCardSecrets.value[item.itemId] = parsed
-        }
-      } catch {
-        // ignore
-      }
-    }
-
     secretDialogOpen.value = true
 
     // 尚未拉取过，或为直充形态，自动静默拉取交付详情
@@ -423,16 +382,8 @@ export function useOrderDetailPage() {
         masked: res.masked,
       }
 
+      // 卡密默认只拿脱敏值（X6），明文由 CardSecretPanel 二次验证后在内存里短暂展示，不落 localStorage。
       itemCardSecrets.value[itemId] = secretData
-
-      // 持久化到 localStorage，避免刷新后无法查看
-      if (import.meta.client) {
-        try {
-          localStorage.setItem(getCachedSecretKey(oId, itemId), JSON.stringify(secretData))
-        } catch {
-          // ignore
-        }
-      }
 
       if (activeSecretItem.value && activeSecretItem.value.itemId === itemId) {
         activeSecretItem.value.cardSecretViewStatus = res.viewStatus || 'viewed'
@@ -446,16 +397,16 @@ export function useOrderDetailPage() {
     }
   }
 
-  function copyAllCards() {
-    if (!currentCards.value.length) return
-    const lines = currentCards.value.map((c, idx) => {
-      const prefix = currentCards.value.length > 1 ? `[${idx + 1}] ` : ''
-      if (c.cardNo) {
-        return `${prefix}${t('orderDetail.cardNoLabel')}: ${c.cardNo}  ${t('orderDetail.cardSecretKeyLabel')}: ${c.cardSecret}`
-      }
-      return `${prefix}${c.cardSecret}`
+  /** 二次验证取当前明细的卡密明文（X6），交给 CardSecretPanel 展示 60 秒。 */
+  function revealCurrentCards(password: string) {
+    const oId = orderDetail.value?.brief?.orderId || orderId.value
+    const itemId = activeSecretItem.value?.itemId || ''
+    return orderApi.revealCardSecret(oId, itemId, password).then((res) => {
+      const cards = res.cards?.length ? res.cards : (res.cardSecret ? [{ cardNo: '', cardSecret: res.cardSecret, expiresAt: '' }] : [])
+      const target = orderDetail.value?.items?.find(i => i.itemId === itemId)
+      if (target) target.cardSecretViewStatus = res.viewStatus || target.cardSecretViewStatus
+      return { cards }
     })
-    copyText(lines.join('\n'), t('orderDetail.allCardsCopied'))
   }
 
   /**
@@ -614,12 +565,12 @@ export function useOrderDetailPage() {
 
   return reactive({
     orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
-    cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed, secretMaskedTip,
+    cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, payableMinor, productTotalMinor, showPaidRow,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
-    secretItemTitle, safeRedeemHref, shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
-    openUrlInNewTab, afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, copyAllCards,
+    shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
+    afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, revealCurrentCards,
     copyText, handleCancelOrder, handlePayNow, confirmPasswordPay, handleBuyAgain, handleContactCS,
     handleApplyAfterSale, openAfterSaleDetail,
   })

@@ -125,6 +125,8 @@ export interface StoreCreateOrderRequest {
   clientToken: string
   /** 选填的另一个通知邮箱；空 = 用账号邮箱 */
   notifyEmail?: string
+  /** 投放首触点 id（M1 归因，可选；缺省时服务端按该用户的注册归因） */
+  adTouchId?: string
 }
 
 export interface StoreMutationReply {

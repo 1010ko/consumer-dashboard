@@ -1,4 +1,4 @@
-import type { MyEntitlementItem, ProfileReply } from '~/generated/api/consumer_bff.pb'
+import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
 import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
 import { formatDateTime, formatMoney } from '~/utils/money'
@@ -33,7 +33,6 @@ export function useProfilePage() {
   const couponApi = useCouponApi()
   const productApi = useProductApi()
   const browseHistoryApi = useBrowseHistoryApi()
-  const entitlementApi = useEntitlementApi()
   const { get } = useApi()
   const router = useRouter()
   const toast = useToast()
@@ -46,7 +45,6 @@ export function useProfilePage() {
   const error = ref('')
 
   // Modals State
-  const showRedeemModal = ref(false)
   const showTxHistoryModal = ref(false)
   const showBalanceModal = ref(false)
 
@@ -122,7 +120,8 @@ export function useProfilePage() {
   ])
 
   const serviceItems = computed(() => [
-    { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: openRedeemModal },
+    // 兑换管理已迁到独立的「使用管理」页（X3），这里只保留入口。
+    { icon: 'i-lucide-gift', label: t('profile.redeemManagement'), sub: t('profile.redeemManagementSub'), action: () => navigateTo(storeContext.path('/entitlements')) },
     { icon: 'i-lucide-history', label: t('profile.txHistory'), sub: t('profile.txHistorySub'), action: openTxHistoryModal },
     { icon: 'i-lucide-heart', label: t('profile.myFavorites'), sub: t('profile.favoritesCount', { count: favoritesCount.value }), action: () => navigateTo(storeContext.path('/favorites')) },
     { icon: 'i-lucide-footprints', label: t('profile.myBrowseHistory'), sub: t('profile.browseHistoryCount', { count: browseHistoryCount.value }), action: () => navigateTo(storeContext.path('/history')) },
@@ -156,9 +155,6 @@ export function useProfilePage() {
   })
 
   // Forms & Tab State
-  const redeemCode = ref('')
-  const redeemSubmitting = ref(false)
-
   const txFilter = ref('all')
   const txLoading = ref(false)
   const txList = ref<any[]>([])
@@ -188,11 +184,6 @@ export function useProfilePage() {
     oldPassword: '',
     newPassword: '',
   })
-
-  // 兑换管理：可使用 = 未使用且未过期；记录 = 已使用 + 已过期
-  const redeemLoading = ref(false)
-  const redeemAvailableList = ref<MyEntitlementItem[]>([])
-  const redeemHistoryList = ref<MyEntitlementItem[]>([])
 
   async function fetchData() {
     loading.value = true
@@ -304,62 +295,6 @@ export function useProfilePage() {
     } finally {
       txLoading.value = false
     }
-  }
-
-  function openRedeemModal() {
-    showRedeemModal.value = true
-    fetchRedeemLists()
-  }
-
-  async function fetchRedeemLists() {
-    redeemLoading.value = true
-    // 按 total 逐页拉全该状态的权益
-    const listAll = async (status: string) => {
-      const items: MyEntitlementItem[] = []
-      for (let page = 1; ; page++) {
-        const res = await entitlementApi.listMyEntitlements({ status, page, pageSize: 100 })
-        const batch = res.items || []
-        items.push(...batch)
-        if (!batch.length || items.length >= Number(res.total || 0)) return items
-      }
-    }
-    try {
-      const [available, used, expired] = await Promise.all([
-        listAll('unused'),
-        listAll('used'),
-        listAll('expired'),
-      ])
-      redeemAvailableList.value = available
-      const recordTime = (e: MyEntitlementItem) => e.usedAt || e.expiresAt || ''
-      redeemHistoryList.value = [...used, ...expired]
-        .sort((a, b) => recordTime(b).localeCompare(recordTime(a)))
-    } catch (err: any) {
-      toast.add({ title: err?.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
-    } finally {
-      redeemLoading.value = false
-    }
-  }
-
-  async function submitRedeemCode() {
-    const code = redeemCode.value.trim()
-    if (!code || redeemSubmitting.value) return
-    redeemSubmitting.value = true
-    try {
-      const res = await entitlementApi.redeemCode(code)
-      toast.add({ title: t('redeem.success'), color: 'success', icon: 'i-lucide-circle-check' })
-      redeemCode.value = ''
-      showRedeemModal.value = false
-      await navigateTo(storeContext.path(`/entitlements/${res.entitlementId}`))
-    } catch (err: any) {
-      toast.add({ title: t('redeem.failed'), description: err?.message || t('common.networkError'), color: 'error', icon: 'i-lucide-circle-x' })
-    } finally {
-      redeemSubmitting.value = false
-    }
-  }
-
-  function openEntitlement(item: MyEntitlementItem) {
-    showRedeemModal.value = false
-    navigateTo(storeContext.path(`/entitlements/${item.id}`))
   }
 
   async function submitChangePassword() {
@@ -638,16 +573,16 @@ export function useProfilePage() {
   })
 
   return reactive({
-    availableLanguages, currentSelectedLangName, profile, loading, error, showRedeemModal,
+    availableLanguages, currentSelectedLangName, profile, loading, error,
     showTxHistoryModal, receivingAccountsLoading, receivingAccountsList,
     showAddReceivingModal, editingReceivingId, addReceivingForm, showChangePwdModal, showSetPayPwdModal,
     showChangePayPwdModal, showBindPhoneModal, showBindEmailModal, hasPaymentPassword, setPayPwdLoading,
     changePayPwdLoading, phoneCodeCooldown, emailCodeCooldown, userPhone, userEmail, displayName,
     avatarInitial, maskedPhone, maskedEmail, stats, serviceItems, toggleSettings, txFilters, changePwdForm,
-    setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm, redeemCode,
-    redeemSubmitting, redeemLoading, txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
-    formatHistoryPrice, formatRelativeTime, redeemAvailableList, redeemHistoryList, fetchData, switchTxFilter,
-    submitRedeemCode, openEntitlement, submitChangePassword, submitSetPayPassword,
+    setPayPwdForm, changePayPwdForm, bindPhoneForm, bindEmailForm, settingsForm,
+    txFilter, txLoading, txList, browseHistoryCount, recentHistoryItems,
+    formatHistoryPrice, formatRelativeTime, fetchData, switchTxFilter,
+    submitChangePassword, submitSetPayPassword,
     submitChangePayPassword, sendPhoneSmsCode, submitBindPhone, sendEmailVerifyCode, submitBindEmail,
     submitSaveSettings, handleSetDefaultReceivingAccount, handleDeleteReceivingAccount, openAddReceiving,
     openEditReceiving, submitAddReceivingAccount, handleLogout,
