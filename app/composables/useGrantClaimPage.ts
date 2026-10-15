@@ -26,13 +26,15 @@ export function useGrantClaimPage() {
   /** 本人状态与内容；null = 未登录（没有登录态或 /me 401） */
   const mine = ref<GrantClaimMine | null>(null)
   const loadFailed = ref(false)
+  const unavailable = ref(false)
   const loadErrorMessage = ref('')
   const loading = ref(true)
   const claiming = ref(false)
 
   /** loading / invalid（缺 token 或查不到）/ error（网络等，可重试）之外按后端状态码折算 */
-  const state = computed<GrantClaimState | 'loading' | 'invalid' | 'error'>(() => {
+  const state = computed<GrantClaimState | 'loading' | 'invalid' | 'error' | 'unavailable'>(() => {
     if (loading.value) return 'loading'
+    if (unavailable.value) return 'unavailable'
     if (loadFailed.value) return 'error'
     if (!view.value) return 'invalid'
     return grantClaimState(view.value, mine.value)
@@ -92,10 +94,12 @@ export function useGrantClaimPage() {
       }
       view.value = res
       mine.value = me
+      unavailable.value = false
     } catch (err: any) {
       if (seq !== loadSeq) return
       view.value = null
       mine.value = null
+      unavailable.value = err?.reason === 'ACTIVITY_UNAVAILABLE'
       // 查不到 token = 链接无效；其余（网络/服务异常）给重试
       if (err?.reason !== 'GRANT_TASK_NOT_FOUND') {
         loadFailed.value = true
@@ -107,7 +111,11 @@ export function useGrantClaimPage() {
   }
 
   /** 登录后留在本页；注册后邮箱验证完回本页（见 utils/verify-return） */
-  const authOpts = () => ({ redirect: route.fullPath, verifyReturn: route.fullPath })
+  const authOpts = () => ({
+    redirect: route.fullPath,
+    verifyReturn: route.fullPath,
+    registration: { grantToken: token.value },
+  })
 
   function login() {
     openLogin(authOpts())

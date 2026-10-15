@@ -1403,6 +1403,7 @@
     "GRANT_TASK_NOT_FOUND": "領取連結無效或已失效",
     "GRANT_QUOTA_CONFLICT": "領取人數較多，請稍後重試",
     "ACTIVITY_NOT_FOUND": "活動不存在或已下線",
+    "ACTIVITY_UNAVAILABLE": "活動暫不可用",
     "GIFT_OPTION_REQUIRED": "請先選擇一份禮品",
     "GIFT_OPTION_SOLD_OUT": "這份禮品已被選完，請換一份",
     "GIFT_OPTION_INVALID": "禮品選項無效，請重新整理後再試",

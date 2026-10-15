@@ -3,7 +3,7 @@
     <!-- 极简顶栏：企业 + 登录状态（不用 <header>：全局首屏样式把 header 固定定位） -->
     <div class="flex items-center gap-3 px-4 py-3">
       <!-- 活动不存在 / 加载失败：没有企业信息，不显示占位 -->
-      <template v-if="state !== 'notFound' && state !== 'error'">
+      <template v-if="state !== 'notFound' && state !== 'error' && state !== 'unavailable'">
         <img v-if="view?.enterpriseLogoUrl" :src="view.enterpriseLogoUrl" alt="" class="size-8 shrink-0 rounded-full object-contain">
         <span v-else class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-16 text-sm font-extrabold text-accent">
           {{ state === 'loading' ? '' : enterpriseInitial }}
@@ -19,6 +19,13 @@
         <div class="skeleton mx-auto h-6 w-48" />
         <div class="skeleton mt-6 h-40 rounded-xl" />
         <div class="skeleton mt-6 h-12 rounded-xl" />
+      </div>
+
+      <div v-else-if="state === 'unavailable'" role="status" class="card flex flex-col items-center px-6 py-12 text-center">
+        <UIcon name="i-lucide-circle-pause" class="size-10 text-n56" />
+        <h1 class="h-section mt-4 text-fg">{{ $t('apiErrors.ACTIVITY_UNAVAILABLE') }}</h1>
+        <button class="btn btn--tonal btn--md mt-6" @click="load()">{{ $t('common.retry') }}</button>
+        <NuxtLink :to="storeContext.path('/')" :target="linkTarget" class="btn btn--tonal btn--md mt-3 no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
       </div>
 
       <div v-else-if="state === 'notFound' || state === 'error'" class="card flex flex-col items-center px-6 py-12 text-center">

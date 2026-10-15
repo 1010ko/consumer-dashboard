@@ -7,6 +7,13 @@
       <div class="skeleton mt-6 h-11 rounded-xl" />
     </div>
 
+    <div v-else-if="state === 'unavailable'" role="status" class="card flex flex-col items-center px-6 py-12 text-center">
+      <UIcon name="i-lucide-circle-pause" class="size-10 text-n56" />
+      <h1 class="h-section mt-4 text-fg">{{ $t('apiErrors.ACTIVITY_UNAVAILABLE') }}</h1>
+      <button class="btn btn--tonal btn--md mt-6" @click="load">{{ $t('common.retry') }}</button>
+      <NuxtLink :to="storeContext.path('/')" class="btn btn--tonal btn--md mt-3 no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
+    </div>
+
     <div v-else-if="state === 'invalid' || state === 'error'" class="card flex flex-col items-center px-6 py-12 text-center">
       <span class="flex h-14 w-14 items-center justify-center rounded-full bg-red-16 text-red-hover">
         <UIcon name="i-lucide-link-2-off" class="size-7" />

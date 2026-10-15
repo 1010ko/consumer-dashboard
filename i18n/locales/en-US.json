@@ -1401,6 +1401,7 @@
     "GRANT_TASK_NOT_FOUND": "This claim link is invalid or no longer valid.",
     "GRANT_QUOTA_CONFLICT": "Too many people are claiming right now. Please try again shortly.",
     "ACTIVITY_NOT_FOUND": "This campaign doesn't exist or is no longer available.",
+    "ACTIVITY_UNAVAILABLE": "Activity temporarily unavailable.",
     "GIFT_OPTION_REQUIRED": "Please choose a gift first.",
     "GIFT_OPTION_SOLD_OUT": "This gift has run out. Please choose another one.",
     "GIFT_OPTION_INVALID": "This gift option is invalid. Please refresh and try again.",

@@ -1401,6 +1401,7 @@
     "GRANT_TASK_NOT_FOUND": "领取链接无效或已失效",
     "GRANT_QUOTA_CONFLICT": "领取人数较多，请稍后重试",
     "ACTIVITY_NOT_FOUND": "活动不存在或已下线",
+    "ACTIVITY_UNAVAILABLE": "活动暂不可用",
     "GIFT_OPTION_REQUIRED": "请先选择一份礼品",
     "GIFT_OPTION_SOLD_OUT": "这份礼品已被选完，请换一份",
     "GIFT_OPTION_INVALID": "礼品选项无效，请刷新后重试",

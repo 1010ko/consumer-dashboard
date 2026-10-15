@@ -1,3 +1,4 @@
+import type { EnterpriseRegistrationContext } from './useAuthModal'
 import type {
   LoginRequest,
   LoginReply,
@@ -77,7 +78,7 @@ export function useAuthApi() {
    * 邮箱注册（注册后发激活链接邮件，激活前不可登录）
    * rpc Register (RegisterRequest) returns (RegisterReply)
    */
-  async function register(payload: RegisterRequest): Promise<RegisterReply> {
+  async function register(payload: RegisterRequest & EnterpriseRegistrationContext): Promise<RegisterReply> {
     // 投放归因（M1）：带上本商城的首触点；注册成功后上报像素注册事件（eventID 与服务端回传一致）
     // 推荐（G1–G3）：带上 cookie 里的推广码与设备标识（复用 M1 访客 id，服务端哈希后用于邀请防刷）
     const body: RegisterRequest & { adTouchId?: string, refCode?: string, deviceId?: string } = {

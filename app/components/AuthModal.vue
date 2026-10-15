@@ -279,7 +279,7 @@ const referral = useReferral()
 const router = useRouter()
 const route = useRoute()
 const storeContext = useStoreContext()
-const { open, tab: activeTab, redirect, verifyReturn, close } = useAuthModal()
+const { open, tab: activeTab, redirect, verifyReturn, enterpriseRegistration, close } = useAuthModal()
 
 // 邮箱验证后回原页面：只在注册时记下（切到注册视图 / 提交注册），登录成功清掉（见 utils/verify-return）
 watch([open, activeTab], ([isOpen, tab]) => {
@@ -438,6 +438,7 @@ async function handleRegister() {
       nickname: regForm.nickname,
       agreementAccepted: regForm.agreementAccepted,
       inviteToken: String(route.query.inviteToken || ''),
+      ...enterpriseRegistration.value,
     })
     if (res.token) {
       authStore.setToken(res.token)

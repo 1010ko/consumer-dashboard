@@ -45,14 +45,16 @@ export function useActivityPage() {
   const mine = ref<ActivityMine | null>(null)
   const loading = ref(true)
   const loadFailed = ref(false)
+  const unavailable = ref(false)
   const loadErrorMessage = ref('')
   const claiming = ref(false)
   /** 本次在页面上领取成功的回执；有它就用它渲染结果 */
   const receipt = ref<ActivityClaimReply | null>(null)
 
   /** loading / notFound（活动不存在或不属于本商城）/ error（网络等，可重试）之外按后端状态折算 */
-  const state = computed<ActivityState | 'loading' | 'notFound' | 'error'>(() => {
+  const state = computed<ActivityState | 'loading' | 'notFound' | 'error' | 'unavailable'>(() => {
     if (loading.value) return 'loading'
+    if (unavailable.value) return 'unavailable'
     if (loadFailed.value) return 'error'
     if (!view.value) return 'notFound'
     return activityState(view.value, mine.value, hasLinkToken.value)
@@ -122,10 +124,12 @@ export function useActivityPage() {
       view.value = res
       mine.value = me
       loadFailed.value = false
+      unavailable.value = false
       resetClaimFlow()
     } catch (err: any) {
       if (seq !== loadSeq) return
-      if (opts.silent) return
+      if (opts.silent && err?.reason !== 'ACTIVITY_UNAVAILABLE') return
+      unavailable.value = err?.reason === 'ACTIVITY_UNAVAILABLE'
       view.value = null
       mine.value = null
       // 活动不存在 = 链接无效；其余（网络/服务异常）给重试
@@ -151,7 +155,11 @@ export function useActivityPage() {
   }
 
   /** 登录后留在本页；注册后邮箱验证完回本页（见 utils/verify-return）。嵌入时不记：验证页在商城顶层，回不到宿主页 */
-  const authOpts = () => ({ redirect: route.fullPath, verifyReturn: embed ? null : route.fullPath })
+  const authOpts = () => ({
+    redirect: route.fullPath,
+    verifyReturn: embed ? null : route.fullPath,
+    registration: { activityPathKey: pathKey, activityCode },
+  })
   const login = () => openLogin(authOpts())
   const register = () => openRegister(authOpts())
   /** 当前账号领不了：退出后重新登录别的账号 */
@@ -174,6 +182,12 @@ export function useActivityPage() {
       postToHost('claimed', { grantType: res.grantType })
       return true
     } catch (err: any) {
+      if (err?.reason === 'ACTIVITY_UNAVAILABLE') {
+        unavailable.value = true
+        view.value = null
+        mine.value = null
+        resetClaimFlow()
+      }
       const soldOut = err?.reason === 'GIFT_OPTION_SOLD_OUT'
       toast.add({
         title: soldOut ? err.message : t('grantClaim.claimFailed'),
