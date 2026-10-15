@@ -29,7 +29,7 @@
         <div v-if="currentTabCoupons.length" class="grid grid-cols-1 gap-4 desk:grid-cols-2">
           <div
             v-for="c in currentTabCoupons"
-            :key="c.couponId || c.code"
+            :key="c.userCouponId || c.couponId || c.code"
             class="group relative flex flex-col tab:flex-row overflow-hidden rounded-md bg-surface-coupon border border-fg/[0.08] transition-all duration-200"
             :class="[
               isAvailable(c)
@@ -95,6 +95,9 @@
                   <span class="inline-flex items-center gap-1 rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-400 border border-blue-500/20">
                     <UIcon name="i-lucide-badge-percent" class="size-2.5" />
                     {{ getScopeLabel(c) }}
+                  </span>
+                  <span v-if="c.source === 'merchant_grant'" class="badge badge--neutral">
+                    {{ $t('coupons.sourceMerchantGrant') }}
                   </span>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import type { CouponItem } from '~/generated/api/consumer_bff.pb'
+import type { ConsumerCoupon } from '~/composables/useCouponApi'
 import { toMajor, formatMoney } from '~/utils/money'
 
 /** 我的优惠券：领券中心 + 三种状态分别取数，面值/门槛/标签文案与后台口径一致。 */
@@ -10,11 +10,11 @@ export function useCouponsPage() {
   const activeTab = ref('available')
   const loading = ref(true)
 
-  const availableList = ref<CouponItem[]>([])
-  const usedList = ref<CouponItem[]>([])
-  const expiredList = ref<CouponItem[]>([])
+  const availableList = ref<ConsumerCoupon[]>([])
+  const usedList = ref<ConsumerCoupon[]>([])
+  const expiredList = ref<ConsumerCoupon[]>([])
   /** 领券中心：本商城可领的券（未领取，无 status） */
-  const claimableList = ref<CouponItem[]>([])
+  const claimableList = ref<ConsumerCoupon[]>([])
   const claimingId = ref('')
 
   const tabs = computed(() => [

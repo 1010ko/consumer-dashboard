@@ -284,6 +284,7 @@
     "addedToFavorites": "已成功加入收藏夾"
   },
   "coupons": {
+    "sourceMerchantGrant": "商家贈送",
     "title": "我的優惠券",
     "tabAvailable": "可使用",
     "tabUsed": "已使用",
