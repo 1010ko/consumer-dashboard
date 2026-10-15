@@ -1396,7 +1396,15 @@
     "REAUTH_PASSWORD_WRONG": "Incorrect password. {remaining_attempts} attempts left.",
     "ENTITLEMENT_USAGE_DISABLED": "Using benefits is not available yet",
     "ENTITLEMENT_ALREADY_USED": "This benefit has already been used",
-    "ENTITLEMENT_EXPIRED": "This benefit has expired"
+    "ENTITLEMENT_EXPIRED": "This benefit has expired",
+    "MEMBER_DISCOUNT_MISMATCH": "Your member discount has changed. Please review the latest price and submit the order again.",
+    "REFERRAL_CODE_NOT_FOUND": "This referral code is invalid or no longer active.",
+    "REFERRAL_SELF_BIND": "You cannot use your own referral code.",
+    "AGENT_APPLICATION_PENDING": "You already have an agent application under review. Please wait for the result.",
+    "AGENT_ALREADY_ACTIVE": "You are already an agent of this merchant.",
+    "AGENT_TIER_CANNOT_RECRUIT": "Second-tier agents cannot recruit sub-agents.",
+    "GROWTH_EMAIL_NOT_VERIFIED": "Please verify your email address before continuing.",
+    "AGENT_NOT_FOUND": "Agent not found."
   },
   "points": {
     "title": "My points",

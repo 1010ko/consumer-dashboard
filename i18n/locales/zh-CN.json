@@ -1396,7 +1396,15 @@
     "REAUTH_PASSWORD_WRONG": "登录密码不正确，还可尝试 {remaining_attempts} 次",
     "ENTITLEMENT_USAGE_DISABLED": "权益使用功能暂未开放",
     "ENTITLEMENT_ALREADY_USED": "该权益已使用，请勿重复提交",
-    "ENTITLEMENT_EXPIRED": "该权益已过期，无法使用"
+    "ENTITLEMENT_EXPIRED": "该权益已过期，无法使用",
+    "MEMBER_DISCOUNT_MISMATCH": "您的会员折扣已变化，请返回确认最新价格后再提交订单。",
+    "REFERRAL_CODE_NOT_FOUND": "推广码无效或已失效。",
+    "REFERRAL_SELF_BIND": "不能使用自己的推广码。",
+    "AGENT_APPLICATION_PENDING": "您已提交代理申请，正在等待审核，请勿重复申请。",
+    "AGENT_ALREADY_ACTIVE": "您已经是该商户的代理，无需重复申请。",
+    "AGENT_TIER_CANNOT_RECRUIT": "二级代理不能再发展下级代理。",
+    "GROWTH_EMAIL_NOT_VERIFIED": "请先验证邮箱后再继续。",
+    "AGENT_NOT_FOUND": "找不到该代理。"
   },
   "points": {
     "title": "我的积分",

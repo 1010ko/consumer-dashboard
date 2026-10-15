@@ -1398,7 +1398,15 @@
     "REAUTH_PASSWORD_WRONG": "登入密碼不正確，還可嘗試 {remaining_attempts} 次",
     "ENTITLEMENT_USAGE_DISABLED": "權益使用功能暫未開放",
     "ENTITLEMENT_ALREADY_USED": "此權益已使用，請勿重複提交",
-    "ENTITLEMENT_EXPIRED": "此權益已過期，無法使用"
+    "ENTITLEMENT_EXPIRED": "此權益已過期，無法使用",
+    "MEMBER_DISCOUNT_MISMATCH": "您的會員折扣已變化，請返回確認最新價格後再提交訂單。",
+    "REFERRAL_CODE_NOT_FOUND": "推廣碼無效或已失效。",
+    "REFERRAL_SELF_BIND": "不能使用自己的推廣碼。",
+    "AGENT_APPLICATION_PENDING": "您已提交代理申請，正在等待審核，請勿重複申請。",
+    "AGENT_ALREADY_ACTIVE": "您已經是該商戶的代理，無需重複申請。",
+    "AGENT_TIER_CANNOT_RECRUIT": "二級代理不能再發展下級代理。",
+    "GROWTH_EMAIL_NOT_VERIFIED": "請先驗證電子郵件後再繼續。",
+    "AGENT_NOT_FOUND": "找不到該代理。"
   },
   "points": {
     "title": "我的積分",
