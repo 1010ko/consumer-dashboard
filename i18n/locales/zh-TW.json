@@ -325,6 +325,9 @@
     "scopeCategory": "指定分類可用"
   },
   "afterSale": {
+    "reviewDueAt": "商家處理截止",
+    "evidenceDeadlineHint": "建議在 {time} 前補充舉證。此提示不單獨關閉溝通或因缺少證據自動駁回；待處理申請仍按既有逾時規則自動同意，退款另行執行。",
+    "eventThresholdApproved": "符合商城免審規則，已同意",
     "title": "申請售後",
     "subTitle": "我們將在 1-3 個工作日內處理您的申請",
     "notice1": "請在訂單完成後 48 小時內發起售後申請",

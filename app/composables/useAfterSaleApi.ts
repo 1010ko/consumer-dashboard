@@ -1,7 +1,7 @@
 import type {
   ListAfterSalesRequest,
   ListAfterSalesReply,
-  AfterSaleReply,
+  AfterSaleReply as GeneratedAfterSaleReply,
   CreateAfterSaleRequest,
   InitiateEvidenceUploadRequest,
   InitiateEvidenceUploadReply,
@@ -10,6 +10,11 @@ import type {
   ListAfterSaleMessagesRequest,
   ListAfterSaleMessagesReply,
 } from '~/generated/api/consumer_bff.pb'
+
+export type AfterSaleReply = GeneratedAfterSaleReply & {
+  reviewDueAt?: string
+  evidenceDueAt?: string
+}
 
 /**
  * 售后相关 API 封装
@@ -86,4 +91,3 @@ export function useAfterSaleApi() {
     listAfterSaleMessages,
   }
 }
-

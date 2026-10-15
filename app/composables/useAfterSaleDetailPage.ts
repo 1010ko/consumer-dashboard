@@ -1,4 +1,5 @@
-import type { AfterSaleMessageReply, AfterSaleReply, AfterSaleTimelineEvent } from '~/generated/api/consumer_bff.pb'
+import type { AfterSaleMessageReply, AfterSaleTimelineEvent } from '~/generated/api/consumer_bff.pb'
+import type { AfterSaleReply } from '~/composables/useAfterSaleApi'
 import {
   AFTER_SALE_OPEN_STATUSES,
   AFTER_SALE_REASON_KEYS,
@@ -11,6 +12,7 @@ const EVENT_KEYS: Record<string, string> = {
   AFTER_SALE_CREATED: 'afterSale.eventCreated',
   AFTER_SALE_APPROVED: 'afterSale.eventApproved',
   AFTER_SALE_AUTO_APPROVED: 'afterSale.eventAutoApproved',
+  AFTER_SALE_THRESHOLD_APPROVED: 'afterSale.eventThresholdApproved',
   AFTER_SALE_REJECTED: 'afterSale.eventRejected',
   AFTER_SALE_REFUNDING: 'afterSale.eventRefunding',
   AFTER_SALE_REFUNDED: 'afterSale.eventRefunded',

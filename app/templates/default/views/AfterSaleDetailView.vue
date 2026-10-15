@@ -38,6 +38,9 @@
             <UIcon name="i-lucide-messages-square" class="size-4 text-accent" />
             <h3 class="h-card text-fg">{{ $t('afterSale.evidenceChat') }}</h3>
           </div>
+          <p v-if="afterSale.evidenceDueAt" class="mb-3 text-sm text-n56">
+            {{ $t('afterSale.evidenceDeadlineHint', { time: formatDateTime(afterSale.evidenceDueAt) }) }}
+          </p>
 
           <div class="flex max-h-[420px] flex-col gap-4 overflow-y-auto rounded-xl border border-n8 bg-n2 p-4">
             <template v-if="messages.length">
@@ -127,6 +130,10 @@
           <div class="flex justify-between gap-3">
             <span class="shrink-0 text-n56">{{ $t('afterSale.appliedAt') }}</span>
             <span class="font-bold tabular-nums text-fg">{{ formatDateTime(afterSale.createdAt) }}</span>
+          </div>
+          <div v-if="afterSale.reviewDueAt" class="flex justify-between gap-3">
+            <span class="shrink-0 text-n56">{{ $t('afterSale.reviewDueAt') }}</span>
+            <span class="font-bold tabular-nums text-fg">{{ formatDateTime(afterSale.reviewDueAt) }}</span>
           </div>
           <div class="flex justify-between gap-3">
             <span class="shrink-0 text-n56">{{ $t('afterSale.refundAmount') }}</span>
