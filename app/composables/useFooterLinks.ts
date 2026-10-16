@@ -7,6 +7,7 @@ export function useFooterLinks() {
   const storeName = computed(() => storeContext.storeName.value)
   const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
   const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || '')
+  const { socials } = useStoreSupport()
   const { supportOpen } = useSidebar()
   const showBusinessModal = ref(false)
   const businessModalType = ref<CooperationType>('supply')
@@ -29,10 +30,10 @@ export function useFooterLinks() {
     {
       title: t('footer.help'),
       links: [
-        { label: t('footer.faq'), to: storeContext.path('/customer-service') },
+        { label: t('footer.faq'), to: storeContext.path('/help') },
         { label: t('footer.orderTracking'), to: storeContext.path('/orders') },
         { label: t('footer.afterSale'), to: storeContext.path('/after-sale') },
-        { label: t('footer.liveChat'), onClick: () => { supportOpen.value = true } },
+        { label: t('help.contact'), onClick: () => { supportOpen.value = true } },
       ],
     },
     {
@@ -53,15 +54,6 @@ export function useFooterLinks() {
       ],
     },
   ])
-
-  const socials = computed(() => Object.entries(storeContext.store.value?.socialLinks ?? {})
-    .filter(([, href]) => /^https?:\/\//i.test(href))
-    .map(([platform, href]) => ({
-      label: platform,
-      href,
-      icon: platform === 'website' ? 'i-lucide-globe' : `i-simple-icons-${platform}`,
-    })),
-  )
 
   return { storeName, storeLogo, supportEmail, groups, socials, showBusinessModal, businessModalType }
 }

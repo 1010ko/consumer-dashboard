@@ -130,6 +130,11 @@ export function useProductApi() {
     )
   }
 
+  async function clearFavorites(): Promise<void> {
+    const reply = await del<StoreMutationReply>(storeContext.apiPath('/favorites/all'))
+    if (!reply?.success) throw new Error(t('common.actionFailed'))
+  }
+
   async function listFavorites(params?: { page?: number, pageSize?: number }): Promise<StoreProductListReply> {
     const reply = await get<ConsumerStoreProductListReply>(storeContext.apiPath('/favorites'), {
       page: params?.page || 1,
@@ -162,6 +167,7 @@ export function useProductApi() {
     getElementOptions,
     addFavorite,
     removeFavorite,
+    clearFavorites,
     listFavorites,
     listCategories,
     normalizeCards,

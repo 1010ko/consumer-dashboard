@@ -1,14 +1,12 @@
-import type { FaqItem, PolicyDocReply } from '~/generated/api/consumer_bff.pb'
+import type { PolicyDocReply } from '~/generated/api/consumer_bff.pb'
 import { getFallbackPolicy } from '~/data/policies'
 
-/** 帮助中心：?doc= 政策文档（接口优先、内置兜底）与 FAQ 分类筛选。 */
+/** 商城联系方式与 ?doc= 政策文档；FAQ 独立放在帮助中心。 */
 export function useCustomerServicePage() {
-  const { t, locale } = useI18n()
+  const { locale } = useI18n()
   const route = useRoute()
-  const faqApi = useFaqApi()
   const globalApi = useGlobalApi()
-  const storeContext = useStoreContext()
-  const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || 'support@giftumo.com')
+  const { channels, hours } = useStoreSupport()
 
   const POLICY_KEYS = ['terms', 'privacy', 'refund', 'cookie']
   const docKey = computed(() => {
@@ -46,55 +44,10 @@ export function useCustomerServicePage() {
 
   watch(docKey, fetchPolicyDoc)
 
-  const faqs = ref<FaqItem[]>([])
-  const faqsLoading = ref(true)
-  const activeFaqCategory = ref('')
-
-  const faqCategories = computed(() => Array.from(new Set(faqs.value.map(f => f.category).filter(Boolean))))
-  const filteredFaqs = computed(() =>
-    activeFaqCategory.value ? faqs.value.filter(f => f.category === activeFaqCategory.value) : faqs.value,
-  )
-
-  function categoryLabel(cat: string): string {
-    const labels: Record<string, string> = {
-      order: t('customerService.quickOrderQuery'),
-      payment: t('customerService.quickPaymentProblem'),
-      card: t('customerService.quickCardProblem'),
-      cardkey: t('customerService.quickCardProblem'),
-      refund: t('customerService.quickRefundQuery'),
-      'after-sale': t('customerService.quickRefundQuery'),
-      account: t('customerService.quickAccountProblem'),
-      product: t('customerService.catProduct'),
-      other: t('customerService.catOther'),
-    }
-    return labels[cat] || cat
-  }
-
-  async function fetchFaqs() {
-    faqsLoading.value = true
-    try {
-      const res = await faqApi.getFaq()
-      faqs.value = res.items ?? []
-    } catch {
-      faqs.value = [
-        { question: t('customerService.faq1Q'), answer: t('customerService.faq1A'), category: 'card' },
-        { question: t('customerService.faq2Q'), answer: t('customerService.faq2A'), category: 'payment' },
-        { question: t('customerService.faq3Q'), answer: t('customerService.faq3A'), category: 'card' },
-        { question: t('customerService.faq4Q'), answer: t('customerService.faq4A'), category: 'after-sale' },
-      ]
-    } finally {
-      faqsLoading.value = false
-    }
-  }
-
-  onMounted(() => {
-    fetchPolicyDoc()
-    fetchFaqs()
-  })
+  onMounted(fetchPolicyDoc)
 
   return reactive({
-    supportEmail, docKey, policyDoc, docLoading, faqsLoading, activeFaqCategory,
-    faqCategories, filteredFaqs, categoryLabel,
+    channels, hours, docKey, policyDoc, docLoading,
   })
 }
 

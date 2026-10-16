@@ -28,6 +28,11 @@ export function useFavoritesPage() {
   const selectedIds = ref<Set<string>>(new Set())
   const showBatchConfirmModal = ref(false)
   const isBatchRemoving = ref(false)
+  const showClearModal = ref(false)
+  const isClearing = ref(false)
+  const pendingRemovals = ref(0)
+  const clearStoreId = ref('')
+  const clearDisabled = computed(() => loading.value || !!error.value || isClearing.value || isBatchRemoving.value || pendingRemovals.value > 0)
 
   // Recommended products for empty state
   const recommendedProducts = ref<ProductCardModel[]>([])
@@ -157,6 +162,8 @@ export function useFavoritesPage() {
 
   // Remove single item with optimistic update
   async function handleRemoveSingle(productId: string) {
+    if (isClearing.value) return
+    pendingRemovals.value++
     const prevItems = [...items.value]
     items.value = items.value.filter(i => i.productId !== productId)
     selectedIds.value.delete(productId)
@@ -176,12 +183,14 @@ export function useFavoritesPage() {
         color: 'error',
         icon: 'i-lucide-circle-alert',
       })
+    } finally {
+      pendingRemovals.value--
     }
   }
 
   // Batch remove items
   async function confirmBatchRemove() {
-    if (selectedIds.value.size === 0) return
+    if (selectedIds.value.size === 0 || isClearing.value) return
     isBatchRemoving.value = true
 
     const idsToRemove = Array.from(selectedIds.value)
@@ -209,6 +218,43 @@ export function useFavoritesPage() {
     }
   }
 
+  function requestClearAll() {
+    if (clearDisabled.value) return
+    clearStoreId.value = storeContext.requireStore().storeId
+    showClearModal.value = true
+  }
+
+  async function confirmClearAll() {
+    if (!showClearModal.value || clearDisabled.value) return
+    const storeId = clearStoreId.value
+    if (storeContext.store.value?.storeId !== storeId) {
+      showClearModal.value = false
+      toast.add({ title: t('apiErrors.STORE_CONTEXT_CONFLICT'), color: 'error' })
+      return
+    }
+    isClearing.value = true
+    try {
+      await productApi.clearFavorites()
+      if (storeContext.store.value?.storeId === storeId) {
+        items.value = []
+        selectedIds.value.clear()
+        isBatchMode.value = false
+        showBatchConfirmModal.value = false
+        resetFilters()
+      }
+      showClearModal.value = false
+      toast.add({ title: t('favorites.clearSuccess'), color: 'success', icon: 'i-lucide-check' })
+    } catch (err: unknown) {
+      toast.add({
+        title: err instanceof Error ? err.message : t('common.actionFailed'),
+        color: 'error',
+        icon: 'i-lucide-alert-circle',
+      })
+    } finally {
+      isClearing.value = false
+    }
+  }
+
   onMounted(() => {
     fetchFavorites()
     fetchRecommendations()
@@ -217,6 +263,7 @@ export function useFavoritesPage() {
   return reactive({
     loading, error, items, searchQuery, selectedCategory, sortBy, sortOptions,
     isBatchMode, selectedIds, showBatchConfirmModal, isBatchRemoving, recommendedProducts,
+    showClearModal, isClearing, clearDisabled, requestClearAll, confirmClearAll,
     totalCount, availableCount, categoriesList, filteredItems, isAllSelected,
     resetFilters, toggleBatchMode, toggleSelect, toggleSelectAll, onCardClick,
     fetchFavorites, handleRemoveSingle, confirmBatchRemove,

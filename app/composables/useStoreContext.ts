@@ -73,6 +73,7 @@ function normalizeStoreContextResponse(payload: any): StoreContext | null {
       raw.customerService?.url,
       raw.customer_service?.url,
     ),
+    customerServiceHours: stringValue(raw.customerServiceHours, raw.customer_service_hours),
     socialLinks: stringMap(raw.socialLinks ?? raw.social_links),
     templateId: stringValue(raw.templateId, raw.template_id) || 'default',
     status,

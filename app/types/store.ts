@@ -27,6 +27,7 @@ export interface StoreContext {
   /** 商城默认国家（ISO 3166 二字码）；空 = 商城无偏好 */
   defaultCountry?: string
   customerServiceEmail?: string
+  customerServiceHours?: string
   customerServiceUrl?: string
   socialLinks?: Record<string, string>
   /** 商城模板 code（平台模板目录）；店面不认识的 code 回落 default */

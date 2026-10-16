@@ -7,6 +7,15 @@
       back="/profile"
     >
       <template #right>
+        <button
+          type="button"
+          class="btn btn--tonal btn--sm"
+          :disabled="clearDisabled"
+          @click="requestClearAll"
+        >
+          <UIcon name="i-lucide-trash-2" class="size-4" />
+          {{ $t('favorites.clearAll') }}
+        </button>
         <div v-if="items.length > 0" class="flex items-center gap-1.5 min-[360px]:gap-2">
           <!-- Batch mode toggle -->
           <button
@@ -262,6 +271,7 @@
                   class="flex size-8 items-center justify-center rounded-full bg-red-16 text-red-hover ring-1 ring-red-hover/40 backdrop-blur-md shadow-md transition-all hover:bg-red-32 hover:scale-110 active:scale-95 cursor-pointer"
                   :title="$t('favorites.removeFavorite')"
                   :aria-label="$t('favorites.removeFavorite')"
+                  :disabled="isClearing"
                   @click="handleRemoveSingle(product.productId)"
                 >
                   <UIcon name="i-lucide-heart" class="size-4.5 fill-current" />
@@ -390,6 +400,7 @@
                 type="button"
                 class="flex size-9 items-center justify-center rounded-xl bg-red-16 text-red-hover ring-1 ring-red-hover/40 hover:bg-red-32 transition-colors cursor-pointer"
                 :title="$t('favorites.removeFavorite')"
+                :disabled="isClearing"
                 @click="handleRemoveSingle(product.productId)"
               >
                 <UIcon name="i-lucide-heart" class="size-4.5 fill-current" />
@@ -428,7 +439,7 @@
               <div class="flex items-center gap-2">
                 <button
                   class="btn btn--danger btn--sm gap-1.5"
-                  :disabled="selectedIds.size === 0 || isBatchRemoving"
+                  :disabled="selectedIds.size === 0 || isBatchRemoving || isClearing"
                   @click="showBatchConfirmModal = true"
                 >
                   <UIcon name="i-lucide-trash-2" class="size-3.5" />
@@ -519,6 +530,25 @@
         </button>
       </template>
     </UModal>
+    <UModal
+      v-model:open="showClearModal"
+      :title="$t('favorites.clearAll')"
+      :dismissible="!isClearing"
+      :ui="{ content: 'max-w-sm' }"
+    >
+      <template #body>
+        <p class="text-sm leading-relaxed text-n72">{{ $t('favorites.clearConfirm') }}</p>
+      </template>
+      <template #footer>
+        <button class="btn btn--tonal btn--md flex-1" :disabled="isClearing" @click="showClearModal = false">
+          {{ $t('common.cancel') }}
+        </button>
+        <button class="btn btn--danger btn--md flex-1" :disabled="clearDisabled" @click="confirmClearAll">
+          <UIcon v-if="isClearing" name="i-lucide-loader-circle" class="size-4 animate-spin" />
+          {{ $t('common.confirm') }}
+        </button>
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -532,6 +562,7 @@ const storeContext = useStoreContext()
 const {
   loading, error, items, searchQuery, selectedCategory, sortBy, sortOptions,
   isBatchMode, selectedIds, showBatchConfirmModal, isBatchRemoving, recommendedProducts,
+  showClearModal, isClearing, clearDisabled, requestClearAll, confirmClearAll,
   totalCount, availableCount, categoriesList, filteredItems, isAllSelected,
   resetFilters, toggleBatchMode, toggleSelect, toggleSelectAll, onCardClick,
   fetchFavorites, handleRemoveSingle, confirmBatchRemove,

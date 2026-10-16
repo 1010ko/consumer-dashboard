@@ -210,7 +210,7 @@
     <!-- ── FAQ ───────────────────────────────────────────────────────────── -->
     <section v-if="faqItems.length">
       <SectionHeading :title="$t('home.faqTitle')" :subtitle="$t('home.faqSubtitle')">
-        <NuxtLink :to="storeContext.path('/customer-service')" class="btn btn--tonal btn--sm no-underline">{{ $t('home.faqMore') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/help')" class="btn btn--tonal btn--sm no-underline">{{ $t('home.faqMore') }}</NuxtLink>
       </SectionHeading>
       <FaqAccordion :items="faqItems" />
     </section>

@@ -49,13 +49,13 @@
 
         <div class="mt-4 px-6 pb-1 text-xs font-bold uppercase tracking-wider text-n56">{{ $t('arcade.help') }}</div>
         <div class="flex flex-col gap-0.5 px-3">
-          <NuxtLink :to="storeContext.path('/customer-service')" class="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold text-fg no-underline hover:bg-n8">
+          <NuxtLink :to="storeContext.path('/help')" class="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold text-fg no-underline hover:bg-n8">
             <UIcon name="i-lucide-circle-help" class="size-5 text-n72" />
             {{ $t('footer.faq') }}
           </NuxtLink>
           <button type="button" class="flex h-11 items-center gap-3 rounded-lg px-3 text-left text-sm font-bold text-fg hover:bg-n8" @click="openSupport">
             <UIcon name="i-lucide-headset" class="size-5 text-n72" />
-            {{ $t('footer.liveChat') }}
+            {{ $t('help.contact') }}
           </button>
           <button type="button" class="flex h-11 items-center gap-3 rounded-lg px-3 text-left text-sm font-bold text-fg hover:bg-n8" @click="openRegion">
             <span class="w-5 text-center text-base leading-none">{{ regionLangStore.flag }}</span>

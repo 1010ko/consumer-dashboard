@@ -211,7 +211,7 @@
             <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
           </button>
           <NuxtLink
-            :to="storeContext.path('/customer-service')"
+            :to="storeContext.path('/help')"
             class="flex w-full items-center gap-4 px-5 py-3.5 no-underline transition-colors duration-150 hover:bg-n4"
           >
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-fg">

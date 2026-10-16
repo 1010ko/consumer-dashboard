@@ -54,7 +54,7 @@
 
       <!-- Help -->
       <div class="menu-group" style="--g: 3">
-        <SidebarItem :to="storeContext.path('/customer-service')" icon="i-lucide-circle-help" :label="$t('nav.help')" :compact="isCompact" />
+        <SidebarItem :to="storeContext.path('/help')" icon="i-lucide-circle-help" :label="$t('nav.help')" :compact="isCompact" />
       </div>
 
       <!-- Install app -->
