@@ -56,3 +56,32 @@ test('SSR API calls retain their own store Host after Nuxt context is gone', asy
   // 消费者账号按商户隔离：每个请求都带上自己商城的 slug，供后端定位商户
   assert.deepEqual(requests.map(request => request.headers['X-Store-Slug']), ['shop-a', 'shop-b'])
 })
+
+test('sales rejection does not incorrectly claim that the product is off shelf', async () => {
+  for (const locale of ['zh-CN', 'zh-TW', 'en-US']) {
+    const catalog = JSON.parse(readFileSync(new URL(`../i18n/locales/${locale}.json`, import.meta.url), 'utf8'))
+    const reason = 'PRODUCT_UNAVAILABLE'
+    assert.ok(catalog.apiErrors[reason])
+    assert.ok(!/已下架|no longer listed/.test(catalog.apiErrors[reason]))
+    const api = runInNewContext(`${source}\nuseApi()`, {
+      createApiError, parseBackendError, storeSlugFromPath,
+      useRoute: () => ({ path: '/checkout' }),
+      useState: () => ({ value: { context: { storeSlug: 'shop-a' } } }),
+      useRuntimeConfig: () => ({ apiBaseUrlServer: 'http://consumer-bff:8005', public: {} }),
+      useAuthStore: () => ({ token: null, init() {} }),
+      useRegionLangStore: () => ({ region: 'MY', lang: locale }),
+      useRequestEvent: () => ({ node: { req: { headers: { host: 'shop-a.mall.test' } } } }),
+      useRequestURL: () => new URL('https://shop-a.mall.test/'),
+      useNuxtApp: () => ({ $i18n: {
+        te: (key: string) => Boolean(catalog.apiErrors[key.replace('apiErrors.', '')]),
+        t: (key: string) => catalog.apiErrors[key.replace('apiErrors.', '')],
+      } }),
+      $fetch: async () => {
+        throw { status: 409, data: { code: 409, reason, message: 'no dispatchable supply' } }
+      },
+    })
+    await assert.rejects(api.post('/v1/consumer/stores/shop-a/orders', {}), (error: unknown) =>
+      error instanceof Error && 'reason' in error && error.reason === reason &&
+      'status' in error && error.status === 409 && error.message === catalog.apiErrors[reason])
+  }
+})

@@ -1312,7 +1312,7 @@
     "WEAK_PAYMENT_PASSWORD": "The payment password must be 6 digits, and cannot be sequential or all the same digit.",
     "RECHARGE_METHOD_NOT_ALLOWED": "This recharge method is not available. Please choose another method.",
     "PRODUCT_NOT_FOUND": "This product doesn't exist or is no longer listed.",
-    "PRODUCT_UNAVAILABLE": "This product is no longer listed and can't be ordered.",
+    "PRODUCT_UNAVAILABLE": "This product or variant is currently unavailable. Try again later or contact the store.",
     "STORE_NOT_BOUND": "This address is not bound to an available published store.",
     "STORE_CONTEXT_CONFLICT": "The domain and path identify different stores, so access was blocked.",
     "STORE_SLUG_DEBUG_DISABLED": "The slug debug entry is not enabled. Open the store through its bound domain.",

@@ -1312,7 +1312,7 @@
     "WEAK_PAYMENT_PASSWORD": "支付密码需为 6 位数字，且不能是连续或全部相同的数字",
     "RECHARGE_METHOD_NOT_ALLOWED": "当前充值方式不可用，请选择其他方式",
     "PRODUCT_NOT_FOUND": "商品不存在或已下架",
-    "PRODUCT_UNAVAILABLE": "商品已下架，无法下单",
+    "PRODUCT_UNAVAILABLE": "当前商品或规格暂不可购买，请稍后重试或联系商家。",
     "STORE_NOT_BOUND": "当前地址未绑定可用商城，或商城尚未发布。",
     "STORE_CONTEXT_CONFLICT": "当前域名与路径中的商城不一致，已拒绝访问。",
     "STORE_SLUG_DEBUG_DISABLED": "slug 调试入口未开启，请通过商城已绑定的域名访问。",

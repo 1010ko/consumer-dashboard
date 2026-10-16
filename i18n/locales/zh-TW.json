@@ -1314,7 +1314,7 @@
     "WEAK_PAYMENT_PASSWORD": "支付密碼需為 6 位數字，且不能是連續或全部相同的數字",
     "RECHARGE_METHOD_NOT_ALLOWED": "目前充值方式不可用，請選擇其他方式",
     "PRODUCT_NOT_FOUND": "商品不存在或已下架",
-    "PRODUCT_UNAVAILABLE": "商品已下架，無法下單",
+    "PRODUCT_UNAVAILABLE": "目前商品或規格暫不可購買，請稍後重試或聯絡商家。",
     "STORE_NOT_BOUND": "目前地址未綁定可用商城，或商城尚未發布。",
     "STORE_CONTEXT_CONFLICT": "目前網域與路徑中的商城不一致，已拒絕訪問。",
     "STORE_SLUG_DEBUG_DISABLED": "slug 除錯入口未啟用，請透過商城已綁定的網域訪問。",
