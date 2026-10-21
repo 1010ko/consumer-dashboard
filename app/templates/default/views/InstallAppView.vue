@@ -8,7 +8,7 @@
             {{ $t('install.installedBadge') }}
           </span>
           <h1 class="install-banner__title">
-            {{ $t('install.heroLead') }} <span class="text-accent">Giftumo App</span>
+            {{ $t('install.heroLead') }} <span class="text-accent">{{ storeContext.storeName.value }}</span>
           </h1>
           <p class="install-banner__description">
             {{ $t('install.subtitle') }}
@@ -127,7 +127,7 @@ const steps = computed(() => {
     android: ['android1', 'android2', 'android3', 'android4'],
     desktop: ['desktop1', 'desktop2', 'desktop3'],
   }
-  return keys[activePlatform.value].map(k => t(`install.${k}`))
+  return keys[activePlatform.value].map(k => t(`install.${k}`, { name: storeContext.storeName.value }))
 })
 
 const faq = computed(() => [1, 2, 3, 4, 5].map(n => ({ question: t(`install.faq${n}Q`), answer: t(`install.faq${n}A`) })))

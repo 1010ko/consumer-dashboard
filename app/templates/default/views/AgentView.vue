@@ -1,6 +1,6 @@
 <template>
   <div>
-    <PageHeader :title="isAgent ? $t('agent.centerTitle') : $t('agent.applyTitle')" back="/profile" />
+    <PageHeader :title="isAgent ? $t('agent.centerTitle') : $t('agent.applyTitle')" back="/promote" />
 
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col gap-4">

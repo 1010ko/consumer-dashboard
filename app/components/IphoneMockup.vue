@@ -35,7 +35,7 @@
       </span>
       <UIcon name="i-lucide-arrow-right" class="install-art__arrow" />
     </component>
-    <p class="install-art__caption">{{ $t('install.visualCaption') }}</p>
+    <p class="install-art__caption">{{ $t('install.visualCaption', { name: storeContext.storeName.value }) }}</p>
   </div>
 </template>
 

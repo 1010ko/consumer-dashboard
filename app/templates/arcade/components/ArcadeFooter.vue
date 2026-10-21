@@ -1,6 +1,6 @@
 <template>
   <footer class="ac-footer mt-16">
-    <div class="mx-auto grid max-w-[1280px] grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 tab:px-6 desk:grid-cols-[1.3fr_repeat(4,1fr)]">
+    <div class="mx-auto grid max-w-[1280px] grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 tab:px-6 desk:grid-cols-[1.3fr_repeat(3,1fr)]">
       <div class="col-span-2 flex flex-col gap-3 desk:col-span-1">
         <NuxtLink :to="storeContext.path('/')" class="flex items-center gap-2 no-underline">
           <img v-if="storeLogo" :src="storeLogo" :alt="storeName" class="h-8 w-8 object-contain" />
@@ -51,12 +51,6 @@
         </button>
       </div>
     </div>
-
-    <BusinessCooperationModal
-      v-if="showBusinessModal"
-      :initial-type="businessModalType"
-      @close="showBusinessModal = false"
-    />
   </footer>
 </template>
 
@@ -66,5 +60,5 @@ import { NuxtLink } from '#components'
 const regionLangStore = useRegionLangStore()
 const storeContext = useStoreContext()
 const { openRegionModal } = useRegionModal()
-const { storeName, storeLogo, supportEmail, groups, socials, showBusinessModal, businessModalType } = useFooterLinks()
+const { storeName, storeLogo, supportEmail, groups, socials } = useFooterLinks()
 </script>

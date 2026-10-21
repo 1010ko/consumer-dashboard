@@ -24,7 +24,7 @@
           </div>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="h-card truncate text-fg">{{ member.level?.name || $t('member.noLevel') }}</span>
+              <span class="h-card truncate text-fg">{{ levelName(member.level) || $t('member.noLevel') }}</span>
               <span v-if="member.level" class="badge badge--accent">{{ discountText(member.level.discountBps) }}</span>
             </div>
             <div class="mt-0.5 text-sm text-n56">
@@ -41,7 +41,7 @@
           </div>
           <div class="mt-2 text-xs font-medium text-n56">
             <template v-if="member.nextLevel">
-              {{ $t('member.nextGap', { amount: formatMoney(member.nextLevelGapAmount, 'USD'), name: member.nextLevel.name }) }}
+              {{ $t('member.nextGap', { amount: formatMoney(member.nextLevelGapAmount, 'USD'), name: levelName(member.nextLevel) }) }}
             </template>
             <template v-else>{{ $t('member.topLevel') }}</template>
           </div>
@@ -65,7 +65,7 @@
           >
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-bold text-fg">{{ lv.name }}</span>
+                <span class="text-sm font-bold text-fg">{{ levelName(lv) }}</span>
                 <span v-if="isCurrent(lv)" class="badge badge--accent">{{ $t('member.current') }}</span>
               </div>
               <div class="mt-0.5 text-xs font-medium text-n56">
@@ -126,6 +126,6 @@ import { formatDateTime, formatMoney } from '~/utils/money'
 const props = defineProps<{ vm: MemberPageVM }>()
 const {
   loading, error, member, logs, logsLoading, hasMoreLogs, progress,
-  discountText, reasonText, isCurrent, fetchMember, loadMoreLogs,
+  discountText, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
 } = toRefs(props.vm)
 </script>

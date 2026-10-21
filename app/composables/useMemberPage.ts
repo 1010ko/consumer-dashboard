@@ -6,7 +6,7 @@ import type { ListMyMemberLogsReply, MemberLevelBrief, MyMemberLog, MyMemberRepl
  * GET /v1/consumer/member/logs 取等级变动记录（加载更多）。金额一律 USD minor units。
  */
 export function useMemberPage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { get } = useApi()
 
   const loading = ref(true)
@@ -30,6 +30,13 @@ export function useMemberPage() {
     const key = `member.reason.${reason}`
     const text = t(key)
     return text === key ? reason : text
+  }
+
+  /** 等级名称：商户为当前语言填了名称就用它，否则回退默认名称（name_i18n 尚未进生成类型） */
+  function levelName(level: MemberLevelBrief | undefined): string {
+    if (!level) return ''
+    const names = (level as MemberLevelBrief & { nameI18n?: Record<string, string> }).nameI18n
+    return names?.[locale.value] || level.name
   }
 
   function isCurrent(level: MemberLevelBrief): boolean {
@@ -84,7 +91,7 @@ export function useMemberPage() {
 
   return reactive({
     loading, error, member, logs, logsLoading, hasMoreLogs, progress,
-    discountText, reasonText, isCurrent, fetchMember, loadMoreLogs,
+    discountText, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
   })
 }
 

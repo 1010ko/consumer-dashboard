@@ -2,7 +2,7 @@
   <footer class="mt-10 border-t border-n8 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+24px)] pt-8 tab:mt-12 tab:pb-6 tab:pt-10">
     <div class="container-x flex flex-col gap-8">
       <!-- Top: brand + link groups -->
-      <div class="grid grid-cols-2 gap-x-4 gap-y-8 tab:grid-cols-3 tab:gap-8 desk:grid-cols-[1.5fr_repeat(5,1fr)]">
+      <div class="grid grid-cols-2 gap-x-4 gap-y-8 tab:grid-cols-3 tab:gap-8 desk:grid-cols-[1.5fr_repeat(4,1fr)]">
         <div class="col-span-2 flex flex-col gap-4 tab:col-span-1">
           <NuxtLink :to="storeContext.path('/')" class="flex items-center gap-2 no-underline">
             <img v-if="storeLogo" :src="storeLogo" :alt="storeName" width="32" height="32" style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;" class="h-8 w-8 object-contain" />
@@ -12,8 +12,6 @@
           <p class="max-w-xs text-sm font-semibold leading-5 text-n56">{{ $t('footer.tagline') }}</p>
           <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-n72">
             <li class="flex items-center gap-1.5"><UIcon name="i-lucide-shield-check" class="size-4 text-accent" />{{ $t('footer.secure') }}</li>
-            <li class="flex items-center gap-1.5"><UIcon name="i-lucide-zap" class="size-4 text-accent" />{{ $t('footer.instant') }}</li>
-            <li class="flex items-center gap-1.5"><UIcon name="i-lucide-headset" class="size-4 text-accent" />{{ $t('footer.support247') }}</li>
           </ul>
         </div>
 
@@ -66,12 +64,6 @@
         </div>
       </div>
     </div>
-
-    <BusinessCooperationModal
-      v-if="showBusinessModal"
-      :initial-type="businessModalType"
-      @close="showBusinessModal = false"
-    />
   </footer>
 </template>
 
@@ -81,5 +73,5 @@ import { NuxtLink } from '#components'
 const regionLangStore = useRegionLangStore()
 const storeContext = useStoreContext()
 const { openRegionModal } = useRegionModal()
-const { storeName, storeLogo, supportEmail, groups, socials, showBusinessModal, businessModalType } = useFooterLinks()
+const { storeName, storeLogo, supportEmail, groups, socials } = useFooterLinks()
 </script>

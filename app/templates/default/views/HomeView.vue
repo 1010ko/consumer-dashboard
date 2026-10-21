@@ -176,7 +176,7 @@
 
     <!-- ── Perks ─────────────────────────────────────────────────────────── -->
     <section>
-      <SectionHeading :title="$t('home.perksTitle')" />
+      <SectionHeading :title="$t('home.perksTitle', { name: storeContext.storeName.value })" />
       <div class="grid gap-3 tab:grid-cols-2 desk:grid-cols-4">
         <div v-for="p in perks" :key="p.title" class="card flex flex-col gap-3 p-5">
           <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-16 text-accent">

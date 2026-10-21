@@ -43,7 +43,7 @@ function normalizeStoreContextResponse(payload: any): StoreContext | null {
     merchantDisplayName: stringValue(raw.merchantDisplayName, raw.merchant_display_name),
     displayHost: stringValue(raw.displayHost, raw.display_host),
     storeNo: stringValue(raw.storeNo, raw.store_no),
-    storeName: stringValue(raw.displayHost, raw.display_host, raw.storeName, raw.store_name, raw.storeNo, raw.store_no),
+    storeName: stringValue(raw.storeName, raw.store_name, raw.displayHost, raw.display_host, raw.storeNo, raw.store_no),
     branding: {
       logoUrl: stringValue(
         branding.logoUrl,
@@ -100,7 +100,7 @@ export function useStoreContext() {
   const storeName = computed(() => {
     const context = store.value
     if (!context) return ''
-    return context.displayHost || context.storeName || context.storeNo || ''
+    return context.storeName || context.displayHost || context.storeNo || ''
   })
 
   function requestLocation() {

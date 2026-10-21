@@ -1,6 +1,4 @@
-import type { CooperationType } from '~/components/BusinessCooperationModal.vue'
-
-/** 页脚共享数据：门店标识、链接分组、社交链接、商务合作弹窗状态。版式归各模板的页脚组件。 */
+/** 页脚共享数据：门店标识、链接分组、社交链接。版式归各模板的页脚组件。 */
 export function useFooterLinks() {
   const { t } = useI18n()
   const storeContext = useStoreContext()
@@ -9,13 +7,6 @@ export function useFooterLinks() {
   const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || '')
   const { socials } = useStoreSupport()
   const { supportOpen } = useSidebar()
-  const showBusinessModal = ref(false)
-  const businessModalType = ref<CooperationType>('supply')
-
-  function openBusinessModal(type: CooperationType) {
-    businessModalType.value = type
-    showBusinessModal.value = true
-  }
 
   const groups = computed(() => [
     {
@@ -37,14 +28,6 @@ export function useFooterLinks() {
       ],
     },
     {
-      title: t('footer.businessCooperation'),
-      links: [
-        { label: t('footer.supplyCooperation'), onClick: () => openBusinessModal('supply') },
-        { label: t('footer.businessAgent'), onClick: () => openBusinessModal('agent') },
-        { label: t('footer.enterpriseCooperation'), onClick: () => openBusinessModal('enterprise') },
-      ],
-    },
-    {
       title: t('footer.legal'),
       links: [
         { label: t('footer.termsOfUse'), to: storeContext.path('/customer-service?doc=terms') },
@@ -55,5 +38,5 @@ export function useFooterLinks() {
     },
   ])
 
-  return { storeName, storeLogo, supportEmail, groups, socials, showBusinessModal, businessModalType }
+  return { storeName, storeLogo, supportEmail, groups, socials }
 }

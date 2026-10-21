@@ -32,7 +32,8 @@ export default defineNuxtConfig({
     layoutTransition: { name: "layout", mode: "out-in" },
     head: {
       htmlAttrs: { lang: "en-US" },
-      title: "Giftumo",
+      // 标题由 app.vue 的 titleTemplate 按商城名生成；留空，避免平台品牌出现在商户商城标签页
+      title: "",
       link: [
         { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
         { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },

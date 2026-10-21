@@ -6,5 +6,5 @@
 const { t } = useI18n()
 const vm = useInstallAppPage()
 
-useHead(() => ({ title: `${t('install.navLabel')} · Giftumo` }))
+useHead(() => ({ title: t('install.navLabel') }))
 </script>

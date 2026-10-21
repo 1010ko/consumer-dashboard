@@ -1,6 +1,6 @@
 <template>
   <div>
-    <PageHeader :title="$t('invite.title')" back="/profile" />
+    <PageHeader :title="$t('invite.title')" back="/promote" />
 
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col gap-4">

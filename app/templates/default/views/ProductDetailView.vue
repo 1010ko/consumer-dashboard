@@ -84,14 +84,12 @@
         </div>
 
         <!-- Description -->
-        <div class="card order-4 min-w-0 p-5">
+        <div v-if="product.description" class="card order-4 min-w-0 p-5">
           <h2 class="h-card mb-3 text-fg">{{ $t('productDetail.descriptionTitle') }}</h2>
           <div
-            v-if="product.description"
             class="text-sm leading-6 text-n72 [&_a]:text-accent [&_h3]:mb-1 [&_h3]:font-bold [&_h3]:text-fg [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-bold [&_strong]:text-fg [&_ul]:list-disc [&_ul]:pl-5 [&>*:last-child]:mb-0"
             v-html="product.description"
           />
-          <p v-else class="text-sm leading-6 text-n72">{{ $t('productDetail.defaultDesc') }}</p>
         </div>
 
         <!-- Related products -->
@@ -174,10 +172,6 @@
               >
                 <UIcon name="i-lucide-plus" class="size-4" />
               </button>
-              <span class="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-n56">
-                <UIcon name="i-lucide-zap" class="size-3.5 text-accent" />
-                {{ $t('productDetail.instantDelivery') }}
-              </span>
             </div>
           </div>
 
@@ -274,13 +268,11 @@
               <UIcon name="i-lucide-heart" class="size-5" :class="isFavorited ? 'fill-current' : ''" />
             </button>
           </div>
-          <!-- Service guarantees -->
-          <ul class="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-n8 pt-4">
-            <li v-for="g in guarantees" :key="g" class="flex items-center gap-2 text-xs font-semibold text-n72">
-              <UIcon name="i-lucide-badge-check" class="size-4 shrink-0 text-accent" />
-              <span class="truncate">{{ g }}</span>
-            </li>
-          </ul>
+          <!-- 只保留平台支付事实；其余承诺无数据支撑，不替商户承诺 -->
+          <div class="flex items-center gap-2 border-t border-n8 pt-4 text-xs font-semibold text-n72">
+            <UIcon name="i-lucide-badge-check" class="size-4 shrink-0 text-accent" />
+            <span class="truncate">{{ $t('productDetail.tagSecure') }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -309,7 +301,6 @@ const {
   fetchDetail, toggleFavorite, handleBuyNow,
 } = toRefs(props.vm)
 
-const { t } = useI18n()
 const storeContext = useStoreContext()
 
 const imageCount = computed(() => galleryImages.value.length)
@@ -391,13 +382,4 @@ function resetImageSwipe() {
   dragOffset.value = 0
   isDraggingImage.value = false
 }
-
-// 五项平台服务承诺：文案归前端语言包（见 ConsumerProductDetailReply.serviceGuarantees 注释）
-const guarantees = computed(() => [
-  t('productDetail.tagOfficial'),
-  t('productDetail.tagInstant'),
-  t('productDetail.tagSecure'),
-  t('productDetail.tagPromo'),
-  t('productDetail.tagSupport'),
-])
 </script>

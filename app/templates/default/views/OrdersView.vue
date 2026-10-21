@@ -182,9 +182,9 @@
       </NuxtLink>
     </div>
 
-    <!-- Frequently purchased -->
+    <!-- 店铺商品（通用商品列表，与购买历史无关，标题不得暗示个性化） -->
     <section v-if="frequentProducts.length" class="mt-10">
-      <SectionHeading :title="$t('orders.frequentBuyTitle')" :subtitle="$t('orders.frequentBuySub')">
+      <SectionHeading :title="$t('orders.moreProductsTitle')">
         <NuxtLink :to="storeContext.path('/products')" class="btn btn--ghost btn--sm gap-1 no-underline">
           {{ $t('orders.buyNow') }}
           <UIcon name="i-lucide-chevron-right" class="size-4" />

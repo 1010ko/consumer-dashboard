@@ -35,10 +35,6 @@
                 <UIcon name="i-lucide-shield-check" class="size-3.5 text-[#7ee2a8]" />
                 {{ $t('arcade.securePayments') }}
               </span>
-              <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-n8 px-3 text-xs font-bold text-fg">
-                <UIcon name="i-lucide-zap" class="size-3.5 text-[#ffd166]" />
-                {{ $t('productDetail.instantDelivery') }}
-              </span>
               <button
                 type="button"
                 class="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors"
@@ -60,7 +56,6 @@
           class="text-sm leading-6 text-n72 [&_a]:text-accent [&_h3]:mb-1 [&_h3]:font-bold [&_h3]:text-fg [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-bold [&_strong]:text-fg [&_ul]:list-disc [&_ul]:pl-5 [&>*:last-child]:mb-0"
           v-html="product.description"
         />
-        <p v-else class="text-sm leading-6 text-n72">{{ $t('productDetail.defaultDesc') }}</p>
       </aside>
 
       <!-- Right: numbered purchase steps -->
@@ -215,13 +210,6 @@
               <dd class="text-xl font-black tabular-nums text-[#ff5f86]">{{ currentPrice }}</dd>
             </div>
           </dl>
-          <!-- 不用 ul：nuxt.config 首屏 CSS 的 ul { margin: 0; padding: 0 } 会压过间距工具类 -->
-          <div class="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#e3d7ea] pt-4">
-            <div v-for="g in guarantees" :key="g" class="flex items-center gap-2 text-xs font-semibold text-[#6f5b7b]">
-              <UIcon name="i-lucide-badge-check" class="size-4 shrink-0 text-accent" />
-              <span class="truncate">{{ g }}</span>
-            </div>
-          </div>
         </section>
 
         <!-- Related -->
@@ -275,16 +263,6 @@ const {
   fetchDetail, toggleFavorite, handleBuyNow,
 } = toRefs(props.vm)
 
-const { t } = useI18n()
 const storeContext = useStoreContext()
 const coverImage = computed(() => galleryImages.value[0] || cachedCoverImageUrl.value)
-
-// 五项平台服务承诺：文案归前端语言包（见 ConsumerProductDetailReply.serviceGuarantees 注释）
-const guarantees = computed(() => [
-  t('productDetail.tagOfficial'),
-  t('productDetail.tagInstant'),
-  t('productDetail.tagSecure'),
-  t('productDetail.tagPromo'),
-  t('productDetail.tagSupport'),
-])
 </script>
