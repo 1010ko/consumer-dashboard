@@ -21,7 +21,7 @@
       <section class="card grid items-center gap-6 p-5 tab:grid-cols-[1fr_auto] tab:p-6">
         <div class="min-w-0">
           <div class="text-xs font-bold text-n56">{{ $t('balance.totalBalanceUsd') }}</div>
-          <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg">
+          <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg" data-testid="balance-amount">
             {{ formatMoney(balanceAmount, 'USD') }}
           </div>
           <div class="mt-1 text-xs text-n56 tabular-nums">
@@ -184,6 +184,7 @@
                 step="1"
                 class="field pl-8 tabular-nums"
                 :placeholder="$t('balance.customAmountPlaceholder')"
+                :aria-label="$t('balance.customAmountPlaceholder')"
                 @input="handleCustomInput"
               />
             </div>

@@ -69,12 +69,13 @@
           <span v-if="card.cardNo" class="shrink-0 text-xs text-n56">{{ $t('cardSecret.secret') }}:</span>
           <a
             v-if="isPlain && safeHref(card.cardSecret)"
+            data-testid="card-secret"
             :href="safeHref(card.cardSecret)"
             target="_blank"
             rel="noopener noreferrer"
             class="break-all font-bold text-yellow underline"
           >{{ card.cardSecret }}</a>
-          <span v-else class="break-all font-bold" :class="isPlain ? 'select-all text-fg' : 'tracking-wider text-n48'">{{ card.cardSecret }}</span>
+          <span v-else data-testid="card-secret" class="break-all font-bold" :class="isPlain ? 'select-all text-fg' : 'tracking-wider text-n48'">{{ card.cardSecret }}</span>
           <button v-if="isPlain" type="button" class="btn btn--ghost btn--icon size-7 shrink-0 text-n56 hover:text-fg" :aria-label="$t('common.copy')" @click="copy(card.cardSecret)">
             <UIcon name="i-lucide-copy" class="size-4" />
           </button>
