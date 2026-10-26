@@ -42,6 +42,15 @@ export interface RegisterRequest {
   agreementAccepted: boolean;
   /** 企业邀请 token（可选；来自邀请链接/二维码 query 参数，无效/过期按普通注册处理，不阻断） */
   inviteToken: string;
+  /** 投放首触点 id（M1 归因：消费端 cookie 里的触点；可选，无效 / 过期 / 非本商城按未归因处理，不阻断注册） */
+  adTouchId: string;
+  /** 推广码（G1–G3 推荐链接 30 天 cookie；可选，无效按无推荐处理，不阻断注册） */
+  refCode: string;
+  /** 设备标识（复用 M1 访客 visitor_id；可选，BFF 哈希后随注册事件下发，用于邀请防刷，不存明文） */
+  deviceId: string;
+  activityPathKey: string;
+  activityCode: string;
+  grantToken: string;
 }
 
 export interface RegisterReply {
@@ -205,90 +214,6 @@ export interface ChangeConsumerPaymentPasswordRequest {
   oldPassword: string;
   /** 新支付密码 */
   newPassword: string;
-}
-
-export interface CreateOrderRequest {
-  /**
-   * 旧单品字段，过渡期兼容，改用 items[]
-   *
-   * @deprecated
-   */
-  productId: string;
-  /**
-   * SKU ID（单品下单快捷入口；多品下单用 items）
-   *
-   * @deprecated
-   */
-  skuId: string;
-  /**
-   * 购买数量
-   *
-   * @deprecated
-   */
-  quantity: number;
-  /**
-   * 改用 items[].element_values
-   *
-   * @deprecated
-   */
-  accountInfo: string;
-  /**
-   * 接收卡密的邮箱（交付层要素）
-   *
-   * @deprecated
-   */
-  email: string;
-  /**
-   * 下单地区码
-   *
-   * @deprecated
-   */
-  region: string;
-  /**
-   * 预选支付方式代码
-   *
-   * @deprecated
-   */
-  paymentMethod: string;
-  /**
-   * 改用 user_coupon_id
-   *
-   * @deprecated
-   */
-  couponId: string;
-  /** 买家备注 */
-  remark: string;
-  /** ===== CH16 消费端结算/支付新增字段 ===== */
-  items: SubmitOrderItemInput[];
-  /** 幂等键（重复提交返回同一单） */
-  clientToken: string;
-  /** 本单所用持券 id（空=不用券） */
-  userCouponId: string;
-  /** 结算页选中的支付国家（定支付币） */
-  countryCode: string;
-  /**
-   * notify_email 买家指定的**另一个**收件邮箱，**选填**，不填不影响下单。
-   *
-   * 空 = 用默认（发信时取账号邮箱）。已登录用户本来就能在「我的订单」里取卡，
-   * 邮件只是主动通知的一个渠道，不是交付的前置条件 —— 所以后端不因它为空拒单，
-   * 也不替前端去查档案（GET /v1/consumer/profile 的 deliveryInfo.deliveryEmail
-   * 本来就有这个值，前端拿它预填即可）。
-   *
-   * 【与 items[].element_values["EMAIL"] 不是一个东西】后者是下单要素，属履约层，
-   * 上游代送要它才发得了货（如 COMBO_EMAIL 的商品）。同名、不同层、不同用途。
-   */
-  notifyEmail: string;
-}
-
-export interface SubmitOrderItemInput {
-  /** 商品 SPU ID */
-  productId: string;
-  /** SKU ID */
-  skuId: string;
-  /** 购买数量 */
-  qty: number;
-  /** JSON 字符串（下单要素值，原样落 order_items 快照） */
-  elementValues: string;
 }
 
 export interface CreateOrderReply {
@@ -546,6 +471,9 @@ export interface ListAfterSalesReply {
 }
 
 export interface AfterSaleReply {
+  reviewDueAt: string;
+  /** 同处理截止，建议举证时间；会话仍按原状态规则开放 */
+  evidenceDueAt: string;
   /** 售后单 ID */
   id: string;
   /** 售后单编号（对外展示用） */
@@ -641,6 +569,16 @@ export interface GetCardSecretRequest {
   itemId: string;
 }
 
+/** RevealCardSecretRequest 显示卡密明文：比 GetCardSecretRequest 多一个登录密码（二次验证）。 */
+export interface RevealCardSecretRequest {
+  /** 订单 ID（路径参数） */
+  orderId: string;
+  /** 订单明细 ID */
+  itemId: string;
+  /** 登录密码（只用于本次校验，不落任何存储） */
+  password: string;
+}
+
 /** CardSecretItem 单张卡密（D36 交付物一对多：买 N 张就发 N 张）。 */
 export interface CardSecretItem {
   /** 卡号；single 型卡密形态下恒空 */
@@ -652,9 +590,9 @@ export interface CardSecretItem {
 }
 
 export interface CardSecretReply {
-  /** 卡密明文；一次性放行，取过即转 masked，之后只返脱敏值 */
+  /** 卡密（首张镜像）：GetCardSecret 恒为脱敏值，RevealCardSecret 二次验证通过才是明文 */
   cardSecret: string;
-  /** 查看状态：unviewed 未查看 / viewed 已查看 / masked 已脱敏（明文不再下发） */
+  /** 查看状态（首次查看留痕）：unviewed 从未显示过明文 / masked 已显示过（之后仍可凭密码再看） */
   viewStatus: string;
   /** card|topup */
   kind: string;
@@ -680,12 +618,14 @@ export interface GetBalanceRequest {
 }
 
 export interface BalanceReply {
-  /** USD minor units */
-  balanceAmount: string;
-  /** 恒 "USD" */
-  currency: string;
-  /** USD minor units（暂恒 0，钱包域未建冻结额） */
-  frozenAmount: string;
+  /** 当前商城的钱包。 */
+  currentWallet:
+    | ConsumerStoreWallet
+    | undefined;
+  /** 同商户其它商城的钱包。 */
+  otherWallets: ConsumerStoreWallet[];
+  /** 所有商城余额折算后的 USD 最小货币单位总额，仅用于展示。 */
+  totalAmountUsd: string;
 }
 
 /** ListWalletTransactionsRequest 余额流水：tab ∈ all/recharge/consume/refund（空同 all）。 */
@@ -705,7 +645,7 @@ export interface ConsumerWalletTransactionItem {
   direction: string;
   /** 变动金额（最小货币单位整数，如 USD 分；配套 currency 字段给币种） */
   amount: string;
-  /** 币种（余额恒 USD） */
+  /** 币种（余额当前商城币种） */
   currency: string;
   /** 业务类型：recharge 充值 / consume 消费 / refund 退款 */
   bizType: string;
@@ -730,11 +670,11 @@ export interface GetRechargeOptionsRequest {
 }
 
 export interface RechargeOptionsReply {
-  /** USD minor units */
+  /** 商城币种最小货币单位 */
   presets: string[];
-  /** USD minor units，自定义额下限 */
+  /** 商城币种最小货币单位，自定义额下限 */
   minAmount: string;
-  /** 恒 "USD" */
+  /** 当前商城币种 */
   currency: string;
 }
 
@@ -757,10 +697,10 @@ export interface FxRatesReply {
   items: FxRateItem[];
 }
 
-/** CreateRechargeRequest 发起充值：usd_amount 为 USD minor units（如 5000 = $50.00）。 */
+/** CreateRechargeRequest 发起当前商城钱包充值。 */
 export interface CreateRechargeRequest {
-  /** 充值面额，USD 最小货币单位整数（余额恒 USD）；低于下限拒绝 */
-  usdAmount: string;
+  /** 充值面额，USD 最小货币单位整数（余额当前商城币种）；低于下限拒绝 */
+  amount: string;
   /** 支付国家；决定实际扣款币种与可用渠道 */
   countryCode: string;
   /** 支付方式代码；充值场景不接受 balance（充值就是给余额充钱） */
@@ -798,7 +738,7 @@ export interface ConsumerRechargeOrderItem {
   rechargeNo: string;
   /** 到账金额（USD 最小货币单位整数） */
   creditedAmount: string;
-  /** 到账币种（恒 USD） */
+  /** 到账币种（当前商城币种） */
   creditedCurrency: string;
   /** 实付金额（最小货币单位整数，如 USD 分；配套 pay_currency 字段给币种） */
   payAmount: string;
@@ -887,6 +827,40 @@ export interface FaqItem {
   answer: string;
   /** 所属分组 */
   category: string;
+  id: string;
+  /** platform | store */
+  source: string;
+}
+
+export interface ListMyPointsRequest {
+  /** 页码，从 1 开始 */
+  page: number;
+  /** 每页条数 */
+  pageSize: number;
+}
+
+export interface PointTransactionItem {
+  /** 流水 ID */
+  id: string;
+  /** 变动值：正=增加，负=扣减 */
+  change: string;
+  /** 变动后余额 */
+  balanceAfter: string;
+  /** 类型原值：manual_adjust（商家调整）；文案归前端 */
+  bizType: string;
+  /** 原因 */
+  reason: string;
+  /** 时间（UTC RFC3339） */
+  createdAt: string;
+}
+
+export interface ListMyPointsReply {
+  /** 当前积分余额 */
+  balance: string;
+  /** 明细 */
+  items: PointTransactionItem[];
+  /** 明细总条数 */
+  total: string;
 }
 
 export interface ListCouponsRequest {
@@ -920,6 +894,12 @@ export interface CouponItem {
   status: string;
   /** 过期时刻（UTC，RFC3339）；空 = 不限期 */
   expiresAt: string;
+  /** 适用范围原值：all 全场 / category 指定分类 / product 指定商品（文案归前端） */
+  scope: string;
+  /** 持券来源；merchant_grant = 商户定向赠送，存量未记录时为空。 */
+  source: string;
+  /** 持券实例 ID；领券中心模板尚未领取时为空。 */
+  userCouponId: string;
 }
 
 export interface ListAvailableCouponsRequest {
@@ -1035,7 +1015,7 @@ export interface ConsumerProductDetailReply {
    * 那时应是枚举集合 + 平台端维护入口，届时再启用本字段。
    */
   serviceGuarantees: string[];
-  /** 当前登录用户是否已收藏；游客恒 false */
+  /** 恒 false：收藏对象改为商城商品（设计 11.2），收藏态见 ConsumerStoreProduct.is_favorited */
   isFavorited: boolean;
   /** 封面图 URL（服务端已回填签名地址） */
   coverImageUrl: string;
@@ -1066,35 +1046,6 @@ export interface SkuInfo {
   priceCurrency: string;
   /** 规格名（如「100 USD 面额」，单语言串） */
   specName: string;
-}
-
-export interface AddFavoriteRequest {
-  /** 商品 SPU ID */
-  productId: string;
-}
-
-export interface RemoveFavoriteRequest {
-  /** 商品 SPU ID */
-  productId: string;
-}
-
-export interface FavoriteReply {
-  /** 操作是否成功；取消未收藏的商品返 false 而不报错 */
-  success: boolean;
-}
-
-export interface ListFavoritesRequest {
-  /** 页码，从 1 开始 */
-  page: number;
-  /** 每页条数 */
-  pageSize: number;
-}
-
-export interface ListFavoritesReply {
-  /** 结果列表 */
-  items: ProductCard[];
-  /** 匹配总条数（用于分页，不是本页条数） */
-  total: string;
 }
 
 export interface GetHomepageRequest {
@@ -1411,20 +1362,22 @@ export interface ListRegionsRequest {
 }
 
 export interface RegionItem {
-  /** ISO 3166 国家码 */
+  /** 商城所属地区，ISO 3166 国家码。 */
   code: string;
-  /** 显示名（后端按请求语言投影） */
+  /** 地区显示名，按请求语言投影。 */
   name: string;
-  /** 该地区默认结算币种 */
+  /** 该地区默认结算币种。 */
   currency: string;
-  /** 国际区号 */
+  /** 国际区号。 */
   dialCode: string;
-  /** 是否平台默认地区 */
-  isDefault: boolean;
+  /** 该地区实际运营的商城 ID。 */
+  storeId: string;
+  /** 该商城绑定的默认域名访问地址，含协议。 */
+  canonicalBaseUrl: string;
 }
 
 export interface ListRegionsReply {
-  /** 结果列表 */
+  /** 当前商户实际运营的商城地区。 */
   items: RegionItem[];
 }
 
@@ -1432,18 +1385,16 @@ export interface ListLanguagesRequest {
 }
 
 export interface LanguageItem {
-  /** BCP-47（如 zh-CN） */
+  /** 商城启用的语言，BCP-47（如 zh-CN）。 */
   code: string;
-  /** 语言展示名 */
-  name: string;
-  /** 本地名 */
+  /** 语言本地名。 */
   nativeName: string;
-  /** 是否平台默认语言 */
+  /** 是否当前商城默认语言。 */
   isDefault: boolean;
 }
 
 export interface ListLanguagesReply {
-  /** 结果列表 */
+  /** 当前商城启用的语言列表。 */
   items: LanguageItem[];
 }
 
@@ -1461,26 +1412,6 @@ export interface PolicyDocReply {
   content: string;
   /** 版本号；前端可据此判断用户是否需重新同意 */
   version: string;
-}
-
-export interface CheckoutItemInput {
-  /** 商品 SPU ID */
-  productId: string;
-  /** SKU ID */
-  skuId: string;
-  /** 数量 */
-  qty: number;
-}
-
-export interface PreviewCheckoutRequest {
-  /** 待结算明细；金额由服务端按 SKU 现价重算，不采信调用方传值 */
-  items: CheckoutItemInput[];
-  /** 空 = 不用券 */
-  userCouponId: string;
-  /** 支付国家，定支付币；空 = 不折算（pay_* 同 结算币） */
-  countryCode: string;
-  /** 支付方式（预留，本 task 未用于取值） */
-  methodCode: string;
 }
 
 export interface PreviewCheckoutReply {
@@ -1551,11 +1482,6 @@ export interface ConsumerPayMethodItem {
 export interface ListConsumerPayMethodsReply {
   /** 结果列表 */
   items: ConsumerPayMethodItem[];
-}
-
-export interface ListOrderCouponsRequest {
-  /** 待结算明细；据此筛出适用的券 */
-  items: CheckoutItemInput[];
 }
 
 export interface ConsumerCouponItem {
@@ -1876,9 +1802,15 @@ export interface AbortResourceMultipartUploadReply {
   success: boolean;
 }
 
-/** 我的权益列表请求：status 为空=全部；unused 语义 = 未使用且未过期。 */
+/**
+ * 我的权益列表请求：status 为空=全部；unused 语义 = 未使用且未过期。只列当前商城的权益
+ * （发放企业所属商城 = 当前商城；企业未绑定商城的存量权益各商城都可见）。
+ */
 export interface ListMyEntitlementsBFFRequest {
-  /** 状态筛选：unused|used|expired，空=全部。 */
+  /**
+   * 状态筛选：unused（可使用，含交付失败可重试）|in_use（使用中）|delivered（已完成）|expired，
+   * 另兼容 used（in_use + delivered），空=全部。
+   */
   status: string;
   /** 页码，从 1 起。 */
   page: number;
@@ -1921,6 +1853,14 @@ export interface MyEntitlementItem {
   fulfillmentProgress: string;
   /** 履约进度最近更新时间（UTC ISO8601），未使用的权益恒空。 */
   fulfillmentUpdatedAt: string;
+  /** SKU id（前端据 product_id + sku_id 取下单要素定义，决定「去使用」是否弹表单）。 */
+  skuId: string;
+  /** 领取（获得）时刻（UTC ISO8601），时间线第一格。 */
+  claimedAt: string;
+  /** 交付完成时刻（UTC ISO8601），仅 delivered 有值。 */
+  completedAt: string;
+  /** 权益使用能力是否开启：false 时「去使用」置灰并说明。 */
+  usageEnabled: boolean;
 }
 
 export interface ListMyEntitlementsBFFReply {
@@ -1928,6 +1868,8 @@ export interface ListMyEntitlementsBFFReply {
   items: MyEntitlementItem[];
   /** 总数。 */
   total: string;
+  /** 权益使用能力是否开启（同 MyEntitlementItem.usage_enabled）。 */
+  usageEnabled: boolean;
 }
 
 /** 我的权益详情请求：id 由路径带入，登录用户由令牌注入。 */
@@ -1973,47 +1915,55 @@ export interface GrantClaimViewBFF {
   enterpriseName: string;
   /** 企业 Logo 访问地址：本 change 恒空，前端降级用企业名首字。 */
   enterpriseLogoUrl: string;
-  /** 发放品类：balance/product。 */
+  /** 发放品类：balance/product/gift_pack。 */
   grantType: string;
-  /** 余额发放金额（minor units）；商品发放为 0。 */
-  amount: string;
-  /** 余额发放币种；商品发放为空。 */
-  currency: string;
-  /** 商品发放商品 id；余额发放为空。 */
-  productId: string;
-  /** 商品发放商品名（按 lang 投影的单语言值；余额发放为空）。 */
-  productName: string;
-  /** 商品发放份数；余额发放为 0。 */
-  qty: number;
-  /** 商品发放展示价值（minor units，仅展示不记账）；余额发放为 0。 */
-  displayPrice: string;
-  /** 商品发放展示价值币种；余额发放为空。 */
-  displayCurrency: string;
   /** 企业填写的祝福语，原样展示不翻译，支持换行，≤500 字符。 */
   blessing: string;
   /** 任务有效期（UTC ISO8601）。 */
   expiresAt: string;
   /**
-   * 领取按钮态（**四值**）：claimable 可领取 / claimed 已领取 / expired 活动已结束 /
-   * not_eligible 不可领取。任务级的「已全部领完」随明细级 token 作废，「自动到账」随 direct
-   * 路径作废；本字段不再新增取值。
-   */
-  claimStatus: string;
-  /** 是否已登录：未登录时前端据此展示登录/注册引导。 */
-  loggedIn: boolean;
-  /**
-   * 本次业务内容（product_name 等）投影所用的展示语言（已在启用语言集内协商好，缺失已降级
-   * 到平台默认语言）；系统文案由前端语言包按此值渲染。
+   * 本次投影所用的展示语言（已在启用语言集内协商好，缺失已降级到平台默认语言）；系统文案由
+   * 前端语言包按此值渲染。
    */
   lang: string;
+  /** 任务级状态：active 进行中 / ended 已取消或已结束 / expired 已过有效期（与身份无关）。 */
+  taskStatus: string;
   /**
-   * 不可领取的原因子码（仅 claim_status=not_eligible 时有值）：
-   * TASK_NOT_CLAIMABLE 任务已取消/已进终态 | EMAIL_MISMATCH 登录邮箱与该明细不符 |
-   * ACCOUNT_INACTIVE 登录账号已失效 | PENDING_RESEND 邀请信尚未成功送出待重发。
-   * 后端只返稳定子码，不返面向用户的自然语言文案（文案在前端语言包按码渲染）。
-   * 账号失效在视图侧按未登录处理、**不回填本字段**（不透露账号是否存在或为何不可用）。
+   * 活动入口（活动级公开信息）：企业 pathKey 与活动码，前端可跳活动页 /e/<pathKey>/<activityCode>?t=<token>
+   * （自选礼包只能在活动页领取）；邮箱兑换码等无活动的发放为空。
+   */
+  pathKey: string;
+  /** 活动码（同上）。 */
+  activityCode: string;
+}
+
+/** GrantClaimViewMeBFF 领取页本人信息：按钮态 + 子码 + 本人那一份（揭晓前内容为空）。 */
+export interface GrantClaimViewMeBFF {
+  /** 领取按钮态：claimable 可领取 / claimed 已领取 / expired 活动已结束 / not_eligible 不可领取。 */
+  claimStatus: string;
+  /**
+   * 不可领取的原因子码（仅 not_eligible 时可能有值）：TASK_NOT_CLAIMABLE | EMAIL_MISMATCH |
+   * PENDING_RESEND；账号跨商户 / 未验证 / 停用时为空（不透露原因）。
    */
   notClaimableReason: string;
+  /** 余额发放金额（minor units）；商品发放 / 未揭晓为 0。 */
+  amount: string;
+  /** 余额发放币种；商品发放 / 未揭晓为空。 */
+  currency: string;
+  /** 商品 id；余额发放 / 未揭晓为空。 */
+  productId: string;
+  /** 商品名（按请求语言投影）。 */
+  productName: string;
+  /** 份数。 */
+  qty: number;
+  /** 展示价值（minor units，仅展示不记账）。 */
+  displayPrice: string;
+  /** 展示价值币种。 */
+  displayCurrency: string;
+  /** 本次投影所用的展示语言。 */
+  lang: string;
+  /** 已领取的商品发放：该明细生成的全部权益 id（雪花 id 字符串）；余额发放 / 未领取为空数组。 */
+  entitlementIds: string[];
 }
 
 /**
@@ -2068,6 +2018,14 @@ export interface GetMyEntitlementDeliverableRequest {
   id: string;
 }
 
+/** RevealMyEntitlementDeliverableRequest 显示权益卡密明文请求（二次验证）。 */
+export interface RevealMyEntitlementDeliverableRequest {
+  /** id 权益 id（路径参数）。 */
+  id: string;
+  /** 登录密码（只用于本次校验，不落任何存储）。 */
+  password: string;
+}
+
 /**
  * MyEntitlementDeliverableReply 权益交付物：发码类（card）带明文卡密（D36 一对多，qty 恒 1 故
  * cards 恒 1 张）；直充类（topup）回显下单要素快照，无卡密。
@@ -2084,56 +2042,180 @@ export interface MyEntitlementDeliverableReply {
    * （口径同 CardSecretReply.delivery_form）。
    */
   deliveryForm: string;
+  /** cards 是否为脱敏值（GET 恒 true；Reveal 成功为 false）。 */
+  masked: boolean;
 }
 
-export interface ListBrowseHistoryRequest {
-  /** 页码，从 1 开始。 */
-  page: number;
-  /** 每页条数，默认 20，最大 50。 */
-  pageSize: number;
+/** 活动页公开信息请求。 */
+export interface GetActivityBFFRequest {
+  /** 企业 pathKey（路径参数）。 */
+  pathKey: string;
+  /** 活动码（路径参数）。 */
+  activityCode: string;
 }
 
-export interface BrowseHistoryItem {
-  /** 商品 SPU ID，用于删除；商品已删除时仍保留此 ID。 */
+/** 活动页本人信息请求。 */
+export interface GetActivityMeBFFRequest {
+  /** 企业 pathKey（路径参数）。 */
+  pathKey: string;
+  /** 活动码（路径参数）。 */
+  activityCode: string;
+  /** 个人凭证（邮件链接 ?t=），可空。 */
+  t: string;
+}
+
+/**
+ * 活动内容一项：余额（amount + currency）或商品（productId/productName/skuSpec/qty/displayPrice +
+ * currency=展示价币种 / coverUrl）。
+ */
+export interface ActivityItemBFF {
+  /** 余额金额（minor units）；商品为 0。 */
+  amount: string;
+  /** 币种：余额为到账币种；商品为展示价币种。 */
+  currency: string;
+  /** 商品 id；余额为空。 */
   productId: string;
-  /** 当前商品信息；商品不存在时为空。 */
-  product:
-    | ProductCard
-    | undefined;
-  /** 最近浏览时间，UTC 毫秒。 */
-  browsedAt: string;
-  /** 最近浏览时的地区。 */
+  /** 商品名（按请求语言投影）。 */
+  productName: string;
+  /** SKU id；余额为空。 */
+  skuId: string;
+  /** SKU 规格名（按请求语言投影）。 */
+  skuSpec: string;
+  /** 份数；余额为 0。 */
+  qty: number;
+  /** 展示价值（minor units，仅展示不记账）；余额为 0。 */
+  displayPrice: string;
+  /** 商品封面 URL（BFF 解析）。 */
+  coverUrl: string;
+}
+
+/** 礼包选项（消费端）。 */
+export interface ActivityOptionBFF {
+  /** 选项 id。 */
+  optionId: string;
+  /** 商品 id。 */
+  productId: string;
+  /** 商品名。 */
+  productName: string;
+  /** SKU id。 */
+  skuId: string;
+  /** SKU 规格名。 */
+  skuSpec: string;
+  /** 份数。 */
+  qty: number;
+  /** 展示价值（minor units）。 */
+  displayPrice: string;
+  /** 展示价币种。 */
+  currency: string;
+  /** 商品封面 URL。 */
+  coverUrl: string;
+  /** 剩余可选人数。 */
+  remaining: number;
+  /** 是否已选满（含活动结束已结算）。 */
+  soldOut: boolean;
+}
+
+/** 活动页公开信息（只含活动级字段，不含任何本人数据）。 */
+export interface ActivityBFF {
+  /** 企业名称。 */
+  enterpriseName: string;
+  /** 企业 Logo（当前恒空，前端用企业名首字降级）。 */
+  enterpriseLogoUrl: string;
+  /** 活动标题（任务名）。 */
+  title: string;
+  /** 祝福语（UGC 原样展示）。 */
+  blessing: string;
+  /** 发放品类：balance|product|gift_pack。 */
+  grantType: string;
+  /** 揭晓样式：none|scratch|blindbox。 */
+  revealStyle: string;
+  /** 领取期限（UTC ISO8601）。 */
+  expiresAt: string;
+  /** 活动状态：active|ended|expired。 */
+  activityStatus: string;
+  /** 嵌入允许来源（https://<已验证域名>），embed 模式 postMessage 校验用。 */
+  embedOrigins: string[];
+  /** 业务内容投影所用语言。 */
+  lang: string;
+  /** 是否允许通过公开链接认领（不带个人凭证时，登录后能否按邮箱在名单中认领）。 */
+  publicLinkEnabled: boolean;
+}
+
+/** 活动页本人信息。 */
+export interface ActivityMeBFF {
+  /** 本人状态：claimable|claimed|not_in_list|not_eligible。 */
+  myStatus: string;
+  /**
+   * not_eligible 子码：TASK_NOT_CLAIMABLE|EMAIL_MISMATCH|PENDING_RESEND|PUBLIC_LINK_DISABLED；
+   * 账号跨商户 / 未验证 / 停用时为空（不透露原因）。
+   */
+  notClaimableReason: string;
+  /** 本人内容（揭晓前 / 未定位到本人时为空）。 */
+  items: ActivityItemBFF[];
+  /** 已领取后的权益 id。 */
+  entitlementIds: string[];
+  /** 礼包选项（仅在名单内）。 */
+  options: ActivityOptionBFF[];
+  /** 已选礼包选项 id（已领取后）。 */
+  chosenOptionId: string;
+}
+
+/** 活动领取请求。 */
+export interface ClaimActivityBFFRequest {
+  /** 企业 pathKey（路径参数）。 */
+  pathKey: string;
+  /** 活动码（路径参数）。 */
+  activityCode: string;
+  /** 个人凭证（可空）。 */
+  t: string;
+  /** 礼包选项 id（自选礼包必填）。 */
+  optionId: string;
+}
+
+/** 活动领取回执。 */
+export interface ActivityClaimBFFReply {
+  /** 发放品类。 */
+  grantType: string;
+  /** 本人已领取的内容（汇总）。 */
+  items: ActivityItemBFF[];
+  /** 新建 / 已有的权益 id。 */
+  entitlementIds: string[];
+  /** 领取完成时刻（UTC ISO8601）。 */
+  claimedAt: string;
+  /** 已选礼包选项 id。 */
+  chosenOptionId: string;
+}
+
+/** 嵌入允许来源请求。 */
+export interface GetActivityEmbedOriginsRequest {
+  /** 企业 pathKey（路径参数）。 */
+  pathKey: string;
+}
+
+/** 嵌入允许来源。 */
+export interface ActivityEmbedOriginsReply {
+  /** https://<已验证域名> 列表；不匹配当前商城时为空。 */
+  origins: string[];
+}
+
+export interface ConsumerStoreWallet {
+  /** 钱包所属商城 ID。 */
+  storeId: string;
+  /** 商城显示名。 */
+  storeName: string;
+  /** 商城所属地区。 */
   region: string;
+  /** 商城币种最小货币单位余额。 */
+  balanceAmount: string;
+  /** 商城币种。 */
+  currency: string;
 }
 
-export interface ListBrowseHistoryReply {
-  items: BrowseHistoryItem[];
-  total: string;
-}
-
-export interface DeleteBrowseHistoryRequest {
-  /** 指定删除的商品 ID；空列表不会清空全部。 */
-  productIds: string[];
-}
-
-export interface ClearBrowseHistoryRequest {
-}
-
-export interface BrowseHistoryMutationReply {
-  success: boolean;
-}
-
-/** ===== 个人中心 / 浏览足迹 ===== */
+/** ===== 00 全局（跨页公共字典：地区 / 语言 / 汇率，均 public）===== */
 export interface ConsumerBFF {
-  /** 当前登录用户在 X-Region 地区的足迹列表，按最近浏览时间倒序。 */
-  ListBrowseHistory(request: ListBrowseHistoryRequest): Promise<ListBrowseHistoryReply>;
-  /** 物理删除 X-Region 地区的指定足迹；product_ids 必填，可传一个或多个商品 ID。 */
-  DeleteBrowseHistory(request: DeleteBrowseHistoryRequest): Promise<BrowseHistoryMutationReply>;
-  /** 物理清空当前登录用户在 X-Region 地区的全部足迹。 */
-  ClearBrowseHistory(request: ClearBrowseHistoryRequest): Promise<BrowseHistoryMutationReply>;
-  /** 站点地区下拉：平台已启用的国家集（带币种），供访客切地区。 */
+  /** 站点地区下拉：当前商城所属商户实际运营的商城地区（带币种、商城默认地址）。Host 与 X-Store-Slug 确定当前商城。 */
   ListRegions(request: ListRegionsRequest): Promise<ListRegionsReply>;
-  /** 站点语言下拉：平台已启用的语言集（带默认语言标记），供访客切语言。 */
+  /** 站点语言下拉：当前商城启用的语言集（带商城默认语言标记）。Host 与 X-Store-Slug 确定当前商城。 */
   ListLanguages(request: ListLanguagesRequest): Promise<ListLanguagesReply>;
   /**
    * 汇率表（public）：结算页与充值页共用的展示折算源，放大 1e8 的整数汇率。
@@ -2193,8 +2275,6 @@ export interface ConsumerBFF {
    * 平台侧无内置选项字典，不造假选项。
    */
   GetElementOptions(request: GetElementOptionsRequest): Promise<GetElementOptionsReply>;
-  /** 收藏商品。 */
-  AddFavorite(request: AddFavoriteRequest): Promise<FavoriteReply>;
   /**
    * 相关推荐：同分类 + 同地区的其它上架商品（排除当前商品），最多 8 个。
    * 【2026-07-29 从商品详情移出】它在原型里位于「立即购买」之下，首屏看不到，
@@ -2202,13 +2282,6 @@ export interface ConsumerBFF {
    * 不是推荐算法：无权重、无行为数据、无运营配置，就是同类商品。
    */
   ListRelatedProducts(request: GetConsumerProductDetailRequest): Promise<ListRelatedProductsReply>;
-  /** 取消收藏。幂等——未收藏时也不报错，只是 success=false。 */
-  RemoveFavorite(request: RemoveFavoriteRequest): Promise<FavoriteReply>;
-  /**
-   * 结算预览（只读，不落库）：按 SKU 现价算小计 → 应用所选券得应付（商品币）
-   * → 按选中国家换算支付金额（支付币 + fx 快照）。结算币种恒 = 商品币，全程不变。
-   */
-  PreviewCheckout(request: PreviewCheckoutRequest): Promise<PreviewCheckoutReply>;
   /**
    * 结算页国家 / 地区选择器。选中项只决定**支付币**与可用支付方式，不改结算币种。
    * @tag 12 余额中心
@@ -2219,13 +2292,6 @@ export interface ConsumerBFF {
    * @tag 12 余额中心
    */
   ListPayMethods(request: ListConsumerPayMethodsRequest): Promise<ListConsumerPayMethodsReply>;
-  /** 本单可用券：我的持券 ∩ 本单适用（适用范围 / 门槛 / 币种 / 有效期）。 */
-  ListOrderCoupons(request: ListOrderCouponsRequest): Promise<ListOrderCouponsReply>;
-  /**
-   * 提交订单。金额一律由服务端按 SKU 现价重算，**不采信调用方传的任何金额**；
-   * 带券时先锁券，建单失败自动把券放回。
-   */
-  CreateOrder(request: CreateOrderRequest): Promise<CreateOrderReply>;
   /**
    * 发起支付：按（国家, 支付方式, 币种）三元组选渠道 → 建支付单（内含限额校验）
    * → 返回 client_action（跳转 URL / 表单 / 二维码）。下游错误码原样冒泡。
@@ -2251,10 +2317,16 @@ export interface ConsumerBFF {
   /** 订单详情。归属校验在前——订单不属于当前登录用户一律返 ORDER_NOT_FOUND，不泄露其存在性。 */
   GetOrderDetail(request: GetOrderDetailRequest): Promise<OrderDetailReply>;
   /**
-   * 查看卡密。卡密类商品返明文（一次性展示，取过即标记已读）；
-   * 直充类商品无卡密，返回下单要素快照，card 字段留空。
+   * 查看卡密（默认脱敏，X6）：卡密类商品只返脱敏值（masked=true），明文须经 RevealCardSecret
+   * 二次验证后取；本端点不改查看状态。直充类商品无卡密，返回下单要素快照，card 字段留空。
    */
   GetCardSecret(request: GetCardSecretRequest): Promise<CardSecretReply>;
+  /**
+   * 显示卡密明文（X6 二次验证）：请求体带登录密码，iam 校验通过才返明文（失败计数与登录共用，
+   * 达阈值 ACCOUNT_LOCKED）；首次查看照旧留痕（view_status → masked），之后凭密码可重复查看。
+   * 前端展示 60 秒后自动回落脱敏。
+   */
+  RevealCardSecret(request: RevealCardSecretRequest): Promise<CardSecretReply>;
   /** 确认收货。 */
   ConfirmReceipt(request: ConfirmReceiptRequest): Promise<OrderActionReply>;
   /**
@@ -2284,8 +2356,6 @@ export interface ConsumerBFF {
   UpdateSettings(request: UpdateSettingsRequest): Promise<SettingsReply>;
   /** 更新默认接收信息（收货邮箱 / 手机）。 */
   UpdateDeliveryInfo(request: UpdateDeliveryInfoRequest): Promise<DeliveryInfoReply>;
-  /** 我的收藏列表（回填商品名 / 图 / 价）。 */
-  ListFavorites(request: ListFavoritesRequest): Promise<ListFavoritesReply>;
   /**
    * 接收账号簿。账号簿为空时，把个人中心那条默认收货邮箱/手机当只读默认项回显
    * （id 为空 = 不可编辑/删除），不做数据迁移。
@@ -2333,16 +2403,18 @@ export interface ConsumerBFF {
   SetPaymentPassword(request: SetConsumerPaymentPasswordRequest): Promise<Empty>;
   /** 修改支付密码（旧密码验新密码）。 */
   ChangePaymentPassword(request: ChangeConsumerPaymentPasswordRequest): Promise<Empty>;
-  /** 余额中心：单一 USD 余额。从未充值过的用户返 0 USD 而不是报错。 */
+  /** 消费者钱包：当前商城、同商户其它商城的钱包，以及按当前汇率折算的美元总额。 */
   GetBalance(request: GetBalanceRequest): Promise<BalanceReply>;
-  /** 余额流水（G8：tab all/recharge/consume/refund）。 */
+  /** 当前商城钱包流水，支持 all/recharge/consume/refund 筛选。 */
   ListWalletTransactions(request: ListWalletTransactionsRequest): Promise<ListWalletTransactionsReply>;
-  /** 充值面额选项（G8：presets + 下限，config Parameter 配置，缺失/解析失败回落内置默认）。 */
+  /** 当前商城币种的充值面额和下限，复用运营面额配置与汇率服务。 */
   GetRechargeOptions(request: GetRechargeOptionsRequest): Promise<RechargeOptionsReply>;
   /** 发起充值（G8：下限校验 + fx 折算 + 选路建支付单）。 */
   CreateRecharge(request: CreateRechargeRequest): Promise<CreateRechargeReply>;
-  /** 充值记录（G8：仅返回登录用户自己的充值单）。 */
+  /** 当前商城下该消费者的充值记录。 */
   ListRechargeOrders(request: ListConsumerRechargeOrdersRequest): Promise<ListConsumerRechargeOrdersReply>;
+  /** 我的积分：当前商户的积分余额 + 明细（新的在前）。积分归商户；原因由商户调整时填写。 */
+  ListMyPoints(request: ListMyPointsRequest): Promise<ListMyPointsReply>;
   /**
    * 我的券：available / used / expired 三页签（不传 = available）。
    * available 与 expired 都向下游查 available 再按到期时刻懒惰分流。
@@ -2401,21 +2473,54 @@ export interface ConsumerBFF {
    */
   RedeemCode(request: RedeemCodeBFFRequest): Promise<RedeemCodeBFFReply>;
   /**
-   * 领取页视图：只转发到 enterprise 域，登录可选（best-effort 注入 user_id，无 token 也放行）；
-   * 商品类补一次 product.ListMallProductsByIds 取商品名并按请求语言投影，回填 lang 字段告知
-   * 前端本次系统文案该用哪种语言渲染（后端不返回文案本身）。
+   * 领取页公开信息（公开，不读登录身份）：只返回活动级信息（企业名 / 品类 / 祝福语 / 期限 /
+   * 任务级状态 / lang），不返回任何本人份额或按身份判定的状态；token 无效仍 GRANT_TASK_NOT_FOUND。
    */
   GetGrantClaimView(request: GetGrantClaimViewBFFRequest): Promise<GrantClaimViewBFF>;
+  /**
+   * 领取页本人信息（需登录）：领取按钮态、不可领取子码与本人那一份的内容（遵守揭晓规则；商品名
+   * 按请求语言投影）。账号跨商户 / 未验证 / 停用 → not_eligible 且不给子码（不透露原因）。
+   */
+  GetGrantClaimViewMe(request: GetGrantClaimViewBFFRequest): Promise<GrantClaimViewMeBFF>;
   /** 领取：本 BFF 只做一次转发，用户 id 取自登录令牌，请求体不接受邮箱；下游错误原样冒泡。 */
   ClaimGrant(request: ClaimGrantBFFRequest): Promise<ClaimGrantBFFReply>;
+  /**
+   * 嵌入允许来源（公开）：pathKey 对应企业的已验证嵌入域名 https://<host>；该企业的商城 ≠ 当前
+   * 请求商城（或当前商城解析不出）时返回空。商城 Nitro 中间件据此设置 frame-ancestors。
+   * 【路由顺序】必须声明在 GetActivity 之前（gorilla/mux 按注册顺序匹配，否则 embed-origins 会被
+   * 当成活动码）；活动码也禁止取值 embed-origins。
+   */
+  GetActivityEmbedOrigins(request: GetActivityEmbedOriginsRequest): Promise<ActivityEmbedOriginsReply>;
+  /**
+   * 活动页公开信息（公开，不读登录身份、不接受个人凭证）：只含活动级字段（企业名 / 标题 /
+   * 祝福语 / 品类 / 揭晓样式 / 期限 / 活动状态 / 是否开放公开链接 / 嵌入来源），不含任何
+   * 本人数据。活动不存在或属于别的商城 → ACTIVITY_NOT_FOUND(404)。
+   */
+  GetActivity(request: GetActivityBFFRequest): Promise<ActivityBFF>;
+  /**
+   * 活动页本人信息（需登录）：t 为邮件里的个人凭证（可空）。按揭晓规则返回本人内容；礼包选项
+   * 仅在名单内返回；账号跨商户 / 邮箱未验证 / 停用 → not_eligible 且不给子码（不透露原因）。
+   * 活动不存在或属于别的商城 → ACTIVITY_NOT_FOUND(404)。
+   */
+  GetActivityMe(request: GetActivityMeBFFRequest): Promise<ActivityMeBFF>;
+  /**
+   * 活动领取（需登录）：一次领取本人在该活动下全部待领取份额；自选礼包必须带 optionId。
+   * 重复提交返回同一回执。
+   */
+  ClaimActivity(request: ClaimActivityBFFRequest): Promise<ActivityClaimBFFReply>;
   /**
    * 使用权益：customer_id 一律取自登录令牌，不接受传参。编排顺序——先调 order 域
    * ValidateOrderElements 校验下单要素，通过才调 enterprise 域 UseEntitlement；下游错误原样冒泡。
    */
   UseMyEntitlement(request: UseMyEntitlementRequest): Promise<UseMyEntitlementReply>;
   /**
-   * 查看已交付的权益卡密：先按 (id, 登录用户) 取权益（越权/不存在统一 ENTITLEMENT_NOT_FOUND），
-   * 再拿其履约单去取交付物；未就绪原样冒泡 DELIVERABLE_NOT_READY。
+   * 查看已交付的权益卡密（默认脱敏，X6）：先按 (id, 登录用户, 当前商城) 取权益（越权/不存在统一
+   * ENTITLEMENT_NOT_FOUND），再拿其履约单去取交付物；卡密只返脱敏值（masked=true），不改查看状态；
+   * 未就绪原样冒泡 DELIVERABLE_NOT_READY。
    */
   GetMyEntitlementDeliverable(request: GetMyEntitlementDeliverableRequest): Promise<MyEntitlementDeliverableReply>;
+  /** 显示权益卡密明文（X6 二次验证）：口径同 RevealCardSecret（登录密码 → iam 校验 → 明文）。 */
+  RevealMyEntitlementDeliverable(
+    request: RevealMyEntitlementDeliverableRequest,
+  ): Promise<MyEntitlementDeliverableReply>;
 }

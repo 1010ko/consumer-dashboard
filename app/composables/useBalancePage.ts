@@ -1,5 +1,6 @@
 import type {
   ConsumerPayMethodItem,
+  ConsumerStoreWallet,
   ConsumerWalletTransactionItem,
 } from '~/generated/api/consumer_bff.pb'
 
@@ -15,8 +16,11 @@ export function useBalancePage() {
   const loading = ref(true)
   const error = ref('')
 
-  // Balance (USD minor units)
+  // Balance
   const balanceAmount = ref('0')
+  const currency = ref('USD')
+  const otherWallets = ref<ConsumerStoreWallet[]>([])
+  const totalAmountUsd = ref('0')
   const frozenAmount = ref('0')
 
   // Recharge options (USD minor units, API driven with fallback)
@@ -197,7 +201,7 @@ export function useBalancePage() {
     submitting.value = true
     try {
       const res = await balanceApi.createRecharge({
-        usdAmount: String(finalUsdMinor.value),
+        amount: String(finalUsdMinor.value),
         countryCode: selectedCountry.value,
         methodCode: selectedPaymentMethod.value,
         returnUrl: window.location.href,
@@ -299,8 +303,11 @@ export function useBalancePage() {
 
   async function fetchBalance() {
     const bal = await balanceApi.getBalance()
-    balanceAmount.value = bal?.balanceAmount ?? '0'
-    frozenAmount.value = bal?.frozenAmount ?? '0'
+    balanceAmount.value = bal?.currentWallet?.balanceAmount ?? '0'
+    currency.value = bal?.currentWallet?.currency || 'USD'
+    otherWallets.value = bal?.otherWallets ?? []
+    totalAmountUsd.value = bal?.totalAmountUsd ?? '0'
+    frozenAmount.value = '0'
   }
 
   function refreshAll() {
@@ -369,7 +376,7 @@ export function useBalancePage() {
   onBeforeUnmount(stopPolling)
 
   return reactive({
-    loading, error, balanceAmount, frozenAmount, presets, minAmount, regionOptions, selectedCountry,
+    loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
     payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
     selectedAmount, customAmountInput, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
     showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,

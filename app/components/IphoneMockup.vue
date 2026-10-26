@@ -24,7 +24,7 @@
       class="install-art__card"
       @click="!installed && emit('install')"
     >
-      <img src="/logo.svg" alt="Giftumo" width="36" height="36" style="width: 36px; height: 36px; max-width: 36px; max-height: 36px; object-fit: contain;" class="install-art__app-icon" />
+      <img :src="storeLogo || '/logo.svg'" :alt="storeName" width="36" height="36" style="width: 36px; height: 36px; max-width: 36px; max-height: 36px; object-fit: contain;" class="install-art__app-icon rounded-lg object-contain" />
       <span class="install-art__card-copy">
         <span>{{ $t(installed ? 'install.ctaInstalled' : 'install.navLabel') }}</span>
         <span class="install-art__platforms" aria-hidden="true">
@@ -40,8 +40,11 @@
 </template>
 
 <script setup lang="ts">
-const storeContext = useStoreContext()
 import { NuxtLink } from '#components'
+
+const storeContext = useStoreContext()
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
+const storeName = computed(() => storeContext.storeName.value || storeContext.store.value?.storeName || 'Store')
 
 defineProps<{ installed?: boolean; pending?: boolean }>()
 const emit = defineEmits<{ install: [] }>()

@@ -12,8 +12,6 @@ import { defaultFlagMap } from '~/utils/flagMap'
 const REGION_COOKIE_KEY = 'user_region'
 const FLAG_COOKIE_KEY = 'user_flag'
 const LANG_COOKIE_KEY = 'user_lang'
-// 地区 Cookie 在自动探测时也会写入，单凭它分不清是否用户亲手选的；此标记只在用户显式切换地区时写入
-const REGION_PREF_COOKIE_KEY = 'user_region_pref'
 
 export function normalizeLocale(code?: string): string {
   return (code || '').trim().replaceAll('_', '-')
@@ -23,7 +21,6 @@ export const useRegionLangStore = defineStore('regionLang', () => {
   const regionCookie = useCookie<string>(REGION_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
   const flagCookie = useCookie<string>(FLAG_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
   const langCookie = useCookie<string>(LANG_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
-  const regionPrefCookie = useCookie<string>(REGION_PREF_COOKIE_KEY, { maxAge: 60 * 60 * 24 * 365, path: '/' })
   const hasLanguagePreference = ref(Boolean(langCookie.value))
 
   // 跨 SSR 与 CSR 共享的站点可用地区与语言，以接口 /v1/consumer/site/regions 为唯一真理源
@@ -71,37 +68,21 @@ export const useRegionLangStore = defineStore('regionLang', () => {
     hasLanguagePreference.value = true
   }
 
-  /**
-   * 在可用地区中确定当前地区，优先级：
-   * 用户显式选择（且仍启用）> 商城默认国家（且启用）> 已有地区 Cookie / 环境探测 > 平台默认 / 第 1 项
-   */
-  function resolveRegion(regions: RegionOption[]): RegionOption {
-    const byCode = (code: string) => regions.find(r => r.code.toUpperCase() === code.trim().toUpperCase())
-    const current = byCode(regionCookie.value || region.value)
-    if (regionPrefCookie.value && current) return current
-    return byCode(storeDefaultCountry.value) || current || detectDefaultRegion(regions)
-  }
-
-  function applyRegion(option: RegionOption) {
-    region.value = option.code
-    flag.value = option.flag
-    regionCookie.value = option.code
-    flagCookie.value = option.flag
-  }
-
   function syncWithStoreCountry(defaultCountry: string) {
+    if (!defaultCountry) return
     storeDefaultCountry.value = defaultCountry
-    if (!availableRegions.value.length) return
-    const resolved = resolveRegion(availableRegions.value)
-    if (resolved.code !== region.value) applyRegion(resolved)
+    const upper = defaultCountry.toUpperCase()
+    region.value = upper
+    flag.value = defaultFlagMap[upper] || '🌐'
+    regionCookie.value = upper
+    flagCookie.value = flag.value
   }
 
   /**
-   * 从后端接口获取站点真实启用的地区与语言，并确定合法的当前地区/语言
+   * 从后端接口获取站点真实启用的地区站点与语言
    * 业务规则：
    * 1. 严格以后端接口 /v1/consumer/site/regions 和 /v1/consumer/site/languages 返回的启用集为准；
-   * 2. 若用户本地 Cookie 记录的地区不在接口已启用的列表中（例如接口没开美国，但存了美国），强制重新纠正为接口列表中的合法默认地区；
-   * 3. 若无 Cookie，在接口返回的列表中根据客户端环境（语言/时区）探测最优匹配；若环境无法匹配，优先选择接口标记的平台默认项（isDefault: true），若无则取接口第 1 项。
+   * 2. 当前站点所属地区由当前商城上下文决定，各地区项包含对应商城的独立访问地址（canonicalBaseUrl）用于跨站点跳转；
    */
   async function fetchAndInitRegions(acceptLangHeader?: string) {
     const globalApi = useGlobalApi()
@@ -115,19 +96,25 @@ export const useRegionLangStore = defineStore('regionLang', () => {
         }),
       ])
 
-      // 1. 处理可用地区（接口为唯一真理源）
+      // 1. 处理可用地区站点（包含 storeId, canonicalBaseUrl, currency）
       if (regRes && regRes.items && regRes.items.length > 0) {
         const regItems: RegionOption[] = regRes.items.map(r => ({
           code: r.code,
           name: r.name,
           flag: defaultFlagMap[r.code] || '🌐',
           currency: r.currency,
-          isDefault: r.isDefault,
+          dialCode: r.dialCode,
+          storeId: r.storeId,
+          canonicalBaseUrl: r.canonicalBaseUrl,
         }))
         availableRegions.value = regItems
 
-        // 用户显式选择 > 商城默认国家 > 已有地区 / 环境探测；非法地区（后台未启用）一律重新推导
-        applyRegion(resolveRegion(regItems))
+        // 若当前已有商城默认国家，直接同步；否则使用第 1 项或已有值
+        if (storeDefaultCountry.value) {
+          syncWithStoreCountry(storeDefaultCountry.value)
+        } else if (!region.value && regItems[0]) {
+          syncWithStoreCountry(regItems[0].code)
+        }
       } else if (!availableRegions.value.length) {
         availableRegions.value = [...FALLBACK_REGIONS]
       }
@@ -139,7 +126,8 @@ export const useRegionLangStore = defineStore('regionLang', () => {
           const f = defaultFlagMap[normCode.slice(-2).toUpperCase()] || (normCode.startsWith('zh') ? '🇨🇳' : '🇺🇸')
           return {
             code: normCode,
-            name: l.nativeName || l.name,
+            name: l.nativeName,
+            nativeName: l.nativeName,
             flag: f,
             isDefault: l.isDefault,
           }
@@ -200,15 +188,15 @@ export const useRegionLangStore = defineStore('regionLang', () => {
       return
     }
 
-    // 当前地区不在可用列表中，从接口列表中重新推导（自动纠正不算用户显式选择）
-    applyRegion(resolveRegion(regions))
+    if (storeDefaultCountry.value) {
+      syncWithStoreCountry(storeDefaultCountry.value)
+    }
   }
 
   function setRegionAndLang(data: { region?: string; flag?: string; lang?: string }) {
     if (data.region) {
       region.value = data.region
       regionCookie.value = data.region
-      regionPrefCookie.value = '1'
     }
     if (data.flag) {
       flag.value = data.flag

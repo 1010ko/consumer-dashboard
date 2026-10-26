@@ -1,5 +1,9 @@
 import type { PolicyDocReply } from '~/generated/api/consumer_bff.pb'
 
+export type PolicyDoc = PolicyDocReply & {
+  updatedAt?: string
+}
+
 /**
  * 平台内置协议与政策文档（英文版及中英对照兜底）
  * 数据源：
@@ -7,7 +11,7 @@ import type { PolicyDocReply } from '~/generated/api/consumer_bff.pb'
  * - 平台用户协议（英文）.md
  */
 
-export const DEFAULT_POLICIES_EN: Record<string, PolicyDocReply> = {
+export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
   terms: {
     docKey: 'terms',
     title: 'Digital Goods Platform User Agreement',

@@ -159,52 +159,85 @@
         <div class="card p-5">
           <h2 class="h-card mb-4 text-fg">{{ $t('orderConfirm.payMethodTitle') }}</h2>
 
-          <div class="mb-4">
-            <label class="label">{{ $t('orderConfirm.selectCountryRegion') }}</label>
-            <div class="relative">
-              <select
-                class="field appearance-none pr-10"
-                :value="selectedCountry?.code || ''"
-                :disabled="!checkoutCountries.length"
-                @change="onCountryChange"
-              >
-                <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
-                <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
-              </select>
-              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
-            </div>
-          </div>
-
-          <div v-if="paymentMethods.length" class="flex flex-col gap-2">
+          <!-- 1. 钱包支付（固定为当前商城地区与币种） -->
+          <div class="mb-5">
             <button
-              v-for="method in paymentMethods"
-              :key="method.key"
               type="button"
-              class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
-              :class="selectedPayment === method.key ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
-              @click="onSelectPaymentMethod(method.key)"
+              class="flex w-full items-center gap-3 rounded-xl p-3.5 text-left ring-1 ring-inset transition-colors duration-150"
+              :class="selectedPayment === 'BALANCE' ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
+              @click="onSelectPaymentMethod('BALANCE')"
             >
               <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8 text-fg">
-                <img v-if="method.iconUrl" :src="method.iconUrl" :alt="method.name" class="h-full w-full object-cover" />
-                <UIcon v-else :name="method.key === 'BALANCE' ? 'i-lucide-wallet' : 'i-lucide-credit-card'" class="size-5" />
+                <UIcon name="i-lucide-wallet" class="size-5" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
-                <span v-if="method.key === 'BALANCE'" class="block text-xs font-semibold text-n56">
-                  {{ $t('orderConfirm.balanceNote', { balance: (userBalance / 100).toFixed(2) }) }}
+                <span class="block truncate text-sm font-bold tracking-tight text-fg">{{ $t('orderConfirm.balancePay') }}</span>
+                <span class="block text-xs font-semibold text-n56 mt-0.5">
+                  {{ $t('orderConfirm.balanceAvailable', { balance: formatMoney(userBalance, userBalanceCurrency || 'USD') }) }}
+                </span>
+                <span v-if="isBalanceInsufficient" class="block text-xs font-medium text-amber-500 mt-1">
+                  {{ $t('orderConfirm.balanceInsufficient') }}
+                  <NuxtLink :to="storeContext.path('/balance')" target="_blank" class="ml-1.5 underline hover:text-amber-400">
+                    {{ $t('orderConfirm.rechargeNow') }}
+                  </NuxtLink>
                 </span>
               </span>
-              <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
+              <span v-if="userBalanceCurrency" class="badge badge--neutral">{{ userBalanceCurrency }}</span>
               <span
                 class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
-                :class="selectedPayment === method.key ? 'bg-accent ring-accent' : 'ring-n20'"
+                :class="selectedPayment === 'BALANCE' ? 'bg-accent ring-accent' : 'ring-n20'"
               >
-                <span v-if="selectedPayment === method.key" class="size-1.5 rounded-full bg-ink" />
+                <span v-if="selectedPayment === 'BALANCE'" class="size-1.5 rounded-full bg-ink" />
               </span>
             </button>
           </div>
-          <div v-else class="surface py-8 text-center text-sm font-semibold text-n56">
-            {{ $t('orderConfirm.noPayMethods') }}
+
+          <!-- 2. 其他支付方式（支持随意切换国家/地区） -->
+          <div class="border-t border-n8 pt-4">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-n56">{{ $t('orderConfirm.otherPayMethods') }}</label>
+              <div class="relative w-48 sm:w-56">
+                <select
+                  class="field !py-1.5 !text-xs appearance-none pr-8"
+                  :value="selectedCountry?.code || ''"
+                  :disabled="!checkoutCountries.length"
+                  @change="onCountryChange"
+                >
+                  <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
+                  <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
+                </select>
+                <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-n56" />
+              </div>
+            </div>
+
+            <div v-if="thirdPartyMethods.length" class="flex flex-col gap-2">
+              <button
+                v-for="method in thirdPartyMethods"
+                :key="method.key"
+                type="button"
+                class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
+                :class="selectedPayment === method.key ? 'bg-accent-16 ring-accent-56' : 'ring-n8 hover:bg-n8'"
+                @click="onSelectPaymentMethod(method.key)"
+              >
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8 text-fg">
+                  <img v-if="method.iconUrl" :src="method.iconUrl" :alt="method.name" class="h-full w-full object-cover" />
+                  <UIcon v-else name="i-lucide-credit-card" class="size-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
+                </span>
+                <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
+                <span
+                  class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
+                  :class="selectedPayment === method.key ? 'bg-accent ring-accent' : 'ring-n20'"
+                >
+                  <span v-if="selectedPayment === method.key" class="size-1.5 rounded-full bg-ink" />
+                </span>
+              </button>
+            </div>
+            <div v-else class="surface py-6 text-center text-xs font-semibold text-n56 rounded-xl">
+              {{ $t('orderConfirm.noPayMethods') }}
+            </div>
           </div>
         </div>
 
@@ -395,7 +428,8 @@ const props = defineProps<{ vm: OrderConfirmPageVM }>()
 const {
   loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
-  selectedPayment, userBalance, paymentMethods, previewError,
+  selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
+  paymentMethods, isBalanceSelected, isBalanceInsufficient, previewError,
   subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, fxNote,
   fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
   onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,

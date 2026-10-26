@@ -3,12 +3,14 @@ export interface RegionOption {
   name: string
   flag: string
   currency?: string
-  isDefault?: boolean
+  dialCode?: string
+  storeId?: string
+  canonicalBaseUrl?: string
 }
 
 export interface LanguageOption {
   code: string
-  name: string
+  name?: string
   flag: string
   nativeName?: string
   isDefault?: boolean
@@ -16,10 +18,9 @@ export interface LanguageOption {
 
 /**
  * 离线容灾兜底列表（仅在后端接口完全失联或网络崩溃时起效）
- * 业务上站点支持的所有可用地区与默认地区严格以后端接口 /v1/consumer/site/regions 为准
+ * 业务上站点支持的所有可用地区严格以后端接口 /v1/consumer/site/regions 为准
  */
 export const FALLBACK_REGIONS: RegionOption[] = [
-  { code: 'CN', name: '中国', flag: '🇨🇳', currency: 'CNY', isDefault: true },
   { code: 'HK', name: '中国香港', flag: '🇭🇰', currency: 'HKD' },
   { code: 'SG', name: '新加坡', flag: '🇸🇬', currency: 'SGD' },
   { code: 'US', name: '美国', flag: '🇺🇸', currency: 'USD' },
@@ -68,7 +69,6 @@ export function detectDefaultRegion(
   availableRegions: RegionOption[] = FALLBACK_REGIONS,
 ): RegionOption {
   const regions = availableRegions && availableRegions.length > 0 ? availableRegions : FALLBACK_REGIONS
-  const platformDefault = regions.find(r => r.isDefault)
 
   // 1. 尝试物理时区推断实际地理位置
   if (import.meta.client && typeof Intl !== 'undefined') {
@@ -109,10 +109,7 @@ export function detectDefaultRegion(
     } catch {}
   }
 
-  // 2. 优先返回后端平台指定的默认地区
-  if (platformDefault) return platformDefault
-
-  // 3. 兜底返回列表第 1 项
+  // 2. 兜底返回列表第 1 项
   return regions[0]!
 }
 

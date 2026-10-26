@@ -1,5 +1,6 @@
 import type {
   CardSecretItem,
+  CheckoutCountryItem,
   ConsumerOrderItem,
   ConsumerPayMethodItem,
   InitiatePaymentReply,
@@ -22,6 +23,7 @@ export function useOrderDetailPage() {
   const { t } = useI18n()
   const route = useRoute()
   const orderApi = useOrderApi()
+  const authApi = useAuthApi()
   const toast = useToast()
   const storeContext = useStoreContext()
 
@@ -29,11 +31,92 @@ export function useOrderDetailPage() {
 
   const orderDetail = ref<OrderDetailReply | null>(null)
   const loading = ref(true)
-  const paymentMethods = ref<ConsumerPayMethodItem[]>([])
-  const selectedPayment = ref('')
+  const selectedPayment = ref('BALANCE')
   const showPayPasswordModal = ref(false)
+  const isPasswordSet = ref(true)
+  const isCheckingPasswordStatus = ref(false)
   const payPassword = ref('')
+  const confirmPayPassword = ref('')
   const paying = ref(false)
+
+  watch(payPassword, (v) => {
+    const clean = v.replace(/\D/g, '').slice(0, 6)
+    if (clean !== v) payPassword.value = clean
+  })
+
+  watch(confirmPayPassword, (v) => {
+    const clean = v.replace(/\D/g, '').slice(0, 6)
+    if (clean !== v) confirmPayPassword.value = clean
+  })
+
+  async function checkPasswordSetStatus() {
+    isCheckingPasswordStatus.value = true
+    try {
+      const p = await authApi.getProfile()
+      isPasswordSet.value = Boolean(p.paymentPasswordSet)
+    } catch {
+      isPasswordSet.value = true
+    } finally {
+      isCheckingPasswordStatus.value = false
+    }
+  }
+
+  const balanceApi = useBalanceApi()
+  const userBalance = ref(0)
+  const userBalanceCurrency = ref('')
+
+  const checkoutCountries = ref<CheckoutCountryItem[]>([])
+  const selectedCountry = ref<CheckoutCountryItem | null>(null)
+  const thirdPartyMethods = ref<ConsumerPayMethodItem[]>([])
+
+  const walletMethod = computed<ConsumerPayMethodItem>(() => ({
+    methodCode: 'BALANCE',
+    name: t('orderConfirm.balancePay'),
+    icon: undefined,
+    payCurrency: userBalanceCurrency.value || orderDetail.value?.brief?.totalCurrency || 'USD',
+    requiresPaymentPassword: true,
+  }))
+
+  const paymentMethods = computed<ConsumerPayMethodItem[]>(() => [
+    walletMethod.value,
+    ...thirdPartyMethods.value,
+  ])
+
+  const methodNameMap: Record<string, string> = {
+    alipay: 'Alipay', alipay_hk: 'Alipay HK', wechat: 'WeChat Pay', wechat_pay: 'WeChat Pay',
+    card: 'Visa / Mastercard', paypal: 'PayPal', paynow: 'PayNow', fpx: 'FPX', gcash: 'GCash',
+    maya: 'Maya', stripe: 'Card', grabpay: 'GrabPay',
+  }
+
+  function getMethodName(m: ConsumerPayMethodItem): string {
+    const code = m.methodCode || ''
+    if (code.toUpperCase() === 'BALANCE') return t('orderConfirm.balancePay')
+    if (m.name && typeof m.name === 'string' && m.name.trim() && m.name.trim() !== '0') return m.name.trim()
+    const lower = code.toLowerCase()
+    if (methodNameMap[lower]) return methodNameMap[lower]
+    return String(code).replace(/_/g, ' ').replace(/\b\w/g, (ch: string) => ch.toUpperCase())
+  }
+
+  async function fetchBalance() {
+    try {
+      const balRes: any = await balanceApi.getBalance()
+      if (balRes?.currentWallet) {
+        userBalance.value = Number(balRes.currentWallet.balanceAmount || 0)
+        userBalanceCurrency.value = balRes.currentWallet.currency || ''
+      } else if (balRes && balRes.balanceAmount !== undefined) {
+        userBalance.value = Number(balRes.balanceAmount)
+        userBalanceCurrency.value = balRes.currency || ''
+      }
+    } catch {}
+  }
+
+  const isBalanceSelected = computed(() => selectedPayment.value.toUpperCase() === 'BALANCE')
+  const isBalanceInsufficient = computed(() => {
+    if (!isBalanceSelected.value) return false
+    const due = Number(orderDetail.value?.payAmount || orderDetail.value?.brief?.totalAmount || 0)
+    return userBalance.value < due
+  })
+
   const currentMethod = computed(() =>
     paymentMethods.value.find(method => method.methodCode === selectedPayment.value),
   )
@@ -122,11 +205,18 @@ export function useOrderDetailPage() {
     return parseElementValues(raw)
   })
 
-  // 是否展示交付按钮
+  /** 已付款/履约中/已完成（具备交付物凭证查看资格的状态） */
+  const isPaidOrDelivering = computed(() => {
+    const s = (orderDetail.value?.brief?.status || '').toLowerCase()
+    return ['paid', 'completed', 'completed_abnormal', 'pending_complete'].includes(s)
+  })
+
+  // 是否展示交付按钮（仅在已支付/已完成履约状态下展示）
   function shouldShowDeliverableButton(item: ConsumerOrderItem): boolean {
-    if (item.cardSecretViewStatus) return true
-    const status = (orderDetail.value?.brief?.status || '').toLowerCase()
-    return ['paid', 'completed', 'completed_abnormal', 'pending_complete'].includes(status)
+    if (!isPaidOrDelivering.value) {
+      return false
+    }
+    return !!(item.cardSecretViewStatus || item.deliveryForm || isTopupDeliverable(item))
   }
 
   function getDeliverableButtonText(item: ConsumerOrderItem): string {
@@ -351,6 +441,7 @@ export function useOrderDetailPage() {
   }
 
   async function openSecretDialog(item: ConsumerOrderItem) {
+    if (!shouldShowDeliverableButton(item)) return
     activeSecretItem.value = item
     secretDialogOpen.value = true
 
@@ -451,20 +542,56 @@ export function useOrderDetailPage() {
     }
   }
 
+  async function fetchCheckoutCountries() {
+    try {
+      const res = await orderApi.listCheckoutCountries()
+      checkoutCountries.value = res.items || []
+      const orderRegion = orderDetail.value?.region || storeContext.store.value?.defaultCountry || 'US'
+      selectedCountry.value = checkoutCountries.value.find(c => c.code === orderRegion) || checkoutCountries.value[0] || null
+    } catch {
+      checkoutCountries.value = []
+    }
+  }
+
+  async function fetchThirdPartyMethods(countryCode?: string) {
+    if (!isWaitPay.value || !orderDetail.value) return
+    const code = countryCode || selectedCountry.value?.code || orderDetail.value.region || 'US'
+    try {
+      const result = await orderApi.listPayMethods(code)
+      thirdPartyMethods.value = (result.items || []).filter(m => m.methodCode.toUpperCase() !== 'BALANCE')
+      if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.methodCode === selectedPayment.value)) {
+        selectedPayment.value = thirdPartyMethods.value[0]?.methodCode || 'BALANCE'
+      }
+    } catch {
+      thirdPartyMethods.value = []
+      if (selectedPayment.value !== 'BALANCE') {
+        selectedPayment.value = 'BALANCE'
+      }
+    }
+  }
+
+  async function onCountryChange(e: Event) {
+    const code = (e.target as HTMLSelectElement).value
+    const country = checkoutCountries.value.find(c => c.code === code)
+    if (country) {
+      selectedCountry.value = country
+      await fetchThirdPartyMethods(country.code)
+    }
+  }
+
   async function fetchPaymentMethods() {
     if (!isWaitPay.value || !orderDetail.value) return
-    try {
-      const result = await orderApi.listPayMethods(orderDetail.value.region || 'US')
-      paymentMethods.value = result.items || []
-      const previous = orderDetail.value.paymentMethod
-      selectedPayment.value
-        = paymentMethods.value.find(method => method.methodCode.toLowerCase() === previous.toLowerCase())?.methodCode
-          || paymentMethods.value[0]?.methodCode
-          || ''
-    } catch (err: any) {
-      paymentMethods.value = []
-      selectedPayment.value = ''
-      toast.add({ title: err.message || t('orderDetail.noPayMethod'), color: 'error' })
+    await Promise.all([
+      fetchBalance(),
+      fetchCheckoutCountries(),
+    ])
+    await fetchThirdPartyMethods(selectedCountry.value?.code)
+    const previous = (orderDetail.value.paymentMethod || '').toUpperCase()
+    if (previous === 'BALANCE' || !previous) {
+      selectedPayment.value = 'BALANCE'
+    } else {
+      selectedPayment.value = paymentMethods.value.find(m => m.methodCode.toUpperCase() === previous)?.methodCode
+        || 'BALANCE'
     }
   }
 
@@ -474,9 +601,15 @@ export function useOrderDetailPage() {
       toast.add({ title: t('orderDetail.noPayMethod'), color: 'error' })
       return
     }
+    if (isBalanceInsufficient.value) {
+      toast.add({ title: t('orderConfirm.balanceInsufficient'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+      return
+    }
     if (currentMethod.value.requiresPaymentPassword) {
       payPassword.value = ''
+      confirmPayPassword.value = ''
       showPayPasswordModal.value = true
+      await checkPasswordSetStatus()
       return
     }
     await doInitiatePayment()
@@ -487,6 +620,11 @@ export function useOrderDetailPage() {
     paying.value = true
     try {
       const orderNo = orderDetail.value.brief.orderNo
+      const isBalance = selectedPayment.value.toUpperCase() === 'BALANCE'
+      const countryCode = isBalance
+        ? (orderDetail.value.region || storeContext.store.value?.defaultCountry || 'US')
+        : (selectedCountry.value?.code || orderDetail.value.region || 'US')
+
       const isOKPay = currentMethod.value.methodCode.toUpperCase() === 'OKPAY'
       const returnPath = isOKPay
         ? `/payment-processing?orderNo=${encodeURIComponent(orderNo)}`
@@ -494,16 +632,20 @@ export function useOrderDetailPage() {
       const request = {
         orderNo,
         methodCode: currentMethod.value.methodCode,
-        countryCode: orderDetail.value.region || 'US',
+        countryCode,
         returnUrl: new URL(storeContext.path(returnPath), window.location.origin).toString(),
         paymentPassword,
       }
+      function isExistingPaymentError(err: any): boolean {
+        return ['PAY_STATUS_INVALID', 'PAYMENT_EXISTS', 'ALREADY_EXISTS'].some(s => err.reason?.includes(s) || err.message?.includes(s))
+      }
+
       let payInit: InitiatePaymentReply
       try {
-        payInit = await orderApi.switchPayMethod(orderNo, request)
-      } catch (err: any) {
-        if (!['PAYMENT_ORDER_NOT_FOUND', 'PAY_STATUS_INVALID'].includes(err.reason)) throw err
         payInit = await orderApi.initiatePayment(orderNo, request)
+      } catch (err: any) {
+        if (!isExistingPaymentError(err)) throw err
+        payInit = await orderApi.switchPayMethod(orderNo, request)
       }
       if (isOKPay && payInit.clientActionType === 'redirect' && payInit.clientActionPayload) {
         window.location.assign(payInit.clientActionPayload)
@@ -519,6 +661,23 @@ export function useOrderDetailPage() {
         await navigateTo(storeContext.path(paymentResultPath(orderNo, payInit.paymentNo || '')))
       }
     } catch (err: any) {
+      if (
+        err?.reason === 'PAYMENT_PASSWORD_NOT_SET' ||
+        err?.message?.includes('尚未设置支付密码') ||
+        err?.message?.includes('PAYMENT_PASSWORD_NOT_SET')
+      ) {
+        isPasswordSet.value = false
+        payPassword.value = ''
+        confirmPayPassword.value = ''
+        showPayPasswordModal.value = true
+        toast.add({
+          title: t('profile.setPayPwdModalTitle'),
+          description: t('orderConfirm.setPayPasswordDesc'),
+          color: 'warning',
+          icon: 'i-lucide-shield-alert',
+        })
+        return
+      }
       toast.add({ title: err.message || t('orderDetail.payInitFailed'), color: 'error' })
     } finally {
       paying.value = false
@@ -526,8 +685,53 @@ export function useOrderDetailPage() {
   }
 
   async function confirmPasswordPay() {
-    if (payPassword.value.length !== 6) return
-    await doInitiatePayment(payPassword.value)
+    if (payPassword.value.length !== 6) {
+      toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning' })
+      return
+    }
+
+    if (!isPasswordSet.value) {
+      if (confirmPayPassword.value.length !== 6) {
+        toast.add({ title: t('profile.toastEnter6DigitPin'), color: 'warning' })
+        return
+      }
+      if (payPassword.value !== confirmPayPassword.value) {
+        toast.add({ title: t('profile.toastPinMismatch'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+        return
+      }
+    }
+
+    try {
+      if (!isPasswordSet.value) {
+        paying.value = true
+        await authApi.setPaymentPassword({ password: payPassword.value })
+        isPasswordSet.value = true
+        toast.add({ title: t('profile.toastPinSet'), color: 'success', icon: 'i-lucide-circle-check' })
+      }
+      showPayPasswordModal.value = false
+      await doInitiatePayment(payPassword.value)
+    } catch (err: any) {
+      if (
+        err?.reason === 'PAYMENT_PASSWORD_NOT_SET' ||
+        err?.message?.includes('尚未设置支付密码') ||
+        err?.message?.includes('PAYMENT_PASSWORD_NOT_SET')
+      ) {
+        isPasswordSet.value = false
+        payPassword.value = ''
+        confirmPayPassword.value = ''
+        showPayPasswordModal.value = true
+        toast.add({
+          title: t('profile.setPayPwdModalTitle'),
+          description: t('orderConfirm.setPayPasswordDesc'),
+          color: 'warning',
+          icon: 'i-lucide-shield-alert',
+        })
+        return
+      }
+      toast.add({ title: err.message || t('orderConfirm.passwordPayFailed'), color: 'error' })
+    } finally {
+      paying.value = false
+    }
   }
 
   /**
@@ -565,7 +769,10 @@ export function useOrderDetailPage() {
   })
 
   return reactive({
-    orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, paying,
+    orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
+    isPasswordSet, isCheckingPasswordStatus, paying,
+    userBalance, userBalanceCurrency, getMethodName, isBalanceSelected, isBalanceInsufficient,
+    checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,

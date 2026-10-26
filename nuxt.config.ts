@@ -1,7 +1,7 @@
 const devConsumerBffUrl = (
   process.env.NUXT_DEV_CONSUMER_BFF_URL
   || process.env.NUXT_API_BASE_URL_SERVER
-  || "http://localhost:8005"
+  || "http://192.168.3.23:8005"
 ).replace(/\/+$/, "")
 const devStorefrontHost = process.env.NUXT_DEV_STOREFRONT_HOST
 

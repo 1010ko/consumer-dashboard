@@ -58,20 +58,49 @@
     <!-- Payment password dialog -->
     <UModal
       v-model:open="showPayPasswordModal"
-      :title="$t('orderConfirm.payPasswordTitle')"
-      :description="$t('orderConfirm.payPasswordDesc')"
+      :title="isPasswordSet ? $t('orderConfirm.payPasswordTitle') : $t('profile.setPayPwdModalTitle')"
+      :description="isPasswordSet ? $t('orderConfirm.payPasswordDesc') : $t('orderConfirm.setPayPasswordDesc')"
       :ui="{ content: 'max-w-sm' }"
     >
       <template #body>
-        <input
-          v-model="payPassword"
-          type="password"
-          inputmode="numeric"
-          maxlength="6"
-          autocomplete="off"
-          class="field text-center text-2xl tracking-[0.5em] font-mono"
-          @keyup.enter="confirmPasswordPay"
-        />
+        <div v-if="!isPasswordSet" class="flex flex-col gap-3">
+          <div>
+            <label class="block mb-1 text-xs font-semibold text-n56">{{ $t('profile.payPinLabel') }}</label>
+            <input
+              v-model="payPassword"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="off"
+              :placeholder="$t('profile.enter6DigitPin')"
+              class="field text-center text-xl tracking-[0.3em] font-mono w-full"
+            />
+          </div>
+          <div>
+            <label class="block mb-1 text-xs font-semibold text-n56">{{ $t('profile.confirmPayPinLabel') }}</label>
+            <input
+              v-model="confirmPayPassword"
+              type="password"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="off"
+              :placeholder="$t('profile.confirm6DigitPin')"
+              class="field text-center text-xl tracking-[0.3em] font-mono w-full"
+              @keyup.enter="confirmPasswordPay"
+            />
+          </div>
+        </div>
+        <div v-else>
+          <input
+            v-model="payPassword"
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            autocomplete="off"
+            class="field text-center text-2xl tracking-[0.5em] font-mono w-full"
+            @keyup.enter="confirmPasswordPay"
+          />
+        </div>
         <div class="mt-3 flex items-center justify-between text-xs font-semibold text-n56">
           <span>{{ $t('paymentProcessing.payAmount') }}</span>
           <span class="tabular-nums text-fg">{{ payAmountDisplay }}</span>
@@ -82,11 +111,11 @@
         <button
           type="button"
           class="btn btn--filled btn--md flex-1"
-          :disabled="payPassword.length !== 6 || payingWithPassword"
+          :disabled="isPasswordSet ? (payPassword.length !== 6 || payingWithPassword) : (payPassword.length !== 6 || confirmPayPassword.length !== 6 || payingWithPassword)"
           @click="confirmPasswordPay"
         >
           <UIcon v-if="payingWithPassword" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-          <span>{{ $t('common.confirm') }}</span>
+          <span>{{ isPasswordSet ? $t('common.confirm') : $t('orderConfirm.setAndPay') }}</span>
         </button>
       </template>
     </UModal>
@@ -98,7 +127,8 @@ import type { PaymentProcessingPageVM } from '~/composables/usePaymentProcessing
 
 const props = defineProps<{ vm: PaymentProcessingPageVM }>()
 const {
-  storeName, storeLogo, orderNo, orderDetail, showPayPasswordModal, payPassword, payingWithPassword,
+  storeName, storeLogo, orderNo, orderDetail, showPayPasswordModal, payPassword, confirmPayPassword,
+  isPasswordSet, payingWithPassword,
   isPasswordRequired, showCashierButton, productName, payAmountDisplay,
   openPasswordModal, confirmPasswordPay, handleGoToCashier, checkStatusManual, handleCancelPay,
 } = toRefs(props.vm)

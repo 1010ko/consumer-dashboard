@@ -24,6 +24,8 @@ export function useAppShell() {
   const categories = useState<ConsumerCategoryItem[]>('shell-categories', () => [])
   /** 钱包余额，minor units；null = 未登录或没取到，顶栏显示「—」 */
   const balance = useState<number | null>('shell-balance', () => null)
+  /** 钱包币种，默认 USD */
+  const balanceCurrency = useState<string>('shell-balance-currency', () => 'USD')
   /** 搜索框未输入时展示的热门词 */
   const hotSearches = useState<string[]>('shell-hot-searches', () => [])
 
@@ -42,7 +44,8 @@ export function useAppShell() {
     }
     try {
       const res = await balanceApi.getBalance()
-      balance.value = Number(res.balanceAmount || 0)
+      balance.value = Number(res.currentWallet?.balanceAmount ?? 0)
+      balanceCurrency.value = res.currentWallet?.currency || 'USD'
     } catch {}
   }
 
@@ -67,5 +70,5 @@ export function useAppShell() {
     await Promise.allSettled([fetchCategories(), fetchBalance(), fetchHotSearches(), fetchRegions()])
   }
 
-  return { categories, balance, hotSearches, fetchCategories, fetchBalance, fetchHotSearches, fetchRegions, refreshAll }
+  return { categories, balance, balanceCurrency, hotSearches, fetchCategories, fetchBalance, fetchHotSearches, fetchRegions, refreshAll }
 }

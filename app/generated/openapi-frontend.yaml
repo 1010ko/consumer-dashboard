@@ -1,0 +1,6514 @@
+openapi: 3.0.3
+info:
+  title: consumer-bff 接口文档（前端对接版）
+  version: 0.0.1
+  description: 只含已启用菜单的接口（112 条）。全量文档见同目录 openapi.yaml。分组 = 一级菜单 / 二级菜单，与前端侧边栏一一对应。
+servers:
+- url: http://localhost:8005
+  description: 本机开发栈 —— 直连 BFF 端口（本机未起网关路由到该端）
+- url: http://43.156.29.163
+  description: 测试机 —— 走 traefik 网关（只开 80，BFF 端口不对外）。路由由 consul catalog 按服务名自动推导 /v1/<端>，路径与本机一致。用 IP 不依赖 DNS，任何时候都指得到。
+- url: http://nbhy10.com
+  description: 测试机（正式域名）—— 同一台机器、同一套路由，仅主机名不同。需 nbhy10.com 已解析到测试机；解析未生效时用上面那条 IP 地址。
+tags:
+- name: 00 全局
+  description: 跨页公共字典：地区 / 语言 / 汇率，均 public
+- name: 01 登录注册
+  description: 原型 login.html / register.html
+- name: 02 首页
+  description: 原型 index.html
+- name: 03 商品列表
+  description: 原型 products.html
+- name: 04 商品详情
+  description: 原型 product-detail.html
+- name: 05 确认订单
+  description: 原型 order-confirm.html
+- name: 06 支付
+  description: 原型 payment-processing.html / payment-result-new.html
+- name: 07 我的订单
+  description: 原型 orders.html
+- name: 08 订单详情
+  description: 原型 order-detail.html
+- name: 09 售后
+  description: 原型 order-detail.html 内的售后流程
+- name: 10 个人中心
+  description: 原型 profile.html
+- name: 11 账号安全
+  description: 原型 profile.html 内的账号设置
+- name: 12 余额中心
+  description: 原型 balance.html
+- name: 13 优惠券
+  description: 原型 coupons.html
+- name: 14 客服中心
+  description: 原型 customer-service.html
+- name: 15 协议与政策
+  description: 原型 agreement.html / privacy.html
+- name: 16 公共 / 文件上传
+  description: 跨页共用，登录即可传
+- name: 17 我的权益
+  description: 企业商品发放，2026-08-11-enterprise-product-grant
+- name: 18 邮箱发放兑换
+  description: 2026-08-11-enterprise-email-grant
+- name: 19 H5 领取
+  description: 2026-08-12-consumer-grant-claim
+- name: 19b 发放活动
+  description: 活动入口 /e/<pathKey>/<activityCode>
+- name: 20 权益使用与交付
+  description: 2026-08-11-entitlement-fulfillment
+- name: 会员
+  description: C8
+- name: 推荐关系
+  description: G-a
+- name: 分销
+  description: G-e
+- name: 代理
+  description: G-d
+- name: 邀请有礼
+  description: G-f
+- name: 收藏 / 浏览足迹
+  description: 设计 11.2：对象是商城商品，按商城隔离
+- name: 商城下单
+  description: 设计 6.3 / 11.1：一单只属于一个商城、一个销售商户、一种商品币
+paths:
+  /v1/consumer/account/balance:
+    get:
+      tags:
+      - 12 余额中心
+      summary: 消费者钱包
+      description: 消费者钱包：当前商城、同商户其它商城的钱包，以及按当前汇率折算的美元总额。
+      operationId: ConsumerBFF_GetBalance
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceReply'
+  /v1/consumer/account/receiving-accounts:
+    get:
+      tags:
+      - 10 个人中心
+      summary: 接收账号簿
+      description: "接收账号簿。账号簿为空时，把个人中心那条默认收货邮箱/手机当只读默认项回显\n （id 为空 = 不可编辑/删除），不做数据迁移。"
+      operationId: ConsumerBFF_ListReceivingAccounts
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListReceivingAccountsReply'
+    post:
+      tags:
+      - 10 个人中心
+      summary: 新增接收账号（收卡密的邮箱 / 收短信的手机）
+      description: 新增接收账号（收卡密的邮箱 / 收短信的手机）。
+      operationId: ConsumerBFF_CreateReceivingAccount
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReceivingAccountRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivingAccountItem'
+  /v1/consumer/account/receiving-accounts/{id}:
+    put:
+      tags:
+      - 10 个人中心
+      summary: 修改接收账号
+      description: 修改接收账号。
+      operationId: ConsumerBFF_UpdateReceivingAccount
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: 接收账号 ID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReceivingAccountRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivingAccountItem'
+    delete:
+      tags:
+      - 10 个人中心
+      summary: 删除接收账号
+      description: 删除接收账号。
+      operationId: ConsumerBFF_DeleteReceivingAccount
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: 接收账号 ID
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivingAccountActionReply'
+  /v1/consumer/account/receiving-accounts/{id}/default:
+    post:
+      tags:
+      - 10 个人中心
+      summary: 设为默认接收账号（同类型下唯一）
+      description: 设为默认接收账号（同类型下唯一）。
+      operationId: ConsumerBFF_SetDefaultReceivingAccount
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: 接收账号 ID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivingAccountIdRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivingAccountActionReply'
+  /v1/consumer/account/recharge:
+    post:
+      tags:
+      - 12 余额中心
+      summary: 发起充值
+      description: 发起充值（G8：下限校验 + fx 折算 + 选路建支付单）。
+      operationId: ConsumerBFF_CreateRecharge
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRechargeRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRechargeReply'
+  /v1/consumer/account/recharge/options:
+    get:
+      tags:
+      - 12 余额中心
+      summary: 当前商城币种的充值面额和下限，复用运营面额配置与…
+      description: 当前商城币种的充值面额和下限，复用运营面额配置与汇率服务。
+      operationId: ConsumerBFF_GetRechargeOptions
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RechargeOptionsReply'
+  /v1/consumer/account/recharge/orders:
+    get:
+      tags:
+      - 12 余额中心
+      summary: 当前商城下该消费者的充值记录
+      description: 当前商城下该消费者的充值记录。
+      operationId: ConsumerBFF_ListRechargeOrders
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListConsumerRechargeOrdersReply'
+  /v1/consumer/account/wallet/transactions:
+    get:
+      tags:
+      - 12 余额中心
+      summary: 当前商城钱包流水，支持 all/recharge…
+      description: 当前商城钱包流水，支持 all/recharge/consume/refund 筛选。
+      operationId: ConsumerBFF_ListWalletTransactions
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: tab
+        in: query
+        description: 页签：all 全部 / recharge 充值 / consume 消费 / refund 退款；不传 = 全部
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListWalletTransactionsReply'
+  /v1/consumer/activities/{pathKey}/embed-origins:
+    get:
+      tags:
+      - 19b 发放活动
+      summary: 嵌入允许来源（公开）
+      description: "嵌入允许来源（公开）：pathKey 对应企业的已验证嵌入域名 https://<host>；该企业的商城 ≠ 当前\n 请求商城（或当前商城解析不出）时返回空。商城 Nitro 中间件据此设置 frame-ancestors。\n 【路由顺序】必须声明在 GetActivity 之前（gorilla/mux 按注册顺序匹配，否则 embed-origins 会被\n 当成活动码）；活动码也禁止取值 embed-origins。"
+      operationId: ConsumerBFF_GetActivityEmbedOrigins
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: pathKey
+        in: path
+        description: 企业 pathKey（路径参数）。
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityEmbedOriginsReply'
+  /v1/consumer/activities/{pathKey}/{activityCode}:
+    get:
+      tags:
+      - 19b 发放活动
+      summary: 活动页公开信息…
+      description: "活动页公开信息（公开，不读登录身份、不接受个人凭证）：只含活动级字段（企业名 / 标题 /\n 祝福语 / 品类 / 揭晓样式 / 期限 / 活动状态 / 是否开放公开链接 / 嵌入来源），不含任何\n 本人数据。活动不存在或属于别的商城 → ACTIVITY_NOT_FOUND(404)。"
+      operationId: ConsumerBFF_GetActivity
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: pathKey
+        in: path
+        description: 企业 pathKey（路径参数）。
+        required: true
+        schema:
+          type: string
+      - name: activityCode
+        in: path
+        description: 活动码（路径参数）。
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityBFF'
+  /v1/consumer/activities/{pathKey}/{activityCode}/claim:
+    post:
+      tags:
+      - 19b 发放活动
+      summary: 活动领取（需登录）
+      description: "活动领取（需登录）：一次领取本人在该活动下全部待领取份额；自选礼包必须带 optionId。\n 重复提交返回同一回执。"
+      operationId: ConsumerBFF_ClaimActivity
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: pathKey
+        in: path
+        description: 企业 pathKey（路径参数）。
+        required: true
+        schema:
+          type: string
+      - name: activityCode
+        in: path
+        description: 活动码（路径参数）。
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimActivityBFFRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityClaimBFFReply'
+  /v1/consumer/activities/{pathKey}/{activityCode}/me:
+    get:
+      tags:
+      - 19b 发放活动
+      summary: 活动页本人信息（需登录）：t 为邮件里的个人凭证
+      description: "活动页本人信息（需登录）：t 为邮件里的个人凭证（可空）。按揭晓规则返回本人内容；礼包选项\n 仅在名单内返回；账号跨商户 / 邮箱未验证 / 停用 → not_eligible 且不给子码（不透露原因）。\n 活动不存在或属于别的商城 → ACTIVITY_NOT_FOUND(404)。"
+      operationId: ConsumerBFF_GetActivityMe
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: pathKey
+        in: path
+        description: 企业 pathKey（路径参数）。
+        required: true
+        schema:
+          type: string
+      - name: activityCode
+        in: path
+        description: 活动码（路径参数）。
+        required: true
+        schema:
+          type: string
+      - name: t
+        in: query
+        description: 个人凭证（邮件链接 ?t=），可空。
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityMeBFF'
+  /v1/consumer/after-sales:
+    get:
+      tags:
+      - 09 售后
+      summary: 我的售后列表
+      description: 我的售后列表。
+      operationId: ConsumerBFF_ListAfterSales
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: status
+        in: query
+        description: 按处理状态筛选
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAfterSalesReply'
+    post:
+      tags:
+      - 09 售后
+      summary: 申请售后
+      description: 申请售后：订单 + 类型 + 原因 + 描述 + 凭证 file_id（先调 evidence:initiate 传好文件）。
+      operationId: ConsumerBFF_CreateAfterSale
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAfterSaleRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfterSaleReply'
+  /v1/consumer/after-sales/evidence:initiate:
+    post:
+      tags:
+      - 09 售后
+      summary: 售后凭证上传
+      description: "售后凭证上传：返回 file_id + 预签名 PUT URL，字节由前端直传对象存储（不经 BFF）。\n 【2026-07-28 补】此前售后写接口收 evidence=[]file_id、读接口回填 url，\n 但**没有任何端点能让消费者取得 file_id** → 凭证上传整体不可用。\n 与 admin 的 InitiateUpload 不同：**不收 service/module** —— 开放给 C 端自选\n 等于让用户往任意存储策略写文件，这里由后端钉死为售后凭证策略。"
+      operationId: ConsumerBFF_InitiateEvidenceUpload
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateEvidenceUploadRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitiateEvidenceUploadReply'
+  /v1/consumer/after-sales/{afterSaleId}/messages:
+    get:
+      tags:
+      - 09 售后
+      summary: 售后单会话消息…
+      description: 售后单会话消息（申请原因=第一条，之后用户举证与客服回复按时间正序）；凭证 URL 已回填。
+      operationId: ConsumerBFF_ListAfterSaleMessages
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: afterSaleId
+        in: path
+        description: 售后单 ID
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAfterSaleMessagesReply'
+    post:
+      tags:
+      - 09 售后
+      summary: 售后举证沟通——用户发消息/持续举证：conte…
+      description: "售后举证沟通——用户发消息/持续举证：content 文字或 evidence 凭证图（先走 evidence:initiate\n 上传拿 file_id）至少其一。role/sender 由登录态钉死为 consumer，不信前端。仅处理中的售后单可发。"
+      operationId: ConsumerBFF_AddAfterSaleMessage
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: afterSaleId
+        in: path
+        description: 售后单 ID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddAfterSaleMessageRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfterSaleMessageReply'
+  /v1/consumer/after-sales/{id}:
+    get:
+      tags:
+      - 09 售后
+      summary: 售后单详情
+      description: 售后单详情。归属校验在 order 域完成；凭证 URL 已回填，处理时间线按时间序返回。
+      operationId: ConsumerBFF_GetAfterSale
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: 售后单 ID
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfterSaleReply'
+  /v1/consumer/agent:
+    get:
+      tags:
+      - 代理
+      summary: 代理（G-d）===== 代理中心：当前代理身份…
+      description: "===== 代理（G-d）=====\n 代理中心：当前代理身份 / 最近一次申请 / 招募码（二级代理不展示招募入口）。"
+      operationId: ConsumerGrowthBFF_GetMyAgent
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAgentReply'
+  /v1/consumer/agent/applications:
+    post:
+      tags:
+      - 代理
+      summary: 申请成为代理
+      description: 申请成为代理（邮箱须已验证 GROWTH_EMAIL_NOT_VERIFIED；已有待审 AGENT_APPLICATION_PENDING；已是代理 AGENT_ALREADY_ACTIVE）。
+      operationId: ConsumerGrowthBFF_ApplyAgent
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyAgentRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAgentApplication'
+  /v1/consumer/agent/commissions:
+    get:
+      tags:
+      - 代理
+      operationId: ConsumerGrowthBFF_ListMyAgentCommissions
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: status
+        in: query
+        description: 状态筛选：pending / maturing / held / crediting / credited / cancelled；空 = 全部
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyCommissionsReply'
+  /v1/consumer/agent/orders:
+    get:
+      tags:
+      - 代理
+      summary: 代理订单
+      description: 代理订单（名下客户的订单维度佣金，一级含二级客户）。
+      operationId: ConsumerGrowthBFF_ListMyAgentOrders
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: status
+        in: query
+        description: 状态筛选：pending / maturing / held / crediting / credited / cancelled；空 = 全部
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyCommissionsReply'
+  /v1/consumer/agent/team:
+    get:
+      tags:
+      - 代理
+      summary: 我的团队
+      description: 我的团队（一级代理名下的二级代理；二级代理返回空列表）。
+      operationId: ConsumerGrowthBFF_ListMyAgentTeam
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyAgentTeamReply'
+  /v1/consumer/auth/account:
+    delete:
+      tags:
+      - 11 账号安全
+      summary: 注销账号
+      description: "注销账号。钱包余额 > 0 或存在未终态订单一律拒 CONSUMER_ACCOUNT_HAS_ASSETS；\n 两道守卫读不到数据也不放行。全过才软删账号并使令牌失效。"
+      operationId: ConsumerBFF_DeleteAccount
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteAccountReply'
+  /v1/consumer/auth/email:
+    put:
+      tags:
+      - 11 账号安全
+      summary: 绑定 / 换绑邮箱（验新邮箱的验证码）
+      description: 绑定 / 换绑邮箱（验新邮箱的验证码）。
+      operationId: ConsumerBFF_BindEmail
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindEmailRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BindEmailReply'
+  /v1/consumer/auth/email-code:
+    post:
+      tags:
+      - 11 账号安全
+      - 01 登录注册
+      - 06 支付
+      summary: 发送邮件验证码
+      description: "发送邮件验证码。场景走白名单（forgot / bind_email）；\n register 已改激活链接式，不再签发验证码。"
+      operationId: ConsumerBFF_SendEmailCode
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailCodeRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailCodeReply'
+  /v1/consumer/auth/forgot-code:
+    post:
+      tags:
+      - 01 登录注册
+      summary: 忘记密码第一步：发 forgot 场景邮箱验证码
+      description: 忘记密码第一步：发 forgot 场景邮箱验证码（public）。
+      operationId: ConsumerBFF_ForgotPasswordCode
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordCodeRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailCodeReply'
+  /v1/consumer/auth/login:
+    post:
+      tags:
+      - 01 登录注册
+      summary: 消费者登录
+      description: 消费者登录：账号（邮箱/手机）+ 密码，成功返回 JWT。
+      operationId: ConsumerBFF_Login
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginReply'
+  /v1/consumer/auth/logout:
+    post:
+      tags:
+      - 11 账号安全
+      summary: 登出
+      description: 登出：令牌代次 +1，该用户此前签发的所有 JWT 立即失效。
+      operationId: ConsumerBFF_Logout
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutReply'
+  /v1/consumer/auth/me:
+    get:
+      tags:
+      - 11 账号安全
+      - 01 登录注册
+      summary: 当前登录用户信息
+      description: 当前登录用户信息（昵称 / 头像 / 邮箱 / 手机，手机已脱敏）。
+      operationId: ConsumerBFF_GetMe
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeReply'
+  /v1/consumer/auth/password:
+    put:
+      tags:
+      - 11 账号安全
+      summary: 登录态改密（旧密码验新密码）
+      description: 登录态改密（旧密码验新密码）。成功后重签 JWT——旧 token 已随代次失效，前端须换用新 token。
+      operationId: ConsumerBFF_ChangePassword
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePasswordReply'
+  /v1/consumer/auth/phone:
+    put:
+      tags:
+      - 11 账号安全
+      summary: 绑定 / 换绑手机（验新手机的验证码）
+      description: 绑定 / 换绑手机（验新手机的验证码）。
+      operationId: ConsumerBFF_BindPhone
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindPhoneRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BindPhoneReply'
+  /v1/consumer/auth/register:
+    post:
+      tags:
+      - 01 登录注册
+      summary: 消费者注册（邮箱 + 密码）
+      description: 消费者注册（邮箱 + 密码）。注册后发激活链接邮件，激活前不可登录。
+      operationId: ConsumerBFF_Register
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterReply'
+  /v1/consumer/auth/resend-verify-email:
+    post:
+      tags:
+      - 01 登录注册
+      summary: 重发注册激活邮件（public）
+      description: 重发注册激活邮件（public）。
+      operationId: ConsumerBFF_ResendVerifyEmail
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendVerifyEmailRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailCodeReply'
+  /v1/consumer/auth/reset-password:
+    post:
+      tags:
+      - 01 登录注册
+      summary: 忘记密码第二步：校验验证码 + 提交新密码
+      description: 忘记密码第二步：校验验证码 + 提交新密码（public，免登录）。
+      operationId: ConsumerBFF_ResetPassword
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetPasswordReply'
+  /v1/consumer/auth/sms-code:
+    post:
+      tags:
+      - 11 账号安全
+      - 06 支付
+      summary: 发送短信验证码
+      description: 发送短信验证码。仅 payment 场景放行，其它场景一律拒绝。
+      operationId: ConsumerBFF_SendSmsCode
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendSmsCodeRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendSmsCodeReply'
+  /v1/consumer/auth/verify-email:
+    post:
+      tags:
+      - 01 登录注册
+      summary: 点击注册激活链接后校验 token
+      description: 点击注册激活链接后校验 token（public，无需登录）。
+      operationId: ConsumerBFF_VerifyEmail
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyEmailReply'
+  /v1/consumer/categories:
+    get:
+      tags:
+      - 02 首页
+      - 03 商品列表
+      summary: 分类列表
+      description: "分类列表（商品分类导航 / 首页板块「查看更多」的跳转目标）。\n 【2026-07-28 补】此前消费端无任何分类端点：商品列表支持 ?category=<id> 筛选，\n 但前端拿不到「有哪些分类」。平台端早有分类管理，这里只开只读投影。\n public：分类导航未登录也要能看。"
+      operationId: ConsumerBFF_ListConsumerCategories
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListConsumerCategoriesReply'
+  /v1/consumer/checkout/countries:
+    get:
+      tags:
+      - 05 确认订单
+      - 12 余额中心
+      summary: 结算页国家 / 地区选择器
+      description: 结算页国家 / 地区选择器。选中项只决定**支付币**与可用支付方式，不改结算币种。
+      operationId: ConsumerBFF_ListCheckoutCountries
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCheckoutCountriesReply'
+  /v1/consumer/checkout/pay-methods:
+    get:
+      tags:
+      - 05 确认订单
+      - 12 余额中心
+      summary: 本单可用支付方式：按选中国家过滤已启用渠道
+      description: 本单可用支付方式：按选中国家过滤已启用渠道。未登录游客不含余额支付。
+      operationId: ConsumerBFF_ListPayMethods
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: countryCode
+        in: query
+        description: 选中的支付国家；决定可用渠道与支付币
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListConsumerPayMethodsReply'
+  /v1/consumer/coupons:
+    get:
+      tags:
+      - 13 优惠券
+      summary: 我的券
+      description: "我的券：available / used / expired 三页签（不传 = available）。\n available 与 expired 都向下游查 available 再按到期时刻懒惰分流。"
+      operationId: ConsumerBFF_ListCoupons
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: tab
+        in: query
+        description: available|used|expired
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCouponsReply'
+  /v1/consumer/coupons/available:
+    get:
+      tags:
+      - 13 优惠券
+      summary: 领券中心：当前用户在该地区可领的券集
+      description: 领券中心：当前用户在该地区可领的券集。
+      operationId: ConsumerBFF_ListAvailableCoupons
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAvailableCouponsReply'
+  /v1/consumer/coupons/{couponId}/claim:
+    post:
+      tags:
+      - 13 优惠券
+      summary: 领券
+      description: 领券。下游错误码原样冒泡（COUPON_CLAIM_LIMIT_REACHED / COUPON_NOT_CLAIMABLE 等）。
+      operationId: ConsumerBFF_ClaimCoupon
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: couponId
+        in: path
+        description: 券模板 ID
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimCouponRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponItem'
+  /v1/consumer/customer-service/faq:
+    get:
+      tags:
+      - 14 客服中心
+      summary: FAQ 列表
+      description: FAQ 列表（客服页 FAQ 区块，运营可配，public 只读）。
+      operationId: ConsumerBFF_GetFaq
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: category
+        in: query
+        description: 空=不限
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaqReply'
+  /v1/consumer/distribution/commissions:
+    get:
+      tags:
+      - 分销
+      operationId: ConsumerGrowthBFF_ListMyDistributionCommissions
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: status
+        in: query
+        description: 状态筛选：pending / maturing / held / crediting / credited / cancelled；空 = 全部
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyCommissionsReply'
+  /v1/consumer/distribution/summary:
+    get:
+      tags:
+      - 分销
+      summary: 分销（G-e）
+      description: ===== 分销（G-e）=====
+      operationId: ConsumerGrowthBFF_GetMyDistributionSummary
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDistributionSummaryReply'
+  /v1/consumer/entitlements:
+    get:
+      tags:
+      - 17 我的权益
+      summary: 我的权益列表
+      description: "我的权益列表：按登录用户收窄，含商品信息、展示价值、来源企业名称、祝福语、有效期与剩余\n 天数、状态；支持按状态筛选（unused 语义 = 未使用且未过期）。"
+      operationId: ConsumerBFF_ListMyEntitlements
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: status
+        in: query
+        description: "状态筛选：unused（可使用，含交付失败可重试）|in_use（使用中）|delivered（已完成）|expired，\n 另兼容 used（in_use + delivered），空=全部。"
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 起。
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数。
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyEntitlementsBFFReply'
+  /v1/consumer/entitlements/{id}:
+    get:
+      tags:
+      - 17 我的权益
+      summary: 我的权益详情
+      description: 我的权益详情：按 (id, 登录用户) 双条件收窄，越权访问原样冒泡 ENTITLEMENT_NOT_FOUND。
+      operationId: ConsumerBFF_GetMyEntitlement
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEntitlementItem'
+  /v1/consumer/entitlements/{id}/deliverable:
+    get:
+      tags:
+      - 20 权益使用与交付
+      summary: 查看已交付的权益卡密（默认脱敏，X6）：先按…
+      description: "查看已交付的权益卡密（默认脱敏，X6）：先按 (id, 登录用户, 当前商城) 取权益（越权/不存在统一\n ENTITLEMENT_NOT_FOUND），再拿其履约单去取交付物；卡密只返脱敏值（masked=true），不改查看状态；\n 未就绪原样冒泡 DELIVERABLE_NOT_READY。"
+      operationId: ConsumerBFF_GetMyEntitlementDeliverable
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: id 权益 id（路径参数）。
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEntitlementDeliverableReply'
+  /v1/consumer/entitlements/{id}/deliverable/reveal:
+    post:
+      tags:
+      - 20 权益使用与交付
+      summary: 显示权益卡密明文（X6 二次验证）：口径同 Re…
+      description: 显示权益卡密明文（X6 二次验证）：口径同 RevealCardSecret（登录密码 → iam 校验 → 明文）。
+      operationId: ConsumerBFF_RevealMyEntitlementDeliverable
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: id 权益 id（路径参数）。
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevealMyEntitlementDeliverableRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEntitlementDeliverableReply'
+  /v1/consumer/entitlements/{id}/use:
+    post:
+      tags:
+      - 20 权益使用与交付
+      summary: 使用权益
+      description: "使用权益：customer_id 一律取自登录令牌，不接受传参。编排顺序——先调 order 域\n ValidateOrderElements 校验下单要素，通过才调 enterprise 域 UseEntitlement；下游错误原样冒泡。"
+      operationId: ConsumerBFF_UseMyEntitlement
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: id
+        in: path
+        description: id 权益 id（路径参数）。
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UseMyEntitlementRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UseMyEntitlementReply'
+  /v1/consumer/fx-rates:
+    get:
+      tags:
+      - 00 全局
+      summary: 汇率表（public）
+      description: "汇率表（public）：结算页与充值页共用的展示折算源，放大 1e8 的整数汇率。\n **只用于展示提示**（「约合 ₱xxx」）——实付金额一律以 PreviewCheckout /\n CreateRecharge 返回的 pay_amount 为准；前端自己乘会与后端的 CEIL 舍入差一分。"
+      operationId: ConsumerBFF_GetFxRates
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxRatesReply'
+  /v1/consumer/grants/claim:
+    post:
+      tags:
+      - 19 H5 领取
+      summary: 领取
+      description: 领取：本 BFF 只做一次转发，用户 id 取自登录令牌，请求体不接受邮箱；下游错误原样冒泡。
+      operationId: ConsumerBFF_ClaimGrant
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimGrantBFFRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimGrantBFFReply'
+  /v1/consumer/grants/claim-view:
+    get:
+      tags:
+      - 19 H5 领取
+      summary: 领取页公开信息（公开，不读登录身份）：只返回活动…
+      description: "领取页公开信息（公开，不读登录身份）：只返回活动级信息（企业名 / 品类 / 祝福语 / 期限 /\n 任务级状态 / lang），不返回任何本人份额或按身份判定的状态；token 无效仍 GRANT_TASK_NOT_FOUND。"
+      operationId: ConsumerBFF_GetGrantClaimView
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: claimToken
+        in: query
+        description: 领取链接携带的明细级 token（必填）。
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrantClaimViewBFF'
+  /v1/consumer/grants/claim-view/me:
+    get:
+      tags:
+      - 19 H5 领取
+      summary: 领取页本人信息（需登录）
+      description: "领取页本人信息（需登录）：领取按钮态、不可领取子码与本人那一份的内容（遵守揭晓规则；商品名\n 按请求语言投影）。账号跨商户 / 未验证 / 停用 → not_eligible 且不给子码（不透露原因）。"
+      operationId: ConsumerBFF_GetGrantClaimViewMe
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: claimToken
+        in: query
+        description: 领取链接携带的明细级 token（必填）。
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrantClaimViewMeBFF'
+  /v1/consumer/growth/share:
+    get:
+      tags:
+      - 推荐关系
+      summary: 我的推广码（邀请 / 分销 / 代理共用）
+      description: 我的推广码（邀请 / 分销 / 代理共用）。
+      operationId: ConsumerGrowthBFF_GetMyShare
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyShareReply'
+  /v1/consumer/homepage:
+    get:
+      tags:
+      - 02 首页
+      summary: 首页聚合
+      description: "首页聚合：一次返回当前已发布版本的 banner + 板块 + 板块内商品，图片 URL 已批量回填。\n region 不传时兜底取启用国家集中代码升序第一个（首页是公开页，不因缺参数报错）。"
+      operationId: ConsumerBFF_GetHomepage
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomepageReply'
+  /v1/consumer/homepage/search-suggestions:
+    get:
+      tags:
+      - 02 首页
+      - 03 商品列表
+      summary: 搜索热词 + 下拉建议
+      description: "搜索热词 + 下拉建议。热词由运营在配置中心维护；带 keyword 时追加热词命中与商品名命中，\n 去重后截断 10 条。搜索历史存前端 localStorage，后端不落库。"
+      operationId: ConsumerBFF_GetSearchSuggestions
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: keyword
+        in: query
+        description: 已输入的前缀；为空则只返热词
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchSuggestionsReply'
+  /v1/consumer/invite:
+    get:
+      tags:
+      - 邀请有礼
+      summary: 邀请有礼（G-f）
+      description: ===== 邀请有礼（G-f）=====
+      operationId: ConsumerGrowthBFF_GetMyInvite
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyInviteReply'
+  /v1/consumer/invite/records:
+    get:
+      tags:
+      - 邀请有礼
+      operationId: ConsumerGrowthBFF_ListMyInviteRecords
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyInviteRecordsReply'
+  /v1/consumer/member:
+    get:
+      tags:
+      - 会员
+      summary: 会员（C8）===== 我的会员
+      description: "===== 会员（C8）=====\n 我的会员：当前等级、折扣、滚动 365 天消费、距下一级差额、下次复核日，及本商户全部启用等级（权益说明）。"
+      operationId: ConsumerGrowthBFF_GetMyMember
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyMemberReply'
+  /v1/consumer/member/logs:
+    get:
+      tags:
+      - 会员
+      summary: 我的等级变动记录（新的在前）
+      description: 我的等级变动记录（新的在前）。
+      operationId: ConsumerGrowthBFF_ListMyMemberLogs
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyMemberLogsReply'
+  /v1/consumer/order-element-combos:
+    get:
+      tags:
+      - 04 商品详情
+      - 05 确认订单
+      summary: 下单要素组合清单与原子字典
+      description: "下单要素组合清单与原子字典（public，游客可读）。\n 供消费端渲染下单动态表单；与平台端同源，无第二份硬编码。"
+      operationId: ConsumerBFF_ListOrderElementCombos
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOrderElementCombosReply'
+  /v1/consumer/orders:
+    get:
+      tags:
+      - 07 我的订单
+      summary: 我的订单列表
+      description: 我的订单列表：只返当前登录用户的订单，按页签映射到订单状态集合筛选。
+      operationId: ConsumerBFF_ListOrders
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: tab
+        in: query
+        description: 页签：待付款 / 进行中 / 已完成 / 退款中 / 已退款 / 已取消；不传 = 全部
+        schema:
+          type: string
+      - name: keyword
+        in: query
+        description: 按订单号 / 商品名模糊搜索
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOrdersReply'
+  /v1/consumer/orders/{orderId}:
+    get:
+      tags:
+      - 08 订单详情
+      summary: 订单详情
+      description: 订单详情。归属校验在前——订单不属于当前登录用户一律返 ORDER_NOT_FOUND，不泄露其存在性。
+      operationId: ConsumerBFF_GetOrderDetail
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderId
+        in: path
+        description: 订单 ID（雪花，字符串传输）
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetailReply'
+  /v1/consumer/orders/{orderId}/cancel:
+    post:
+      tags:
+      - 07 我的订单
+      - 08 订单详情
+      - 06 支付
+      summary: 取消订单：仅待支付态可取消；已锁的券自动放回
+      description: 取消订单：仅待支付态可取消；已锁的券自动放回（放回失败只记日志，不影响取消结果）。
+      operationId: ConsumerBFF_CancelOrder
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderId
+        in: path
+        description: 订单 ID（雪花，字符串传输）
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderActionReply'
+  /v1/consumer/orders/{orderId}/card-secret:
+    get:
+      tags:
+      - 08 订单详情
+      summary: 查看卡密（默认脱敏，X6）
+      description: "查看卡密（默认脱敏，X6）：卡密类商品只返脱敏值（masked=true），明文须经 RevealCardSecret\n 二次验证后取；本端点不改查看状态。直充类商品无卡密，返回下单要素快照，card 字段留空。"
+      operationId: ConsumerBFF_GetCardSecret
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderId
+        in: path
+        description: 订单 ID（雪花，字符串传输）
+        required: true
+        schema:
+          type: string
+      - name: itemId
+        in: query
+        description: 订单明细 ID（卡密按明细发放，一单多品各取各的）
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardSecretReply'
+  /v1/consumer/orders/{orderId}/card-secret/reveal:
+    post:
+      tags:
+      - 08 订单详情
+      summary: 显示卡密明文（X6 二次验证）
+      description: "显示卡密明文（X6 二次验证）：请求体带登录密码，iam 校验通过才返明文（失败计数与登录共用，\n 达阈值 ACCOUNT_LOCKED）；首次查看照旧留痕（view_status → masked），之后凭密码可重复查看。\n 前端展示 60 秒后自动回落脱敏。"
+      operationId: ConsumerBFF_RevealCardSecret
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderId
+        in: path
+        description: 订单 ID（路径参数）
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevealCardSecretRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardSecretReply'
+  /v1/consumer/orders/{orderId}/confirm:
+    post:
+      tags:
+      - 08 订单详情
+      summary: 确认收货
+      description: 确认收货。
+      operationId: ConsumerBFF_ConfirmReceipt
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderId
+        in: path
+        description: 订单 ID（雪花，字符串传输）
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmReceiptRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderActionReply'
+  /v1/consumer/orders/{orderNo}/payments:
+    post:
+      tags:
+      - 06 支付
+      summary: 发起支付
+      description: "发起支付：按（国家, 支付方式, 币种）三元组选渠道 → 建支付单（内含限额校验）\n → 返回 client_action（跳转 URL / 表单 / 二维码）。下游错误码原样冒泡。"
+      operationId: ConsumerBFF_InitiatePayment
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderNo
+        in: path
+        description: 要支付的订单编号
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiatePaymentRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitiatePaymentReply'
+  /v1/consumer/orders/{orderNo}/payments/cancel:
+    post:
+      tags:
+      - 06 支付
+      summary: 取消支付
+      description: 取消支付：订单须仍为待支付 → 撤销待支付单 + 订单作废 + 券放回。
+      operationId: ConsumerBFF_CancelPaymentForOrder
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderNo
+        in: path
+        description: 订单编号；取消支付会同时作废订单并放回券
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelPaymentForOrderRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderActionReply'
+  /v1/consumer/orders/{orderNo}/payments/switch:
+    post:
+      tags:
+      - 06 支付
+      summary: 换支付方式重试
+      description: "换支付方式重试：订单须仍待支付且未过期 → 取消当前待支付单 → 按新方式重新选路发起。\n 订单状态不动（仍待支付）。"
+      operationId: ConsumerBFF_SwitchPayMethod
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: orderNo
+        in: path
+        description: 订单编号；订单须仍为待支付且未过期
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchPayMethodRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitiatePaymentReply'
+  /v1/consumer/payments/{paymentNo}:
+    get:
+      tags:
+      - 06 支付
+      summary: 支付状态轮询
+      description: 支付状态轮询：返回支付单状态原值（不翻译）+ 附带订单状态。
+      operationId: ConsumerBFF_QueryPaymentStatus
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: paymentNo
+        in: path
+        description: 支付单编号
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryPaymentStatusReply'
+  /v1/consumer/points:
+    get:
+      tags:
+      - 13 优惠券
+      summary: 我的积分：当前商户的积分余额 + 明细
+      description: 我的积分：当前商户的积分余额 + 明细（新的在前）。积分归商户；原因由商户调整时填写。
+      operationId: ConsumerBFF_ListMyPoints
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListMyPointsReply'
+  /v1/consumer/products:
+    get:
+      tags:
+      - 03 商品列表
+      summary: 商品列表
+      description: 商品列表：只返上架商品，支持关键词 / 分类 / 地区筛选，图片 URL 已回填。
+      operationId: ConsumerBFF_ListProducts
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: keyword
+        in: query
+        description: 关键词模糊搜索
+        schema:
+          type: string
+      - name: category
+        in: query
+        description: 按分类 ID 筛选
+        schema:
+          type: string
+      - name: sort
+        in: query
+        description: default|sales_desc|price_asc|price_desc|newest
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListConsumerProductsReply'
+  /v1/consumer/products/{productId}:
+    get:
+      tags:
+      - 04 商品详情
+      summary: 商品详情：只返上架商品
+      description: 商品详情：只返上架商品。含 SKU 规格与商城价、图集（URL 已回填）、同分类相关推荐。
+      operationId: ConsumerBFF_GetProductDetail
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: productId
+        in: path
+        description: 商品 SPU ID
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsumerProductDetailReply'
+  /v1/consumer/products/{productId}/element-options:
+    get:
+      tags:
+      - 04 商品详情
+      summary: 要素选项
+      description: "要素选项：区服 / 大区这类 LOOKUP 型字段的可选项。\n 本批 items 恒空、has_snapshot=false —— 契约先就位，挂上游货源后同一接口即出数据。\n 平台侧无内置选项字典，不造假选项。"
+      operationId: ConsumerBFF_GetElementOptions
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: productId
+        in: path
+        description: 商品 SPU ID
+        required: true
+        schema:
+          type: string
+      - name: atomCode
+        in: query
+        description: 要查选项的要素原子代码；该原子必须是 LOOKUP 型
+        schema:
+          type: string
+      - name: skuId
+        in: query
+        description: 规格 ID（可选）。可选项按 SKU 算（映射是 SKU 级）：传了按该 SKU，不传取该商品全部 SKU 的并集
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetElementOptionsReply'
+  /v1/consumer/products/{productId}/order-elements:
+    get:
+      tags:
+      - 04 商品详情
+      summary: 某商品的下单要素描述符
+      description: "某商品的下单要素描述符：字段集 + 控件类型 + 校验规则 + 字段间依赖。\n = 履约层字段（按商品的要素组合）+ 交付层字段（按交付形态，如邮件卡密恒追加 EMAIL 必填）。"
+      operationId: ConsumerBFF_GetOrderElementDescriptor
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: productId
+        in: path
+        description: 商品 SPU ID
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderElementDescriptorReply'
+  /v1/consumer/products/{productId}/related:
+    get:
+      tags:
+      - 04 商品详情
+      summary: 相关推荐
+      description: "相关推荐：同分类 + 同地区的其它上架商品（排除当前商品），最多 8 个。\n 【2026-07-29 从商品详情移出】它在原型里位于「立即购买」之下，首屏看不到，\n 却占详情响应的 41%~80%。前端滚到底部再拉。\n 不是推荐算法：无权重、无行为数据、无运营配置，就是同类商品。"
+      operationId: ConsumerBFF_ListRelatedProducts
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: productId
+        in: path
+        description: 商品 SPU ID
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListRelatedProductsReply'
+  /v1/consumer/profile:
+    get:
+      tags:
+      - 10 个人中心
+      summary: 个人中心主页
+      description: 个人中心主页：资料 + 各状态订单数 + 可用券数。订单数/券数取数失败降级为 0，不阻断主体资料。
+      operationId: ConsumerBFF_GetProfile
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileReply'
+  /v1/consumer/profile/delivery-info:
+    put:
+      tags:
+      - 10 个人中心
+      summary: 更新默认接收信息（收货邮箱 / 手机）
+      description: 更新默认接收信息（收货邮箱 / 手机）。
+      operationId: ConsumerBFF_UpdateDeliveryInfo
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDeliveryInfoRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryInfoReply'
+  /v1/consumer/profile/payment-password:
+    put:
+      tags:
+      - 11 账号安全
+      summary: 修改支付密码（旧密码验新密码）
+      description: 修改支付密码（旧密码验新密码）。
+      operationId: ConsumerBFF_ChangePaymentPassword
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeConsumerPaymentPasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content: {}
+    post:
+      tags:
+      - 11 账号安全
+      summary: 首次设置支付密码
+      description: 首次设置支付密码。
+      operationId: ConsumerBFF_SetPaymentPassword
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetConsumerPaymentPasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content: {}
+  /v1/consumer/profile/settings:
+    put:
+      tags:
+      - 10 个人中心
+      summary: 更新账号设置
+      description: 更新账号设置（昵称 / 头像 / 语言 / 时区等）。
+      operationId: ConsumerBFF_UpdateSettings
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSettingsRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsReply'
+  /v1/consumer/redemption-codes/redeem:
+    post:
+      tags:
+      - 18 邮箱发放兑换
+      summary: 提交兑换码
+      description: "提交兑换码：本 BFF 只做一次转发，用户 id 取自登录令牌、邮箱由 enterprise 域经 iam 权威\n 身份核实，不由本 BFF 传递；深链 /redeem?code= 落地页调本接口。"
+      operationId: ConsumerBFF_RedeemCode
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedeemCodeBFFRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedeemCodeBFFReply'
+  /v1/consumer/referral/bind:
+    post:
+      tags:
+      - 推荐关系
+      summary: 按 cookie 里的推广码绑定
+      description: 按 cookie 里的推广码绑定（先触达优先；已有有效绑定不改绑；不能绑自己）。
+      operationId: ConsumerGrowthBFF_BindReferral
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindReferralRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BindReferralReply'
+  /v1/consumer/referral/touch:
+    post:
+      tags:
+      - 推荐关系
+      summary: 推荐关系（G-a）===== 推荐链接触达…
+      description: "===== 推荐关系（G-a）=====\n 推荐链接触达（/{store}/r/{code} 或 ?ref=）：校验推广码并记一次投放触点；公开端点，只回 {valid, program}，\n 不回推广者任何个人信息。前端据 valid 写 30 天 cookie，登录 / 注册后调 BindReferral。"
+      operationId: ConsumerGrowthBFF_TouchReferral
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TouchReferralRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TouchReferralReply'
+  /v1/consumer/resource/files/{fileId}:complete:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: CompleteResourceUpload 完…
+      description: CompleteResourceUpload 完成上传（触发 resource 侧服务端校验/派生）。
+      operationId: ConsumerBFF_CompleteResourceUpload
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteResourceUploadRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceFileReply'
+  /v1/consumer/resource/files/{fileId}:upload-url:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: GetResourceUploadUrl 按 f…
+      description: GetResourceUploadUrl 按 file_id 重取预签名 PUT URL。
+      operationId: ConsumerBFF_GetResourceUploadUrl
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetResourceUploadUrlRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetResourceUploadUrlReply'
+  /v1/consumer/resource/files:batch-urls:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: BatchGetResourceFileUrls…
+      description: BatchGetResourceFileUrls 按 file_id 批量解析访问 URL（展示读路径）。
+      operationId: ConsumerBFF_BatchGetResourceFileUrls
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchGetResourceFileUrlsRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchGetResourceFileUrlsReply'
+  /v1/consumer/resource/files:initiate:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: InitiateResourceUpload 发…
+      description: "InitiateResourceUpload 发起上传，拿 file_id + 预签名 PUT URL（resource 签发）；module_name 任意\n 透传，不做白名单，合法性由 resource 侧按 (consumer, module_name) 查上传策略天然裁决。"
+      operationId: ConsumerBFF_InitiateResourceUpload
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateResourceUploadRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitiateResourceUploadReply'
+  /v1/consumer/resource/multipart/{fileId}/parts/{partNumber}:url:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: GetResourceUploadPartUrl…
+      description: GetResourceUploadPartUrl 取某分片的预签名 PUT URL。
+      operationId: ConsumerBFF_GetResourceUploadPartUrl
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: partNumber
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GetResourceUploadPartUrlRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetResourceUploadPartUrlReply'
+  /v1/consumer/resource/multipart/{fileId}:abort:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: AbortResourceMultipartUp…
+      description: AbortResourceMultipartUpload 中止分片上传，释放已传分片。
+      operationId: ConsumerBFF_AbortResourceMultipartUpload
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbortResourceMultipartUploadRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AbortResourceMultipartUploadReply'
+  /v1/consumer/resource/multipart/{fileId}:complete:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: CompleteResourceMultipar…
+      description: CompleteResourceMultipartUpload 合并分片成最终文件。
+      operationId: ConsumerBFF_CompleteResourceMultipartUpload
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteResourceMultipartUploadRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteResourceMultipartUploadReply'
+  /v1/consumer/resource/multipart/{fileId}:complete-part:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: CompleteResourcePart 登记某…
+      description: CompleteResourcePart 登记某分片 etag。
+      operationId: ConsumerBFF_CompleteResourcePart
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteResourcePartRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteResourcePartReply'
+  /v1/consumer/resource/multipart:initiate:
+    post:
+      tags:
+      - 16 公共 / 文件上传
+      summary: InitiateResourceMultipar…
+      description: InitiateResourceMultipartUpload 发起分片上传，拿 session（file_id/session_id）。
+      operationId: ConsumerBFF_InitiateResourceMultipartUpload
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateResourceMultipartUploadRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitiateResourceMultipartUploadReply'
+  /v1/consumer/resource/upload-policies/by-service:
+    get:
+      tags:
+      - 16 公共 / 文件上传
+      summary: GetUploadPolicy 取本端某模块的上…
+      description: GetUploadPolicy 取本端某模块的上传策略（前端上传前拿裁切/校验规则）；service_name 由 BFF 注入。
+      operationId: ConsumerBFF_GetResourceUploadPolicy
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: moduleName
+        in: query
+        description: 上传所属模块（策略键的后半段，任意透传，不做白名单，合法性由 resource 侧策略查询裁决）
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceUploadPolicy'
+  /v1/consumer/site/languages:
+    get:
+      tags:
+      - 00 全局
+      summary: 站点语言下拉：当前商城启用的语言集
+      description: 站点语言下拉：当前商城启用的语言集（带商城默认语言标记）。Host 与 X-Store-Slug 确定当前商城。
+      operationId: ConsumerBFF_ListLanguages
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListLanguagesReply'
+  /v1/consumer/site/policies/{docKey}:
+    get:
+      tags:
+      - 15 协议与政策
+      - 01 登录注册
+      summary: 协议 / 政策文档（public）
+      description: 协议 / 政策文档（public）。lang 命中该语言时只返该语言；缺该语言则返全量，不猜。
+      operationId: ConsumerBFF_GetPolicyDocument
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - name: docKey
+        in: path
+        description: 文档标识（如 terms / privacy）
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyDocReply'
+  /v1/consumer/site/regions:
+    get:
+      tags:
+      - 00 全局
+      summary: 站点地区下拉：当前商城所属商户实际运营的商城地区
+      description: 站点地区下拉：当前商城所属商户实际运营的商城地区（带币种、商城默认地址）。Host 与 X-Store-Slug 确定当前商城。
+      operationId: ConsumerBFF_ListRegions
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListRegionsReply'
+  /v1/consumer/stores/{slug}/browse-history:
+    get:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 本商城在 X-Region 地区的足迹，按最近浏…
+      description: 本商城在 X-Region 地区的足迹，按最近浏览时间倒序；商品已不可见时 product 为空。
+      operationId: ConsumerStoreBFF_ListStoreBrowseHistory
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始。
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数。
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBrowseHistoryReply'
+    delete:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 物理删除本商城 X-Region 地区的指定足迹…
+      description: 物理删除本商城 X-Region 地区的指定足迹；store_product_ids 必填。
+      operationId: ConsumerStoreBFF_DeleteStoreBrowseHistory
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: storeProductIds
+        in: query
+        description: 指定删除的商城商品 ID；空列表不会清空全部。
+        schema:
+          type: array
+          items:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMutationReply'
+  /v1/consumer/stores/{slug}/browse-history/all:
+    delete:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 物理清空本商城 X-Region 地区的全部足迹
+      description: 物理清空本商城 X-Region 地区的全部足迹。
+      operationId: ConsumerStoreBFF_ClearStoreBrowseHistory
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMutationReply'
+  /v1/consumer/stores/{slug}/checkout/coupons:
+    post:
+      tags:
+      - 商城下单
+      summary: 本单可用券
+      description: 本单可用券：本商户、适用本商城、本单能抵扣的「我的券」。
+      operationId: ConsumerStoreBFF_ListStoreOrderCoupons
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreCheckoutRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListOrderCouponsReply'
+  /v1/consumer/stores/{slug}/checkout/preview:
+    post:
+      tags:
+      - 商城下单
+      summary: 结算预览（只读不落库）
+      description: 结算预览（只读不落库）：按商城零售价重算小计 → 应用所选券 → 按选中国家换算支付金额。
+      operationId: ConsumerStoreBFF_PreviewStoreCheckout
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreCheckoutRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewCheckoutReply'
+  /v1/consumer/stores/{slug}/favorites:
+    get:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 本商城的收藏列表；已下架、不可售或不在当前地区的…
+      description: 本商城的收藏列表；已下架、不可售或不在当前地区的商品不返回。
+      operationId: ConsumerStoreBFF_ListStoreFavorites
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        description: 页码，从 1 开始。
+        schema:
+          type: integer
+          format: int32
+      - name: pageSize
+        in: query
+        description: 每页条数。
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsumerStoreProductListReply'
+  /v1/consumer/stores/{slug}/favorites/all:
+    delete:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 清空本用户在本商城的全部收藏，包含其他地区、未加…
+      description: 清空本用户在本商城的全部收藏，包含其他地区、未加载与已下架的商品。
+      operationId: ConsumerStoreBFF_ClearStoreFavorites
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMutationReply'
+  /v1/consumer/stores/{slug}/orders:
+    post:
+      tags:
+      - 商城下单
+      summary: 提交商城订单
+      description: 提交商城订单：服务端重读商城 SKU 零售价与授权采购价并随单快照；client_token 防重复提交。
+      operationId: ConsumerStoreBFF_CreateStoreOrder
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreCreateOrderRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrderReply'
+  /v1/consumer/stores/{slug}/products/{storeProductId}/favorites:
+    post:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 收藏商城商品（幂等）
+      description: 收藏商城商品（幂等）。商品须在本商城可售。
+      operationId: ConsumerStoreBFF_AddStoreFavorite
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: storeProductId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsumerStoreProductRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMutationReply'
+    delete:
+      tags:
+      - 收藏 / 浏览足迹
+      summary: 取消收藏（幂等，未收藏也成功）
+      description: 取消收藏（幂等，未收藏也成功）。
+      operationId: ConsumerStoreBFF_RemoveStoreFavorite
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/XRegion'
+      - $ref: '#/components/parameters/Authorization'
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: storeProductId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMutationReply'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: '登录接口返回的 token，放进 Authorization: Bearer <token>。标了 security: [] 的接口免登录（游客可访问）。'
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      description: 展示语言（RFC 5646，如 zh-CN / en-US）。只认平台已启用的语言，传未启用的等同没传、退回平台默认语言。支持浏览器原生的多候选带权重格式（ja-JP,en-US;q=0.8）；大小写不敏感；下划线写法（en_US）也接受。
+      schema:
+        type: string
+    XRegion:
+      name: X-Region
+      in: header
+      description: 浏览地区（ISO 3166 两位码，如 US / JP）。决定看到哪些商品、挂牌什么币种。只认平台已启用的地区，传未启用的退回启用集里代码升序第一个。大小写不敏感。注意与结算时的支付国家 country_code 不是一回事，后者仍在请求体里传。
+      schema:
+        type: string
+    Authorization:
+      name: Authorization
+      in: header
+      description: 登录令牌，格式 `Bearer <token>`。
+      schema:
+        type: string
+  schemas:
+    AbortResourceMultipartUploadReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+    AbortResourceMultipartUploadRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        sessionId:
+          type: string
+    ActivityBFF:
+      type: object
+      properties:
+        enterpriseName:
+          type: string
+          description: 企业名称。
+        enterpriseLogoUrl:
+          type: string
+          description: 企业 Logo（当前恒空，前端用企业名首字降级）。
+        title:
+          type: string
+          description: 活动标题（任务名）。
+        blessing:
+          type: string
+          description: 祝福语（UGC 原样展示）。
+        grantType:
+          type: string
+          description: 发放品类：balance|product|gift_pack。
+        revealStyle:
+          type: string
+          description: 揭晓样式：none|scratch|blindbox。
+        expiresAt:
+          type: string
+          description: 领取期限（UTC ISO8601）。
+        activityStatus:
+          type: string
+          description: 活动状态：active|ended|expired。
+        embedOrigins:
+          type: array
+          items:
+            type: string
+          description: 嵌入允许来源（https://<已验证域名>），embed 模式 postMessage 校验用。
+        lang:
+          type: string
+          description: 业务内容投影所用语言。
+        publicLinkEnabled:
+          type: boolean
+          description: 是否允许通过公开链接认领（不带个人凭证时，登录后能否按邮箱在名单中认领）。
+      description: 活动页公开信息（只含活动级字段，不含任何本人数据）。
+    ActivityClaimBFFReply:
+      type: object
+      properties:
+        grantType:
+          type: string
+          description: 发放品类。
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityItemBFF'
+          description: 本人已领取的内容（汇总）。
+        entitlementIds:
+          type: array
+          items:
+            type: string
+          description: 新建 / 已有的权益 id。
+        claimedAt:
+          type: string
+          description: 领取完成时刻（UTC ISO8601）。
+        chosenOptionId:
+          type: string
+          description: 已选礼包选项 id。
+      description: 活动领取回执。
+    ActivityEmbedOriginsReply:
+      type: object
+      properties:
+        origins:
+          type: array
+          items:
+            type: string
+          description: https://<已验证域名> 列表；不匹配当前商城时为空。
+      description: 嵌入允许来源。
+    ActivityItemBFF:
+      type: object
+      properties:
+        amount:
+          type: string
+          description: 余额金额（minor units）；商品为 0。
+        currency:
+          type: string
+          description: 币种：余额为到账币种；商品为展示价币种。
+        productId:
+          type: string
+          description: 商品 id；余额为空。
+        productName:
+          type: string
+          description: 商品名（按请求语言投影）。
+        skuId:
+          type: string
+          description: SKU id；余额为空。
+        skuSpec:
+          type: string
+          description: SKU 规格名（按请求语言投影）。
+        qty:
+          type: integer
+          description: 份数；余额为 0。
+          format: int32
+        displayPrice:
+          type: string
+          description: 展示价值（minor units，仅展示不记账）；余额为 0。
+        coverUrl:
+          type: string
+          description: 商品封面 URL（BFF 解析）。
+      description: "活动内容一项：余额（amount + currency）或商品（productId/productName/skuSpec/qty/displayPrice +\n currency=展示价币种 / coverUrl）。"
+    ActivityMeBFF:
+      type: object
+      properties:
+        myStatus:
+          type: string
+          description: 本人状态：claimable|claimed|not_in_list|not_eligible。
+        notClaimableReason:
+          type: string
+          description: "not_eligible 子码：TASK_NOT_CLAIMABLE|EMAIL_MISMATCH|PENDING_RESEND|PUBLIC_LINK_DISABLED；\n 账号跨商户 / 未验证 / 停用时为空（不透露原因）。"
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityItemBFF'
+          description: 本人内容（揭晓前 / 未定位到本人时为空）。
+        entitlementIds:
+          type: array
+          items:
+            type: string
+          description: 已领取后的权益 id。
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityOptionBFF'
+          description: 礼包选项（仅在名单内）。
+        chosenOptionId:
+          type: string
+          description: 已选礼包选项 id（已领取后）。
+      description: 活动页本人信息。
+    ActivityOptionBFF:
+      type: object
+      properties:
+        optionId:
+          type: string
+          description: 选项 id。
+        productId:
+          type: string
+          description: 商品 id。
+        productName:
+          type: string
+          description: 商品名。
+        skuId:
+          type: string
+          description: SKU id。
+        skuSpec:
+          type: string
+          description: SKU 规格名。
+        qty:
+          type: integer
+          description: 份数。
+          format: int32
+        displayPrice:
+          type: string
+          description: 展示价值（minor units）。
+        currency:
+          type: string
+          description: 展示价币种。
+        coverUrl:
+          type: string
+          description: 商品封面 URL。
+        remaining:
+          type: integer
+          description: 剩余可选人数。
+          format: int32
+        soldOut:
+          type: boolean
+          description: 是否已选满（含活动结束已结算）。
+      description: 礼包选项（消费端）。
+    AddAfterSaleMessageRequest:
+      type: object
+      properties:
+        afterSaleId:
+          type: string
+          description: 售后单 ID
+        content:
+          type: string
+          description: 文字内容（纯举证图时可为空；与 evidence 至少其一）
+        evidence:
+          type: array
+          items:
+            type: string
+          description: 凭证图 file_id 数组（先调 evidence:initiate 上传）
+    AfterSaleEvidence:
+      type: object
+      properties:
+        fileId:
+          type: string
+          description: 凭证文件 ID
+        url:
+          type: string
+          description: 凭证展示 URL（服务端回填）
+    AfterSaleMessageReply:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 消息 ID
+        role:
+          type: string
+          description: 发送方：consumer 我 / admin 平台客服
+        senderId:
+          type: string
+          description: 发送者 ID（字符串）
+        content:
+          type: string
+          description: 文字内容
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfterSaleEvidence'
+          description: 凭证附件（URL 已回填）
+        createdAt:
+          type: string
+          description: 发送时刻（UTC，RFC3339），会话按此正序
+    AfterSaleReply:
+      type: object
+      properties:
+        reviewDueAt:
+          type: string
+        evidenceDueAt:
+          type: string
+        id:
+          type: string
+          description: 售后单 ID
+        afterSaleNo:
+          type: string
+          description: 售后单编号（对外展示用）
+        orderId:
+          type: string
+          description: 订单 ID（雪花，字符串传输）
+        orderNo:
+          type: string
+          description: 订单编号（对外展示用；商城单为 ORD + 26 位随机 Base32）
+        orderItemId:
+          type: string
+          description: 关联的订单明细 ID
+        type:
+          type: string
+          description: 售后类型：refund 退款 / dispute 争议 / card_secret 卡密类型 / other 其他问题
+        reason:
+          type: string
+          description: 售后原因代码：card_invalid 卡密无效 / card_not_received 未收到卡密 / wrong_product 商品错误 / amount_error 金额错误 / other 其他
+        status:
+          type: string
+          description: 处理状态：pending 待审核 / approved 已通过 / rejected 已驳回 / refunding 退款中 / refunded 已退款
+        refundAmount:
+          type: string
+          description: 退款金额（最小货币单位整数，如 USD 分；配套 refund_currency 字段给币种）
+        refundCurrency:
+          type: string
+          description: 退款币种
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfterSaleEvidence'
+          description: 凭证附件（URL 已回填）
+        desc:
+          type: string
+          description: 买家填写的问题描述
+        createdAt:
+          type: string
+          description: 创建时间（UTC，RFC3339）
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfterSaleTimelineEvent'
+          description: 处理时间线，按时间正序
+        reviewedAt:
+          type: string
+          description: 平台完成审核的时间（UTC，RFC3339）。
+        refundNo:
+          type: string
+          description: 退款流水号；余额退款使用售后单号作为幂等流水标识。
+        refundedAt:
+          type: string
+          description: 退款完成时间（UTC，RFC3339）。
+    AfterSaleTimelineEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          description: 事件代码
+        operator:
+          type: string
+          description: 操作者
+        description:
+          type: string
+          description: 事件说明
+        occurredAt:
+          type: string
+          description: 发生时刻（UTC，RFC3339）
+    ApplyAgentRequest:
+      type: object
+      properties:
+        recruitCode:
+          type: string
+          description: 一级代理招募码（可选；二级码按无推荐人处理）
+        remark:
+          type: string
+          description: 申请说明
+    BalanceReply:
+      type: object
+      properties:
+        currentWallet:
+          description: "当前商城的钱包。"
+          $ref: '#/components/schemas/ConsumerStoreWallet'
+        otherWallets:
+          description: "同商户其它商城的钱包。"
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerStoreWallet'
+        totalAmountUsd:
+          description: "所有商城余额折算后的 USD 最小货币单位总额，仅用于展示。"
+          type: string
+    BannerItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Banner ID
+        imageUrl:
+          type: string
+          description: Banner 图 URL（已回填）
+        sortOrder:
+          type: integer
+          description: number 保留防复用误撞，title 字段名在新 map 字段 7 上复用（proto3 reserved 只按需防号复用）
+          format: int32
+        title:
+          type: string
+          description: 主标题（单语言串）
+        subtitle:
+          type: string
+          description: 副标题（单语言串）
+        ctaText:
+          type: string
+          description: 按钮文案（单语言串）
+        altText:
+          type: string
+          description: 图片替代文本（无障碍 / 图裂时显示）
+        linkUrl:
+          type: string
+          description: 点击跳转地址
+        displayDuration:
+          type: integer
+          description: 轮播停留秒数
+          format: int32
+    BatchGetResourceFileUrlsReply:
+      type: object
+      properties:
+        results:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceFileUrlInfo'
+        expiresIn:
+          type: string
+    BatchGetResourceFileUrlsRequest:
+      type: object
+      properties:
+        fileIds:
+          type: array
+          items:
+            type: string
+        includeVariants:
+          type: boolean
+        expiresIn:
+          type: string
+      description: BatchGetResourceFileUrlsRequest 批量按 file_id 取访问 URL。
+    BindEmailReply:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 邮箱
+        emailVerified:
+          type: boolean
+          description: 换绑后该邮箱是否已验证
+    BindEmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 邮箱
+        code:
+          type: string
+          description: 验证码
+    BindPhoneReply:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: 绑定后的手机号（脱敏）
+    BindPhoneRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: 手机号（E.164，带 + 与国家码）
+        code:
+          type: string
+          description: 验证码
+    BindReferralReply:
+      type: object
+      properties:
+        result:
+          type: string
+          description: bound 本次新绑定 / existing 已有有效绑定（不改绑）/ invalid 码无效 / self 不能绑自己
+    BindReferralRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          description: cookie 里的推广码
+    CancelOrderRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: 订单 ID（雪花，字符串传输）
+    CancelPaymentForOrderRequest:
+      type: object
+      properties:
+        orderNo:
+          type: string
+          description: 订单编号；取消支付会同时作废订单并放回券
+    CardSecretItem:
+      type: object
+      properties:
+        cardNo:
+          type: string
+          description: 卡号；single 型卡密形态下恒空
+        cardSecret:
+          type: string
+          description: 卡密明文
+        expiresAt:
+          type: string
+          description: 有效期，RFC3339 UTC
+      description: CardSecretItem 单张卡密（D36 交付物一对多：买 N 张就发 N 张）。
+    CardSecretReply:
+      type: object
+      properties:
+        cardSecret:
+          type: string
+          description: 卡密（首张镜像）：GetCardSecret 恒为脱敏值，RevealCardSecret 二次验证通过才是明文
+        viewStatus:
+          type: string
+          description: 查看状态（首次查看留痕）：unviewed 从未显示过明文 / masked 已显示过（之后仍可凭密码再看）
+        kind:
+          type: string
+          description: card|topup
+        elementValues:
+          type: string
+          description: JSON 字符串（topup 快照回显）
+        masked:
+          type: boolean
+          description: 本次返回的是否为脱敏值
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardSecretItem'
+          description: 本明细的**全部**卡密（D36 一对多，按 seq 升序）；qty>1 时上面的 card_secret 只是首张，前端一律读 cards
+        deliveryForm:
+          type: string
+          description: "交付形态枚举原值 KEY_SINGLE|KEY_PAIR|TOPUP —— 据此决定怎么渲染这份凭证。\n\n kind 只有 card|topup 两值，答的是「有没有凭证」；要正确显示还得知道「凭证长什么样」：\n KEY_SINGLE 单段文本凭证（HTTP(S) 内容可安全点击）/ KEY_PAIR 卡号+密码两串各自可复制 /\n TOPUP 无凭证看 element_values。只给 kind 会让 KEY_PAIR 的卡号显示不出来\n （买家拿到密码没有卡号 = 没拿到货）。\n 与商户侧 merchant-openapi OrderCardItemMsg.delivery_form 同一张码表。"
+    ChangeConsumerPaymentPasswordRequest:
+      type: object
+      properties:
+        oldPassword:
+          type: string
+          description: 原支付密码
+        newPassword:
+          type: string
+          description: 新支付密码
+    ChangePasswordReply:
+      type: object
+      properties:
+        token:
+          type: string
+          description: 重签的新 JWT（带 bump 后的 ver）
+    ChangePasswordRequest:
+      type: object
+      properties:
+        oldPassword:
+          type: string
+          description: 原密码
+        newPassword:
+          type: string
+          description: 新密码
+    CheckoutCountryItem:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 国家 / 地区码（ISO 3166 两位大写）
+        name:
+          type: string
+          description: 国家 / 地区名（按请求语言）
+        payCurrency:
+          type: string
+          description: 选中该国家后的扣款币种
+    ClaimActivityBFFRequest:
+      type: object
+      properties:
+        pathKey:
+          type: string
+          description: 企业 pathKey（路径参数）。
+        activityCode:
+          type: string
+          description: 活动码（路径参数）。
+        t:
+          type: string
+          description: 个人凭证（可空）。
+        optionId:
+          type: string
+          description: 礼包选项 id（自选礼包必填）。
+      description: 活动领取请求。
+    ClaimCouponRequest:
+      type: object
+      properties:
+        couponId:
+          type: string
+          description: 券模板 ID
+    ClaimGrantBFFReply:
+      type: object
+      properties:
+        grantType:
+          type: string
+          description: 发放品类：balance/product。
+        amount:
+          type: string
+          description: 余额发放到账金额（minor units）；商品发放为 0。
+        currency:
+          type: string
+          description: 余额发放币种；商品发放为空。
+        entitlementIds:
+          type: array
+          items:
+            type: string
+          description: 商品发放新建的权益 id 列表（逐份一个）；余额发放为空。
+        claimedAt:
+          type: string
+          description: 领取完成时刻（UTC ISO8601）。
+      description: "ClaimGrantBFFReply 领取成功后的结果：余额发放不产生权益（entitlement_ids 为空），商品发放\n 按份逐一列出新建的权益 id。"
+    ClaimGrantBFFRequest:
+      type: object
+      properties:
+        claimToken:
+          type: string
+      description: "领取请求：consumer-bff 只转发 token + 登录用户 id，邮箱一律由 enterprise 域经 iam 权威身份\n 核实，请求体不接受邮箱。"
+    CompleteResourceMultipartUploadReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+        fileId:
+          type: string
+    CompleteResourceMultipartUploadRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        sessionId:
+          type: string
+      description: CompleteResourceMultipartUploadRequest 已登记分片数须等于 total_parts，否则 resource 拒绝。
+    CompleteResourcePartReply:
+      type: object
+      properties:
+        partNumber:
+          type: integer
+          format: int32
+        uploadedParts:
+          type: integer
+          format: int32
+    CompleteResourcePartRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        sessionId:
+          type: string
+        partNumber:
+          type: integer
+          format: int32
+        etag:
+          type: string
+        size:
+          type: string
+        checksum:
+          type: string
+      description: CompleteResourcePartRequest 登记某分片已上传完成（etag 来自对象存储 PUT 响应头）。
+    CompleteResourceUploadRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        etag:
+          type: string
+      description: CompleteResourceUploadRequest 完成上传入参（触发 resource 侧服务端校验/派生）。
+    ConfirmReceiptRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: 订单 ID（雪花，字符串传输）
+    ConsumerCategoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 分类 ID；作为商品列表 ?category= 的取值
+        name:
+          type: string
+          description: 已按请求语言投影（消费端纯展示端口径）
+        parentId:
+          type: string
+          description: 空=顶级；**扁平返回由前端建树**，与平台端同口径
+        sort:
+          type: integer
+          description: 排序值，升序
+          format: int32
+        icon:
+          type: string
+          description: 图标标识
+        productCount:
+          type: string
+          description: 直接挂载的上架 SPU 数，不递归子分类
+    ConsumerCouponItem:
+      type: object
+      properties:
+        userCouponId:
+          type: string
+          description: 持券记录 ID；下单时传它来用券
+        couponId:
+          type: string
+          description: 券模板 ID
+        couponType:
+          type: string
+          description: 券类型：discount / percentage / free
+        valueAmount:
+          type: string
+          description: 券面值（最小货币单位整数，如 USD 分；配套 value_currency 字段给币种）
+        valueCurrency:
+          type: string
+          description: 面值币种
+        thresholdAmount:
+          type: string
+          description: 使用门槛（最小货币单位整数，如 USD 分；配套 threshold_currency 字段给币种）；0 = 无门槛
+        thresholdCurrency:
+          type: string
+          description: 门槛币种
+        expiresAt:
+          type: string
+          description: 过期时刻（UTC，RFC3339）
+    ConsumerOrderBrief:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: 订单 ID（雪花，字符串传输）
+        orderNo:
+          type: string
+          description: 订单编号（对外展示用；商城单为 ORD + 26 位随机 Base32）
+        productName:
+          type: string
+          description: 商品名快照（下单时写入，之后改商品名不影响历史订单）
+        productImage:
+          type: string
+          description: 商品图 URL
+        skuSpec:
+          type: string
+          description: 规格名快照
+        quantity:
+          type: integer
+          description: 购买数量
+          format: int32
+        totalAmount:
+          type: string
+          description: 订单总额（最小货币单位整数，如 USD 分；配套 total_currency 字段给币种）
+        totalCurrency:
+          type: string
+          description: 订单币种
+        status:
+          type: string
+          description: 订单状态原值：wait_pay 待付款 / paid 已付款 / completed 已完成 / completed_abnormal 异常完成 / refunding 退款中 / refunded 已退款 / cancelled 已取消
+        createdAt:
+          type: string
+          description: 创建时间（UTC，RFC3339）
+        actions:
+          type: array
+          items:
+            type: string
+          description: 当前可操作项，由状态推导：pay 去支付 / cancel 取消 / after_sale 申请售后
+        usageValidUntil:
+          type: string
+          description: 使用有效期截止（UTC RFC3339）；交付进入 pending_complete 后有值
+    ConsumerOrderItem:
+      type: object
+      properties:
+        itemId:
+          type: string
+          description: "item_id：订单明细行 id。**卡密查看 GET /orders/{order_id}/card-secret 必须传它**，\n 而前端唯一的数据来源就是本 DTO —— 2026-07-28 之前这里没有该字段，导致卡密功能\n 对前端完全不可达（实测：不传 404 / 拿 order_id 冒充 404 / 用真 item_id 才 200）。"
+        cardSecretViewStatus:
+          type: string
+          description: "卡密查看状态 unviewed|viewed|masked，**per-item**（与 deliverables 一对一）。\n 非发码型商品（直充等）为空串。"
+        productId:
+          type: string
+          description: 商品 SPU ID
+        productName:
+          type: string
+          description: 商品名快照
+        skuId:
+          type: string
+          description: SKU ID
+        skuName:
+          type: string
+          description: 规格名快照
+        qty:
+          type: integer
+          description: 数量
+          format: int32
+        unitPrice:
+          type: string
+          description: 单价（最小货币单位整数，如 USD 分；配套 currency 字段给币种）
+        currency:
+          type: string
+          description: 单价币种
+        elementValues:
+          type: string
+          description: JSON 字符串，下单要素快照原样透传
+        deliveryForm:
+          type: string
+          description: "交付形态快照：KEY_SINGLE|KEY_PAIR|TOPUP。\n 前端据此显示凭证或直充结果；TOPUP 不展示“查看凭证”入口。"
+    ConsumerPayMethodIconRef:
+      type: object
+      properties:
+        fileId:
+          type: string
+          description: 图标文件 ID
+        url:
+          type: string
+          description: 图标展示 URL（服务端回填）
+      description: "支付方式图标 ref（镜像 payment.v1.PayMethodIconRef / 商品的 ProductImageRef）：\n 写入只认 file_id，url 由读路径 resolveFileUrls 回填。"
+    ConsumerPayMethodItem:
+      type: object
+      properties:
+        methodCode:
+          type: string
+          description: 支付方式代码，发起支付时回传
+        payCurrency:
+          type: string
+          description: 该方式的扣款币种
+        icon:
+          allOf:
+          - $ref: '#/components/schemas/ConsumerPayMethodIconRef'
+          description: 图标。未配图标时为空（不报错）。
+        name:
+          type: string
+          description: "展示名，已按请求语言从 pay_methods.i18n 取好（缺该语言时降级母版）。\n\n 【为什么名称由后端给·2026-09-04 修正】此前这里没有名称字段，理由写的是「展示名按\n i18n 铁律归前端语言包」——归错类了。方式名称是运营在后台用 MultiLang 逐语言填进\n pay_methods.i18n 的**业务内容**，与商品名、分类名同类，不是系统提示文案。\n\n 少了它，前端只能自己猜：先判 code == 'balance'，再查一张硬编码映射表（键全小写），\n 都不中就把方式码转 Title Case。而后端返的是大写码，前两步全部落空——余额在收银台\n 显示成 \"Balance\"，中文界面下也是 \"Balance\"。且运营新建任何方式，前端都不认识它。"
+        requiresPaymentPassword:
+          type: boolean
+          description: "发起支付前是否要先校验支付密码（余额这类内部账户方式为 true）。\n\n 前端据此决定弹不弹密码框，**不要按方式码硬判**——同一处判断此前已经写错过四次\n （图标、余额提示、名称、支付分流，全部拿小写 'balance' 去比大写 BALANCE）。"
+    ConsumerProductDetailReply:
+      type: object
+      properties:
+        productId:
+          type: string
+          description: 商品 SPU ID
+        name:
+          type: string
+          description: 商品名（单语言串）
+        description:
+          type: string
+          description: 商品详情富文本 / 说明（单语言串）
+        images:
+          type: array
+          items:
+            type: string
+          description: 图集 URL 列表（已回填签名地址）
+        category:
+          type: string
+          description: 分类名（单语言串）
+        skus:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkuInfo'
+          description: 可选规格档位；选中哪档决定价格与库存
+        tags:
+          type: array
+          items:
+            type: string
+          description: 商品标签；绑定通路尚未接通，当前恒空
+        serviceGuarantees:
+          type: array
+          items:
+            type: string
+          description: "服务保障标语。**当前恒空，前端语言包写死，这是已定的结论不是待办**。\n\n 【2026-07-29 定】PRD 06-消费端/03-商品列表/商品详情_功能概述.md:54 写的是\n 「5 项服务承诺」（官方授权 / 即时到账 / 安全充值 / 充值优惠 / 24-7客服），\n 原型 product-detail.html 里这五个标签全部写死、无任何 JS 按商品改写 ——\n 它是平台对用户的信任背书，不是商品属性：挂商品字段等于让运营给每个商品各填一遍\n 同样的五句话，改文案还要批量改商品，且每商品每语言存一份。\n 按 i18n 铁律「系统提示文案归前端语言包」，这五句属前端。\n\n 其中「即时到账」随商品变（卡密/自动直充是即时，人工发货不是）——\n 前端按 delivery_form 条件显示即可，不需要后端单独给字段。\n\n 字段保留：将来若要做「按商品差异化的保障」（如「支持退款」只对部分商品），\n 那时应是枚举集合 + 平台端维护入口，届时再启用本字段。"
+        isFavorited:
+          type: boolean
+          description: 恒 false：收藏对象改为商城商品（设计 11.2），收藏态见 ConsumerStoreProduct.is_favorited
+        coverImageUrl:
+          type: string
+          description: 封面图 URL（服务端已回填签名地址）
+        comboCode:
+          type: string
+          description: 下单要素组合代码（决定该商品下单要填哪些字段）
+        deliveryForm:
+          type: string
+          description: 交付形态（决定交付层追加的字段，如邮件卡密恒需 EMAIL）
+        orderElements:
+          type: array
+          items:
+            $ref: '#/components/schemas/DescriptorField'
+          description: "本商品下单要填的字段集（履约层 + 交付层已合并，照着渲染即可）。\n 【2026-07-29 合入】此前只给 combo_code / delivery_form 两个标识，字段集要再调\n /products/{id}/order-elements —— 而它是下单必需、只有几百字节，且依赖 combo_code\n 才能发出，前端只能串行两次请求。**别拿 combo_code 去 /order-element-combos 字典里\n 匹配**：字典只有履约层，交付层追加的字段（如邮件卡密恒需 EMAIL）它不知道 ——\n COMBO_NONE 的商品那样查出来是空表单，下单必失败。\n 独立端点保留（结算页、换商品重填仍要单独取）。"
+    ConsumerRechargeOrderItem:
+      type: object
+      properties:
+        rechargeNo:
+          type: string
+          description: 充值单编号
+        creditedAmount:
+          type: string
+          description: 到账金额（USD 最小货币单位整数）
+        creditedCurrency:
+          type: string
+          description: 到账币种（当前商城币种）
+        payAmount:
+          type: string
+          description: 实付金额（最小货币单位整数，如 USD 分；配套 pay_currency 字段给币种）
+        payCurrency:
+          type: string
+          description: 实付币种
+        status:
+          type: string
+          description: 充值单状态
+        createdAt:
+          type: string
+          description: 创建时间（UTC，RFC3339）
+        paidAt:
+          type: string
+          description: 支付完成时刻（UTC，RFC3339）；未支付为空
+    ConsumerStoreCategory:
+      type: object
+      properties:
+        id:
+          type: string
+        parentId:
+          type: string
+        name:
+          type: string
+        nameI18n:
+          type: object
+          additionalProperties:
+            type: string
+        sort:
+          type: integer
+          format: int32
+    ConsumerStoreCategoryListReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerStoreCategory'
+    ConsumerStoreProduct:
+      type: object
+      properties:
+        storeProductId:
+          type: string
+        productId:
+          type: string
+        categoryId:
+          type: string
+        name:
+          type: string
+        nameI18n:
+          type: object
+          additionalProperties:
+            type: string
+        coverFileId:
+          type: string
+        coverUrl:
+          type: string
+        skus:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerStoreSku'
+        available:
+          type: boolean
+        unavailableReasons:
+          type: array
+          items:
+            type: string
+        requiredExternalChecks:
+          type: array
+          items:
+            type: string
+        comboCode:
+          type: string
+        deliveryForm:
+          type: string
+        region:
+          type: string
+          description: SPU 所属地区（ISO 3166 二字码）；仅在当前浏览地区匹配时返回。
+        isFavorited:
+          type: boolean
+          description: 当前登录用户是否已收藏；游客恒 false。
+    ConsumerStoreProductListReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerStoreProduct'
+        total:
+          type: string
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+    ConsumerStoreProductRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+        storeProductId:
+          type: string
+    ConsumerStoreSku:
+      type: object
+      properties:
+        storeSkuId:
+          type: string
+        skuId:
+          type: string
+        priceAmount:
+          type: string
+        priceCurrency:
+          type: string
+        available:
+          type: boolean
+        requiredExternalChecks:
+          type: array
+          items:
+            type: string
+    ConsumerStoreWallet:
+      type: object
+      properties:
+        storeId:
+          description: "钱包所属商城 ID。"
+          type: string
+        storeName:
+          description: "商城显示名。"
+          type: string
+        region:
+          description: "商城所属地区。"
+          type: string
+        balanceAmount:
+          description: "商城币种最小货币单位余额。"
+          type: string
+        currency:
+          description: "商城币种。"
+          type: string
+    ConsumerWalletTransactionItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 流水 ID
+        direction:
+          type: string
+          description: 资金方向（入账 / 出账）
+        amount:
+          type: string
+          description: 变动金额（最小货币单位整数，如 USD 分；配套 currency 字段给币种）
+        currency:
+          type: string
+          description: 币种（余额当前商城币种）
+        bizType:
+          type: string
+          description: 业务类型：recharge 充值 / consume 消费 / refund 退款
+        relatedNo:
+          type: string
+          description: 关联单号（订单号 / 充值单号）
+        balanceBefore:
+          type: string
+          description: 变动前余额（最小货币单位整数）
+        balanceAfter:
+          type: string
+          description: 变动后余额（最小货币单位整数）
+        createdAt:
+          type: string
+          description: 创建时间（UTC，RFC3339）
+    CouponItem:
+      type: object
+      properties:
+        couponId:
+          type: string
+          description: 券模板 ID
+        code:
+          type: string
+          description: 券码
+        name:
+          type: string
+          description: 券名（单语言串）
+        type:
+          type: string
+          description: 券类型：discount 立减 / percentage 折扣 / free 免单
+        discountAmount:
+          type: string
+          description: discount 型的抵扣额（最小货币单位整数，如 USD 分；配套 discount_currency 字段给币种）；percentage 型此处为折扣千分比
+        discountCurrency:
+          type: string
+          description: 抵扣额币种
+        minOrderAmount:
+          type: string
+          description: 使用门槛：订单金额需≥该值（最小货币单位整数）；0 = 无门槛
+        status:
+          type: string
+          description: 持券状态：available 可用 / used 已使用 / expired 已过期
+        expiresAt:
+          type: string
+          description: 过期时刻（UTC，RFC3339）；空 = 不限期
+        scope:
+          type: string
+          description: 适用范围原值：all 全场 / category 指定分类 / product 指定商品（文案归前端）
+        source:
+          type: string
+          description: 持券来源；merchant_grant = 商户定向赠送，存量未记录时为空。
+        userCouponId:
+          type: string
+          description: 持券实例 ID；领券中心模板尚未领取时为空。
+    CreateAfterSaleRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: 申请售后的订单 ID
+        orderItemId:
+          type: string
+          description: 0/空=整单售后
+        type:
+          type: string
+          description: refund/dispute/card_secret/other
+        reason:
+          type: string
+          description: card_invalid/card_not_received/wrong_product/amount_error/other
+        evidence:
+          type: array
+          items:
+            type: string
+          description: 凭证图 file_id 数组
+        desc:
+          type: string
+          description: 问题描述
+    CreateOrderReply:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: 订单 ID（雪花，字符串传输）
+        orderNo:
+          type: string
+          description: 订单编号（对外展示用；商城单为 ORD + 26 位随机 Base32）
+        totalAmount:
+          type: string
+          description: 改用 payable_amount
+        totalCurrency:
+          type: string
+          description: 改用 currency
+        paymentId:
+          type: string
+          description: 同步创建的支付单 ID（未同步建单时为空）
+        expiresAt:
+          type: string
+          description: 支付截止时刻（UTC，RFC3339）；过期订单自动作废
+        payableAmount:
+          type: string
+          description: "===== CH16 消费端结算/支付新增字段 =====\n 应付（商品币）"
+        currency:
+          type: string
+          description: 商品币
+        payAmount:
+          type: string
+          description: 支付币金额
+        payCurrency:
+          type: string
+          description: 支付币种（由所选国家决定，可能≠商品币）
+        memberDiscountAmount:
+          type: string
+          description: 会员折扣（商品币，C8）
+    CreateReceivingAccountRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          description: 备注名
+        accountType:
+          type: string
+          description: 账号类型（邮箱 / 手机）
+        content:
+          type: string
+          description: 账号内容
+    CreateRechargeReply:
+      type: object
+      properties:
+        rechargeNo:
+          type: string
+          description: 充值单编号
+        payAmount:
+          type: string
+          description: 实际扣款金额（最小货币单位整数，如 USD 分；配套 pay_currency 字段给币种）
+        payCurrency:
+          type: string
+          description: 扣款币种（由支付国家决定）
+        fxRateE8:
+          type: string
+          description: USD→扣款币的汇率快照，放大 1e8 的整数；同币种时为 0
+        paymentNo:
+          type: string
+          description: 支付单编号
+        clientActionType:
+          type: string
+          description: 前端下一步动作：none 无需跳转 / redirect 跳转 URL / sdk 调起支付 SDK
+        clientActionPayload:
+          type: string
+          description: 动作载荷：redirect 时是跳转 URL，sdk 时是 client_secret 等参数
+    CreateRechargeRequest:
+      type: object
+      properties:
+        amount:
+          description: "当前商城币种的充值金额，最小货币单位。"
+          type: string
+        countryCode:
+          type: string
+          description: 支付国家；决定实际扣款币种与可用渠道
+        methodCode:
+          type: string
+          description: 支付方式代码；充值场景不接受 balance（充值就是给余额充钱）
+        returnUrl:
+          type: string
+          description: 支付完成后浏览器跳回的前端地址
+      description: CreateRechargeRequest 发起当前商城钱包充值。
+    DeleteAccountReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 注销是否成功；有余额或未终态订单时返错误而非 false
+    DeliveryInfoReply:
+      type: object
+      properties:
+        deliveryEmail:
+          type: string
+          description: 默认收卡密的邮箱
+        deliveryPhone:
+          type: string
+          description: 默认收短信的手机号
+    DescriptorField:
+      type: object
+      properties:
+        atomCode:
+          type: string
+          description: 要素原子代码（如 EMAIL / ACCOUNT / SERVER）
+        layer:
+          type: string
+          description: FULFILLMENT|DELIVERY
+        control:
+          type: string
+          description: TEXT|SELECT|TEXTAREA
+        validation:
+          allOf:
+          - $ref: '#/components/schemas/OrderAtomValidation'
+          description: 前端校验规则（长度 / 词数 / 是否纯数字）
+        dependsOn:
+          type: array
+          items:
+            type: string
+          description: 依赖的其它要素代码；这些字段填了本字段才可用（如先选大区再选区服）
+        optionsMode:
+          type: string
+          description: NONE|LOOKUP
+        presence:
+          type: string
+          description: ALWAYS|PROVIDER
+        required:
+          type: boolean
+          description: 是否必填
+    ElementOption:
+      type: object
+      properties:
+        value:
+          type: string
+          description: 选项取值 = 平台数据源的项码（提交订单时原样回传）
+        nativeName:
+          type: string
+          description: 已按请求语言解析的显示名（与 label 同值；保留旧字段名兼容前端）
+        label:
+          type: string
+          description: 已按请求语言解析的显示名
+    FaqItem:
+      type: object
+      properties:
+        question:
+          type: string
+          description: 问题（单语言串）
+        answer:
+          type: string
+          description: 答案（单语言串）
+        category:
+          type: string
+          description: 所属分组
+        id:
+          type: string
+        source:
+          type: string
+    FaqReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaqItem'
+          description: 结果列表
+    ForgotPasswordCodeRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 找回密码的账号邮箱
+    FxRateItem:
+      type: object
+      properties:
+        fromCurrency:
+          type: string
+          description: 源币种（ISO 4217）
+        toCurrency:
+          type: string
+          description: 目标币种（ISO 4217）
+        rateE8:
+          type: string
+          description: 汇率，放大 1e8 的整数（如 1.2345 → 123450000）
+        updatedAt:
+          type: string
+          description: 该汇率的更新时刻（UTC，RFC3339）
+    FxRatesReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FxRateItem'
+          description: 结果列表
+    GetElementOptionsReply:
+      type: object
+      properties:
+        atomCode:
+          type: string
+          description: 要素原子代码（如 EMAIL / ACCOUNT / SERVER）
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ElementOption'
+          description: 可选项 = 数据源启用项 ∩ 至少一家可分配货源覆盖的项；商品未绑数据源时恒空
+        hasSnapshot:
+          type: boolean
+          description: 是否已绑定数据源；false = 该商品无下拉数据源，items 必为空
+        source:
+          type: string
+          description: 平台数据源 code（商品绑定的）
+        optionsVersion:
+          type: string
+          description: 数据源版本（数据源最后更新时间），前端/商户用于判断缓存是否过期
+    GetResourceUploadPartUrlReply:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        expiresIn:
+          type: string
+        partNumber:
+          type: integer
+          format: int32
+    GetResourceUploadPartUrlRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        sessionId:
+          type: string
+        partNumber:
+          type: integer
+          format: int32
+        expiresIn:
+          type: string
+      description: GetResourceUploadPartUrlRequest 取某分片的预签名 PUT URL。
+    GetResourceUploadUrlReply:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        expiresIn:
+          type: string
+        fileId:
+          type: string
+    GetResourceUploadUrlRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        expiresIn:
+          type: string
+      description: GetResourceUploadUrlRequest 按 file_id 重取预签名 PUT URL。
+    GrantClaimViewBFF:
+      type: object
+      properties:
+        enterpriseName:
+          type: string
+          description: 发放企业名称。
+        enterpriseLogoUrl:
+          type: string
+          description: 企业 Logo 访问地址：本 change 恒空，前端降级用企业名首字。
+        grantType:
+          type: string
+          description: 发放品类：balance/product/gift_pack。
+        blessing:
+          type: string
+          description: 企业填写的祝福语，原样展示不翻译，支持换行，≤500 字符。
+        expiresAt:
+          type: string
+          description: 任务有效期（UTC ISO8601）。
+        lang:
+          type: string
+          description: "本次投影所用的展示语言（已在启用语言集内协商好，缺失已降级到平台默认语言）；系统文案由\n 前端语言包按此值渲染。"
+        taskStatus:
+          type: string
+          description: 任务级状态：active 进行中 / ended 已取消或已结束 / expired 已过有效期（与身份无关）。
+        pathKey:
+          type: string
+          description: "活动入口（活动级公开信息）：企业 pathKey 与活动码，前端可跳活动页 /e/<pathKey>/<activityCode>?t=<token>\n （自选礼包只能在活动页领取）；邮箱兑换码等无活动的发放为空。"
+        activityCode:
+          type: string
+          description: 活动码（同上）。
+      description: "GrantClaimViewBFF 领取页视图：字段面覆盖余额/商品两种发放品类，同一响应形状按 grant_type\n 取用；系统文案（按钮态对应的展示文案）由前端语言包按 claim_status/lang 渲染，本消息不含\n 任何自然语言文案。"
+    GrantClaimViewMeBFF:
+      type: object
+      properties:
+        claimStatus:
+          type: string
+          description: 领取按钮态：claimable 可领取 / claimed 已领取 / expired 活动已结束 / not_eligible 不可领取。
+        notClaimableReason:
+          type: string
+          description: "不可领取的原因子码（仅 not_eligible 时可能有值）：TASK_NOT_CLAIMABLE | EMAIL_MISMATCH |\n PENDING_RESEND；账号跨商户 / 未验证 / 停用时为空（不透露原因）。"
+        amount:
+          type: string
+          description: 余额发放金额（minor units）；商品发放 / 未揭晓为 0。
+        currency:
+          type: string
+          description: 余额发放币种；商品发放 / 未揭晓为空。
+        productId:
+          type: string
+          description: 商品 id；余额发放 / 未揭晓为空。
+        productName:
+          type: string
+          description: 商品名（按请求语言投影）。
+        qty:
+          type: integer
+          description: 份数。
+          format: int32
+        displayPrice:
+          type: string
+          description: 展示价值（minor units，仅展示不记账）。
+        displayCurrency:
+          type: string
+          description: 展示价值币种。
+        lang:
+          type: string
+          description: 本次投影所用的展示语言。
+        entitlementIds:
+          type: array
+          items:
+            type: string
+          description: 已领取的商品发放：该明细生成的全部权益 id（雪花 id 字符串）；余额发放 / 未领取为空数组。
+      description: GrantClaimViewMeBFF 领取页本人信息：按钮态 + 子码 + 本人那一份（揭晓前内容为空）。
+    HomeProduct:
+      type: object
+      properties:
+        productId:
+          type: string
+          description: 商品 SPU ID
+        name:
+          type: string
+          description: 商品名（单语言串）
+        coverImageUrl:
+          type: string
+          description: 封面图 URL（服务端已回填签名地址）
+        priceAmount:
+          type: string
+          description: 售价（最小货币单位整数，如 USD 分；配套 price_currency 字段给币种）
+        priceCurrency:
+          type: string
+          description: 售价币种
+        category:
+          type: string
+          description: 分类名（单语言串）
+        tags:
+          type: array
+          items:
+            type: string
+          description: 商品标签；当前恒空
+        soldOut:
+          type: boolean
+          description: 是否售罄
+    HomepageReply:
+      type: object
+      properties:
+        banners:
+          type: array
+          items:
+            $ref: '#/components/schemas/BannerItem'
+          description: 结果列表
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomepageSection'
+          description: 结果列表
+    HomepageSection:
+      type: object
+      properties:
+        sectionId:
+          type: string
+          description: 板块 ID
+        name:
+          type: string
+          description: 板块标题（单语言串）
+        sectionType:
+          type: string
+          description: 板块类型（商品位 / 活动位 / 自定义内容）
+        sortOrder:
+          type: integer
+          description: 板块排序，升序
+          format: int32
+        activityUrl:
+          type: string
+          description: 活动位跳转地址
+        customContent:
+          type: string
+          description: 自定义内容板块的富文本
+        productCount:
+          type: integer
+          description: 该板块配置的商品数
+          format: int32
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeProduct'
+          description: 该板块全部商品（≤50，无 limit）；非 PRODUCT_LIST 板块为空
+    InitiateEvidenceUploadReply:
+      type: object
+      properties:
+        fileId:
+          type: string
+          description: 文件 ID；字节用返回的预签名 URL 直传对象存储后，把它填进售后申请的 evidence
+        uploadUrl:
+          type: string
+          description: 预签名 PUT URL，字节直传对象存储
+        uploadExpiresIn:
+          type: string
+          description: URL 有效秒数
+        instantUpload:
+          type: boolean
+          description: 命中秒传时为 true，此时 upload_url 为空、file_id 直接可用
+    InitiateEvidenceUploadRequest:
+      type: object
+      properties:
+        filename:
+          type: string
+          description: 原始文件名
+        size:
+          type: string
+          description: 文件字节数
+        contentType:
+          type: string
+          description: MIME 类型（如 image/png）
+        checksumSha256:
+          type: string
+          description: 64 位十六进制，必填（resource 侧秒传依赖）
+      description: ===== 售后（CH17，G7）=====
+    InitiatePaymentReply:
+      type: object
+      properties:
+        paymentNo:
+          type: string
+          description: 支付单编号
+        clientActionType:
+          type: string
+          description: 前端下一步动作：none 无需跳转 / redirect 跳转 URL / sdk 调起支付 SDK
+        clientActionPayload:
+          type: string
+          description: 动作载荷：redirect 时是跳转 URL，sdk 时是 client_secret 等参数
+        payAmount:
+          type: string
+          description: 本次应扣金额（最小货币单位整数，如 USD 分；配套 pay_currency 字段给币种）
+        payCurrency:
+          type: string
+          description: 扣款币种
+    InitiatePaymentRequest:
+      type: object
+      properties:
+        orderNo:
+          type: string
+          description: 要支付的订单编号
+        methodCode:
+          type: string
+          description: 支付方式代码（取自 /checkout/pay-methods）
+        countryCode:
+          type: string
+          description: 支付国家；与支付方式、币种共同决定走哪个渠道
+        returnUrl:
+          type: string
+          description: 支付完成后浏览器跳回的前端地址
+        paymentPassword:
+          type: string
+          description: "支付密码。**仅当所选方式的 requires_payment_password 为 true 时必填**（余额这类\n 内部账户方式），其余方式忽略本字段。\n\n 【为什么并进发起支付而不是单独一个验密码接口】密码校验与扣款之间不能有窗口——\n 分成两跳的话，验过密码的调用方可以拿着\"已验证\"状态去发起另一笔支付。\n 要不要传由后端返回的 requires_payment_password 决定，前端不按方式码硬判。"
+    InitiateResourceMultipartUploadReply:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        fileId:
+          type: string
+        totalParts:
+          type: integer
+          format: int32
+    InitiateResourceMultipartUploadRequest:
+      type: object
+      properties:
+        fileId:
+          type: string
+        totalParts:
+          type: integer
+          format: int32
+        totalSize:
+          type: string
+      description: InitiateResourceMultipartUploadRequest 发起分片上传入参（先经单文件 Initiate 拿 file_id 再发起分片）。
+    InitiateResourceUploadReply:
+      type: object
+      properties:
+        instantUpload:
+          type: boolean
+        fileId:
+          type: string
+        uploadUrl:
+          type: string
+        uploadExpiresIn:
+          type: string
+      description: InitiateResourceUploadReply 发起上传出参：file_id + 预签名 PUT URL（字节不经 BFF）。
+    InitiateResourceUploadRequest:
+      type: object
+      properties:
+        filename:
+          type: string
+        size:
+          type: string
+          description: 文件大小，字节
+        contentType:
+          type: string
+        checksumSha256:
+          type: string
+        moduleName:
+          type: string
+          description: 上传所属模块，任意透传
+        width:
+          type: integer
+          format: int32
+        height:
+          type: integer
+          format: int32
+      description: "InitiateResourceUploadRequest 发起上传入参；service_name 恒为 consumer，由 BFF 写死不接受前端传入；\n module_name 任意透传，不做白名单（区别于本文件既有的 InitiateEvidenceUploadRequest 只认死售后凭证）。"
+    LanguageItem:
+      type: object
+      properties:
+        code:
+          description: "商城启用的语言，BCP-47（如 zh-CN）。"
+          type: string
+        nativeName:
+          description: "语言本地名。"
+          type: string
+        isDefault:
+          description: "是否当前商城默认语言。"
+          type: boolean
+    ListAfterSaleMessagesReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfterSaleMessageReply'
+          description: 会话消息，按时间正序（第一条=申请时的原因描述+凭证）
+    ListAfterSalesReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AfterSaleReply'
+          description: 结果列表
+        page:
+          type: integer
+          description: 页码，从 1 开始
+          format: int32
+        pageSize:
+          type: integer
+          description: 每页条数
+          format: int32
+        total:
+          type: string
+          description: 匹配总条数（用于分页，不是本页条数）
+    ListAvailableCouponsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CouponItem'
+          description: 结果列表
+    ListCheckoutCountriesReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckoutCountryItem'
+          description: 结果列表
+    ListConsumerCategoriesReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerCategoryItem'
+          description: 结果列表
+    ListConsumerPayMethodsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerPayMethodItem'
+          description: 结果列表
+    ListConsumerProductsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductCard'
+          description: 结果列表
+        page:
+          type: integer
+          description: 页码，从 1 开始
+          format: int32
+        pageSize:
+          type: integer
+          description: 每页条数
+          format: int32
+        total:
+          type: string
+          description: 匹配总条数（用于分页，不是本页条数）
+    ListConsumerRechargeOrdersReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerRechargeOrderItem'
+          description: 结果列表
+        total:
+          type: string
+          description: 匹配总条数（用于分页，不是本页条数）
+    ListCouponsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CouponItem'
+          description: 结果列表
+        total:
+          type: string
+          description: 匹配总条数（用于分页，不是本页条数）
+    ListLanguagesReply:
+      type: object
+      properties:
+        items:
+          description: "当前商城启用的语言列表。"
+          type: array
+          items:
+            $ref: '#/components/schemas/LanguageItem'
+    ListMyAgentTeamReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyTeamMember'
+        total:
+          type: string
+    ListMyCommissionsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyCommission'
+        total:
+          type: string
+        totalAmount:
+          type: string
+          description: 当前筛选条件下佣金合计
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+    ListMyEntitlementsBFFReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyEntitlementItem'
+          description: 当页权益行。
+        total:
+          type: string
+          description: 总数。
+        usageEnabled:
+          type: boolean
+          description: 权益使用能力是否开启（同 MyEntitlementItem.usage_enabled）。
+    ListMyInviteRecordsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyInviteRecord'
+        total:
+          type: string
+    ListMyMemberLogsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyMemberLog'
+        total:
+          type: string
+    ListMyPointsReply:
+      type: object
+      properties:
+        balance:
+          type: string
+          description: 当前积分余额
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointTransactionItem'
+          description: 明细
+        total:
+          type: string
+          description: 明细总条数
+    ListOrderCouponsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerCouponItem'
+          description: 结果列表
+    ListOrderElementCombosReply:
+      type: object
+      properties:
+        combos:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderComboItem'
+          description: 结果列表
+        atoms:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderAtomItem'
+          description: 结果列表
+    ListOrdersReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerOrderBrief'
+          description: 结果列表
+        page:
+          type: integer
+          description: 页码，从 1 开始
+          format: int32
+        pageSize:
+          type: integer
+          description: 每页条数
+          format: int32
+        total:
+          type: string
+          description: 匹配总条数（用于分页，不是本页条数）
+    ListReceivingAccountsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivingAccountItem'
+          description: 结果列表
+    ListRegionsReply:
+      type: object
+      properties:
+        items:
+          description: "当前商户实际运营的商城地区。"
+          type: array
+          items:
+            $ref: '#/components/schemas/RegionItem'
+    ListRelatedProductsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductCard'
+          description: 相关商品；无相关商品或商品异常时为空数组（本端点永不报错）
+      description: "ListRelatedProductsReply 相关推荐结果。\n **不分页**：同分类同地区的其它上架商品，服务端固定上限 8 条 —— 复用带\n page/page_size/total 的列表结构只会让调用方去处理三个恒定字段。"
+    ListWalletTransactionsReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerWalletTransactionItem'
+          description: 结果列表
+        total:
+          type: string
+          description: 匹配总条数（用于分页，不是本页条数）
+    LoginReply:
+      type: object
+      properties:
+        token:
+          type: string
+          description: '登录令牌（JWT），后续请求放 Authorization: Bearer'
+        userId:
+          type: string
+          description: 用户 ID（雪花，字符串传输）
+        nickname:
+          type: string
+          description: 昵称
+        phone:
+          type: string
+          description: 脱敏手机号
+        avatarInitial:
+          type: string
+          description: 头像首字母
+        emailVerified:
+          type: boolean
+          description: 邮箱是否已验证（只标记、不阻断，CH14 G1）
+        lockRemainingSeconds:
+          type: integer
+          description: 账号被锁定时的剩余秒数（未锁定为 0；锁定时本 Reply 不返回，前端读错误 metadata）
+          format: int32
+    LoginRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          description: 手机号/邮箱/用户名
+        password:
+          type: string
+          description: 登录密码
+    LogoutReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 是否成功
+    LogoutRequest:
+      type: object
+      properties: {}
+    MeReply:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: 用户 ID（雪花，字符串传输）
+        nickname:
+          type: string
+          description: 昵称
+        phone:
+          type: string
+          description: 手机号（E.164，带 + 与国家码）
+        email:
+          type: string
+          description: 邮箱
+        avatarInitial:
+          type: string
+          description: 头像占位首字符（无头像图时前端画字母块用）
+        memberLevel:
+          type: string
+          description: 会员等级代码
+        registeredAt:
+          type: string
+          description: 注册时间（UTC，RFC3339）
+        emailVerified:
+          type: boolean
+          description: 邮箱是否已验证（只标记、不阻断，CH14 G1）
+    MemberLevelBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 等级 ID
+        name:
+          type: string
+          description: 等级名称
+        iconUrl:
+          type: string
+          description: 图标 URL
+        spendThresholdAmount:
+          type: string
+          description: 消费门槛（滚动 365 天，minor units）
+        discountBps:
+          type: string
+          description: 会员折扣（万分比，9500 = 95 折；10000 = 无折扣）
+        benefitDesc:
+          type: string
+          description: 权益说明
+        nameI18n:
+          type: object
+          additionalProperties:
+            type: string
+          description: '等级名称多语言 {lang: name}；前端按当前语言取，缺失回退 name'
+      description: MemberLevelBrief 等级简况（权益说明页用）。
+    MyAgentApplication:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 申请 ID
+        status:
+          type: string
+          description: pending / approved / rejected
+        rejectReason:
+          type: string
+          description: 驳回原因
+        createdAt:
+          type: string
+          description: 申请时间
+    MyAgentReply:
+      type: object
+      properties:
+        isAgent:
+          type: boolean
+          description: 是否在册代理（含冻结）
+        tier:
+          type: integer
+          description: 代理层级 1 / 2（非代理为 0）
+          format: int32
+        status:
+          type: string
+          description: 代理状态：active / frozen / terminated
+        recruitCode:
+          type: string
+          description: 招募码（一级代理可招募时有值；二级为空）
+        latestApplication:
+          allOf:
+          - $ref: '#/components/schemas/MyAgentApplication'
+          description: 最近一次申请（无则为空）
+        customerCount:
+          type: string
+          description: 名下有效客户数
+        pendingAmount:
+          type: string
+          description: 待结算佣金
+        creditedAmount:
+          type: string
+          description: 已入账佣金
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+    MyCommission:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 佣金 ID
+        orderNo:
+          type: string
+          description: 订单号（脱敏由前端处理；不含买家信息）
+        kind:
+          type: string
+          description: agent_direct / agent_override / distribution / agent_recruit（标签归前端）
+        baseAmount:
+          type: string
+          description: 计佣基数
+        amount:
+          type: string
+          description: 佣金
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+        status:
+          type: string
+          description: 状态原值
+        matureAt:
+          type: string
+          description: 预计入账时间（maturing 时有值）
+        creditedAt:
+          type: string
+          description: 入账时间
+        createdAt:
+          type: string
+          description: 产生时间
+    MyDistributionSummaryReply:
+      type: object
+      properties:
+        activityActive:
+          type: boolean
+          description: 当前商城是否有进行中的分销活动
+        activityName:
+          type: string
+          description: 活动名称
+        activityEndsAt:
+          type: string
+          description: 活动结束时间
+        commissionMode:
+          type: string
+          description: 计佣方式：rate / fixed
+        rateBps:
+          type: string
+          description: rate：万分比
+        fixedAmount:
+          type: string
+          description: fixed：每件金额
+        eligible:
+          type: boolean
+          description: 是否可作为分销员（已是代理 = false，代理与分销互斥）
+        shareCode:
+          type: string
+          description: 推广码
+        pendingAmount:
+          type: string
+          description: 待结算
+        creditedAmount:
+          type: string
+          description: 已入账
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+    MyEntitlementDeliverableReply:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: kind 交付形态：card|topup。
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardSecretItem'
+          description: cards 发码类卡密明文（一次性）。
+        elementValues:
+          type: string
+          description: element_values 直充类下单要素快照，JSON 字符串。
+        deliveryForm:
+          type: string
+          description: '交付形态枚举原值 KEY_SINGLE|KEY_PAIR|TOPUP —— 据此决定怎么渲染这份凭证
+
+            （口径同 CardSecretReply.delivery_form）。'
+        masked:
+          type: boolean
+          description: cards 是否为脱敏值（GET 恒 true；Reveal 成功为 false）。
+      description: "MyEntitlementDeliverableReply 权益交付物：发码类（card）带明文卡密（D36 一对多，qty 恒 1 故\n cards 恒 1 张）；直充类（topup）回显下单要素快照，无卡密。"
+    MyEntitlementItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 权益 id。
+        productId:
+          type: string
+          description: 商品 id。
+        productName:
+          type: string
+          description: 商品名称（按请求语言挑选）。
+        coverUrl:
+          type: string
+          description: 商品封面图访问地址（已回填 URL）。
+        skuSpec:
+          type: string
+          description: SKU 规格描述。
+        displayPrice:
+          type: string
+          description: 展示价值（minor units，仅展示不记账）。
+        currency:
+          type: string
+          description: 该 SKU 挂牌币，与 display_price 成对，不折算。
+        enterpriseName:
+          type: string
+          description: 来源企业名称。
+        blessing:
+          type: string
+          description: 企业祝福语，UGC 原样展示不翻译。
+        expiresAt:
+          type: string
+          description: 到期时间（UTC ISO8601）。
+        remainingDays:
+          type: integer
+          description: 距到期剩余天数（按业务时区自然日切分，已过期为 0）。
+          format: int32
+        status:
+          type: string
+          description: 展示态：unused|in_use|delivered|delivery_failed|expired。
+        usedAt:
+          type: string
+          description: 使用时间；未使用或交付失败恒空。
+        fulfillmentProgress:
+          type: string
+          description: "履约进度投影：processing|assigned|shipped|delivered|failed（客户点了使用之后到卡密出现\n 之间的展示态，未使用的权益恒空）。不返回供应商名称等平台内部信息。"
+        fulfillmentUpdatedAt:
+          type: string
+          description: 履约进度最近更新时间（UTC ISO8601），未使用的权益恒空。
+        skuId:
+          type: string
+          description: SKU id（前端据 product_id + sku_id 取下单要素定义，决定「去使用」是否弹表单）。
+        claimedAt:
+          type: string
+          description: 领取（获得）时刻（UTC ISO8601），时间线第一格。
+        completedAt:
+          type: string
+          description: 交付完成时刻（UTC ISO8601），仅 delivered 有值。
+        usageEnabled:
+          type: boolean
+          description: 权益使用能力是否开启：false 时「去使用」置灰并说明。
+      description: 权益一行：商品信息、展示价值、来源企业、祝福语、有效期与剩余天数、状态。
+    MyInviteRecord:
+      type: object
+      properties:
+        inviteeNickname:
+          type: string
+          description: 保留不填（被邀请人只展示脱敏邮箱，见 invitee_email）
+        status:
+          type: string
+          description: 状态原值：registered / first_paid / cooling / rewarded / voided / risk_hold（标签归前端）
+        rewardStatus:
+          type: string
+          description: 邀请人奖励状态：pending / issued / voided（无奖励为空）
+        rewardAmount:
+          type: string
+          description: 邀请人余额奖励
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+        createdAt:
+          type: string
+          description: 注册时间
+        inviteeEmail:
+          type: string
+          description: 被邀请人邮箱（脱敏，如 ab***@gmail.com）
+    MyInviteReply:
+      type: object
+      properties:
+        activityActive:
+          type: boolean
+          description: 当前商城是否有进行中的邀请活动
+        activityName:
+          type: string
+          description: 活动名称
+        activityEndsAt:
+          type: string
+          description: 活动结束时间
+        triggerType:
+          type: string
+          description: 触发方式：register / first_paid_order
+        inviterRewardType:
+          type: string
+          description: 邀请人奖励：balance / coupon（空 = 无）
+        inviterRewardAmount:
+          type: string
+          description: 邀请人余额奖励
+        inviteeRewardType:
+          type: string
+          description: 被邀请人奖励：balance / coupon（空 = 无）
+        inviteeRewardAmount:
+          type: string
+          description: 被邀请人余额奖励
+        firstOrderMinAmount:
+          type: string
+          description: 首单最低实付（0 = 不限）
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+        shareCode:
+          type: string
+          description: 推广码
+        invitedCount:
+          type: string
+          description: 已邀请人数
+        rewardedCount:
+          type: string
+          description: 已发奖人数
+        rewardAmount:
+          type: string
+          description: 已到账余额奖励合计
+        cooldownDays:
+          type: integer
+          description: 冷却期（天）：首单完成后过这么多天且无退款才发余额 / 邀请人奖励
+          format: int32
+        requireNonBalancePayment:
+          type: boolean
+          description: 首单须非余额支付
+        inviterCoupon:
+          allOf:
+          - $ref: '#/components/schemas/CouponItem'
+          description: 邀请人奖励券（inviter_reward_type = coupon 时）
+        inviteeCoupon:
+          allOf:
+          - $ref: '#/components/schemas/CouponItem'
+          description: 被邀请人奖励券（invitee_reward_type = coupon 时）
+    MyMemberLog:
+      type: object
+      properties:
+        fromLevelName:
+          type: string
+          description: 变动前等级名称
+        toLevelName:
+          type: string
+          description: 变动后等级名称
+        reason:
+          type: string
+          description: 原因原值：spend_upgrade / refund_rollback / quarterly_review / manual / level_deleted / config_upgrade（标签归前端）
+        createdAt:
+          type: string
+          description: 变动时间
+    MyMemberReply:
+      type: object
+      properties:
+        level:
+          allOf:
+          - $ref: '#/components/schemas/MemberLevelBrief'
+          description: 当前等级（无等级为空）
+        nextLevel:
+          allOf:
+          - $ref: '#/components/schemas/MemberLevelBrief'
+          description: 下一级（已是最高级为空）
+        rollingSpendAmount:
+          type: string
+          description: 滚动 365 天消费合计
+        nextLevelGapAmount:
+          type: string
+          description: 距下一级还差的消费额
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+        nextReviewAt:
+          type: string
+          description: 下次季度复核时刻
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberLevelBrief'
+          description: 本商户全部启用等级（从低到高）
+    MyShareReply:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 推广码（8 位）
+    MyTeamMember:
+      type: object
+      properties:
+        nickname:
+          type: string
+          description: 下级代理昵称（脱敏）
+        status:
+          type: string
+          description: 状态：active / frozen / terminated
+        joinedAt:
+          type: string
+          description: 加入时间
+        overrideAmount:
+          type: string
+          description: 为我带来的间距佣金合计
+        currency:
+          type: string
+          description: 金额币种（恒 USD）
+    OrderActionReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 操作是否成功
+    OrderAtomItem:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 原子代码
+        control:
+          type: string
+          description: TEXT|SELECT|TEXTAREA
+        validation:
+          allOf:
+          - $ref: '#/components/schemas/OrderAtomValidation'
+          description: 前端校验规则（长度 / 词数 / 是否纯数字）
+        dependsOn:
+          type: array
+          items:
+            type: string
+          description: 依赖的其它要素代码；这些字段填了本字段才可用（如先选大区再选区服）
+        optionsMode:
+          type: string
+          description: NONE|LOOKUP
+        presence:
+          type: string
+          description: ALWAYS|PROVIDER
+    OrderAtomValidation:
+      type: object
+      properties:
+        format:
+          type: string
+          description: NONE|EMAIL|PHONE
+        maxLength:
+          type: integer
+          description: 最大字符数；0 = 不限
+          format: int32
+        minWords:
+          type: integer
+          description: 最少词数；0 = 不限
+          format: int32
+        numericOnly:
+          type: boolean
+          description: 是否只允许数字
+    OrderComboFieldItem:
+      type: object
+      properties:
+        atomCode:
+          type: string
+          description: 要素原子代码（如 EMAIL / ACCOUNT / SERVER）
+        required:
+          type: boolean
+          description: 该字段在此组合下是否必填
+    OrderComboItem:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 组合代码
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderComboFieldItem'
+          description: 该组合包含的要素字段及其必填性
+    OrderDetailReply:
+      type: object
+      properties:
+        brief:
+          allOf:
+          - $ref: '#/components/schemas/ConsumerOrderBrief'
+          description: 订单主体（与列表行同结构）
+        accountInfo:
+          type: string
+          description: 下单填写的接收账号（邮箱 / 充值账号），取自订单要素快照
+        region:
+          type: string
+          description: 下单地区码，取自订单要素快照
+        paymentMethod:
+          type: string
+          description: 实际使用的支付方式代码
+        couponDiscountAmount:
+          type: string
+          description: 券抵扣金额（最小货币单位整数，如 USD 分；配套 discount_currency 字段给币种）
+        remark:
+          type: string
+          description: 下单时填的买家备注
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumerOrderItem'
+          description: ===== G6 消费端订单详情新增：items 快照 + 双状态 + 实付/fx =====
+        fulfillmentStatus:
+          type: string
+          description: 履约态（brief.status = order_status，交易态）
+        payAmount:
+          type: string
+          description: 实付金额（支付币）
+        payCurrency:
+          type: string
+          description: 支付币
+        fxRateE8:
+          type: string
+          description: 结算币→支付币换算用汇率快照；未折算为 0
+        discountAmount:
+          type: string
+          description: 券折扣（商品币）
+        discountCurrency:
+          type: string
+          description: 抵扣金额币种
+        payExpireAt:
+          type: string
+          description: "【2026-07-28·GAP-9】倒计时基准：待付款自动取消的截止时刻（UTC RFC3339）。\n 原先只有下单那一刻的回执带 expires_at，列表/详情读不回来 → 前端无法本地走秒，\n 只能拿服务端算好的展示串（\"剩余 12:30:00\"）硬显示，刷新前不会动。"
+        afterSale:
+          allOf:
+          - $ref: '#/components/schemas/AfterSaleReply'
+          description: 当前订单最近一张售后单；用于订单详情展示处理中状态并直达售后详情。
+        afterSaleUnavailable:
+          type: boolean
+          description: 售后投影暂不可用；订单主体仍可展示，但前端不得据“无售后”开放重复申请。
+        usageValidUntil:
+          type: string
+          description: 使用有效期截止（UTC RFC3339）
+        memberDiscountAmount:
+          type: string
+          description: 会员折扣（商品币，C8；展示顺序 小计 → 会员折扣 → 优惠券 → 应付，与结算页同口径）
+    OrderElementDescriptorReply:
+      type: object
+      properties:
+        productId:
+          type: string
+          description: 商品 SPU ID
+        comboCode:
+          type: string
+          description: 下单要素组合代码（决定该商品下单要填哪些字段）
+        deliveryForm:
+          type: string
+          description: 交付形态（决定交付层追加的字段，如邮件卡密恒需 EMAIL）
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/DescriptorField'
+          description: 本商品下单要填的字段集 = 履约层（按要素组合）+ 交付层（按交付形态）
+    OrderStats:
+      type: object
+      properties:
+        pendingPayment:
+          type: string
+          description: 待付款订单数
+        inProgress:
+          type: string
+          description: 进行中（已付款待完成）订单数
+        completed:
+          type: string
+          description: 已完成订单数
+    PointTransactionItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 流水 ID
+        change:
+          type: string
+          description: 变动值：正=增加，负=扣减
+        balanceAfter:
+          type: string
+          description: 变动后余额
+        bizType:
+          type: string
+          description: 类型原值：manual_adjust（商家调整）；文案归前端
+        reason:
+          type: string
+          description: 原因
+        createdAt:
+          type: string
+          description: 时间（UTC RFC3339）
+    PolicyDocReply:
+      type: object
+      properties:
+        docKey:
+          type: string
+          description: 文档标识
+        title:
+          type: string
+          description: 标题（命中请求语言时为该语言，否则为全量多语言）
+        content:
+          type: string
+          description: 正文
+        version:
+          type: string
+          description: 版本号；前端可据此判断用户是否需重新同意
+    PreviewCheckoutReply:
+      type: object
+      properties:
+        subtotalAmount:
+          type: string
+          description: 小计（商品币）
+        discountAmount:
+          type: string
+          description: 券折扣（商品币，clamp >=0）
+        payableAmount:
+          type: string
+          description: 应付 = 小计-折扣（商品币）
+        currency:
+          type: string
+          description: 商品币（结算币种，不因选国家改变）
+        payAmount:
+          type: string
+          description: 支付金额（支付币）
+        payCurrency:
+          type: string
+          description: 支付币
+        fxRateE8:
+          type: string
+          description: 换算用汇率快照；同币种不折算时为 0
+        memberDiscountAmount:
+          type: string
+          description: 会员折扣（商品币，C8：先会员折扣再券；展示顺序 小计 → 会员折扣 → 优惠券 → 应付）
+    ProductCard:
+      type: object
+      properties:
+        productId:
+          type: string
+          description: 商品 SPU ID
+        name:
+          type: string
+          description: 商品名（已按请求语言取好的单语言串）
+        coverImageUrl:
+          type: string
+          description: 封面图 URL（服务端已回填签名地址）
+        priceAmount:
+          type: string
+          description: 售价（最小货币单位整数，如 USD 分；配套 price_currency 字段给币种）
+        priceCurrency:
+          type: string
+          description: 售价币种（ISO 4217）
+        category:
+          type: string
+          description: 分类名（单语言串）
+        tags:
+          type: array
+          items:
+            type: string
+          description: 商品标签；商品↔标签绑定尚未接通，当前恒空
+        soldOut:
+          type: boolean
+          description: 是否售罄
+        salesCount:
+          type: string
+          description: 销量
+      description: "【2026-07-28 消费端多语言改由后端投影】\n 消费端是纯展示端：多语言业务字段（商品名/板块名/banner 文案…）由后端按请求语言\n 挑好、返回**单语言字符串**，前端拿到就显示。语言来源见 middleware/lang.go：\n ?lang= > Accept-Language > 平台默认语言；单条记录缺该语言时退回默认语言。\n 平台端 admin-bff **不适用**——运营要编辑中英文，那边继续返回完整 i18n map。\n 字段号与字段名均不变，只是 JSON 里的值从对象变成字符串。"
+    ProfileReply:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: 用户 ID（雪花，字符串传输）
+        nickname:
+          type: string
+          description: 昵称
+        avatarInitial:
+          type: string
+          description: 头像占位首字符（无头像图时前端画字母块用）
+        memberLevel:
+          type: string
+          description: 会员等级代码
+        memberLevelIcon:
+          type: string
+          description: 会员等级图标标识
+        couponCount:
+          type: string
+          description: 可用券张数（与「我的券 available 页签」同一口径）；取数失败降级为 0
+        orderCount:
+          type: string
+          description: 订单总数；取数失败降级为 0
+        orderStats:
+          allOf:
+          - $ref: '#/components/schemas/OrderStats'
+          description: 各状态订单数角标
+        settings:
+          allOf:
+          - $ref: '#/components/schemas/SettingsReply'
+          description: 账号设置
+        deliveryInfo:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryInfoReply'
+          description: 默认接收信息
+        paymentPasswordSet:
+          type: boolean
+          description: 是否已设置支付密码（前端据此决定走「设置」还是「修改/校验」流程）
+    QueryPaymentStatusReply:
+      type: object
+      properties:
+        paymentNo:
+          type: string
+          description: 支付单编号
+        status:
+          type: string
+          description: 枚举原值透传（created/pending/succeeded/failed/expired/canceled），不翻译
+        orderNo:
+          type: string
+          description: 订单编号（对外展示用；商城单为 ORD + 26 位随机 Base32）
+        orderStatus:
+          type: string
+          description: 附带的订单状态，供前端一次轮询同时刷新两处
+    ReceivingAccountActionReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 是否成功
+    ReceivingAccountIdRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 接收账号 ID
+    ReceivingAccountItem:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 空字符串 = 只读默认项来源(delivery_email/phone)，不可编辑/删除
+        label:
+          type: string
+          description: 备注名（如「我的常用邮箱」）
+        accountType:
+          type: string
+          description: email|phone|account
+        content:
+          type: string
+          description: 账号内容（邮箱地址 / 手机号）
+        isDefault:
+          type: boolean
+          description: 是否该类型下的默认项
+        readOnly:
+          type: boolean
+          description: true = 单条 delivery_email/phone 只读回显项
+    RechargeOptionsReply:
+      type: object
+      properties:
+        presets:
+          type: array
+          items:
+            type: string
+          description: 商城币种最小货币单位
+        minAmount:
+          type: string
+          description: 商城币种最小货币单位，自定义额下限
+        currency:
+          type: string
+          description: 当前商城币种
+    RecordStoreAdTouchReply:
+      type: object
+      properties:
+        touchId:
+          type: string
+        landingPath:
+          type: string
+          description: 命中投放链接时的落地页与 UTM（纯 UTM 访问为空）
+        utmSource:
+          type: string
+        utmMedium:
+          type: string
+        utmCampaign:
+          type: string
+        utmContent:
+          type: string
+        utmTerm:
+          type: string
+    RecordStoreAdTouchRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+        shortCode:
+          type: string
+          description: 短链码；空 = 纯 UTM 访问（此时 utm_source 必填）
+        visitorId:
+          type: string
+          description: 访客标识（消费端 cookie）
+        utmSource:
+          type: string
+        utmMedium:
+          type: string
+        utmCampaign:
+          type: string
+        utmContent:
+          type: string
+        utmTerm:
+          type: string
+        landingPath:
+          type: string
+    RedeemCodeBFFReply:
+      type: object
+      properties:
+        entitlementId:
+          type: string
+        productId:
+          type: string
+        displayPrice:
+          type: string
+        currency:
+          type: string
+        blessing:
+          type: string
+        expiresAt:
+          type: string
+      description: 兑换成功后客户拿到的那份权益（核心字段，详情页可另经「我的权益详情」查完整信息）。
+    RedeemCodeBFFRequest:
+      type: object
+      properties:
+        code:
+          type: string
+      description: "提交兑换码请求：只有 code 一个字段——用户 id 取自登录令牌，邮箱由 enterprise 域经 iam\n 权威身份核实，本请求体不接受、不传递。"
+    RegionItem:
+      type: object
+      properties:
+        code:
+          description: "商城所属地区，ISO 3166 国家码。"
+          type: string
+        name:
+          description: "地区显示名，按请求语言投影。"
+          type: string
+        currency:
+          description: "该地区默认结算币种。"
+          type: string
+        dialCode:
+          description: "国际区号。"
+          type: string
+        storeId:
+          description: "该地区实际运营的商城 ID。"
+          type: string
+        canonicalBaseUrl:
+          description: "该商城绑定的默认域名访问地址，含协议。"
+          type: string
+    RegisterReply:
+      type: object
+      properties:
+        token:
+          type: string
+          description: '登录令牌（JWT），后续请求放 Authorization: Bearer'
+        userId:
+          type: string
+          description: 用户 ID（雪花，字符串传输）
+        nickname:
+          type: string
+          description: 昵称
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 邮箱
+        password:
+          type: string
+          description: 密码（明文传输，依赖 HTTPS；服务端只存哈希）
+        nickname:
+          type: string
+          description: 昵称
+        agreementAccepted:
+          type: boolean
+          description: 是否已勾选用户协议；false 直接拒绝注册
+        inviteToken:
+          type: string
+          description: 企业邀请 token（可选；来自邀请链接/二维码 query 参数，无效/过期按普通注册处理，不阻断）
+        adTouchId:
+          type: string
+          description: 投放首触点 id（M1 归因：消费端 cookie 里的触点；可选，无效 / 过期 / 非本商城按未归因处理，不阻断注册）
+        refCode:
+          type: string
+          description: 推广码（G1–G3 推荐链接 30 天 cookie；可选，无效按无推荐处理，不阻断注册）
+        deviceId:
+          type: string
+          description: 设备标识（复用 M1 访客 visitor_id；可选，BFF 哈希后随注册事件下发，用于邀请防刷，不存明文）
+        activityPathKey:
+          type: string
+        activityCode:
+          type: string
+        grantToken:
+          type: string
+    ResendVerifyEmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 重发激活链接的目标邮箱
+    ResetPasswordReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 是否成功
+    ResetPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 账号邮箱
+        code:
+          type: string
+          description: forgot 场景收到的邮箱验证码
+        newPassword:
+          type: string
+          description: 新密码
+    ResourceAspectRatioRule:
+      type: object
+      properties:
+        ratio:
+          type: string
+        tolerance:
+          type: number
+          format: double
+        display:
+          type: string
+      description: ResourceAspectRatioRule 宽高比校验规则。
+    ResourceFileReply:
+      type: object
+      properties:
+        fileId:
+          type: string
+        status:
+          type: string
+          description: pending|uploaded|processing|ready|failed（resource 侧 FileStatus 枚举原值）
+        objectKey:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: string
+        filename:
+          type: string
+      description: ResourceFileReply 文件精简读模型（id/status/object_key/type/size/filename）。
+    ResourceFileUrlInfo:
+      type: object
+      properties:
+        url:
+          type: string
+        variantUrls:
+          type: object
+          additionalProperties:
+            type: string
+        isPublic:
+          type: boolean
+        expiresIn:
+          type: string
+        filename:
+          type: string
+        size:
+          type: string
+        contentType:
+          type: string
+        success:
+          type: boolean
+        error:
+          type: string
+      description: ResourceFileUrlInfo 单个 file_id 的访问地址解析结果。
+    ResourceImageVariantSpec:
+      type: object
+      properties:
+        type:
+          type: string
+        width:
+          type: integer
+          format: int32
+        height:
+          type: integer
+          format: int32
+        format:
+          type: string
+        quality:
+          type: integer
+          format: int32
+      description: ResourceImageVariantSpec 派生规格（type/format 由 resource 枚举转字符串，前端只展示/透传）。
+    ResourcePolicyHints:
+      type: object
+      properties:
+        fileTypes:
+          type: string
+        fileSize:
+          type: string
+        dimensions:
+          type: string
+        aspectRatio:
+          type: string
+      description: ResourcePolicyHints 前端友好提示文案（尺寸/大小/比例等）。
+    ResourceUploadPolicy:
+      type: object
+      properties:
+        id:
+          type: string
+        serviceName:
+          type: string
+        moduleName:
+          type: string
+        policyKey:
+          type: string
+        policyName:
+          type: string
+        description:
+          type: string
+        fileCategory:
+          type: string
+        allowedContentTypes:
+          type: array
+          items:
+            type: string
+        allowedExtensions:
+          type: array
+          items:
+            type: string
+        minFileSize:
+          type: string
+        maxFileSize:
+          type: string
+        minWidth:
+          type: integer
+          format: int32
+        maxWidth:
+          type: integer
+          format: int32
+        minHeight:
+          type: integer
+          format: int32
+        maxHeight:
+          type: integer
+          format: int32
+        aspectRatios:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceAspectRatioRule'
+        imageVariants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceImageVariantSpec'
+        enableProcessing:
+          type: boolean
+        isActive:
+          type: boolean
+        hints:
+          $ref: '#/components/schemas/ResourcePolicyHints'
+        providerId:
+          type: string
+          description: 绑定的存储提供商 id
+        bucket:
+          type: string
+          description: 绑定的桶名
+      description: ResourceUploadPolicy 上传策略只读视图（不含存储商凭证字段）。
+    RevealCardSecretRequest:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: 订单 ID（路径参数）
+        itemId:
+          type: string
+          description: 订单明细 ID
+        password:
+          type: string
+          description: 登录密码（只用于本次校验，不落任何存储）
+      description: RevealCardSecretRequest 显示卡密明文：比 GetCardSecretRequest 多一个登录密码（二次验证）。
+    RevealMyEntitlementDeliverableRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: id 权益 id（路径参数）。
+        password:
+          type: string
+          description: 登录密码（只用于本次校验，不落任何存储）。
+      description: RevealMyEntitlementDeliverableRequest 显示权益卡密明文请求（二次验证）。
+    SearchSuggestionsReply:
+      type: object
+      properties:
+        hotKeywords:
+          type: array
+          items:
+            type: string
+          description: 运营配置的热门搜索词
+        suggestions:
+          type: array
+          items:
+            type: string
+          description: 按 keyword 匹配出的下拉建议（热词命中 + 商品名命中，去重后最多 10 条）
+    SendEmailCodeReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 是否成功
+        expiresIn:
+          type: integer
+          description: 验证码有效期（秒）
+          format: int32
+        cooldown:
+          type: integer
+          description: 再次发送的冷却时间（秒）
+          format: int32
+    SendEmailCodeRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: 接收验证码的邮箱
+        scene:
+          type: string
+          description: register
+    SendSmsCodeReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: 是否成功
+        expiresIn:
+          type: integer
+          description: 验证码有效期（秒）
+          format: int32
+        cooldown:
+          type: integer
+          description: 再次发送的冷却时间（秒）
+          format: int32
+    SendSmsCodeRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: 接收验证码的手机号（E.164）
+        scene:
+          type: string
+          description: payment only
+    SetConsumerPaymentPasswordRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          description: 6 位数字
+    SettingsReply:
+      type: object
+      properties:
+        pushNotification:
+          type: boolean
+          description: 是否接收推送通知
+        smsNotification:
+          type: boolean
+          description: 是否接收短信通知
+        darkMode:
+          type: boolean
+          description: 是否深色模式
+        language:
+          type: string
+          description: 界面语言偏好
+    SkuInfo:
+      type: object
+      properties:
+        skuId:
+          type: string
+          description: SKU ID
+        skuCode:
+          type: string
+          description: SKU 编号（对外展示用）
+        priceAmount:
+          type: string
+          description: 该规格售价（最小货币单位整数，如 USD 分；配套 price_currency 字段给币种）
+        priceCurrency:
+          type: string
+          description: 售价币种（ISO 4217）
+        specName:
+          type: string
+          description: 规格名（如「100 USD 面额」，单语言串）
+    StoreAdPixel:
+      type: object
+      properties:
+        platform:
+          type: string
+          description: facebook / google_ads / tiktok
+        pixelId:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+          description: page_view / register / purchase
+    StoreAdPixelsReply:
+      type: object
+      properties:
+        pixels:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreAdPixel'
+    StoreBranding:
+      type: object
+      properties:
+        logoFileId:
+          type: string
+        logoUrl:
+          type: string
+    StoreBrowseHistoryItem:
+      type: object
+      properties:
+        storeProductId:
+          type: string
+          description: 商城商品 ID，用于删除；商品已不可见时仍保留。
+        product:
+          allOf:
+          - $ref: '#/components/schemas/ConsumerStoreProduct'
+          description: 当前商品信息；商品已下架、不可售或不在当前地区时为空。
+        browsedAt:
+          type: string
+          description: 最近浏览时间，UTC 毫秒。
+        region:
+          type: string
+          description: 浏览时的地区。
+    StoreBrowseHistoryReply:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreBrowseHistoryItem'
+        total:
+          type: string
+    StoreCheckoutItem:
+      type: object
+      properties:
+        storeProductId:
+          type: string
+        storeSkuId:
+          type: string
+        qty:
+          type: integer
+          description: 数量，≥1
+          format: int32
+        elementValues:
+          type: string
+          description: 下单要素 JSON（如 {"ACCOUNT":"a@b.com"}）；预览与可用券不需要
+      description: 商城结算一行商品。
+    StoreCheckoutRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreCheckoutItem'
+        userCouponId:
+          type: string
+          description: 所选持券 ID（「我的券」的 user_coupon_id）；空 = 不用券
+        countryCode:
+          type: string
+          description: 支付国家（ISO 3166 二字码）：只决定支付币与支付方式，不改结算币
+    StoreContext:
+      type: object
+      properties:
+        storeId:
+          type: string
+        storeSlug:
+          type: string
+        canonicalBaseUrl:
+          type: string
+        merchantDisplayName:
+          type: string
+        storeName:
+          type: string
+        branding:
+          $ref: '#/components/schemas/StoreBranding'
+        languages:
+          type: array
+          items:
+            type: string
+        defaultLanguage:
+          type: string
+        customerServiceEmail:
+          type: string
+        status:
+          type: string
+        socialLinks:
+          type: object
+          additionalProperties:
+            type: string
+        displayHost:
+          type: string
+        storeNo:
+          type: string
+        templateId:
+          type: string
+        defaultCountry:
+          type: string
+          description: 默认国家 = 商城所属地区（ISO 3166）：消费者未自选国家时首次进入使用；该地区被平台停用时为平台默认国家。
+        customerServiceHours:
+          type: string
+    StoreCreateOrderRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreCheckoutItem'
+        userCouponId:
+          type: string
+        countryCode:
+          type: string
+        clientToken:
+          type: string
+          description: 防重复提交令牌：同一令牌重复提交返回同一订单
+        notifyEmail:
+          type: string
+          description: 选填的另一个收货邮箱；空 = 用账号邮箱
+        adTouchId:
+          type: string
+          description: 投放首触点 id（M1 归因，可选；缺省时按该用户的注册归因）
+    StoreHomepageReply:
+      type: object
+      properties:
+        context:
+          $ref: '#/components/schemas/StoreContext'
+        schemaVersion:
+          type: integer
+          format: int32
+        blocksJson:
+          type: string
+        requiredExternalChecks:
+          type: array
+          items:
+            type: string
+    StoreMutationReply:
+      type: object
+      properties:
+        success:
+          type: boolean
+    SwitchPayMethodRequest:
+      type: object
+      properties:
+        orderNo:
+          type: string
+          description: 订单编号；订单须仍为待支付且未过期
+        methodCode:
+          type: string
+          description: 改用的支付方式代码
+        countryCode:
+          type: string
+          description: 支付国家
+        returnUrl:
+          type: string
+          description: 支付完成后浏览器跳回的前端地址
+        paymentPassword:
+          type: string
+          description: 支付密码；仅当改用的方式 requires_payment_password 为 true 时必填（同发起支付）。
+    TouchReferralReply:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: 码有效
+        program:
+          type: string
+          description: 推广类型：agent / distribution / invite（决定前端落地文案）
+    TouchReferralRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 推广码
+        visitorId:
+          type: string
+          description: 访客 id（M1 投放触点 cookie）
+    UpdateDeliveryInfoRequest:
+      type: object
+      properties:
+        deliveryEmail:
+          type: string
+          description: 默认收卡密的邮箱
+        deliveryPhone:
+          type: string
+          description: 默认收短信的手机号
+    UpdateReceivingAccountRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 接收账号 ID
+        label:
+          type: string
+          description: 备注名
+        content:
+          type: string
+          description: 账号内容
+    UpdateSettingsRequest:
+      type: object
+      properties:
+        pushNotification:
+          type: boolean
+          description: 是否接收推送通知
+        smsNotification:
+          type: boolean
+          description: 是否接收短信通知
+        darkMode:
+          type: boolean
+          description: 是否深色模式
+        language:
+          type: string
+          description: 界面语言偏好（G13，空=不改旧值）
+    UseMyEntitlementReply:
+      type: object
+      properties:
+        id:
+          type: string
+          description: id 权益 id。
+        status:
+          type: string
+          description: status 权益状态（used）。
+        usedAt:
+          type: string
+          description: used_at 使用时刻（UTC ISO8601）。
+      description: UseMyEntitlementReply 使用成功后的权益新状态。
+    UseMyEntitlementRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: id 权益 id（路径参数）。
+        elementValues:
+          type: string
+          description: element_values 下单要素，JSON 字符串（游戏账号/区服等，视该 SKU 是否需要而定）。
+      description: "UseMyEntitlementRequest 使用权益请求：id 路径参数，element_values 请求体携带（JSON 字符串，\n customer_id 不接受传参，一律取自登录令牌）。"
+    VerifyEmailReply:
+      type: object
+      properties:
+        verified:
+          type: boolean
+          description: 激活是否成功
+    VerifyEmailRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          description: 激活链接 token

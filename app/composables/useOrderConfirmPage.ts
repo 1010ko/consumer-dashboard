@@ -76,9 +76,27 @@ export function useOrderConfirmPage() {
   const selectedCoupon = ref<CheckoutCoupon | null>(null)
   const availableCoupons = ref<CheckoutCoupon[]>([])
 
-  const selectedPayment = ref('')
+  const selectedPayment = ref('BALANCE')
   const userBalance = ref(0) // cents
-  const paymentMethods = ref<PayMethodOption[]>([])
+  const userBalanceCurrency = ref('')
+  const thirdPartyMethods = ref<PayMethodOption[]>([])
+
+  const walletMethod = computed<PayMethodOption>(() => ({
+    key: 'BALANCE',
+    name: t('orderConfirm.balancePay'),
+    iconUrl: '',
+    payCurrency: userBalanceCurrency.value || baseCurrency.value,
+    requiresPaymentPassword: true,
+  }))
+
+  const paymentMethods = computed<PayMethodOption[]>(() => [
+    walletMethod.value,
+    ...thirdPartyMethods.value,
+  ])
+
+  const isBalanceSelected = computed(() => selectedPayment.value === 'BALANCE')
+  const isBalanceInsufficient = computed(() => isBalanceSelected.value && userBalance.value < finalTotal.value)
+
   /** 当前选中的方式（要判它需不需要支付密码） */
   const currentMethod = computed(() => paymentMethods.value.find(m => m.key === selectedPayment.value))
 
@@ -163,9 +181,12 @@ export function useOrderConfirmPage() {
 
   function getMethodName(m: any): string {
     const code = m.methodCode || m.code || ''
-    // 后端返的 name 是运营在后台逐语言配好的展示名，优先用它；映射表只认小写码，留作最后兜底。
-    if (m.name || m.title) return m.name || m.title
-    if (methodNameMap[code]) return methodNameMap[code]
+    if (code.toUpperCase() === 'BALANCE') return t('orderConfirm.balancePay')
+    // 后端返的 name 是运营在后台逐语言配好的展示名，优先用它；若异常（如 '0'）则兜底走映射表
+    if (m.name && typeof m.name === 'string' && m.name.trim() && m.name.trim() !== '0') return m.name.trim()
+    if (m.title && typeof m.title === 'string' && m.title.trim()) return m.title.trim()
+    const lower = code.toLowerCase()
+    if (methodNameMap[lower]) return methodNameMap[lower]
     return String(code).replace(/_/g, ' ').replace(/\b\w/g, (ch: string) => ch.toUpperCase())
   }
 
@@ -193,6 +214,9 @@ export function useOrderConfirmPage() {
   })
 
   const payAmountDisplay = computed(() => {
+    if (selectedPayment.value === 'BALANCE') {
+      return fmtBase(finalTotal.value)
+    }
     if (previewResult.value?.payAmount && previewResult.value.payCurrency) {
       return formatMoney(previewResult.value.payAmount, previewResult.value.payCurrency)
     }
@@ -200,6 +224,7 @@ export function useOrderConfirmPage() {
   })
 
   const fxNote = computed(() => {
+    if (selectedPayment.value === 'BALANCE') return ''
     const payCurrency = previewResult.value?.payCurrency
     const rate = Number(previewResult.value?.fxRateE8 || 0)
     if (!payCurrency || payCurrency === baseCurrency.value || !rate) return ''
@@ -221,31 +246,37 @@ export function useOrderConfirmPage() {
     try {
       const res = await orderApi.listCheckoutCountries()
       checkoutCountries.value = res.items ?? []
-      const curCode = (route.query.countryCode as string) || regionLangStore.region || 'US'
+      const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
+      const curCode = (route.query.countryCode as string) || storeCountry
       selectedCountry.value = checkoutCountries.value.find(c => c.code === curCode) || checkoutCountries.value[0] || null
     } catch {
       checkoutCountries.value = []
     }
   }
 
-  /** 2. 本单可用支付方式 */
+  /** 2. 本单可用第三方支付方式（随选中国家动态变化，BALANCE 独立常驻） */
   async function fetchPayMethods(countryCode?: string) {
     try {
-      const code = countryCode || selectedCountry.value?.code || regionLangStore.region
+      const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
+      const code = countryCode || selectedCountry.value?.code || storeCountry
       const payRes = await orderApi.listPayMethods(code)
-      paymentMethods.value = (payRes.items ?? []).map(m => ({
-        key: m.methodCode,
-        name: getMethodName(m),
-        iconUrl: m.icon?.url || '',
-        payCurrency: m.payCurrency || '',
-        // 要不要先收支付密码只看后端这一位，不按方式码猜
-        requiresPaymentPassword: !!m.requiresPaymentPassword,
-      }))
-      if (!paymentMethods.value.some(p => p.key === selectedPayment.value)) {
-        selectedPayment.value = paymentMethods.value[0]?.key || ''
+      thirdPartyMethods.value = (payRes.items ?? [])
+        .filter(m => m.methodCode.toUpperCase() !== 'BALANCE')
+        .map(m => ({
+          key: m.methodCode,
+          name: getMethodName(m),
+          iconUrl: m.icon?.url || '',
+          payCurrency: m.payCurrency || '',
+          requiresPaymentPassword: !!m.requiresPaymentPassword,
+        }))
+      if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.key === selectedPayment.value)) {
+        selectedPayment.value = thirdPartyMethods.value[0]?.key || 'BALANCE'
       }
     } catch {
-      paymentMethods.value = []
+      thirdPartyMethods.value = []
+      if (selectedPayment.value !== 'BALANCE') {
+        selectedPayment.value = 'BALANCE'
+      }
     }
   }
 
@@ -459,8 +490,12 @@ export function useOrderConfirmPage() {
         (async () => {
           try {
             const balRes: any = await balanceApi.getBalance()
-            if (balRes && balRes.balanceAmount !== undefined) {
+            if (balRes?.currentWallet) {
+              userBalance.value = Number(balRes.currentWallet.balanceAmount || 0)
+              userBalanceCurrency.value = balRes.currentWallet.currency || ''
+            } else if (balRes && balRes.balanceAmount !== undefined) {
               userBalance.value = Number(balRes.balanceAmount)
+              userBalanceCurrency.value = balRes.currency || ''
             }
           } catch {}
         })(),
@@ -476,10 +511,15 @@ export function useOrderConfirmPage() {
   async function ensureOrderNo(): Promise<string> {
     if (pendingOrderNo.value) return pendingOrderNo.value
 
+    const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
+    const countryCode = isBalanceSelected.value
+      ? storeCountry
+      : (selectedCountry.value?.code || storeCountry)
+
     const orderRes = await orderApi.createOrder({
       items: checkoutItems(true),
       userCouponId: selectedCoupon.value?.userCouponId || '',
-      countryCode: selectedCountry.value?.code || '',
+      countryCode,
       clientToken,
       notifyEmail: notifyEmail.value.trim(),
     })
@@ -520,6 +560,11 @@ export function useOrderConfirmPage() {
       return
     }
 
+    if (isBalanceInsufficient.value) {
+      toast.add({ title: t('orderConfirm.balanceInsufficient'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+      return
+    }
+
     submitting.value = true
     try {
       const orderNo = await ensureOrderNo()
@@ -554,11 +599,16 @@ export function useOrderConfirmPage() {
    * OKPay 方式在本页跳转，回跳处理页再核验支付状态；其余方式新开收银台并进处理页轮询。
    */
   async function doInitiatePayment(orderNo: string) {
+    const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
+    const countryCode = isBalanceSelected.value
+      ? storeCountry
+      : (selectedCountry.value?.code || storeCountry)
+
     const isOKPay = selectedPayment.value.toUpperCase() === 'OKPAY'
     const payInit = await orderApi.initiatePayment(orderNo, {
       orderNo,
       methodCode: selectedPayment.value,
-      countryCode: selectedCountry.value?.code || '',
+      countryCode,
       returnUrl: isOKPay ? storeUrl(processingPath({ orderNo })) : storeUrl(paymentResultPath(orderNo)),
       paymentPassword: '',
     })
@@ -586,7 +636,8 @@ export function useOrderConfirmPage() {
   return reactive({
     loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
-    selectedPayment, userBalance, paymentMethods, previewError,
+    selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
+    paymentMethods, isBalanceSelected, isBalanceInsufficient, previewError,
     subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, fxNote,
     fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
     onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,

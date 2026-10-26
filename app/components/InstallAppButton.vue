@@ -13,12 +13,12 @@
       >
         <span class="flex h-10 w-10 shrink-0 items-center justify-center">
           <img
-            src="/logo.svg"
-            alt="Giftumo"
+            :src="storeLogo || '/logo.svg'"
+            :alt="storeName"
             width="28"
             height="28"
             style="width: 28px; height: 28px; max-width: 28px; max-height: 28px; object-fit: contain;"
-            class="h-7 w-7 object-contain"
+            class="h-7 w-7 rounded-lg object-contain"
           />
         </span>
         <span class="menu-item__shine" aria-hidden="true" />
@@ -36,12 +36,12 @@
       >
         <!-- App icon -->
         <img
-          src="/logo.svg"
-          alt="Giftumo"
+          :src="storeLogo || '/logo.svg'"
+          :alt="storeName"
           width="32"
           height="32"
           style="width: 32px; height: 32px; max-width: 32px; max-height: 32px; object-fit: contain;"
-          class="relative z-10 h-8 w-8 shrink-0 object-contain"
+          class="relative z-10 h-8 w-8 shrink-0 rounded-lg object-contain"
         />
 
         <!-- Text + Device glyphs -->
@@ -72,6 +72,9 @@ const storeContext = useStoreContext()
 const props = defineProps<{ compact?: boolean }>()
 const route = useRoute()
 const isActive = computed(() => route.path === '/install-app')
+
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
+const storeName = computed(() => storeContext.storeName.value || storeContext.store.value?.storeName || 'Store')
 
 const tipTop = ref('0px')
 function onEnter(e: MouseEvent) {

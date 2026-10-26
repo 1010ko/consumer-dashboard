@@ -18,20 +18,33 @@
 
     <div v-else class="flex flex-col gap-8">
       <!-- Balance -->
-      <section class="card grid items-center gap-6 p-5 tab:grid-cols-[1fr_auto] tab:p-6">
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-n56">{{ $t('balance.totalBalanceUsd') }}</div>
-          <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg" data-testid="balance-amount">
-            {{ formatMoney(balanceAmount, 'USD') }}
+      <section class="card flex flex-col gap-4 p-5 tab:p-6">
+        <div class="grid items-center gap-6 tab:grid-cols-[1fr_auto]">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-n56">{{ $t('balance.title') }}</div>
+            <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg" data-testid="balance-amount">
+              {{ formatMoney(balanceAmount, currency) }}
+            </div>
+            <div v-if="totalAmountUsd && totalAmountUsd !== '0'" class="mt-1 text-xs text-n56 tabular-nums">
+              {{ $t('balance.approxUsd', { total: formatMoney(totalAmountUsd, 'USD') }) }}
+            </div>
           </div>
-          <div class="mt-1 text-xs text-n56 tabular-nums">
-            {{ $t('balance.frozen') }} {{ formatMoney(frozenAmount, 'USD') }}
+          <button class="btn btn--filled btn--lg w-full tab:w-auto" @click="openRechargeModal">
+            <UIcon name="i-lucide-plus" class="size-5" />
+            {{ $t('balance.recharge') }}
+          </button>
+        </div>
+
+        <!-- Wallets in other stores (if any) -->
+        <div v-if="otherWallets && otherWallets.length" class="mt-2 flex flex-col gap-2 pt-4 border-t border-n8">
+          <div class="text-xs font-semibold text-n56">{{ $t('balance.otherWallets') }}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div v-for="w in otherWallets" :key="w.storeId" class="flex items-center justify-between rounded-lg bg-n4 px-3 py-2 text-xs">
+              <span class="font-medium text-fg truncate">{{ w.storeName }} ({{ w.region }})</span>
+              <span class="font-bold tabular-nums text-fg shrink-0">{{ formatMoney(w.balanceAmount, w.currency) }}</span>
+            </div>
           </div>
         </div>
-        <button class="btn btn--filled btn--lg w-full tab:w-auto" @click="openRechargeModal">
-          <UIcon name="i-lucide-plus" class="size-5" />
-          {{ $t('balance.recharge') }}
-        </button>
       </section>
 
       <!-- Transactions -->
@@ -295,7 +308,7 @@ import type { BalancePageVM } from '~/composables/useBalancePage'
 
 const props = defineProps<{ vm: BalancePageVM }>()
 const {
-  loading, error, balanceAmount, frozenAmount, presets, minAmount, regionOptions, selectedCountry,
+  loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
   payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
   selectedAmount, customAmountInput, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
   showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,

@@ -8,15 +8,27 @@ export function useFooterLinks() {
   const { socials } = useStoreSupport()
   const { supportOpen } = useSidebar()
 
+  const { categories, fetchCategories } = useAppShell()
+
+  onMounted(() => {
+    if (!categories.value?.length) {
+      fetchCategories()
+    }
+  })
+
+  const shopLinks = computed(() => {
+    const all = { label: t('footer.allProducts'), to: storeContext.path('/products') }
+    const catLinks = (categories.value || []).map(c => ({
+      label: c.name,
+      to: storeContext.path(`/products?category=${c.id}`),
+    }))
+    return [all, ...catLinks]
+  })
+
   const groups = computed(() => [
     {
       title: t('nav.shop'),
-      links: [
-        { label: t('footer.allProducts'), to: storeContext.path('/products') },
-        { label: t('footer.gameTopup'), to: storeContext.path('/products?category=game') },
-        { label: t('footer.giftCards'), to: storeContext.path('/products?category=gift-card') },
-        { label: t('footer.streaming'), to: storeContext.path('/products?category=video') },
-      ],
+      links: shopLinks.value,
     },
     {
       title: t('footer.help'),

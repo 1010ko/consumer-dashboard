@@ -10,6 +10,7 @@ export function usePaymentProcessingPage() {
   const route = useRoute()
   const router = useRouter()
   const orderApi = useOrderApi()
+  const authApi = useAuthApi()
   const toast = useToast()
   const storeContext = useStoreContext()
   const storeName = computed(() => storeContext.storeName.value)
@@ -24,13 +25,33 @@ export function usePaymentProcessingPage() {
 
   // Payment Password Modal
   const showPayPasswordModal = ref(false)
+  const isPasswordSet = ref(true)
+  const isCheckingPasswordStatus = ref(false)
   const payPassword = ref('')
+  const confirmPayPassword = ref('')
   const payingWithPassword = ref(false)
 
   watch(payPassword, (v) => {
     const clean = v.replace(/\D/g, '').slice(0, 6)
     if (clean !== v) payPassword.value = clean
   })
+
+  watch(confirmPayPassword, (v) => {
+    const clean = v.replace(/\D/g, '').slice(0, 6)
+    if (clean !== v) confirmPayPassword.value = clean
+  })
+
+  async function checkPasswordSetStatus() {
+    isCheckingPasswordStatus.value = true
+    try {
+      const p = await authApi.getProfile()
+      isPasswordSet.value = Boolean(p.paymentPasswordSet)
+    } catch {
+      isPasswordSet.value = true
+    } finally {
+      isCheckingPasswordStatus.value = false
+    }
+  }
 
   const isPasswordRequired = computed(() => {
     if (route.query.needPassword === '1') return true
@@ -41,9 +62,11 @@ export function usePaymentProcessingPage() {
   /** 收银台按钮：OKPay 已在本页外跳转过，带着 paymentNo 回来时不再显示 */
   const showCashierButton = computed(() => !paymentNo.value || queryMethodCode.value.toUpperCase() !== 'OKPAY')
 
-  function openPasswordModal() {
+  async function openPasswordModal() {
     payPassword.value = ''
+    confirmPayPassword.value = ''
     showPayPasswordModal.value = true
+    await checkPasswordSetStatus()
   }
 
   const productName = computed(() => {
@@ -87,9 +110,27 @@ export function usePaymentProcessingPage() {
       toast.add({ title: t('orderConfirm.payPasswordInvalid'), color: 'warning' })
       return
     }
+
+    if (!isPasswordSet.value) {
+      if (confirmPayPassword.value.length !== 6) {
+        toast.add({ title: t('profile.toastEnter6DigitPin'), color: 'warning' })
+        return
+      }
+      if (payPassword.value !== confirmPayPassword.value) {
+        toast.add({ title: t('profile.toastPinMismatch'), color: 'warning', icon: 'i-lucide-triangle-alert' })
+        return
+      }
+    }
+
     if (!orderNo.value) return
     payingWithPassword.value = true
     try {
+      if (!isPasswordSet.value) {
+        await authApi.setPaymentPassword({ password: payPassword.value })
+        isPasswordSet.value = true
+        toast.add({ title: t('profile.toastPinSet'), color: 'success', icon: 'i-lucide-circle-check' })
+      }
+
       const payReq = {
         orderNo: orderNo.value,
         methodCode: queryMethodCode.value || orderDetail.value?.paymentMethod || 'BALANCE',
@@ -111,6 +152,23 @@ export function usePaymentProcessingPage() {
         goResult(payInit?.paymentNo || '')
       }
     } catch (err: any) {
+      if (
+        err?.reason === 'PAYMENT_PASSWORD_NOT_SET' ||
+        err?.message?.includes('尚未设置支付密码') ||
+        err?.message?.includes('PAYMENT_PASSWORD_NOT_SET')
+      ) {
+        isPasswordSet.value = false
+        payPassword.value = ''
+        confirmPayPassword.value = ''
+        showPayPasswordModal.value = true
+        toast.add({
+          title: t('profile.setPayPwdModalTitle'),
+          description: t('orderConfirm.setPayPasswordDesc'),
+          color: 'warning',
+          icon: 'i-lucide-shield-alert',
+        })
+        return
+      }
       toast.add({
         title: t('orderConfirm.passwordPayFailed'),
         description: err.message || t('orderConfirm.passwordPayFailedDesc'),
@@ -206,7 +264,7 @@ export function usePaymentProcessingPage() {
   }
 
   onMounted(async () => {
-    await fetchOrderDetail()
+    await Promise.allSettled([fetchOrderDetail(), checkPasswordSetStatus()])
     if (isPasswordRequired.value) openPasswordModal()
     pollTimer = setInterval(checkStatusManual, 3000)
   })
@@ -216,7 +274,8 @@ export function usePaymentProcessingPage() {
   })
 
   return reactive({
-    storeName, storeLogo, orderNo, orderDetail, showPayPasswordModal, payPassword, payingWithPassword,
+    storeName, storeLogo, orderNo, orderDetail, showPayPasswordModal, payPassword, confirmPayPassword,
+    isPasswordSet, isCheckingPasswordStatus, payingWithPassword,
     isPasswordRequired, showCashierButton, productName, payAmountDisplay,
     openPasswordModal, confirmPasswordPay, handleGoToCashier, checkStatusManual, handleCancelPay,
   })

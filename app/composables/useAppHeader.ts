@@ -1,3 +1,5 @@
+import { formatMoney } from '~/utils/money'
+
 /**
  * 顶栏共享逻辑：门店标识、用户、余额、搜索（建议 / 历史 / 热搜）、用户菜单与退出。
  * 下拉 / 搜索面板开关与 DOM 归各模板的顶栏组件；搜索提交成功后由组件自行收起面板。
@@ -19,8 +21,11 @@ export function useAppHeader() {
   // ─── Balance ──────────────────────────────────────────────────────────────
   // 余额与热搜词都出自 useAppShell —— 由布局在服务端取一次，
   // 这里只消费；登录态变了才单独重取（见下方 watch authStore.token）。
-  const { balance, hotSearches, fetchBalance } = useAppShell()
-  const balanceText = computed(() => (balance.value === null ? '$ —' : `$${(balance.value / 100).toFixed(2)}`))
+  const { balance, balanceCurrency, hotSearches, fetchBalance } = useAppShell()
+  const balanceText = computed(() => {
+    if (balance.value === null) return '—'
+    return formatMoney(balance.value, balanceCurrency.value)
+  })
 
   // ─── Search ───────────────────────────────────────────────────────────────
   const HISTORY_KEY = 'search_history'
