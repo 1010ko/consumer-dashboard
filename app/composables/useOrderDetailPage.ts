@@ -516,7 +516,7 @@ export function useOrderDetailPage() {
           query: { orderNo, paymentNo: payInit.paymentNo || '' },
         })
       } else {
-        await navigateTo(storeContext.path(paymentResultPath(orderNo)))
+        await navigateTo(storeContext.path(paymentResultPath(orderNo, payInit.paymentNo || '')))
       }
     } catch (err: any) {
       toast.add({ title: err.message || t('orderDetail.payInitFailed'), color: 'error' })

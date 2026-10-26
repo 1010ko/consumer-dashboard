@@ -65,9 +65,9 @@ export function usePaymentProcessingPage() {
     return new URL(storeContext.path(path), window.location.origin).toString()
   }
 
-  function goResult() {
+  function goResult(payNo = paymentNo.value) {
     if (pollTimer) clearInterval(pollTimer)
-    router.replace(storeContext.path(paymentResultPath(orderNo.value)))
+    router.replace(storeContext.path(paymentResultPath(orderNo.value, payNo)))
   }
 
   async function fetchOrderDetail() {
@@ -108,7 +108,7 @@ export function usePaymentProcessingPage() {
       if (payInit?.clientActionPayload) {
         window.open(payInit.clientActionPayload, '_blank')
       } else {
-        goResult()
+        goResult(payInit?.paymentNo || '')
       }
     } catch (err: any) {
       toast.add({

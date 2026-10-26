@@ -1,7 +1,10 @@
 import { formatMoney, toMajor } from '~/utils/money'
 import { paymentResultStatus } from '~/utils/payment-result'
 
-/** 支付结果：状态只从订单读（不信 query），待定态每 3 秒刷新一次直到终态。 */
+/**
+ * 支付结果：状态从订单读（不信 query 里的状态），订单仍待付款时再按 paymentNo 查这笔支付是否已失败；
+ * 待定态每 3 秒刷新一次直到终态。
+ */
 export function usePaymentResultPage() {
   const route = useRoute()
   const router = useRouter()
@@ -12,9 +15,11 @@ export function usePaymentResultPage() {
   const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
   const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
+  const paymentNo = computed(() => (route.query.paymentNo as string) || '')
 
   const orderDetail = ref<any>(null)
-  const resultStatus = computed(() => paymentResultStatus(orderDetail.value?.brief?.status))
+  const paymentStatus = ref('')
+  const resultStatus = computed(() => paymentResultStatus(orderDetail.value?.brief?.status, paymentStatus.value))
   let pollTimer: ReturnType<typeof setInterval> | undefined
 
   const payAmountDisplay = computed(() => {
@@ -42,6 +47,9 @@ export function usePaymentResultPage() {
     if (!orderNo.value) return
     try {
       orderDetail.value = await orderApi.getOrderDetail(orderNo.value)
+      if (paymentNo.value && paymentResultStatus(orderDetail.value?.brief?.status) === 'pending') {
+        paymentStatus.value = (await orderApi.queryPaymentStatus(paymentNo.value)).status || ''
+      }
       trackPurchase()
       if (resultStatus.value !== 'pending' && pollTimer) {
         clearInterval(pollTimer)

@@ -44,6 +44,17 @@ test('payment result URLs carry an encoded order number without a status', () =>
   assert.equal(paymentResultPath('ORDPRTT4NWVIXQS5BC4P2DR2BDW4I'), '/payment-result?orderNo=ORDPRTT4NWVIXQS5BC4P2DR2BDW4I')
 })
 
+test('payment result carries the payment number when known', () => {
+  assert.equal(paymentResultPath('ORD1', 'PAY 1'), '/payment-result?orderNo=ORD1&paymentNo=PAY+1')
+})
+
+test('a failed payment on an unpaid order shows payment failed', () => {
+  assert.equal(paymentResultStatus('wait_pay', 'failed'), 'fail')
+  assert.equal(paymentResultStatus('wait_pay', 'expired'), 'fail')
+  assert.equal(paymentResultStatus('wait_pay', 'pending'), 'pending')
+  assert.equal(paymentResultStatus('paid', 'failed'), 'success')
+})
+
 test('payment result status is derived from the order status', () => {
   assert.equal(paymentResultStatus('paid'), 'success')
   assert.equal(paymentResultStatus('completed'), 'success')

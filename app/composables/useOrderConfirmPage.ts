@@ -576,7 +576,7 @@ export function useOrderConfirmPage() {
       router.replace(storeContext.path(processingPath({ orderNo, paymentNo: payInit.paymentNo || '', methodCode: selectedPayment.value })))
       return
     }
-    router.replace(storeContext.path(paymentResultPath(orderNo)))
+    router.replace(storeContext.path(paymentResultPath(orderNo, payInit?.paymentNo || '')))
   }
 
   onMounted(() => {

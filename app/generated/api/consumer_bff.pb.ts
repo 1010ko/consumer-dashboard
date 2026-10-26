@@ -765,7 +765,7 @@ export interface CreateRechargeRequest {
   countryCode: string;
   /** 支付方式代码；充值场景不接受 balance（充值就是给余额充钱） */
   methodCode: string;
-  /** 支付完成后浏览器跳回的前端地址 */
+  /** 支付完成后浏览器跳回的前端地址；payment 会追加 paymentNo 查询参数（本次支付单号） */
   returnUrl: string;
 }
 
@@ -1606,7 +1606,7 @@ export interface InitiatePaymentRequest {
   methodCode: string;
   /** 支付国家；与支付方式、币种共同决定走哪个渠道 */
   countryCode: string;
-  /** 支付完成后浏览器跳回的前端地址 */
+  /** 支付完成后浏览器跳回的前端地址；payment 会追加 paymentNo 查询参数（本次支付单号） */
   returnUrl: string;
   /**
    * 支付密码。**仅当所选方式的 requires_payment_password 为 true 时必填**（余额这类
@@ -1660,7 +1660,7 @@ export interface SwitchPayMethodRequest {
   methodCode: string;
   /** 支付国家 */
   countryCode: string;
-  /** 支付完成后浏览器跳回的前端地址 */
+  /** 支付完成后浏览器跳回的前端地址；payment 会追加 paymentNo 查询参数（本次支付单号） */
   returnUrl: string;
   /** 支付密码；仅当改用的方式 requires_payment_password 为 true 时必填（同发起支付）。 */
   paymentPassword: string;
