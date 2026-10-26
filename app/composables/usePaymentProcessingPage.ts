@@ -22,6 +22,14 @@ export function usePaymentProcessingPage() {
 
   const orderDetail = ref<any>(null)
   let pollTimer: ReturnType<typeof setInterval> | undefined
+  let isDisposed = false
+
+  function clearPollTimer() {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = undefined
+    }
+  }
 
   // Payment Password Modal
   const showPayPasswordModal = ref(false)
@@ -89,7 +97,8 @@ export function usePaymentProcessingPage() {
   }
 
   function goResult(payNo = paymentNo.value) {
-    if (pollTimer) clearInterval(pollTimer)
+    isDisposed = true
+    clearPollTimer()
     router.replace(storeContext.path(paymentResultPath(orderNo.value, payNo)))
   }
 
@@ -221,6 +230,8 @@ export function usePaymentProcessingPage() {
         }
         window.location.assign(target.href)
       } else if (payInit?.clientActionPayload) {
+        clearPollTimer()
+        pollTimer = setInterval(checkStatusManual, 3000)
         window.open(payInit.clientActionPayload, '_blank')
       } else {
         toast.add({ title: t('paymentProcessing.getCashierFailed'), color: 'error' })
@@ -231,6 +242,10 @@ export function usePaymentProcessingPage() {
   }
 
   async function checkStatusManual(isManualClick = false) {
+    if (isDisposed) {
+      clearPollTimer()
+      return
+    }
     if (!paymentNo.value && !orderNo.value) return
     try {
       let status = ''
@@ -244,8 +259,14 @@ export function usePaymentProcessingPage() {
         orderStatus = (orderDetail.value?.brief?.status || orderDetail.value?.status || '').toUpperCase()
       }
 
+      if (isDisposed) {
+        clearPollTimer()
+        return
+      }
+
       const done = ['SUCCEEDED', 'PAID', 'DELIVERED', 'COMPLETED', 'SUCCESS', 'FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED']
       if (done.includes(status) || done.includes(orderStatus)) {
+        clearPollTimer()
         goResult()
       } else if (isManualClick) {
         toast.add({ title: t('paymentProcessing.confirmingToast'), color: 'info' })
@@ -254,6 +275,8 @@ export function usePaymentProcessingPage() {
   }
 
   async function handleCancelPay() {
+    isDisposed = true
+    clearPollTimer()
     if (orderNo.value) {
       try {
         await orderApi.cancelPayment(orderNo.value)
@@ -265,12 +288,18 @@ export function usePaymentProcessingPage() {
 
   onMounted(async () => {
     await Promise.allSettled([fetchOrderDetail(), checkPasswordSetStatus()])
-    if (isPasswordRequired.value) openPasswordModal()
-    pollTimer = setInterval(checkStatusManual, 3000)
+    if (isDisposed) return
+    if (isPasswordRequired.value) {
+      openPasswordModal()
+    } else {
+      clearPollTimer()
+      pollTimer = setInterval(checkStatusManual, 3000)
+    }
   })
 
   onUnmounted(() => {
-    if (pollTimer) clearInterval(pollTimer)
+    isDisposed = true
+    clearPollTimer()
   })
 
   return reactive({

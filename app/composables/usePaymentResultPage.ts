@@ -21,6 +21,14 @@ export function usePaymentResultPage() {
   const paymentStatus = ref('')
   const resultStatus = computed(() => paymentResultStatus(orderDetail.value?.brief?.status, paymentStatus.value))
   let pollTimer: ReturnType<typeof setInterval> | undefined
+  let isDisposed = false
+
+  function clearPollTimer() {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = undefined
+    }
+  }
 
   const payAmountDisplay = computed(() => {
     const curr = orderDetail.value?.payCurrency || orderDetail.value?.brief?.totalCurrency || 'USD'
@@ -44,16 +52,15 @@ export function usePaymentResultPage() {
   }
 
   async function fetchOrderDetail() {
-    if (!orderNo.value) return
+    if (isDisposed || !orderNo.value) return
     try {
       orderDetail.value = await orderApi.getOrderDetail(orderNo.value)
       if (paymentNo.value && paymentResultStatus(orderDetail.value?.brief?.status) === 'pending') {
         paymentStatus.value = (await orderApi.queryPaymentStatus(paymentNo.value)).status || ''
       }
       trackPurchase()
-      if (resultStatus.value !== 'pending' && pollTimer) {
-        clearInterval(pollTimer)
-        pollTimer = undefined
+      if (resultStatus.value !== 'pending') {
+        clearPollTimer()
       }
     } catch {}
   }
@@ -68,13 +75,16 @@ export function usePaymentResultPage() {
 
   onMounted(async () => {
     await fetchOrderDetail()
+    if (isDisposed) return
     if (orderNo.value && resultStatus.value === 'pending') {
+      clearPollTimer()
       pollTimer = setInterval(fetchOrderDetail, 3000)
     }
   })
 
   onUnmounted(() => {
-    if (pollTimer) clearInterval(pollTimer)
+    isDisposed = true
+    clearPollTimer()
   })
 
   return reactive({ storeName, storeLogo, orderNo, orderDetail, resultStatus, payAmountDisplay, handleRetryPay })
