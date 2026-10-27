@@ -13,6 +13,7 @@ const EVENT_KEYS: Record<string, string> = {
   AFTER_SALE_APPROVED: 'afterSale.eventApproved',
   AFTER_SALE_AUTO_APPROVED: 'afterSale.eventAutoApproved',
   AFTER_SALE_THRESHOLD_APPROVED: 'afterSale.eventThresholdApproved',
+  AFTER_SALE_FULFILL_FAILED_REFUND: 'afterSale.eventFulfillFailedRefund',
   AFTER_SALE_REJECTED: 'afterSale.eventRejected',
   AFTER_SALE_REFUNDING: 'afterSale.eventRefunding',
   AFTER_SALE_REFUNDED: 'afterSale.eventRefunded',

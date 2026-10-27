@@ -328,6 +328,7 @@
     "reviewDueAt": "商家处理截止",
     "evidenceDeadlineHint": "建议在 {time} 前补充举证。此提示不单独关闭沟通或因缺少证据自动驳回；待处理申请仍按既有超时规则自动同意，退款另行执行。",
     "eventThresholdApproved": "符合商城免审规则，已同意",
+    "eventFulfillFailedRefund": "商品暂时无法发货，平台已为您发起全额退款",
     "title": "申请售后",
     "subTitle": "我们将在 1-3 个工作日内处理您的申请",
     "notice1": "请在订单完成后 48 小时内发起售后申请",
