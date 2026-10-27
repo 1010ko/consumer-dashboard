@@ -9,7 +9,6 @@ import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/u
 export function useBalancePage() {
   const { t } = useI18n()
   const route = useRoute()
-  const router = useRouter()
   const balanceApi = useBalanceApi()
   const globalApi = useGlobalApi()
   const orderApi = useOrderApi()
@@ -212,9 +211,10 @@ export function useBalancePage() {
   function resumeReturnedRecharge() {
     const paymentNo = returnedPaymentNo(route.query)
     if (!paymentNo) return
-    const query = { ...route.query }
-    delete query.paymentNo
-    router.replace({ query })
+    // 用 history.replaceState 去掉 paymentNo：router.replace 会让按 fullPath 作 key 的页面重新挂载，结果弹窗随之丢失
+    const url = new URL(window.location.href)
+    url.searchParams.delete('paymentNo')
+    window.history.replaceState(window.history.state, '', url)
 
     Object.assign(rechargeResult, { orderNo: '', paymentNo, payAmount: '', payCurrency: 'USD', creditedAmount: '', payMethodName: '' })
     try {
