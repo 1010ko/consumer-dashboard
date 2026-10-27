@@ -3,10 +3,13 @@ import type {
   ConsumerStoreWallet,
   ConsumerWalletTransactionItem,
 } from '~/generated/api/consumer_bff.pb'
+import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/utils/recharge-result'
 
 /** 余额：余额与冻结、充值（选额/选国家/选方式/轮询支付结果）、流水筛选。 */
 export function useBalancePage() {
   const { t } = useI18n()
+  const route = useRoute()
+  const router = useRouter()
   const balanceApi = useBalanceApi()
   const globalApi = useGlobalApi()
   const orderApi = useOrderApi()
@@ -160,19 +163,23 @@ export function useBalancePage() {
     pollTimer = null
   }
 
-  function startPolling() {
+  // 充值支付的轮询回包里 orderNo / orderStatus 是充值单号与充值单状态（success = 已入账）。
+  function startPolling(immediate = false) {
     stopPolling()
     pollStartedAt = Date.now()
     const tick = async () => {
       if (rechargeStage.value !== 'polling' || !showRechargeModal.value) return
       try {
         const res = await orderApi.queryPaymentStatus(rechargeResult.paymentNo)
-        if (res.status === 'succeeded') {
+        if (res.orderNo && !rechargeResult.orderNo) rechargeResult.orderNo = res.orderNo
+        const outcome = rechargeResultStatus(res.status, res.orderStatus)
+        if (outcome === 'success') {
+          await fillRechargeAmounts()
           rechargeStage.value = 'success'
           refreshAll()
           return
         }
-        if (['failed', 'expired', 'canceled', 'cancelled'].includes(res.status)) {
+        if (outcome === 'failed') {
           rechargeStage.value = 'failed'
           return
         }
@@ -185,7 +192,41 @@ export function useBalancePage() {
       }
       pollTimer = setTimeout(tick, POLL_INTERVAL)
     }
-    pollTimer = setTimeout(tick, POLL_INTERVAL)
+    pollTimer = setTimeout(tick, immediate ? 0 : POLL_INTERVAL)
+  }
+
+  // 回跳时没有暂存（换了标签页等）才用：按充值记录补齐成功页的金额。
+  async function fillRechargeAmounts() {
+    if (rechargeResult.creditedAmount || !rechargeResult.orderNo) return
+    try {
+      const res = await balanceApi.listRechargeOrders({ page: 1, pageSize: 20 })
+      const item = res?.items?.find(i => i.rechargeNo === rechargeResult.orderNo)
+      if (!item) return
+      rechargeResult.creditedAmount = item.creditedAmount
+      rechargeResult.payAmount = item.payAmount
+      rechargeResult.payCurrency = item.payCurrency || rechargeResult.payCurrency
+    } catch {}
+  }
+
+  // 跳转型收银台（PSP / 假收银台）付完会带着 ?paymentNo= 回到本页：接着轮询这笔充值的结果并给出成功 / 失败提示。
+  function resumeReturnedRecharge() {
+    const paymentNo = returnedPaymentNo(route.query)
+    if (!paymentNo) return
+    const query = { ...route.query }
+    delete query.paymentNo
+    router.replace({ query })
+
+    Object.assign(rechargeResult, { orderNo: '', paymentNo, payAmount: '', payCurrency: 'USD', creditedAmount: '', payMethodName: '' })
+    try {
+      const key = pendingRechargeKey(paymentNo)
+      const saved = sessionStorage.getItem(key)
+      sessionStorage.removeItem(key)
+      if (saved) Object.assign(rechargeResult, JSON.parse(saved), { paymentNo })
+    } catch {}
+
+    showRechargeModal.value = true
+    rechargeStage.value = 'polling'
+    startPolling(true)
   }
 
   async function submitRecharge() {
@@ -207,18 +248,23 @@ export function useBalancePage() {
         returnUrl: window.location.href,
       })
 
-      // Third-party cashier redirect (Stripe / PayPal / Cashier URL)
-      if (res.clientActionType === 'redirect' && res.clientActionPayload) {
-        window.location.href = res.clientActionPayload
-        return
-      }
-
       rechargeResult.orderNo = res.rechargeNo
       rechargeResult.paymentNo = res.paymentNo
       rechargeResult.payAmount = res.payAmount || String(finalUsdMinor.value)
       rechargeResult.payCurrency = res.payCurrency || payCurrency.value
       rechargeResult.creditedAmount = String(finalUsdMinor.value)
       rechargeResult.payMethodName = selectedMethod.value?.name || payMethodLabel(selectedPaymentMethod.value)
+
+      // Third-party cashier redirect (Stripe / PayPal / Cashier URL)：回跳后按 paymentNo 取回展示信息
+      if (res.clientActionType === 'redirect' && res.clientActionPayload) {
+        if (res.paymentNo) {
+          try {
+            sessionStorage.setItem(pendingRechargeKey(res.paymentNo), JSON.stringify({ ...rechargeResult }))
+          } catch {}
+        }
+        window.location.href = res.clientActionPayload
+        return
+      }
 
       if (res.paymentNo) {
         rechargeStage.value = 'polling'
@@ -233,6 +279,13 @@ export function useBalancePage() {
       submitting.value = false
     }
   }
+
+  // 回跳后的失败页点「重试」回到表单时，支付方式还没拉过（正常打开弹窗时由 openRechargeModal 拉取）。
+  watch(rechargeStage, (stage) => {
+    if (stage === 'form' && showRechargeModal.value && !payMethods.value.length && !payMethodLoading.value) {
+      fetchPayMethodsForCountry(selectedCountry.value)
+    }
+  })
 
   watch(showRechargeModal, (open) => {
     if (open) return
@@ -371,6 +424,7 @@ export function useBalancePage() {
     }
     fetchData()
     fetchTxList()
+    resumeReturnedRecharge()
   })
 
   onBeforeUnmount(stopPolling)

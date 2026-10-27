@@ -5,6 +5,8 @@ import type {
   RechargeOptionsReply,
   CreateRechargeRequest,
   CreateRechargeReply,
+  ListConsumerRechargeOrdersRequest,
+  ListConsumerRechargeOrdersReply,
 } from '~/generated/api/consumer_bff.pb'
 
 /**
@@ -15,6 +17,7 @@ import type {
  *   GET  /v1/consumer/account/wallet/transactions     余额流水（tab: all/recharge/consume/refund）
  *   GET  /v1/consumer/account/recharge/options        充值面额选项（presets + 下限）
  *   POST /v1/consumer/account/recharge                发起充值
+ *   GET  /v1/consumer/account/recharge/orders         充值记录（本人、当前商城）
  */
 export function useBalanceApi() {
   const { get, post } = useApi()
@@ -52,7 +55,16 @@ export function useBalanceApi() {
     return post<CreateRechargeReply>('/v1/consumer/account/recharge', body)
   }
 
+  /**
+   * 充值记录（新的在前）
+   * rpc ListRechargeOrders (ListConsumerRechargeOrdersRequest) returns (ListConsumerRechargeOrdersReply)
+   */
+  function listRechargeOrders(params: ListConsumerRechargeOrdersRequest): Promise<ListConsumerRechargeOrdersReply> {
+    return get<ListConsumerRechargeOrdersReply>('/v1/consumer/account/recharge/orders', params as unknown as Record<string, any>)
+  }
+
   return {
+    listRechargeOrders,
     getBalance,
     listWalletTransactions,
     getRechargeOptions,

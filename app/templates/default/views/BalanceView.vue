@@ -141,7 +141,7 @@
               <span class="text-n56">{{ $t('balance.rechargeNo') }}</span>
               <span class="font-mono font-semibold text-fg">{{ rechargeResult.orderNo }}</span>
             </div>
-            <div class="flex justify-between gap-4">
+            <div v-if="rechargeResult.payMethodName" class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payMethod') }}</span>
               <span class="font-semibold text-fg">{{ rechargeResult.payMethodName }}</span>
             </div>

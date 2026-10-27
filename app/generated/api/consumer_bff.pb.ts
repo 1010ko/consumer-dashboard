@@ -1573,9 +1573,9 @@ export interface QueryPaymentStatusReply {
   paymentNo: string;
   /** 枚举原值透传（created/pending/succeeded/failed/expired/canceled），不翻译 */
   status: string;
-  /** 订单编号（对外展示用；商城单为 ORD + 26 位随机 Base32） */
+  /** 订单编号（对外展示用；商城单为 ORD + 26 位随机 Base32）。余额充值的支付单为充值单号（MRC…） */
   orderNo: string;
-  /** 附带的订单状态，供前端一次轮询同时刷新两处 */
+  /** 附带的订单状态，供前端一次轮询同时刷新两处。余额充值的支付单为充值单状态原值（success = 已入账） */
   orderStatus: string;
 }
 
