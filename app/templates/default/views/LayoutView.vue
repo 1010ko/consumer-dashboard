@@ -14,6 +14,7 @@
     <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
     <AuthModal />
     <RegionLangModal v-if="showRegionModal" @close="closeRegionModal" />
+    <BusinessModal v-if="showBusinessModal" @close="closeBusinessModal" />
   </div>
 </template>
 
@@ -24,4 +25,5 @@ defineProps<{ vm: AppLayoutVM }>()
 
 const { supportOpen } = useSidebar()
 const { showRegionModal, closeRegionModal } = useRegionModal()
+const { showBusinessModal, closeBusinessModal } = useBusinessModal()
 </script>

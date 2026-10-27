@@ -7,6 +7,7 @@ export function useFooterLinks() {
   const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || '')
   const { socials } = useStoreSupport()
   const { supportOpen } = useSidebar()
+  const { openBusinessModal } = useBusinessModal()
 
   const { categories, fetchCategories } = useAppShell()
 
@@ -37,6 +38,15 @@ export function useFooterLinks() {
         { label: t('footer.orderTracking'), to: storeContext.path('/orders') },
         { label: t('footer.afterSale'), to: storeContext.path('/after-sale') },
         { label: t('help.contact'), onClick: () => { supportOpen.value = true } },
+      ],
+    },
+    {
+      title: t('footer.business'),
+      links: [
+        { label: t('business.applyNow'), onClick: () => { openBusinessModal('supplier') } },
+        { label: t('business.supplier'), onClick: () => { openBusinessModal('supplier') } },
+        { label: t('business.agency'), onClick: () => { openBusinessModal('agency') } },
+        { label: t('business.enterprise'), onClick: () => { openBusinessModal('enterprise') } },
       ],
     },
     {
