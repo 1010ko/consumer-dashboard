@@ -9,11 +9,13 @@ export function usePaymentResultPage() {
   const route = useRoute()
   const router = useRouter()
   const orderApi = useOrderApi()
+  const authStore = useAuthStore()
   const storeContext = useStoreContext()
   const ads = useAdTracking()
   const storeName = computed(() => storeContext.storeName.value)
   const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
+  const isLoggedIn = computed(() => authStore.isLoggedIn)
   const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
   const paymentNo = computed(() => (route.query.paymentNo as string) || '')
 
@@ -87,7 +89,7 @@ export function usePaymentResultPage() {
     clearPollTimer()
   })
 
-  return reactive({ storeName, storeLogo, orderNo, orderDetail, resultStatus, payAmountDisplay, handleRetryPay })
+  return reactive({ storeName, storeLogo, orderNo, orderDetail, resultStatus, payAmountDisplay, handleRetryPay, isLoggedIn })
 }
 
 export type PaymentResultPageVM = ReturnType<typeof usePaymentResultPage>

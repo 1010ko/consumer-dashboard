@@ -77,8 +77,11 @@ export function useOrderApi() {
       itemId ? { itemId } : undefined,
     )
   }
-  /** 显示卡密明文（X6）：登录密码二次验证，GET 只给脱敏值。 */
-  function revealCardSecret(orderId: string, itemId: string, password: string): Promise<CardSecretReply> {
+  /**
+   * 显示卡密明文（X6）：
+   * 游客无登录密码，以已验签且匹配订单归属的游客 Token 授权查看（password 传空串）；会员仍需登录密码二次验证。
+   */
+  function revealCardSecret(orderId: string, itemId: string, password = ''): Promise<CardSecretReply> {
     return post<CardSecretReply>(
       `/v1/consumer/orders/${encodeURIComponent(orderId)}/card-secret/reveal`,
       { itemId, password },

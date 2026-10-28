@@ -3,19 +3,39 @@ import type { MeReply } from '~/generated/api/consumer_bff.pb'
 
 const TOKEN_KEY = 'auth_token'
 const USER_KEY = 'auth_user'
+const GUEST_TOKEN_KEY = 'guest_token'
+const GUEST_EXPIRES_KEY = 'guest_expires_at'
+const GUEST_STORE_MAP_KEY = 'guest_sessions_by_store'
 
 export const useAuthStore = defineStore('auth', () => {
-  // 使用 useCookie 保持 SSR 及页面刷新（F5）时的登录状态持久化
+  // 使用 useCookie 保持 SSR 及页面刷新（F5）时的凭证持久化
   const tokenCookie = useCookie<string | null>(TOKEN_KEY, { maxAge: 60 * 60 * 24 * 7, path: '/' })
   const userCookie = useCookie<MeReply | null>(USER_KEY, { maxAge: 60 * 60 * 24 * 7, path: '/' })
+  const guestTokenCookie = useCookie<string | null>(GUEST_TOKEN_KEY, { maxAge: 60 * 60 * 24 * 30, path: '/' })
+  const guestExpiresCookie = useCookie<string | null>(GUEST_EXPIRES_KEY, { maxAge: 60 * 60 * 24 * 30, path: '/' })
 
   const token = ref<string | null>(tokenCookie.value || null)
   const user = ref<MeReply | null>(userCookie.value || null)
-  const initializing = ref(false)
+  const guestToken = ref<string | null>(guestTokenCookie.value || null)
+  const guestExpiresAt = ref<string | null>(guestExpiresCookie.value || null)
+  const guestSessionsMap = ref<Record<string, { token: string; expiresAt: string }>>({})
 
+  const initializing = ref(false)
+  let guestPromise: Promise<string> | null = null
+
+  /** 是否已作为会员登录 */
   const isLoggedIn = computed(() => !!token.value)
 
-  /** 初始化/恢复登录凭证 */
+  /** 当前是否以游客身份访问（未登录会员且拥有未过期的游客凭证） */
+  const isGuest = computed(() => !token.value && !!getGuestToken())
+
+  function isSessionExpired(expiresAt?: string | null): boolean {
+    if (!expiresAt) return false
+    const exp = new Date(expiresAt).getTime()
+    return !Number.isNaN(exp) && exp <= Date.now()
+  }
+
+  /** 初始化/恢复凭证 */
   function init() {
     if (tokenCookie.value) {
       token.value = tokenCookie.value
@@ -40,6 +60,128 @@ export const useAuthStore = defineStore('auth', () => {
         }
       }
     }
+
+    if (guestTokenCookie.value) {
+      guestToken.value = guestTokenCookie.value
+    } else if (import.meta.client) {
+      const savedGuestToken = localStorage.getItem(GUEST_TOKEN_KEY)
+      if (savedGuestToken) {
+        guestToken.value = savedGuestToken
+        guestTokenCookie.value = savedGuestToken
+      }
+    }
+
+    if (guestExpiresCookie.value) {
+      guestExpiresAt.value = guestExpiresCookie.value
+    } else if (import.meta.client) {
+      const savedGuestExp = localStorage.getItem(GUEST_EXPIRES_KEY)
+      if (savedGuestExp) {
+        guestExpiresAt.value = savedGuestExp
+        guestExpiresCookie.value = savedGuestExp
+      }
+    }
+
+    if (import.meta.client) {
+      const savedMap = localStorage.getItem(GUEST_STORE_MAP_KEY)
+      if (savedMap) {
+        try {
+          guestSessionsMap.value = JSON.parse(savedMap)
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
+  /** 获取有效游客凭证（若已过期则自动清除并返回 null） */
+  function getGuestToken(storeSlug?: string): string | null {
+    if (token.value) {
+      return null
+    }
+
+    const slug = (storeSlug || '').trim().toLowerCase()
+    if (slug && guestSessionsMap.value[slug]) {
+      const session = guestSessionsMap.value[slug]
+      if (isSessionExpired(session.expiresAt)) {
+        delete guestSessionsMap.value[slug]
+        if (import.meta.client) {
+          localStorage.setItem(GUEST_STORE_MAP_KEY, JSON.stringify(guestSessionsMap.value))
+        }
+      } else {
+        return session.token
+      }
+    }
+
+    if (guestToken.value) {
+      if (isSessionExpired(guestExpiresAt.value)) {
+        clearGuestSession()
+        return null
+      }
+      return guestToken.value
+    }
+
+    return null
+  }
+
+  /** 保存游客凭证（有效期 30 天，绑定当前商城） */
+  function setGuestSession(newToken: string, expiresAt: string, storeSlug?: string) {
+    guestToken.value = newToken
+    guestExpiresAt.value = expiresAt
+    guestTokenCookie.value = newToken
+    guestExpiresCookie.value = expiresAt
+
+    const slug = (storeSlug || '').trim().toLowerCase()
+    if (slug) {
+      guestSessionsMap.value[slug] = { token: newToken, expiresAt }
+    }
+
+    if (import.meta.client) {
+      localStorage.setItem(GUEST_TOKEN_KEY, newToken)
+      localStorage.setItem(GUEST_EXPIRES_KEY, expiresAt)
+      if (slug) {
+        localStorage.setItem(GUEST_STORE_MAP_KEY, JSON.stringify(guestSessionsMap.value))
+      }
+    }
+  }
+
+  /** 清除游客凭证（401 UNAUTHORIZED / 过期等场景） */
+  function clearGuestSession(storeSlug?: string) {
+    const slug = (storeSlug || '').trim().toLowerCase()
+    if (slug && guestSessionsMap.value[slug]) {
+      delete guestSessionsMap.value[slug]
+      if (import.meta.client) {
+        localStorage.setItem(GUEST_STORE_MAP_KEY, JSON.stringify(guestSessionsMap.value))
+      }
+    }
+
+    guestToken.value = null
+    guestExpiresAt.value = null
+    guestTokenCookie.value = null
+    guestExpiresCookie.value = null
+    if (import.meta.client) {
+      localStorage.removeItem(GUEST_TOKEN_KEY)
+      localStorage.removeItem(GUEST_EXPIRES_KEY)
+    }
+  }
+
+  /** 确保获取到当前商城的有效游客凭证 */
+  async function ensureGuestToken(storeSlug?: string): Promise<string> {
+    const existing = getGuestToken(storeSlug)
+    if (existing) return existing
+    if (guestPromise) return guestPromise
+
+    guestPromise = (async () => {
+      try {
+        const authApi = useAuthApi()
+        const res = await authApi.createGuestSession()
+        setGuestSession(res.token, res.expiresAt, storeSlug)
+        return res.token
+      } finally {
+        guestPromise = null
+      }
+    })()
+
+    return guestPromise
   }
 
   /** 登录成功后保存 token */
@@ -78,9 +220,16 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     token,
     user,
+    guestToken,
+    guestExpiresAt,
     initializing,
     isLoggedIn,
+    isGuest,
     init,
+    getGuestToken,
+    setGuestSession,
+    clearGuestSession,
+    ensureGuestToken,
     setToken,
     setUser,
     logout,

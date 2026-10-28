@@ -44,7 +44,8 @@ interface PayMethodOption {
  * 下单确认：按 query 的 storeProductId / storeSkuId / quantity / elements 取商品与下单要素，
  * 结算预览、本单可用券、提交订单都走商城接口（apiPath），建单后发起支付并跳支付处理页。
  *
- * 商城结算接口全部要求登录（页面挂 auth 中间件），所以不再有游客下单分支。
+ * 接受会员或游客下单：游客自动签发/保留 30 天游客凭证，按零售价结算，不享会员折扣且不能使用持券，
+ * 必填通知邮箱，不支持余额等需要付款人账户认证的支付方式。
  */
 export function useOrderConfirmPage() {
   const { t } = useI18n()
@@ -58,11 +59,18 @@ export function useOrderConfirmPage() {
   const storeContext = useStoreContext()
   const toast = useToast()
 
+  const isLoggedIn = computed(() => authStore.isLoggedIn)
+  const isGuest = computed(() => !authStore.isLoggedIn)
+
+  function openLogin() {
+    router.push({ path: route.path, query: { ...route.query, auth: 'login' } })
+  }
+
   const loading = ref(true)
   const submitting = ref(false)
 
   const items = ref<CheckoutItem[]>([])
-  /** 通知邮箱：预填账号邮箱，选填 */
+  /** 通知邮箱：会员预填账号邮箱，游客必填 */
   const notifyEmail = ref('')
   const elementValues = ref<Record<string, string>>({})
   const descriptorFields = ref<DescriptorField[]>([])
@@ -89,12 +97,17 @@ export function useOrderConfirmPage() {
     requiresPaymentPassword: true,
   }))
 
-  const paymentMethods = computed<PayMethodOption[]>(() => [
-    walletMethod.value,
-    ...thirdPartyMethods.value,
-  ])
+  const paymentMethods = computed<PayMethodOption[]>(() => {
+    if (!authStore.isLoggedIn) {
+      return thirdPartyMethods.value
+    }
+    return [
+      walletMethod.value,
+      ...thirdPartyMethods.value,
+    ]
+  })
 
-  const isBalanceSelected = computed(() => selectedPayment.value === 'BALANCE')
+  const isBalanceSelected = computed(() => authStore.isLoggedIn && selectedPayment.value === 'BALANCE')
   const isBalanceInsufficient = computed(() => isBalanceSelected.value && userBalance.value < finalTotal.value)
 
   /** 当前选中的方式（要判它需不需要支付密码） */
@@ -269,14 +282,14 @@ export function useOrderConfirmPage() {
           payCurrency: m.payCurrency || '',
           requiresPaymentPassword: !!m.requiresPaymentPassword,
         }))
-      if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.key === selectedPayment.value)) {
+      if (!authStore.isLoggedIn) {
+        selectedPayment.value = thirdPartyMethods.value[0]?.key || ''
+      } else if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.key === selectedPayment.value)) {
         selectedPayment.value = thirdPartyMethods.value[0]?.key || 'BALANCE'
       }
     } catch {
       thirdPartyMethods.value = []
-      if (selectedPayment.value !== 'BALANCE') {
-        selectedPayment.value = 'BALANCE'
-      }
+      selectedPayment.value = authStore.isLoggedIn ? 'BALANCE' : ''
     }
   }
 
@@ -305,9 +318,13 @@ export function useOrderConfirmPage() {
     }
   }
 
-  /** 3. 本单可用券（后端只返回本单能抵扣的券） */
+  /** 3. 本单可用券（会员专属；后端只返回本单能抵扣的券） */
   async function fetchOrderCoupons() {
-    if (items.value.length === 0) return
+    if (!authStore.isLoggedIn || items.value.length === 0) {
+      availableCoupons.value = []
+      selectedCoupon.value = null
+      return
+    }
     try {
       const couponRes = await orderApi.listOrderCoupons({ items: checkoutItems() })
       availableCoupons.value = (couponRes.items ?? []).map(toCheckoutCoupon)
@@ -327,7 +344,7 @@ export function useOrderConfirmPage() {
     try {
       const res = await orderApi.previewCheckout({
         items: checkoutItems(),
-        userCouponId: selectedCoupon.value?.userCouponId || '',
+        userCouponId: authStore.isLoggedIn ? (selectedCoupon.value?.userCouponId || '') : '',
         countryCode: selectedCountry.value?.code || '',
       })
       if (seq !== previewSeq) return
@@ -452,6 +469,16 @@ export function useOrderConfirmPage() {
     previewResult.value = null
     previewError.value = ''
 
+    // 游客交易：如果未登录，先确保当前商城获得有效游客 JWT（30 天有效期）
+    if (!authStore.isLoggedIn) {
+      const slug = storeContext.store.value?.storeSlug
+      try {
+        await authStore.ensureGuestToken(slug)
+      } catch (err: any) {
+        toast.add({ title: err?.message || t('common.networkError'), color: 'error' })
+      }
+    }
+
     // 只有商品页带过来的选择才能预填业务账号；通知邮箱预填账号邮箱
     notifyEmail.value = (route.query.notifyEmail as string) || authStore.user?.email || ''
     const values: Record<string, string> = {}
@@ -486,19 +513,21 @@ export function useOrderConfirmPage() {
     if (items.value.length) {
       await Promise.all([
         fetchCheckoutCountries(),
-        fetchOrderCoupons(),
-        (async () => {
-          try {
-            const balRes: any = await balanceApi.getBalance()
-            if (balRes?.currentWallet) {
-              userBalance.value = Number(balRes.currentWallet.balanceAmount || 0)
-              userBalanceCurrency.value = balRes.currentWallet.currency || ''
-            } else if (balRes && balRes.balanceAmount !== undefined) {
-              userBalance.value = Number(balRes.balanceAmount)
-              userBalanceCurrency.value = balRes.currency || ''
-            }
-          } catch {}
-        })(),
+        authStore.isLoggedIn ? fetchOrderCoupons() : Promise.resolve(),
+        authStore.isLoggedIn
+          ? (async () => {
+              try {
+                const balRes: any = await balanceApi.getBalance()
+                if (balRes?.currentWallet) {
+                  userBalance.value = Number(balRes.currentWallet.balanceAmount || 0)
+                  userBalanceCurrency.value = balRes.currentWallet.currency || ''
+                } else if (balRes && balRes.balanceAmount !== undefined) {
+                  userBalance.value = Number(balRes.balanceAmount)
+                  userBalanceCurrency.value = balRes.currency || ''
+                }
+              } catch {}
+            })()
+          : Promise.resolve(),
       ])
       // 支付方式依赖选中的国家
       await Promise.all([fetchPayMethods(), triggerPreviewCheckout()])
@@ -511,6 +540,10 @@ export function useOrderConfirmPage() {
   async function ensureOrderNo(): Promise<string> {
     if (pendingOrderNo.value) return pendingOrderNo.value
 
+    if (!authStore.isLoggedIn) {
+      await authStore.ensureGuestToken(storeContext.store.value?.storeSlug)
+    }
+
     const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
     const countryCode = isBalanceSelected.value
       ? storeCountry
@@ -518,7 +551,7 @@ export function useOrderConfirmPage() {
 
     const orderRes = await orderApi.createOrder({
       items: checkoutItems(true),
-      userCouponId: selectedCoupon.value?.userCouponId || '',
+      userCouponId: authStore.isLoggedIn ? (selectedCoupon.value?.userCouponId || '') : '',
       countryCode,
       clientToken,
       notifyEmail: notifyEmail.value.trim(),
@@ -540,6 +573,20 @@ export function useOrderConfirmPage() {
   /** 5b. 确认支付：需要验密的方式交给支付处理页承接密码输入 */
   async function handleConfirmPay() {
     if (!pendingOrderNo.value) {
+      if (!authStore.isLoggedIn) {
+        const email = notifyEmail.value.trim()
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          toast.add({
+            title: t('orderConfirm.notifyEmailRequired'),
+            description: t('orderConfirm.guestEmailNotice'),
+            color: 'warning',
+            icon: 'i-lucide-triangle-alert',
+          })
+          const el = document.getElementById('notify-email-input')
+          if (el) el.focus()
+          return
+        }
+      }
       if (descriptorFailed.value) {
         toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
         return
@@ -629,6 +676,30 @@ export function useOrderConfirmPage() {
     router.replace(storeContext.path(paymentResultPath(orderNo, payInit?.paymentNo || '')))
   }
 
+  watch(() => authStore.token, async (newToken, oldToken) => {
+    if (newToken && !oldToken) {
+      await resetPendingOrder()
+      notifyEmail.value = authStore.user?.email || notifyEmail.value
+      await Promise.all([
+        fetchCheckoutCountries(),
+        fetchOrderCoupons(),
+        (async () => {
+          try {
+            const balRes: any = await balanceApi.getBalance()
+            if (balRes?.currentWallet) {
+              userBalance.value = Number(balRes.currentWallet.balanceAmount || 0)
+              userBalanceCurrency.value = balRes.currentWallet.currency || ''
+            } else if (balRes && balRes.balanceAmount !== undefined) {
+              userBalance.value = Number(balRes.balanceAmount)
+              userBalanceCurrency.value = balRes.currency || ''
+            }
+          } catch {}
+        })(),
+      ])
+      await Promise.all([fetchPayMethods(), triggerPreviewCheckout()])
+    }
+  })
+
   onMounted(() => {
     loadData()
   })
@@ -642,6 +713,7 @@ export function useOrderConfirmPage() {
     fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
     onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
     loadData, handleConfirmPay,
+    isLoggedIn, isGuest, openLogin,
   })
 }
 

@@ -364,8 +364,9 @@
               {{ $t("orderConfirm.payMethodTitle") }}
             </div>
 
-            <!-- 1. 钱包支付（固定当前商城的本位币可用余额） -->
+            <!-- 1. 钱包支付（固定当前商城的本位币可用余额，会员专属） -->
             <button
+              v-if="isLoggedIn"
               type="button"
               class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors"
               :class="
@@ -416,7 +417,7 @@
             </button>
 
             <!-- 2. 其他支付方式（支持随意切换国家/地区） -->
-            <div class="border-t border-n8 pt-3">
+            <div :class="isLoggedIn ? 'border-t border-n8 pt-3' : ''">
               <div class="mb-2.5 flex items-center justify-between gap-2">
                 <label class="text-xs font-bold uppercase tracking-wider text-n56">{{ $t('orderConfirm.otherPayMethods') }}</label>
                 <div class="relative w-40 sm:w-48">
@@ -790,6 +791,7 @@ const {
   afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, revealCurrentCards,
   copyText, handleCancelOrder, handlePayNow, confirmPasswordPay, handleBuyAgain, handleContactCS,
   handleApplyAfterSale, openAfterSaleDetail,
+  isLoggedIn,
 } = toRefs(props.vm)
 
 const storeContext = useStoreContext()

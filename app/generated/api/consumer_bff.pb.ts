@@ -2211,6 +2211,15 @@ export interface ConsumerStoreWallet {
   currency: string;
 }
 
+export interface CreateGuestSessionRequest {
+}
+
+export interface CreateGuestSessionReply {
+  token: string;
+  /** UTC RFC3339；前端应在有效期内保留凭证，以继续访问游客订单。 */
+  expiresAt: string;
+}
+
 /** ===== 00 全局（跨页公共字典：地区 / 语言 / 汇率，均 public）===== */
 export interface ConsumerBFF {
   /** 站点地区下拉：当前商城所属商户实际运营的商城地区（带币种、商城默认地址）。Host 与 X-Store-Slug 确定当前商城。 */
@@ -2225,6 +2234,11 @@ export interface ConsumerBFF {
   GetFxRates(request: GetFxRatesRequest): Promise<FxRatesReply>;
   /** 消费者登录：账号（邮箱/手机）+ 密码，成功返回 JWT。 */
   Login(request: LoginRequest): Promise<LoginReply>;
+  /**
+   * 获取当前商城的游客凭证，无需注册。后续游客请求使用 Authorization: Bearer <token>。
+   * 凭证绑定商城，有效期 30 天；不创建用户账号，游客订单不会在注册后归入会员。
+   */
+  CreateGuestSession(request: CreateGuestSessionRequest): Promise<CreateGuestSessionReply>;
   /** 消费者注册（邮箱 + 密码）。注册后发激活链接邮件，激活前不可登录。 */
   Register(request: RegisterRequest): Promise<RegisterReply>;
   /** 点击注册激活链接后校验 token（public，无需登录）。 */
@@ -2295,36 +2309,47 @@ export interface ConsumerBFF {
   /**
    * 发起支付：按（国家, 支付方式, 币种）三元组选渠道 → 建支付单（内含限额校验）
    * → 返回 client_action（跳转 URL / 表单 / 二维码）。下游错误码原样冒泡。
+   * 接受会员或游客 Token，核对本人订单；游客不能使用余额等需要付款人账户认证的方式。
    */
   InitiatePayment(request: InitiatePaymentRequest): Promise<InitiatePaymentReply>;
-  /** 支付状态轮询：返回支付单状态原值（不翻译）+ 附带订单状态。 */
+  /**
+   * 支付状态轮询：返回支付单状态原值（不翻译）+ 附带订单状态。
+   * 接受会员或游客 Token，按支付单关联的订单校验归属。
+   */
   QueryPaymentStatus(request: QueryPaymentStatusRequest): Promise<QueryPaymentStatusReply>;
   /**
    * 换支付方式重试：订单须仍待支付且未过期 → 取消当前待支付单 → 按新方式重新选路发起。
    * 订单状态不动（仍待支付）。
+   * 接受会员或游客 Token，仅限本人订单。
    */
   SwitchPayMethod(request: SwitchPayMethodRequest): Promise<InitiatePaymentReply>;
-  /** 取消支付：订单须仍为待支付 → 撤销待支付单 + 订单作废 + 券放回。 */
+  /**
+   * 取消支付：订单须仍为待支付 → 撤销待支付单 + 订单作废 + 券放回。
+   * 接受会员或游客 Token，仅限本人订单。
+   */
   CancelPaymentForOrder(request: CancelPaymentForOrderRequest): Promise<OrderActionReply>;
   /** 我的订单列表：只返当前登录用户的订单，按页签映射到订单状态集合筛选。 */
   ListOrders(request: ListOrdersRequest): Promise<ListOrdersReply>;
   /**
    * 取消订单：仅待支付态可取消；已锁的券自动放回（放回失败只记日志，不影响取消结果）。
+   * 接受会员或游客 Token，仅限本人订单。
    * @tag 08 订单详情
    * @tag 06 支付
    */
   CancelOrder(request: CancelOrderRequest): Promise<OrderActionReply>;
-  /** 订单详情。归属校验在前——订单不属于当前登录用户一律返 ORDER_NOT_FOUND，不泄露其存在性。 */
+  /** 订单详情。接受会员或游客 Token；不属于当前账号/游客凭证的订单一律返 ORDER_NOT_FOUND。 */
   GetOrderDetail(request: GetOrderDetailRequest): Promise<OrderDetailReply>;
   /**
    * 查看卡密（默认脱敏，X6）：卡密类商品只返脱敏值（masked=true），明文须经 RevealCardSecret
    * 二次验证后取；本端点不改查看状态。直充类商品无卡密，返回下单要素快照，card 字段留空。
+   * 接受会员或游客 Token，仅限本人订单，游客同样默认脱敏。
    */
   GetCardSecret(request: GetCardSecretRequest): Promise<CardSecretReply>;
   /**
    * 显示卡密明文（X6 二次验证）：请求体带登录密码，iam 校验通过才返明文（失败计数与登录共用，
    * 达阈值 ACCOUNT_LOCKED）；首次查看照旧留痕（view_status → masked），之后凭密码可重复查看。
    * 前端展示 60 秒后自动回落脱敏。
+   * 游客无登录密码，以已验签且匹配订单归属的游客 Token 授权查看；会员仍需登录密码。
    */
   RevealCardSecret(request: RevealCardSecretRequest): Promise<CardSecretReply>;
   /** 确认收货。 */

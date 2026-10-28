@@ -47,7 +47,8 @@
     "unfilled": "未填写",
     "processing": "处理中",
     "success": "成功",
-    "fail": "失败"
+    "fail": "失败",
+    "actionFailed": "操作失败"
   },
   "header": {
     "searchPlaceholder": "搜索商品、游戏、服务...",
@@ -810,6 +811,9 @@
     "statusExpired": "已过期",
     "statusCanceled": "已取消",
     "statusUnknown": "处理中"
+  },
+  "auth": {
+    "login": "登录"
   },
   "login": {
     "tabLogin": "登录",

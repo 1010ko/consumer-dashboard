@@ -17,8 +17,9 @@
           <UIcon name="i-lucide-lock" class="size-3.5" />
           {{ $t('cardSecret.maskedHint') }}
         </span>
-        <button v-if="!askPassword" type="button" class="btn btn--tonal btn--sm" @click="openAsk">
-          <UIcon name="i-lucide-eye" class="size-3.5" />
+        <button v-if="!askPassword" type="button" class="btn btn--tonal btn--sm" :disabled="submitting" @click="openAsk">
+          <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />
+          <UIcon v-else name="i-lucide-eye" class="size-3.5" />
           {{ $t('cardSecret.show') }}
         </button>
       </template>
@@ -150,7 +151,32 @@ function onVisibilityChange() {
   if (document.visibilityState === 'visible' && plainCards.value) tick()
 }
 
+const authStore = useAuthStore()
+
+async function submitGuestReveal() {
+  if (submitting.value) return
+  submitting.value = true
+  errorText.value = ''
+  try {
+    const res = await props.reveal('')
+    plainCards.value = res.cards || []
+    plainUntil = Date.now() + PLAIN_SECONDS * 1000
+    countdown.value = PLAIN_SECONDS
+    stopTimer()
+    timer = setInterval(tick, 1000)
+  } catch (err: any) {
+    toast.add({ title: err?.message || t('common.networkError'), color: 'error' })
+  } finally {
+    submitting.value = false
+  }
+}
+
 function openAsk() {
+  // 游客无登录密码，以已验签且匹配订单归属的游客 Token 授权直接查看；会员仍须密码二次验证
+  if (!authStore.isLoggedIn) {
+    submitGuestReveal()
+    return
+  }
   askPassword.value = true
   errorText.value = ''
   nextTick(() => passwordInput.value?.focus())

@@ -35,6 +35,8 @@ import type {
   ListReceivingAccountsReply,
   ReceivingAccountItem,
   CreateReceivingAccountRequest,
+  CreateGuestSessionRequest,
+  CreateGuestSessionReply,
   UpdateReceivingAccountRequest,
 } from '~/generated/api/consumer_bff.pb'
 
@@ -76,6 +78,14 @@ export function useAuthApi() {
   const { post, get, put, del } = useApi()
   const ads = useAdTracking()
   const referral = useReferral()
+
+  /**
+   * 获取当前商城的游客凭证（public，无需注册）
+   * rpc CreateGuestSession (CreateGuestSessionRequest) returns (CreateGuestSessionReply)
+   */
+  function createGuestSession(payload: CreateGuestSessionRequest = {}): Promise<CreateGuestSessionReply> {
+    return post<CreateGuestSessionReply>('/v1/consumer/auth/guest', payload)
+  }
 
   /**
    * 账号密码登录
@@ -279,6 +289,7 @@ export function useAuthApi() {
   }
 
   return {
+    createGuestSession,
     login,
     register,
     verifyEmail,

@@ -47,7 +47,8 @@
     "unfilled": "Not Provided",
     "processing": "Processing",
     "success": "Success",
-    "fail": "Failed"
+    "fail": "Failed",
+    "actionFailed": "Action failed"
   },
   "header": {
     "searchPlaceholder": "Search products, games, services...",
@@ -810,6 +811,9 @@
     "statusExpired": "Expired",
     "statusCanceled": "Cancelled",
     "statusUnknown": "Processing"
+  },
+  "auth": {
+    "login": "Sign In"
   },
   "login": {
     "tabLogin": "Log In",

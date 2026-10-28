@@ -29,9 +29,12 @@ export function useOrderDetailPage() {
 
   const orderId = computed(() => route.params.id as string)
 
+  const authStore = useAuthStore()
+  const isLoggedIn = computed(() => authStore.isLoggedIn)
+
   const orderDetail = ref<OrderDetailReply | null>(null)
   const loading = ref(true)
-  const selectedPayment = ref('BALANCE')
+  const selectedPayment = ref(authStore.isLoggedIn ? 'BALANCE' : '')
   const showPayPasswordModal = ref(false)
   const isPasswordSet = ref(true)
   const isCheckingPasswordStatus = ref(false)
@@ -50,6 +53,10 @@ export function useOrderDetailPage() {
   })
 
   async function checkPasswordSetStatus() {
+    if (!authStore.isLoggedIn) {
+      isPasswordSet.value = false
+      return
+    }
     isCheckingPasswordStatus.value = true
     try {
       const p = await authApi.getProfile()
@@ -77,10 +84,15 @@ export function useOrderDetailPage() {
     requiresPaymentPassword: true,
   }))
 
-  const paymentMethods = computed<ConsumerPayMethodItem[]>(() => [
-    walletMethod.value,
-    ...thirdPartyMethods.value,
-  ])
+  const paymentMethods = computed<ConsumerPayMethodItem[]>(() => {
+    if (!authStore.isLoggedIn) {
+      return thirdPartyMethods.value
+    }
+    return [
+      walletMethod.value,
+      ...thirdPartyMethods.value,
+    ]
+  })
 
   const methodNameMap: Record<string, string> = {
     alipay: 'Alipay', alipay_hk: 'Alipay HK', wechat: 'WeChat Pay', wechat_pay: 'WeChat Pay',
@@ -98,6 +110,7 @@ export function useOrderDetailPage() {
   }
 
   async function fetchBalance() {
+    if (!authStore.isLoggedIn) return
     try {
       const balRes: any = await balanceApi.getBalance()
       if (balRes?.currentWallet) {
@@ -110,7 +123,7 @@ export function useOrderDetailPage() {
     } catch {}
   }
 
-  const isBalanceSelected = computed(() => selectedPayment.value.toUpperCase() === 'BALANCE')
+  const isBalanceSelected = computed(() => authStore.isLoggedIn && selectedPayment.value.toUpperCase() === 'BALANCE')
   const isBalanceInsufficient = computed(() => {
     if (!isBalanceSelected.value) return false
     const due = Number(orderDetail.value?.payAmount || orderDetail.value?.brief?.totalAmount || 0)
@@ -489,8 +502,8 @@ export function useOrderDetailPage() {
     }
   }
 
-  /** 二次验证取当前明细的卡密明文（X6），交给 CardSecretPanel 展示 60 秒。 */
-  function revealCurrentCards(password: string) {
+  /** 二次验证取当前明细的卡密明文（X6，游客免密授权），交给 CardSecretPanel 展示 60 秒。 */
+  function revealCurrentCards(password = '') {
     const oId = orderDetail.value?.brief?.orderId || orderId.value
     const itemId = activeSecretItem.value?.itemId || ''
     return orderApi.revealCardSecret(oId, itemId, password).then((res) => {
@@ -559,14 +572,14 @@ export function useOrderDetailPage() {
     try {
       const result = await orderApi.listPayMethods(code)
       thirdPartyMethods.value = (result.items || []).filter(m => m.methodCode.toUpperCase() !== 'BALANCE')
-      if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.methodCode === selectedPayment.value)) {
+      if (!authStore.isLoggedIn) {
+        selectedPayment.value = thirdPartyMethods.value[0]?.methodCode || ''
+      } else if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.methodCode === selectedPayment.value)) {
         selectedPayment.value = thirdPartyMethods.value[0]?.methodCode || 'BALANCE'
       }
     } catch {
       thirdPartyMethods.value = []
-      if (selectedPayment.value !== 'BALANCE') {
-        selectedPayment.value = 'BALANCE'
-      }
+      selectedPayment.value = authStore.isLoggedIn ? 'BALANCE' : ''
     }
   }
 
@@ -582,16 +595,16 @@ export function useOrderDetailPage() {
   async function fetchPaymentMethods() {
     if (!isWaitPay.value || !orderDetail.value) return
     await Promise.all([
-      fetchBalance(),
+      authStore.isLoggedIn ? fetchBalance() : Promise.resolve(),
       fetchCheckoutCountries(),
     ])
     await fetchThirdPartyMethods(selectedCountry.value?.code)
     const previous = (orderDetail.value.paymentMethod || '').toUpperCase()
-    if (previous === 'BALANCE' || !previous) {
+    if (authStore.isLoggedIn && (previous === 'BALANCE' || !previous)) {
       selectedPayment.value = 'BALANCE'
     } else {
       selectedPayment.value = paymentMethods.value.find(m => m.methodCode.toUpperCase() === previous)?.methodCode
-        || 'BALANCE'
+        || paymentMethods.value[0]?.methodCode || ''
     }
   }
 
@@ -781,6 +794,7 @@ export function useOrderDetailPage() {
     afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, revealCurrentCards,
     copyText, handleCancelOrder, handlePayNow, confirmPasswordPay, handleBuyAgain, handleContactCS,
     handleApplyAfterSale, openAfterSaleDetail,
+    isLoggedIn,
   })
 }
 

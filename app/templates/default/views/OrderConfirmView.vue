@@ -2,6 +2,17 @@
   <div>
     <PageHeader :title="$t('orderConfirm.title')" back="/products" />
 
+    <!-- Guest checkout notice -->
+    <div v-if="!isLoggedIn" class="card mb-4 flex flex-wrap items-center justify-between gap-3 border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-n72">
+      <div class="flex items-center gap-2.5">
+        <UIcon name="i-lucide-user" class="size-4 shrink-0 text-amber-500" />
+        <span class="font-bold text-fg">{{ $t('orderConfirm.guestEmailNotice') }}</span>
+      </div>
+      <button type="button" class="btn btn--tonal btn--sm shrink-0" @click="openLogin">
+        {{ $t('header.loginShort') }}
+      </button>
+    </div>
+
     <!-- Loading skeleton -->
     <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_380px]">
       <div class="flex flex-col gap-4">
@@ -130,21 +141,24 @@
               />
             </div>
 
-            <!-- Notify email: optional -->
+            <!-- Notify email -->
             <div>
-              <label class="label flex items-center gap-1.5">
+              <label class="label flex items-center gap-1.5" for="notify-email-input">
                 {{ $t('orderConfirm.notifyEmailTitle') }}
-                <span class="badge badge--neutral">{{ $t('common.optional') }}</span>
+                <span v-if="!isLoggedIn" class="badge badge--primary">{{ $t('common.required') }}</span>
+                <span v-else class="badge badge--neutral">{{ $t('common.optional') }}</span>
               </label>
               <input
+                id="notify-email-input"
                 v-model="notifyEmail"
                 type="email"
                 autocomplete="email"
-                :placeholder="$t('orderConfirm.notifyEmailPlaceholder')"
+                :required="!isLoggedIn"
+                :placeholder="!isLoggedIn ? $t('orderConfirm.phEmail') : $t('orderConfirm.notifyEmailPlaceholder')"
                 class="field"
               />
-              <p class="mt-1.5 text-xs font-semibold text-n56">
-                {{ $t('orderConfirm.notifyEmailDesc') }}
+              <p class="mt-1.5 text-xs font-semibold" :class="!isLoggedIn ? 'text-amber-500/90' : 'text-n56'">
+                {{ !isLoggedIn ? $t('orderConfirm.guestEmailNotice') : $t('orderConfirm.notifyEmailDesc') }}
               </p>
             </div>
           </div>
@@ -159,8 +173,8 @@
         <div class="card p-5">
           <h2 class="h-card mb-4 text-fg">{{ $t('orderConfirm.payMethodTitle') }}</h2>
 
-          <!-- 1. 钱包支付（固定为当前商城地区与币种） -->
-          <div class="mb-5">
+          <!-- 1. 钱包支付（固定为当前商城地区与币种，会员专属） -->
+          <div v-if="isLoggedIn" class="mb-5">
             <button
               type="button"
               class="flex w-full items-center gap-3 rounded-xl p-3.5 text-left ring-1 ring-inset transition-colors duration-150"
@@ -193,7 +207,7 @@
           </div>
 
           <!-- 2. 其他支付方式（支持随意切换国家/地区） -->
-          <div class="border-t border-n8 pt-4">
+          <div :class="isLoggedIn ? 'border-t border-n8 pt-4' : ''">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <label class="text-xs font-bold uppercase tracking-wider text-n56">{{ $t('orderConfirm.otherPayMethods') }}</label>
               <div class="relative w-48 sm:w-56">
@@ -241,8 +255,9 @@
           </div>
         </div>
 
-        <!-- 4. Coupon -->
+        <!-- 4. Coupon（会员专属） -->
         <button
+          v-if="isLoggedIn"
           type="button"
           class="card card--hover flex w-full items-center gap-3 p-4 text-left transition-colors"
           @click="showCouponModal = true"
@@ -434,6 +449,7 @@ const {
   fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
   onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
   loadData, handleConfirmPay,
+  isLoggedIn, isGuest, openLogin,
 } = toRefs(props.vm)
 
 const storeContext = useStoreContext()

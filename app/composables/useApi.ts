@@ -95,6 +95,11 @@ export function useApi() {
 
     if (authStore.token) {
       headers['Authorization'] = `Bearer ${authStore.token}`
+    } else {
+      const guestToken = authStore.getGuestToken?.(storeSlug)
+      if (guestToken) {
+        headers['Authorization'] = `Bearer ${guestToken}`
+      }
     }
 
     // 浏览器永远不能指定商城解析 Host。只有生产 SSR 直连可信反向代理时才转发原始 Host；
@@ -118,9 +123,13 @@ export function useApi() {
     } catch (err: any) {
       const parsed = parseBackendError(err)
 
-      // 捕获 401 状态码：清除登录状态
+      // 捕获 401 状态码：清除登录状态或游客凭证
       if (parsed.status === 401) {
-        authStore.logout()
+        if (authStore.token) {
+          authStore.logout()
+        } else {
+          authStore.clearGuestSession?.(storeSlug)
+        }
       }
 
       // 抛出的 message 已本地化；reason / status / metadata / 后端原始 message
