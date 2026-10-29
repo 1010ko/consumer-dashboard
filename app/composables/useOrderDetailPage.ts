@@ -444,6 +444,9 @@ export function useOrderDetailPage() {
   async function fetchOrderDetail() {
     loading.value = true
     try {
+      if (!authStore.isLoggedIn) {
+        await authStore.ensureGuestToken(storeContext.currentSlug)
+      }
       orderDetail.value = await orderApi.getOrderDetail(orderId.value)
       await fetchPaymentMethods()
     } catch (err: any) {

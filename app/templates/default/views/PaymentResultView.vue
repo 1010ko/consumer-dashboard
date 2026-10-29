@@ -82,12 +82,11 @@
       <div class="mt-6 flex flex-col gap-2">
         <template v-if="resultStatus === 'fail'">
           <button type="button" class="btn btn--filled btn--lg w-full" @click="handleRetryPay">{{ $t('paymentResult.retryPay') }}</button>
-          <NuxtLink v-if="isLoggedIn" :to="storeContext.path('/orders')" class="btn btn--tonal btn--lg w-full no-underline">{{ $t('paymentResult.gotoOrders') }}</NuxtLink>
-          <NuxtLink v-else :to="storeContext.path('/')" class="btn btn--tonal btn--lg w-full no-underline">{{ $t('paymentResult.backHome') }}</NuxtLink>
+          <NuxtLink :to="storeContext.path('/orders')" class="btn btn--tonal btn--lg w-full no-underline">{{ $t('paymentResult.gotoOrders') }}</NuxtLink>
         </template>
         <template v-else>
           <NuxtLink
-            :to="storeContext.path(orderNo ? `/order-detail/${encodeURIComponent(orderNo)}` : (isLoggedIn ? '/orders' : '/'))"
+            :to="storeContext.path(orderNo ? `/order-detail/${encodeURIComponent(orderNo)}` : '/orders')"
             class="btn btn--filled btn--lg w-full no-underline"
           >
             {{ $t('paymentResult.viewOrder') }}

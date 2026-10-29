@@ -9,6 +9,9 @@ export function useOrdersPage() {
   const route = useRoute()
   const toast = useToast()
   const storeContext = useStoreContext()
+  const authStore = useAuthStore()
+
+  const isLoggedIn = computed(() => authStore.isLoggedIn)
 
   const activeTab = ref((route.query.tab as string) || (route.query.status as string) || 'all')
   const searchQuery = ref('')
@@ -167,6 +170,9 @@ export function useOrdersPage() {
   async function fetchOrders() {
     loading.value = true
     try {
+      if (!authStore.isLoggedIn) {
+        await authStore.ensureGuestToken(storeContext.currentSlug)
+      }
       const res = await orderApi.listOrders({ page: 1, pageSize: 50 })
       if (res.items) {
         // Amounts are kept in minor units (cents) and formatted via formatMoney.
@@ -224,6 +230,7 @@ export function useOrdersPage() {
     activeTab, searchQuery, sortAsc, orders, frequentProducts, loading, showRebuyModal, activeOrderForRebuy,
     tabs, filteredOrders, switchTab, getTabCount, getStatusBadgeClass, getStatusText,
     goDetail, goAfterSale, goCustomerService, cancelOrder, openRebuyModal, confirmRebuy, isValidityUrgent,
+    isLoggedIn,
   })
 }
 

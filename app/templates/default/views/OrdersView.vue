@@ -3,7 +3,7 @@
     <PageHeader
       :title="$t('orders.title')"
       :subtitle="$t('orders.totalCount', { count: orders.length })"
-      back="/profile"
+      :back="isLoggedIn ? '/profile' : '/'"
     />
 
     <!-- Toolbar -->

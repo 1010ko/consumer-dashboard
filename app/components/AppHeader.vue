@@ -88,6 +88,13 @@
         </template>
 
         <template v-else>
+          <NuxtLink
+            :to="storeContext.path('/orders')"
+            class="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-fg/80 no-underline transition-colors hover:bg-n8 hover:text-fg tab:inline-flex"
+          >
+            <UIcon name="i-lucide-receipt-text" class="size-4 text-n56" />
+            <span>{{ $t('header.myOrders') }}</span>
+          </NuxtLink>
           <button type="button" class="btn btn--tonal btn--md" @click="openLogin()">{{ $t('header.loginShort') }}</button>
           <button type="button" class="btn btn--filled btn--md" @click="openRegister()">{{ $t('header.register') }}</button>
         </template>

@@ -4,6 +4,7 @@ import test from 'node:test'
 
 test('guest transaction pages do not block access with member auth middleware', () => {
   const guestAllowedPages = [
+    'app/pages/orders.vue',
     'app/pages/order-confirm.vue',
     'app/pages/order-detail/[id].vue',
     'app/pages/payment-processing.vue',
@@ -22,7 +23,6 @@ test('guest transaction pages do not block access with member auth middleware', 
 
 test('member-only pages preserve auth middleware', () => {
   const memberOnlyPages = [
-    'app/pages/orders.vue',
     'app/pages/profile.vue',
     'app/pages/balance.vue',
     'app/pages/coupons.vue',
@@ -62,3 +62,16 @@ test('useOrderConfirmPage ensures guest session token, validates guest notifyEma
   assert.match(content, /notifyEmailRequired/)
   assert.match(content, /authStore\.isLoggedIn/)
 })
+
+test('useOrdersPage ensures guest session token when loading orders as guest', () => {
+  const content = readFileSync(new URL('../app/composables/useOrdersPage.ts', import.meta.url), 'utf8')
+  assert.match(content, /ensureGuestToken/)
+  assert.match(content, /authStore\.isLoggedIn/)
+})
+
+test('usePaymentProcessingPage does not check profile password status for guests', () => {
+  const content = readFileSync(new URL('../app/composables/usePaymentProcessingPage.ts', import.meta.url), 'utf8')
+  assert.match(content, /authStore\.isLoggedIn/)
+  assert.match(content, /!authStore\.isLoggedIn\s*\|\|\s*!isPasswordRequired\.value/)
+})
+

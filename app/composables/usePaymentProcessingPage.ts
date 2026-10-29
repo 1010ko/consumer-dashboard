@@ -11,6 +11,7 @@ export function usePaymentProcessingPage() {
   const router = useRouter()
   const orderApi = useOrderApi()
   const authApi = useAuthApi()
+  const authStore = useAuthStore()
   const toast = useToast()
   const storeContext = useStoreContext()
   const storeName = computed(() => storeContext.storeName.value)
@@ -50,6 +51,10 @@ export function usePaymentProcessingPage() {
   })
 
   async function checkPasswordSetStatus() {
+    if (!authStore.isLoggedIn || !isPasswordRequired.value) {
+      isPasswordSet.value = false
+      return
+    }
     isCheckingPasswordStatus.value = true
     try {
       const p = await authApi.getProfile()
@@ -105,6 +110,9 @@ export function usePaymentProcessingPage() {
   async function fetchOrderDetail() {
     if (!orderNo.value) return
     try {
+      if (!authStore.isLoggedIn) {
+        await authStore.ensureGuestToken(storeContext.currentSlug)
+      }
       orderDetail.value = await orderApi.getOrderDetail(orderNo.value)
     } catch {}
   }
@@ -287,11 +295,13 @@ export function usePaymentProcessingPage() {
   }
 
   onMounted(async () => {
-    await Promise.allSettled([fetchOrderDetail(), checkPasswordSetStatus()])
-    if (isDisposed) return
-    if (isPasswordRequired.value) {
+    if (isPasswordRequired.value && authStore.isLoggedIn) {
+      await Promise.allSettled([fetchOrderDetail(), checkPasswordSetStatus()])
+      if (isDisposed) return
       openPasswordModal()
     } else {
+      await fetchOrderDetail()
+      if (isDisposed) return
       clearPollTimer()
       pollTimer = setInterval(checkStatusManual, 3000)
     }
