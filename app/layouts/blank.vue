@@ -3,6 +3,7 @@
     <slot />
     <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
     <AuthModal />
+    <PolicyModal />
   </div>
 </template>
 

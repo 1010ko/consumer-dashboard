@@ -12,8 +12,9 @@ export default defineNuxtRouteMiddleware((to) => {
   }
 
   if (!authStore.token) {
+    const authTab = (to.meta.authTab as string) || 'login'
     return navigateTo(
-      { path: storeContext.path('/'), query: { auth: 'login', redirect: to.fullPath } },
+      { path: storeContext.path('/'), query: { auth: authTab, redirect: to.fullPath } },
       { replace: true },
     )
   }

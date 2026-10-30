@@ -39,10 +39,14 @@ test('member-only pages preserve auth middleware', () => {
   }
 })
 
-test('useAuthApi implements createGuestSession for POST /v1/consumer/auth/guest', () => {
+test('useAuthApi implements createGuestSession for POST /v1/consumer/auth/guest with fingerprint and sourceChannel', () => {
   const content = readFileSync(new URL('../app/composables/useAuthApi.ts', import.meta.url), 'utf8')
   assert.match(content, /createGuestSession/)
   assert.match(content, /\/v1\/consumer\/auth\/guest/)
+  assert.match(content, /deviceFingerprint/)
+  assert.match(content, /sourceChannel/)
+  assert.match(content, /landingPath/)
+  assert.match(content, /GuestSourceChannel/)
 })
 
 test('useOrderApi revealCardSecret supports optional password for guest token authorization', () => {

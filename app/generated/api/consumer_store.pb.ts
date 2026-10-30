@@ -69,6 +69,8 @@ export interface StoreContext {
   /** 默认国家 = 商城所属地区（ISO 3166）：消费者未自选国家时首次进入使用；该地区被平台停用时为平台默认国家。 */
   defaultCountry: string;
   customerServiceHours: string;
+  /** 账号与游客凭证按商户隔离，同商户商城共享身份 */
+  merchantId: string;
 }
 
 export interface StoreContext_SocialLinksEntry {
@@ -276,6 +278,13 @@ export interface RecordStoreAdTouchReply {
   utmTerm: string;
 }
 
+export interface StorePoliciesReply {
+  /** 服务协议访问地址，未配置或解析失败时为空。 */
+  termsUrl: string;
+  /** 隐私政策访问地址，未配置或解析失败时为空。 */
+  privacyUrl: string;
+}
+
 export interface ConsumerStoreBFF {
   GetStoreContext(request: StoreContextRequest): Promise<StoreContext>;
   GetStoreContextBySlug(request: StoreSlugRequest): Promise<StoreContext>;
@@ -321,7 +330,7 @@ export interface ConsumerStoreBFF {
   ListStoreOrderCoupons(request: StoreCheckoutRequest): Promise<ListOrderCouponsReply>;
   /**
    * 提交商城订单：服务端重读商城 SKU 零售价与授权采购价并随单快照；client_token 防重复提交。
-   * 接受会员或游客 Token；游客须填有效 notify_email，订单永久属于该游客凭证，不归入注册账号。
+   * 接受会员或游客 Token；游客须填有效 notify_email，订单绑定用户 ID，游客注册后继续归属同一账号。
    */
   CreateStoreOrder(request: StoreCreateOrderRequest): Promise<CreateOrderReply>;
   /**
@@ -330,4 +339,10 @@ export interface ConsumerStoreBFF {
    * 同一商户下公司名称重复返回 409 BUSINESS_DUPLICATE；字段非法返回 400 BUSINESS_INVALID_ARGUMENT（metadata.field）。
    */
   SubmitBusinessApplication(request: SubmitBusinessApplicationRequest): Promise<SubmitBusinessApplicationReply>;
+  /**
+   * 获取商城服务协议与隐私政策。
+   * 供登录、注册页免登录展示，仅返回当前商城配置的文档。
+   * 未配置或文件地址解析失败时，对应 url 为空。
+   */
+  GetStorePolicies(request: StoreSlugRequest): Promise<StorePoliciesReply>;
 }

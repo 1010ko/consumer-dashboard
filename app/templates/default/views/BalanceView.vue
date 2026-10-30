@@ -97,10 +97,10 @@
                 class="font-extrabold tabular-nums tracking-tight"
                 :class="isIncome(tx) ? 'text-green' : 'text-fg'"
               >
-                {{ isIncome(tx) ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || 'USD') }}
+                {{ isIncome(tx) ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || currency) }}
               </div>
               <div class="text-xs text-n56 tabular-nums">
-                {{ $t('balance.balanceAfter') }} {{ formatMoney(tx.balanceAfter, 'USD') }}
+                {{ $t('balance.balanceAfter') }} {{ formatMoney(tx.balanceAfter, tx.currency || currency) }}
               </div>
             </div>
           </div>
@@ -133,7 +133,7 @@
           </span>
           <div class="text-base font-extrabold tracking-tight text-fg">{{ $t('balance.rechargeSuccess') }}</div>
           <div class="mt-1 text-2xl font-extrabold tabular-nums tracking-tighter text-green">
-            +{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}
+            +{{ formatMoney(rechargeResult.creditedAmount, currency) }}
           </div>
 
           <div class="surface mt-5 flex w-full flex-col gap-2 p-4 text-left text-sm">
@@ -151,8 +151,8 @@
             </div>
             <div class="divider" />
             <div class="flex justify-between gap-4">
-              <span class="text-n56">{{ $t('balance.creditedUsd') }}</span>
-              <span class="font-extrabold tabular-nums text-fg">{{ formatMoney(rechargeResult.creditedAmount, 'USD') }}</span>
+              <span class="text-n56">{{ $t('balance.creditedAmount') }}</span>
+              <span class="font-extrabold tabular-nums text-fg">{{ formatMoney(rechargeResult.creditedAmount, currency) }}</span>
             </div>
           </div>
         </div>
@@ -184,25 +184,25 @@
                   : 'bg-n4 text-fg ring-n8 hover:bg-n8'"
                 @click="selectPresetAmount(amt)"
               >
-                {{ formatMoney(amt, 'USD') }}
+                {{ formatMoney(amt, currency) }}
               </button>
             </div>
-            <div class="relative mt-2">
-              <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-n56">$</span>
+            <div class="field mt-2 flex items-center gap-2 focus-within:bg-n12 focus-within:ring-n20">
+              <span class="pointer-events-none shrink-0 select-none text-sm font-bold text-n56">{{ currencySymbol }}</span>
               <input
                 v-model="customAmountInput"
                 type="number"
                 inputmode="decimal"
                 min="1"
-                step="1"
-                class="field pl-8 tabular-nums"
+                step="any"
+                class="min-w-0 flex-1 border-none bg-transparent p-0 text-sm font-medium tabular-nums text-fg outline-none ring-0 placeholder:text-n56 focus:outline-none focus:ring-0"
                 :placeholder="$t('balance.customAmountPlaceholder')"
                 :aria-label="$t('balance.customAmountPlaceholder')"
                 @input="handleCustomInput"
               />
             </div>
             <div class="mt-1.5 text-xs font-semibold text-n56">
-              {{ $t('balance.minAmountTip', { amount: formatMoney(minAmount, 'USD') }) }}
+              {{ $t('balance.minAmountTip', { amount: formatMoney(minAmount, currency) }) }}
             </div>
           </div>
 
@@ -260,17 +260,17 @@
           <!-- Summary -->
           <div class="surface flex flex-col gap-2 p-4 text-sm">
             <div class="flex justify-between gap-4">
-              <span class="text-n56">{{ $t('balance.creditedUsd') }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(finalUsdMinor, 'USD') }}</span>
+              <span class="text-n56">{{ $t('balance.creditedAmount') }}</span>
+              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(finalAmountMinor, currency) }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
               <span class="font-extrabold tabular-nums text-fg">{{ estimatedPayAmount }}</span>
             </div>
-            <div v-if="payCurrency !== 'USD'" class="flex justify-between gap-4">
+            <div v-if="payCurrency !== currency" class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.fxRate') }}</span>
               <span class="font-semibold tabular-nums text-fg">
-                {{ fxRate ? `1 USD ≈ ${fxRate.toFixed(4)} ${payCurrency}` : '—' }}
+                {{ fxRate ? `1 ${currency} ≈ ${fxRate.toFixed(4)} ${payCurrency}` : '—' }}
               </span>
             </div>
           </div>
@@ -310,7 +310,7 @@ const props = defineProps<{ vm: BalancePageVM }>()
 const {
   loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
   payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
-  selectedAmount, customAmountInput, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
+  selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
   showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
   txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
 } = toRefs(props.vm)

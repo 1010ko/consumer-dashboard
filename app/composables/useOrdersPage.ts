@@ -10,6 +10,7 @@ export function useOrdersPage() {
   const toast = useToast()
   const storeContext = useStoreContext()
   const authStore = useAuthStore()
+  const authModal = useAuthModal()
 
   const isLoggedIn = computed(() => authStore.isLoggedIn)
 
@@ -128,8 +129,20 @@ export function useOrdersPage() {
     navigateTo(storeContext.path(`/order-detail/${order.orderId || order.orderNo}`))
   }
 
+  function isOrderPaid(status?: string | null): boolean {
+    if (!status) return false
+    const s = status.toLowerCase()
+    return !['pending_payment', 'wait_pay', 'cancelled'].includes(s)
+  }
+
   function goAfterSale(order: any) {
-    navigateTo({ path: storeContext.path('/after-sale'), query: { afterSaleOrderId: order.orderId } })
+    const oId = order.orderId || order.orderNo
+    const target = storeContext.path(`/after-sale?afterSaleOrderId=${oId}`)
+    if (!authStore.isLoggedIn) {
+      authModal.openRegister({ redirect: target })
+      return
+    }
+    navigateTo({ path: storeContext.path('/after-sale'), query: { afterSaleOrderId: oId } })
   }
 
   function goCustomerService() {
@@ -171,7 +184,7 @@ export function useOrdersPage() {
     loading.value = true
     try {
       if (!authStore.isLoggedIn) {
-        await authStore.ensureGuestToken(storeContext.currentSlug)
+        await authStore.ensureGuestToken(storeContext.currentSlug.value)
       }
       const res = await orderApi.listOrders({ page: 1, pageSize: 50 })
       if (res.items) {
@@ -230,7 +243,7 @@ export function useOrdersPage() {
     activeTab, searchQuery, sortAsc, orders, frequentProducts, loading, showRebuyModal, activeOrderForRebuy,
     tabs, filteredOrders, switchTab, getTabCount, getStatusBadgeClass, getStatusText,
     goDetail, goAfterSale, goCustomerService, cancelOrder, openRebuyModal, confirmRebuy, isValidityUrgent,
-    isLoggedIn,
+    isLoggedIn, isOrderPaid,
   })
 }
 

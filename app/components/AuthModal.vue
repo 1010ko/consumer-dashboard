@@ -163,9 +163,17 @@
           <input v-model="regForm.agreementAccepted" type="checkbox" class="mt-0.5 size-4 shrink-0 rounded accent-accent" />
           <span>
             {{ $t('login.agreeTermsPrefix') }}
-            <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="font-bold text-fg no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.userAgreement') }}</NuxtLink>
+            <button
+              type="button"
+              class="font-bold text-fg underline-offset-2 transition-colors duration-150 hover:text-accent hover:underline"
+              @click="openPolicyModal('terms')"
+            >{{ $t('login.userAgreement') }}</button>
             {{ $t('login.and') }}
-            <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="font-bold text-fg no-underline transition-colors duration-150 hover:text-accent" @click="close">{{ $t('login.privacyPolicy') }}</NuxtLink>
+            <button
+              type="button"
+              class="font-bold text-fg underline-offset-2 transition-colors duration-150 hover:text-accent hover:underline"
+              @click="openPolicyModal('privacy')"
+            >{{ $t('login.privacyPolicy') }}</button>
           </span>
         </label>
 
@@ -261,9 +269,17 @@
 
       <!-- Legal -->
       <p v-if="activeTab !== 'register'" class="mt-3 text-center text-[11px] font-semibold text-n56 sm:mt-5 sm:text-xs">
-        <NuxtLink :to="storeContext.path('/customer-service?doc=terms')" class="no-underline transition-colors duration-150 hover:text-fg" @click="close">{{ $t('footer.termsOfUse') }}</NuxtLink>
+        <button
+          type="button"
+          class="transition-colors duration-150 hover:text-fg hover:underline"
+          @click="openPolicyModal('terms')"
+        >{{ $t('footer.termsOfUse') }}</button>
         <span class="mx-2 text-n32">·</span>
-        <NuxtLink :to="storeContext.path('/customer-service?doc=privacy')" class="no-underline transition-colors duration-150 hover:text-fg" @click="close">{{ $t('footer.privacyPolicy') }}</NuxtLink>
+        <button
+          type="button"
+          class="transition-colors duration-150 hover:text-fg hover:underline"
+          @click="openPolicyModal('privacy')"
+        >{{ $t('footer.privacyPolicy') }}</button>
       </p>
     </template>
   </UModal>
@@ -280,6 +296,15 @@ const router = useRouter()
 const route = useRoute()
 const storeContext = useStoreContext()
 const { open, tab: activeTab, redirect, verifyReturn, enterpriseRegistration, close } = useAuthModal()
+const { policies, fetchPolicies } = useStorePolicies()
+const { openPolicyModal } = usePolicyModal()
+
+// 打开弹窗时拉取商城的协议文档地址（若已缓存则不重复拉取）
+watch(open, (isOpen) => {
+  if (isOpen) {
+    fetchPolicies()
+  }
+}, { immediate: true })
 
 // 邮箱验证后回原页面：只在注册时记下（切到注册视图 / 提交注册），登录成功清掉（见 utils/verify-return）
 watch([open, activeTab], ([isOpen, tab]) => {

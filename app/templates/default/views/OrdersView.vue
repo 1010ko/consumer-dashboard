@@ -140,9 +140,9 @@
             </button>
           </template>
 
-          <template v-else-if="order.actions?.includes('after_sale')">
+          <template v-else-if="order.status === 'dispute'">
             <button class="btn btn--tonal btn--sm" @click.stop="goAfterSale(order)">
-              {{ $t('orders.btnApplyAfterSale') }}
+              {{ $t('orders.btnViewAfterSale') }}
             </button>
           </template>
 
@@ -155,9 +155,9 @@
             </button>
           </template>
 
-          <template v-else-if="order.status === 'dispute'">
+          <template v-else-if="isOrderPaid(order.status) || order.actions?.includes('after_sale')">
             <button class="btn btn--tonal btn--sm" @click.stop="goAfterSale(order)">
-              {{ $t('orders.btnViewAfterSale') }}
+              {{ $t('orders.btnApplyAfterSale') }}
             </button>
           </template>
 
@@ -248,6 +248,7 @@ const {
   activeTab, searchQuery, sortAsc, orders, frequentProducts, loading, showRebuyModal, activeOrderForRebuy,
   tabs, filteredOrders, switchTab, getTabCount, getStatusBadgeClass, getStatusText,
   goDetail, goAfterSale, goCustomerService, cancelOrder, openRebuyModal, confirmRebuy, isValidityUrgent,
+  isLoggedIn, isOrderPaid,
 } = toRefs(props.vm)
 
 const storeContext = useStoreContext()

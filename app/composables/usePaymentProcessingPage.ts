@@ -111,7 +111,7 @@ export function usePaymentProcessingPage() {
     if (!orderNo.value) return
     try {
       if (!authStore.isLoggedIn) {
-        await authStore.ensureGuestToken(storeContext.currentSlug)
+        await authStore.ensureGuestToken(storeContext.currentSlug.value)
       }
       orderDetail.value = await orderApi.getOrderDetail(orderNo.value)
     } catch {}

@@ -4,6 +4,7 @@ import type {
   ConsumerWalletTransactionItem,
 } from '~/generated/api/consumer_bff.pb'
 import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/utils/recharge-result'
+import { formatMoney, getCurrencySymbol, toMajor, toMinor } from '~/utils/money'
 
 /** 余额：余额与冻结、充值（选额/选国家/选方式/轮询支付结果）、流水筛选。 */
 export function useBalancePage() {
@@ -52,8 +53,20 @@ export function useBalancePage() {
   // 是否验支付密码与是否扣余额是两件事，不能用 requiresPaymentPassword 代替方式类型。
   const currentPaymentMethods = computed(() => payMethods.value.filter(m => m.methodCode !== 'BALANCE'))
   const selectedMethod = computed(() => currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value))
-  const payCurrency = computed(() => selectedMethod.value?.payCurrency || selectedRegion.value.currency || 'USD')
-  const fxRate = computed(() => (payCurrency.value === 'USD' ? 1 : fxRates.value[payCurrency.value] ?? 0))
+  const payCurrency = computed(() => selectedMethod.value?.payCurrency || selectedRegion.value.currency || currency.value || 'USD')
+
+  // 汇率计算：从当前钱包币种 (currency.value) 折算到扣款支付币种 (payCurrency.value)
+  const fxRate = computed(() => {
+    const from = currency.value
+    const to = payCurrency.value
+    if (!from || !to || from === to) return 1
+
+    const rateFrom = from === 'USD' ? 1 : (fxRates.value[from] ?? 0)
+    const rateTo = to === 'USD' ? 1 : (fxRates.value[to] ?? 0)
+
+    if (rateFrom <= 0 || rateTo <= 0) return 0
+    return rateTo / rateFrom
+  })
 
   const payMethodNames: Record<string, string> = {
     alipay: 'Alipay',
@@ -78,27 +91,32 @@ export function useBalancePage() {
     return payMethodNames[code.toLowerCase()] ?? code.replace(/_/g, ' ').toUpperCase()
   }
 
-  // Amount (USD minor units)
+  // Amount (当前钱包币种最小单位)
   const selectedAmount = ref(0)
   const customAmountInput = ref('')
 
-  const finalUsdMinor = computed(() => {
+  const currencySymbol = computed(() => getCurrencySymbol(currency.value))
+
+  const finalAmountMinor = computed(() => {
     if (customAmountInput.value) {
       const val = parseFloat(customAmountInput.value)
-      return isNaN(val) || val <= 0 ? 0 : Math.round(val * 100)
+      return isNaN(val) || val <= 0 ? 0 : toMinor(val, currency.value)
     }
     return selectedAmount.value
   })
 
+  // 兼容别名
+  const finalUsdMinor = computed(() => finalAmountMinor.value)
+
   const estimatedPayAmount = computed(() => {
-    if (payCurrency.value === 'USD') return formatMoney(finalUsdMinor.value, 'USD')
-    if (!fxRate.value) return '—'
-    const major = toMajor(finalUsdMinor.value, 'USD') * fxRate.value
-    try {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: payCurrency.value, currencyDisplay: 'narrowSymbol' }).format(major)
-    } catch {
-      return `${payCurrency.value} ${major.toFixed(2)}`
+    if (payCurrency.value === currency.value) {
+      return formatMoney(finalAmountMinor.value, currency.value)
     }
+    if (!fxRate.value) return '—'
+    const majorFrom = toMajor(finalAmountMinor.value, currency.value)
+    const majorTo = majorFrom * fxRate.value
+    const minorTo = toMinor(majorTo, payCurrency.value)
+    return formatMoney(minorTo, payCurrency.value)
   })
 
   function selectPresetAmount(amt: number) {
@@ -230,8 +248,8 @@ export function useBalancePage() {
   }
 
   async function submitRecharge() {
-    if (finalUsdMinor.value <= 0 || finalUsdMinor.value < minAmount.value) {
-      toast.add({ title: t('balance.inputValidAmountToast'), description: t('balance.minAmountTip', { amount: formatMoney(minAmount.value, 'USD') }), color: 'warning', icon: 'i-lucide-triangle-alert' })
+    if (finalAmountMinor.value <= 0 || finalAmountMinor.value < minAmount.value) {
+      toast.add({ title: t('balance.inputValidAmountToast'), description: t('balance.minAmountTip', { amount: formatMoney(minAmount.value, currency.value) }), color: 'warning', icon: 'i-lucide-triangle-alert' })
       return
     }
     if (!selectedPaymentMethod.value) {
@@ -242,7 +260,7 @@ export function useBalancePage() {
     submitting.value = true
     try {
       const res = await balanceApi.createRecharge({
-        amount: String(finalUsdMinor.value),
+        amount: String(finalAmountMinor.value),
         countryCode: selectedCountry.value,
         methodCode: selectedPaymentMethod.value,
         returnUrl: window.location.href,
@@ -250,9 +268,9 @@ export function useBalancePage() {
 
       rechargeResult.orderNo = res.rechargeNo
       rechargeResult.paymentNo = res.paymentNo
-      rechargeResult.payAmount = res.payAmount || String(finalUsdMinor.value)
+      rechargeResult.payAmount = res.payAmount || String(finalAmountMinor.value)
       rechargeResult.payCurrency = res.payCurrency || payCurrency.value
-      rechargeResult.creditedAmount = String(finalUsdMinor.value)
+      rechargeResult.creditedAmount = String(finalAmountMinor.value)
       rechargeResult.payMethodName = selectedMethod.value?.name || payMethodLabel(selectedPaymentMethod.value)
 
       // Third-party cashier redirect (Stripe / PayPal / Cashier URL)：回跳后按 paymentNo 取回展示信息
@@ -380,6 +398,7 @@ export function useBalancePage() {
     // Recharge presets & minimum
     try {
       const opts = await balanceApi.getRechargeOptions()
+      if (opts?.currency) currency.value = opts.currency
       if (opts?.presets?.length) presets.value = opts.presets.map(p => Number(p)).filter(n => n > 0)
       if (opts?.minAmount) minAmount.value = Number(opts.minAmount) || minAmount.value
     } catch {}
@@ -432,7 +451,7 @@ export function useBalancePage() {
   return reactive({
     loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
     payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
-    selectedAmount, customAmountInput, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
+    selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
     showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
     txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
   })

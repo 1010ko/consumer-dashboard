@@ -14,6 +14,64 @@
         <div class="skeleton h-4 w-2/3" />
       </div>
 
+      <article v-else-if="fileType === 'image'" class="card p-5 tab:p-8">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+          <h2 class="h-section text-fg">{{ policyDoc?.title || $t('footer.legal') }}</h2>
+        </div>
+        <div class="rounded-xl bg-n4 p-2 text-center">
+          <img :src="storePolicyUrl" class="mx-auto block max-w-full rounded-lg object-contain shadow-sm" />
+        </div>
+      </article>
+
+      <article v-else-if="fileType === 'txt'" class="card p-5 tab:p-8">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+          <h2 class="h-section text-fg">{{ policyDoc?.title || $t('footer.legal') }}</h2>
+        </div>
+        <div v-if="textLoading" class="flex min-h-[160px] items-center justify-center">
+          <UIcon name="i-lucide-loader-circle" class="size-6 animate-spin text-accent" />
+        </div>
+        <pre v-else class="whitespace-pre-wrap font-sans text-sm leading-6 text-n72 break-words">{{ textContent }}</pre>
+      </article>
+
+      <article v-else-if="fileType === 'pdf'" class="card p-5 tab:p-8">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="h-section text-fg">{{ policyDoc?.title || $t('footer.legal') }}</h2>
+          <a
+            v-if="pdfBlobUrl"
+            :href="pdfBlobUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--tonal btn--sm h-8 gap-1.5 text-xs"
+          >
+            <UIcon name="i-lucide-external-link" class="size-3.5" />
+            <span>新窗口查看</span>
+          </a>
+        </div>
+        <div v-if="pdfLoading" class="flex min-h-[300px] flex-col items-center justify-center gap-2">
+          <UIcon name="i-lucide-loader-circle" class="size-7 animate-spin text-accent" />
+          <span class="text-xs text-n56">{{ $t('common.loading') }}</span>
+        </div>
+        <iframe v-else-if="pdfBlobUrl" :src="pdfBlobUrl" class="h-[75vh] w-full rounded-xl border border-n8 bg-white" />
+        <div v-else class="flex min-h-[300px] flex-col items-center justify-center rounded-xl bg-n4 p-6 text-center">
+          <div class="mb-3 flex size-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <UIcon name="i-lucide-file-text" class="size-8" />
+          </div>
+          <h4 class="mb-1 text-sm font-bold text-fg">{{ policyDoc?.title || $t('footer.legal') }}</h4>
+          <p class="mb-5 max-w-sm text-xs leading-5 text-n56">
+            当前协议为 PDF 格式文档，请点击下方按钮在新窗口中打开或下载阅读。
+          </p>
+          <a
+            :href="storePolicyUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--filled btn--sm gap-2"
+          >
+            <UIcon name="i-lucide-download" class="size-4" />
+            <span>打开 / 下载文档</span>
+          </a>
+        </div>
+      </article>
+
       <article v-else-if="policyDoc" class="card p-5 tab:p-8">
         <div class="mb-5 flex flex-wrap items-center gap-3">
           <h2 class="h-section text-fg">{{ policyDoc.title }}</h2>
@@ -74,6 +132,8 @@ import type { CustomerServicePageVM } from '~/composables/useCustomerServicePage
 const props = defineProps<{ vm: CustomerServicePageVM }>()
 const {
   channels, hours, docKey, policyDoc, docLoading,
+  storePolicyUrl, fileType, textContent, textLoading,
+  pdfBlobUrl, pdfLoading, pdfError,
 } = toRefs(props.vm)
 
 const storeContext = useStoreContext()

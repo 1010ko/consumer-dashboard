@@ -7,6 +7,19 @@
 /* eslint-disable */
 import type { Empty } from "../google/protobuf/empty.pb";
 
+export enum GuestSourceChannel {
+  GUEST_SOURCE_CHANNEL_UNSPECIFIED = "GUEST_SOURCE_CHANNEL_UNSPECIFIED",
+  /** GUEST_SOURCE_CHANNEL_AD - 站外广告 */
+  GUEST_SOURCE_CHANNEL_AD = "GUEST_SOURCE_CHANNEL_AD",
+  /** GUEST_SOURCE_CHANNEL_SHARE - 分享 */
+  GUEST_SOURCE_CHANNEL_SHARE = "GUEST_SOURCE_CHANNEL_SHARE",
+  /** GUEST_SOURCE_CHANNEL_DIRECT - 直接访问 */
+  GUEST_SOURCE_CHANNEL_DIRECT = "GUEST_SOURCE_CHANNEL_DIRECT",
+  /** GUEST_SOURCE_CHANNEL_SEARCH - 搜索 */
+  GUEST_SOURCE_CHANNEL_SEARCH = "GUEST_SOURCE_CHANNEL_SEARCH",
+  UNRECOGNIZED = "UNRECOGNIZED",
+}
+
 export interface LoginRequest {
   /** 手机号/邮箱/用户名 */
   account: string;
@@ -2212,12 +2225,22 @@ export interface ConsumerStoreWallet {
 }
 
 export interface CreateGuestSessionRequest {
+  /** 首次申请必填，续期忽略 */
+  deviceFingerprint: string;
+  /** 首次申请必填，续期忽略 */
+  sourceChannel: GuestSourceChannel;
+  /** 首次落地路径，不含 query 或 fragment */
+  landingPath: string;
 }
 
 export interface CreateGuestSessionReply {
   token: string;
   /** UTC RFC3339；前端应在有效期内保留凭证，以继续访问游客订单。 */
   expiresAt: string;
+  /** consumer_users.id，注册转正后保持不变 */
+  userId: string;
+  /** 游客账号所属商户 */
+  merchantId: string;
 }
 
 /** ===== 00 全局（跨页公共字典：地区 / 语言 / 汇率，均 public）===== */
@@ -2236,7 +2259,9 @@ export interface ConsumerBFF {
   Login(request: LoginRequest): Promise<LoginReply>;
   /**
    * 获取当前商城的游客凭证，无需注册。后续游客请求使用 Authorization: Bearer <token>。
-   * 凭证绑定商城，有效期 30 天；不创建用户账号，游客订单不会在注册后归入会员。
+   * 首次申请携带设备标识、来源和落地页；身份、商城、IP、国家由服务端确定并随账号创建保存。
+   * 已持有效游客 Token 时仅续期，不要求采集参数，也不更新首次访问资料。
+   * 凭证绑定商户、有效期 30 天；注册补全同一账号，ID 与订单归属不变。
    */
   CreateGuestSession(request: CreateGuestSessionRequest): Promise<CreateGuestSessionReply>;
   /** 消费者注册（邮箱 + 密码）。注册后发激活链接邮件，激活前不可登录。 */
@@ -2328,7 +2353,10 @@ export interface ConsumerBFF {
    * 接受会员或游客 Token，仅限本人订单。
    */
   CancelPaymentForOrder(request: CancelPaymentForOrderRequest): Promise<OrderActionReply>;
-  /** 我的订单列表：只返当前登录用户的订单，按页签映射到订单状态集合筛选。 */
+  /**
+   * 我的订单列表：接受会员或游客 Token，只返当前账号/游客凭证在当前商城的订单。
+   * 游客保留支付、取消等已有交易操作，不开放会员售后操作。
+   */
   ListOrders(request: ListOrdersRequest): Promise<ListOrdersReply>;
   /**
    * 取消订单：仅待支付态可取消；已锁的券自动放回（放回失败只记日志，不影响取消结果）。

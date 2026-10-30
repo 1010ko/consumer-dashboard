@@ -12,6 +12,7 @@
     <AuthModal />
     <RegionLangModal v-if="showRegionModal" @close="closeRegionModal" />
     <BusinessModal v-if="showBusinessModal" @close="closeBusinessModal" />
+    <PolicyModal />
   </div>
 </template>
 

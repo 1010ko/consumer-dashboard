@@ -39,7 +39,7 @@ import type {
   CreateGuestSessionReply,
   UpdateReceivingAccountRequest,
 } from '~/generated/api/consumer_bff.pb'
-
+import { GuestSourceChannel } from '~/generated/api/consumer_bff.pb'
 export type Empty = Record<string, never>
 
 /**
@@ -80,11 +80,51 @@ export function useAuthApi() {
   const referral = useReferral()
 
   /**
+   * 推断当前游客的来源渠道
+   */
+  function resolveGuestSourceChannel(): GuestSourceChannel {
+    if (ads.currentTouchId()) return GuestSourceChannel.GUEST_SOURCE_CHANNEL_AD
+    if (referral.currentCode()) return GuestSourceChannel.GUEST_SOURCE_CHANNEL_SHARE
+
+    if (import.meta.client) {
+      const ref = document.referrer?.toLowerCase() || ''
+      if (ref) {
+        if (/google\.|bing\.|baidu\.|sogou\.|yahoo\.|duckduckgo\./i.test(ref)) {
+          return GuestSourceChannel.GUEST_SOURCE_CHANNEL_SEARCH
+        }
+        try {
+          const refHost = new URL(ref).host
+          if (refHost && refHost !== window.location.host) {
+            return GuestSourceChannel.GUEST_SOURCE_CHANNEL_SHARE
+          }
+        } catch {}
+      }
+    }
+    return GuestSourceChannel.GUEST_SOURCE_CHANNEL_DIRECT
+  }
+
+  /**
    * 获取当前商城的游客凭证（public，无需注册）
    * rpc CreateGuestSession (CreateGuestSessionRequest) returns (CreateGuestSessionReply)
    */
-  function createGuestSession(payload: CreateGuestSessionRequest = {}): Promise<CreateGuestSessionReply> {
-    return post<CreateGuestSessionReply>('/v1/consumer/auth/guest', payload)
+  function createGuestSession(payload?: Partial<CreateGuestSessionRequest>): Promise<CreateGuestSessionReply> {
+    let currentPath = ''
+    try {
+      const route = useRoute()
+      currentPath = route?.path || ''
+    } catch {}
+    if (!currentPath && import.meta.client) {
+      currentPath = window.location.pathname || ''
+    }
+    const rawLanding = payload?.landingPath || currentPath || '/'
+    const landingPath = rawLanding.replace(/[?#].*$/, '') || '/'
+
+    const body: CreateGuestSessionRequest = {
+      deviceFingerprint: payload?.deviceFingerprint || ads.visitorId() || '',
+      sourceChannel: payload?.sourceChannel || resolveGuestSourceChannel(),
+      landingPath,
+    }
+    return post<CreateGuestSessionReply>('/v1/consumer/auth/guest', body)
   }
 
   /**

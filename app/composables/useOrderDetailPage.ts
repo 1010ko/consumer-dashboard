@@ -30,6 +30,7 @@ export function useOrderDetailPage() {
   const orderId = computed(() => route.params.id as string)
 
   const authStore = useAuthStore()
+  const authModal = useAuthModal()
   const isLoggedIn = computed(() => authStore.isLoggedIn)
 
   const orderDetail = ref<OrderDetailReply | null>(null)
@@ -371,12 +372,14 @@ export function useOrderDetailPage() {
     ['pending', 'approved', 'refunding'].includes(orderDetail.value?.afterSale?.status || ''),
   )
 
-  // 能否申请售后以服务端下发的动作为准（已付款待确认完成、已完成都可申请），没有处理中的售后才显示入口
-  const canApplyAfterSale = computed(() =>
-    !!orderDetail.value?.brief?.actions?.includes('after_sale')
-    && !hasActiveAfterSale.value
-    && !orderDetail.value?.afterSaleUnavailable,
-  )
+  // 只要付钱了（已付款、处理中、已发货、已完成等，排除未支付和已取消）就可以申请售后，没有处理中的售后才显示入口
+  const canApplyAfterSale = computed(() => {
+    const s = String(orderDetail.value?.brief?.status || '').toLowerCase()
+    const isPaid = !!s && !['wait_pay', 'pending_payment', 'cancelled'].includes(s)
+    return (isPaid || !!orderDetail.value?.brief?.actions?.includes('after_sale'))
+      && !hasActiveAfterSale.value
+      && !orderDetail.value?.afterSaleUnavailable
+  })
 
   function afterSaleStatusText(status: string) {
     const map: Record<string, string> = {
@@ -445,7 +448,7 @@ export function useOrderDetailPage() {
     loading.value = true
     try {
       if (!authStore.isLoggedIn) {
-        await authStore.ensureGuestToken(storeContext.currentSlug)
+        await authStore.ensureGuestToken(storeContext.currentSlug.value)
       }
       orderDetail.value = await orderApi.getOrderDetail(orderId.value)
       await fetchPaymentMethods()
@@ -765,6 +768,11 @@ export function useOrderDetailPage() {
 
   function handleApplyAfterSale() {
     const oId = orderDetail.value?.brief?.orderId || orderDetail.value?.brief?.orderNo || ''
+    const target = storeContext.path(`/after-sale?afterSaleOrderId=${oId}`)
+    if (!authStore.isLoggedIn) {
+      authModal.openRegister({ redirect: target })
+      return
+    }
     navigateTo({ path: storeContext.path('/after-sale'), query: { afterSaleOrderId: oId } })
   }
 

@@ -11,10 +11,14 @@ export function useFooterLinks() {
 
   const { categories, fetchCategories } = useAppShell()
 
+  const { policies, fetchPolicies } = useStorePolicies()
+  const { openPolicyModal } = usePolicyModal()
+
   onMounted(() => {
     if (!categories.value?.length) {
       fetchCategories()
     }
+    fetchPolicies()
   })
 
   const shopLinks = computed(() => {
@@ -52,8 +56,14 @@ export function useFooterLinks() {
     {
       title: t('footer.legal'),
       links: [
-        { label: t('footer.termsOfUse'), to: storeContext.path('/customer-service?doc=terms') },
-        { label: t('footer.privacyPolicy'), to: storeContext.path('/customer-service?doc=privacy') },
+        {
+          label: t('footer.termsOfUse'),
+          onClick: () => { openPolicyModal('terms') },
+        },
+        {
+          label: t('footer.privacyPolicy'),
+          onClick: () => { openPolicyModal('privacy') },
+        },
         { label: t('footer.refundPolicy'), to: storeContext.path('/customer-service?doc=refund') },
         { label: t('footer.cookiePolicy'), to: storeContext.path('/customer-service?doc=cookie') },
       ],

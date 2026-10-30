@@ -23,6 +23,8 @@ export function useAfterSalePage() {
   const orderApi = useOrderApi()
   const afterSaleApi = useAfterSaleApi()
   const storeContext = useStoreContext()
+  const authStore = useAuthStore()
+  const authModal = useAuthModal()
 
   const orders = ref<ConsumerOrderBrief[]>([])
   const loadingOrders = ref(true)
@@ -47,12 +49,16 @@ export function useAfterSalePage() {
     Object.entries(AFTER_SALE_REASON_KEYS).map(([value, key]) => ({ value, label: t(key) })),
   )
 
-  /** 可申请：服务端给了 after_sale 动作，且没有处理中的售后单。 */
+  /** 可申请：只要已付款（非待支付、非已取消），且没有处理中的售后单。如果服务端给了 after_sale 也兼容。 */
   const eligibleOrders = computed(() => {
     const openOrderIds = new Set(
       afterSales.value.filter(a => AFTER_SALE_OPEN_STATUSES.includes(a.status)).map(a => a.orderId),
     )
-    return orders.value.filter(o => o.actions?.includes('after_sale') && !openOrderIds.has(o.orderId))
+    return orders.value.filter((o) => {
+      const s = String(o.status || '').toLowerCase()
+      const isPaid = !!s && !['pending_payment', 'wait_pay', 'cancelled'].includes(s)
+      return (isPaid || o.actions?.includes('after_sale')) && !openOrderIds.has(o.orderId)
+    })
   })
 
   const orderOptions = computed(() =>
@@ -179,6 +185,10 @@ export function useAfterSalePage() {
   }
 
   onMounted(async () => {
+    if (!authStore.isLoggedIn) {
+      authModal.openRegister({ redirect: route.fullPath })
+      return
+    }
     await Promise.all([fetchAfterSales(), fetchOrders()])
 
     // 订单页「申请售后 / 查看售后」带 afterSaleOrderId（orderId 或 orderNo）过来：

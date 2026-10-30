@@ -18,7 +18,9 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<MeReply | null>(userCookie.value || null)
   const guestToken = ref<string | null>(guestTokenCookie.value || null)
   const guestExpiresAt = ref<string | null>(guestExpiresCookie.value || null)
-  const guestSessionsMap = ref<Record<string, { token: string; expiresAt: string }>>({})
+  const guestSessionsMap = ref<Record<string, { token: string; expiresAt: string; userId?: string; merchantId?: string }>>({})
+  const guestUserId = ref<string | null>(null)
+  const guestMerchantId = ref<string | null>(null)
 
   const initializing = ref(false)
   let guestPromise: Promise<string> | null = null
@@ -124,15 +126,22 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /** 保存游客凭证（有效期 30 天，绑定当前商城） */
-  function setGuestSession(newToken: string, expiresAt: string, storeSlug?: string) {
+  function setGuestSession(newToken: string, expiresAt: string, storeSlug?: string, extra?: { userId?: string; merchantId?: string }) {
     guestToken.value = newToken
     guestExpiresAt.value = expiresAt
     guestTokenCookie.value = newToken
     guestExpiresCookie.value = expiresAt
+    if (extra?.userId) guestUserId.value = extra.userId
+    if (extra?.merchantId) guestMerchantId.value = extra.merchantId
 
     const slug = (storeSlug || '').trim().toLowerCase()
     if (slug) {
-      guestSessionsMap.value[slug] = { token: newToken, expiresAt }
+      guestSessionsMap.value[slug] = {
+        token: newToken,
+        expiresAt,
+        userId: extra?.userId,
+        merchantId: extra?.merchantId,
+      }
     }
 
     if (import.meta.client) {
@@ -156,6 +165,8 @@ export const useAuthStore = defineStore('auth', () => {
 
     guestToken.value = null
     guestExpiresAt.value = null
+    guestUserId.value = null
+    guestMerchantId.value = null
     guestTokenCookie.value = null
     guestExpiresCookie.value = null
     if (import.meta.client) {
@@ -165,8 +176,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /** 确保获取到当前商城的有效游客凭证 */
-  async function ensureGuestToken(storeSlug?: string): Promise<string> {
-    const existing = getGuestToken(storeSlug)
+  async function ensureGuestToken(storeSlug?: string | Ref<string>): Promise<string> {
+    const slug = toValue(storeSlug)
+    const existing = getGuestToken(slug)
     if (existing) return existing
     if (guestPromise) return guestPromise
 
@@ -174,7 +186,7 @@ export const useAuthStore = defineStore('auth', () => {
       try {
         const authApi = useAuthApi()
         const res = await authApi.createGuestSession()
-        setGuestSession(res.token, res.expiresAt, storeSlug)
+        setGuestSession(res.token, res.expiresAt, slug, { userId: res.userId, merchantId: res.merchantId })
         return res.token
       } finally {
         guestPromise = null
@@ -222,6 +234,8 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     guestToken,
     guestExpiresAt,
+    guestUserId,
+    guestMerchantId,
     initializing,
     isLoggedIn,
     isGuest,

@@ -102,6 +102,7 @@ export function useStoreContext() {
     if (!context) return ''
     return context.storeName || context.displayHost || context.storeNo || ''
   })
+  const currentSlug = computed(() => store.value?.storeSlug || '')
 
   function requestLocation() {
     const url = useRequestURL()
@@ -229,6 +230,7 @@ export function useStoreContext() {
     state,
     store,
     storeName,
+    currentSlug,
     entryMode,
     reason,
     isReady,
