@@ -111,17 +111,8 @@
                 </div>
 
                 <div class="shrink-0">
-                  <button
-                    v-if="activeTab === 'claim'"
-                    type="button"
-                    class="btn btn--filled btn--sm h-7 px-3 text-xs font-bold rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all"
-                    :disabled="!!claimingId"
-                    @click="claim(c.couponId)"
-                  >
-                    {{ claimingId === c.couponId ? $t('coupons.claiming') : $t('coupons.claim') }}
-                  </button>
                   <NuxtLink
-                    v-else-if="isAvailable(c)"
+                    v-if="isAvailable(c)"
                     :to="storeContext.path('/products')"
                     class="btn btn--filled btn--sm h-7 px-3 text-xs font-bold rounded-md shadow-sm hover:brightness-110 active:scale-95 transition-all no-underline"
                   >
@@ -145,25 +136,14 @@
         <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
           <UIcon name="i-lucide-ticket-percent" class="mb-3 size-8 text-n32" />
           <div class="text-sm font-bold text-fg">
-            {{ activeTab === 'claim' ? $t('coupons.emptyClaim') : activeTab === 'available' ? $t('coupons.emptyAvailable') : activeTab === 'used' ? $t('coupons.emptyUsed') : $t('coupons.emptyExpired') }}
+            {{ activeTab === 'available' ? $t('coupons.emptyAvailable') : activeTab === 'used' ? $t('coupons.emptyUsed') : $t('coupons.emptyExpired') }}
           </div>
           <div class="mt-1 text-sm font-medium text-n56">
-            {{ activeTab === 'claim' ? $t('coupons.emptyClaimDesc') : activeTab === 'available' ? $t('coupons.emptyAvailableDesc') : $t('coupons.emptyHistoryDesc') }}
+            {{ activeTab === 'available' ? $t('coupons.emptyAvailableDesc') : $t('coupons.emptyHistoryDesc') }}
           </div>
         </div>
       </section>
     </template>
-
-    <!-- Rules -->
-    <section>
-      <SectionHeading :title="$t('coupons.rulesTitle')" />
-      <ul class="card divide-y divide-n8">
-        <li v-for="(rule, i) in rules" :key="i" class="flex items-start gap-3 px-4 py-3 text-sm font-medium text-n72">
-          <UIcon name="i-lucide-check" class="mt-0.5 size-4 shrink-0 text-n56" />
-          <span>{{ rule }}</span>
-        </li>
-      </ul>
-    </section>
   </div>
 </template>
 
@@ -173,18 +153,9 @@ import { formatDateTime } from '~/utils/money'
 
 const props = defineProps<{ vm: CouponsPageVM }>()
 const {
-  activeTab, loading, tabs, currentTabCoupons, claimingId,
-  getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, getScopeLabel, claim,
+  activeTab, loading, tabs, currentTabCoupons,
+  getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, getScopeLabel,
 } = toRefs(props.vm)
 
-const { t } = useI18n()
 const storeContext = useStoreContext()
-
-const rules = computed(() => [
-  t('coupons.rule1'),
-  t('coupons.rule2'),
-  t('coupons.rule3'),
-  t('coupons.rule4'),
-  t('coupons.rule5'),
-])
 </script>

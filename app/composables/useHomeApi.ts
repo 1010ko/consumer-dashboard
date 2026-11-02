@@ -64,7 +64,7 @@ export function useHomeApi() {
     ]))
 
     const sections: StorefrontHomepageSection[] = blocks.flatMap(block => {
-      if (block.type === 'BANNER' || block.type === 'CATEGORY_SHORTCUTS') return []
+      if (block.type === 'BANNER' || block.type === 'CATEGORY_SHORTCUTS' || block.type === 'COUPON') return []
       const base = homepageSectionBase(block, String(locale.value || 'zh-CN'))
       if (block.type === 'PRODUCT_LIST') {
         const ids = homepageProductIds(block)

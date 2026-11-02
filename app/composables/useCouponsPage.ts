@@ -1,10 +1,9 @@
 import type { ConsumerCoupon } from '~/composables/useCouponApi'
 import { toMajor, formatMoney } from '~/utils/money'
 
-/** 我的优惠券：领券中心 + 三种状态分别取数，面值/门槛/标签文案与后台口径一致。 */
+/** 我的优惠券：可使用 / 已使用 / 已过期三种状态分别取数，面值/门槛/标签文案与后台口径一致。 */
 export function useCouponsPage() {
   const { t } = useI18n()
-  const toast = useToast()
   const couponApi = useCouponApi()
 
   const activeTab = ref('available')
@@ -13,19 +12,14 @@ export function useCouponsPage() {
   const availableList = ref<ConsumerCoupon[]>([])
   const usedList = ref<ConsumerCoupon[]>([])
   const expiredList = ref<ConsumerCoupon[]>([])
-  /** 领券中心：本商城可领的券（未领取，无 status） */
-  const claimableList = ref<ConsumerCoupon[]>([])
-  const claimingId = ref('')
 
   const tabs = computed(() => [
-    { key: 'claim', label: t('coupons.tabClaim'), count: claimableList.value.length },
     { key: 'available', label: t('coupons.tabAvailable'), count: availableList.value.length },
     { key: 'used', label: t('coupons.tabUsed'), count: usedList.value.length },
     { key: 'expired', label: t('coupons.tabExpired'), count: expiredList.value.length },
   ])
 
   const currentTabCoupons = computed(() => {
-    if (activeTab.value === 'claim') return claimableList.value
     if (activeTab.value === 'available') return availableList.value
     if (activeTab.value === 'used') return usedList.value
     return expiredList.value
@@ -125,11 +119,10 @@ export function useCouponsPage() {
   async function fetchCoupons() {
     loading.value = true
     try {
-      const [availRes, usedRes, expiredRes, claimRes] = await Promise.allSettled([
+      const [availRes, usedRes, expiredRes] = await Promise.allSettled([
         couponApi.listCoupons('available'),
         couponApi.listCoupons('used'),
         couponApi.listCoupons('expired'),
-        couponApi.listAvailableCoupons(),
       ])
 
       const avail = availRes.status === 'fulfilled' ? (availRes.value?.items ?? []) : []
@@ -139,29 +132,12 @@ export function useCouponsPage() {
       availableList.value = avail.map(c => ({ ...c, status: c.status || 'available' }))
       usedList.value = used.map(c => ({ ...c, status: c.status || 'used' }))
       expiredList.value = expired.map(c => ({ ...c, status: c.status || 'expired' }))
-      claimableList.value = claimRes.status === 'fulfilled' ? (claimRes.value?.items ?? []) : []
     } catch {
       availableList.value = []
       usedList.value = []
       expiredList.value = []
-      claimableList.value = []
     } finally {
       loading.value = false
-    }
-  }
-
-  /** 领券成功后刷新：可领集剔除达上限的券，「可使用」里多一张 */
-  async function claim(couponId: string) {
-    if (!couponId || claimingId.value) return
-    claimingId.value = couponId
-    try {
-      await couponApi.claimCoupon(couponId)
-      toast.add({ title: t('coupons.claimSuccess'), color: 'success', icon: 'i-lucide-check' })
-      await fetchCoupons()
-    } catch (err: any) {
-      toast.add({ title: err?.message || t('common.actionFailed'), color: 'error', icon: 'i-lucide-alert-circle' })
-    } finally {
-      claimingId.value = ''
     }
   }
 
@@ -170,8 +146,8 @@ export function useCouponsPage() {
   })
 
   return reactive({
-    activeTab, loading, tabs, currentTabCoupons, claimingId,
-    getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, getScopeLabel, claim,
+    activeTab, loading, tabs, currentTabCoupons,
+    getStatus, isAvailable, getCouponTag, getValueInfo, getThresholdText, getScopeLabel,
   })
 }
 

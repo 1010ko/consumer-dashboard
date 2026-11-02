@@ -1,5 +1,8 @@
 <template>
-  <TemplateView name="Home" :vm="vm" />
+  <div>
+    <TemplateView name="Home" :vm="vm" />
+    <HomeCouponModal />
+  </div>
 </template>
 
 <script setup lang="ts">

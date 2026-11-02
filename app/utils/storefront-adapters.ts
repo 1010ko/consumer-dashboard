@@ -16,7 +16,7 @@ import type {
 type JsonObject = Record<string, unknown>
 
 export interface ParsedHomepageBlock {
-  type: 'BANNER' | 'CATEGORY_SHORTCUTS' | 'PRODUCT_LIST' | 'ACTIVITY_ENTRY' | 'CUSTOM'
+  type: 'BANNER' | 'CATEGORY_SHORTCUTS' | 'PRODUCT_LIST' | 'ACTIVITY_ENTRY' | 'CUSTOM' | 'COUPON'
   value: JsonObject
   index: number
 }
@@ -97,6 +97,7 @@ function normalizedBlockType(value: unknown): ParsedHomepageBlock['type'] | '' {
   if (['CATEGORY_SHORTCUTS', 'CATEGORY_GRID', 'CATEGORIES'].includes(type)) return 'CATEGORY_SHORTCUTS'
   if (['PRODUCT_GRID', 'PRODUCT_LIST', 'PRODUCTS'].includes(type)) return 'PRODUCT_LIST'
   if (['ACTIVITY', 'ACTIVITY_ENTRY'].includes(type)) return 'ACTIVITY_ENTRY'
+  if (['COUPON', 'COUPONS'].includes(type)) return 'COUPON'
   if (['CUSTOM', 'RICH_TEXT', 'TEXT'].includes(type)) return 'CUSTOM'
   return ''
 }

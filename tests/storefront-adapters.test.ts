@@ -17,6 +17,10 @@ test('homepage parser requires an array of supported block objects', () => {
     parseStoreHomepageBlocks('[{"type":"product_grid","items":[]}]')[0]?.type,
     'PRODUCT_LIST',
   )
+  assert.equal(
+    parseStoreHomepageBlocks('[{"type":"COUPON","couponIds":["123"]}]')[0]?.type,
+    'COUPON',
+  )
 
   for (const invalid of ['{}', '[null]', '[{"type":"unknown"}]', '[{"type":']) {
     assert.throws(

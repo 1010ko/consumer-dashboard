@@ -1,10 +1,14 @@
-import type { AfterSaleReply, ConsumerOrderBrief } from '~/generated/api/consumer_bff.pb'
+import {
+  type AfterSaleReply,
+  type ConsumerOrderBrief,
+  AfterSaleType,
+} from '~/generated/api/consumer_bff.pb'
 import {
   AFTER_SALE_OPEN_STATUSES,
   AFTER_SALE_REASON_KEYS,
   AFTER_SALE_STATUS_BADGES,
   AFTER_SALE_STATUS_KEYS,
-  AFTER_SALE_TYPE_KEYS,
+  AFTER_SALE_TYPE_OPTIONS,
 } from '~/utils/after-sale'
 import { formatMoney } from '~/utils/money'
 
@@ -35,7 +39,7 @@ export function useAfterSalePage() {
 
   const form = reactive({
     orderId: '',
-    type: 'dispute',
+    type: AfterSaleType.AFTER_SALE_TYPE_DISPUTE as AfterSaleType,
     reason: 'card_invalid',
     desc: '',
     evidenceFileIds: [] as string[],
@@ -43,7 +47,7 @@ export function useAfterSalePage() {
   })
 
   const typeOptions = computed(() =>
-    Object.entries(AFTER_SALE_TYPE_KEYS).map(([value, key]) => ({ value, label: t(key) })),
+    AFTER_SALE_TYPE_OPTIONS.map(({ value, key }) => ({ value, label: t(key) })),
   )
   const reasonOptions = computed(() =>
     Object.entries(AFTER_SALE_REASON_KEYS).map(([value, key]) => ({ value, label: t(key) })),

@@ -7,6 +7,17 @@
 /* eslint-disable */
 import type { Empty } from "../google/protobuf/empty.pb";
 
+/** 售后类型：仅争议和退款申请两种业务类型。 */
+export enum AfterSaleType {
+  /** AFTER_SALE_TYPE_UNSPECIFIED - 未指定；申请时不允许，列表筛选时表示全部。 */
+  AFTER_SALE_TYPE_UNSPECIFIED = "AFTER_SALE_TYPE_UNSPECIFIED",
+  /** AFTER_SALE_TYPE_DISPUTE - 争议。 */
+  AFTER_SALE_TYPE_DISPUTE = "AFTER_SALE_TYPE_DISPUTE",
+  /** AFTER_SALE_TYPE_REFUND - 退款申请。 */
+  AFTER_SALE_TYPE_REFUND = "AFTER_SALE_TYPE_REFUND",
+  UNRECOGNIZED = "UNRECOGNIZED",
+}
+
 export enum GuestSourceChannel {
   GUEST_SOURCE_CHANNEL_UNSPECIFIED = "GUEST_SOURCE_CHANNEL_UNSPECIFIED",
   /** GUEST_SOURCE_CHANNEL_AD - 站外广告 */
@@ -448,8 +459,8 @@ export interface CreateAfterSaleRequest {
   orderId: string;
   /** 0/空=整单售后 */
   orderItemId: string;
-  /** refund/dispute/card_secret/other */
-  type: string;
+  /** 售后类型：争议 / 退款申请；必填 */
+  type: AfterSaleType;
   /** card_invalid/card_not_received/wrong_product/amount_error/other */
   reason: string;
   /** 凭证图 file_id 数组 */
@@ -497,8 +508,8 @@ export interface AfterSaleReply {
   orderNo: string;
   /** 关联的订单明细 ID */
   orderItemId: string;
-  /** 售后类型：refund 退款 / dispute 争议 / card_secret 卡密类型 / other 其他问题 */
-  type: string;
+  /** 售后类型：争议 / 退款申请 */
+  type: AfterSaleType;
   /** 售后原因代码：card_invalid 卡密无效 / card_not_received 未收到卡密 / wrong_product 商品错误 / amount_error 金额错误 / other 其他 */
   reason: string;
   /** 处理状态：pending 待审核 / approved 已通过 / rejected 已驳回 / refunding 退款中 / refunded 已退款 */
@@ -2473,9 +2484,9 @@ export interface ConsumerBFF {
    * available 与 expired 都向下游查 available 再按到期时刻懒惰分流。
    */
   ListCoupons(request: ListCouponsRequest): Promise<ListCouponsReply>;
-  /** 领券中心：当前用户在该地区可领的券集。 */
+  /** 商城首页配置的可领优惠券；游客可查看，登录会员按每人限领过滤。 */
   ListAvailableCoupons(request: ListAvailableCouponsRequest): Promise<ListAvailableCouponsReply>;
-  /** 领券。下游错误码原样冒泡（COUPON_CLAIM_LIMIT_REACHED / COUPON_NOT_CLAIMABLE 等）。 */
+  /** 领取当前商城首页配置的优惠券，仅限登录会员。 */
   ClaimCoupon(request: ClaimCouponRequest): Promise<CouponItem>;
   /** FAQ 列表（客服页 FAQ 区块，运营可配，public 只读）。 */
   GetFaq(request: GetFaqRequest): Promise<FaqReply>;

@@ -323,7 +323,16 @@
     "emptyClaimDesc": "本商城發放新券後會顯示在這裡",
     "validAfterClaim": "領取後開始計算有效期",
     "scopeProduct": "指定商品可用",
-    "scopeCategory": "指定分類可用"
+    "scopeCategory": "指定分類可用",
+    "modalTitle": "限時福利 · 優惠券禮包",
+    "modalSubtitle": "專屬優惠券已到賬，先到先得",
+    "claimNow": "立即領取",
+    "claimed": "已領取",
+    "claimAll": "一鍵領取全部",
+    "notNow": "暫不需要",
+    "viewMyCoupons": "查看我的優惠券",
+    "allClaimed": "已全部領取",
+    "permanent": "長期有效"
   },
   "afterSale": {
     "reviewDueAt": "商家處理截止",

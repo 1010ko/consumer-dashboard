@@ -323,7 +323,16 @@
     "emptyClaimDesc": "New coupons from this store will show up here",
     "validAfterClaim": "Validity starts when claimed",
     "scopeProduct": "Selected products",
-    "scopeCategory": "Selected categories"
+    "scopeCategory": "Selected categories",
+    "modalTitle": "Limited Time · Coupon Pack",
+    "modalSubtitle": "Exclusive coupons arrived, first come first served",
+    "claimNow": "Claim",
+    "claimed": "Claimed",
+    "claimAll": "Claim All",
+    "notNow": "Not Now",
+    "viewMyCoupons": "View My Coupons",
+    "allClaimed": "All Claimed",
+    "permanent": "Permanent"
   },
   "afterSale": {
     "reviewDueAt": "Merchant review deadline",
