@@ -95,15 +95,33 @@
             </div>
             <div class="mt-0.5 text-xs font-medium text-n56">{{ $t('invite.registeredAt', { date: formatDateTime(it.createdAt) }) }}</div>
           </div>
-          <div v-if="it.rewardStatus" class="shrink-0 text-right">
+          <div v-if="recordRewardInfo(it)" class="shrink-0 text-right flex flex-col items-end gap-1">
             <div
-              v-if="Number(it.rewardAmount || 0) > 0"
+              v-if="recordRewardInfo(it)?.title"
               class="text-sm font-black tabular-nums"
-              :class="it.rewardStatus === 'voided' ? 'text-n56 line-through' : 'text-accent'"
+              :class="recordRewardInfo(it)?.isVoided ? 'text-n56 line-through' : 'text-accent'"
             >
-              +{{ formatMoney(it.rewardAmount, it.currency || 'USD') }}
+              {{ recordRewardInfo(it)?.title }}
             </div>
-            <div class="mt-0.5 text-xs font-medium text-n56">{{ label('rewardStatus', it.rewardStatus) }}</div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-medium text-n56">
+                {{ label('rewardStatus', recordRewardInfo(it)?.status || '') }}
+              </span>
+              <button
+                v-if="recordRewardInfo(it)?.isClaimable"
+                type="button"
+                :disabled="claimingRewardId === recordRewardInfo(it)?.rewardId"
+                class="btn btn--filled btn--xs h-6 px-2 text-xs font-bold rounded-md shadow-sm"
+                @click="claimGoods(recordRewardInfo(it)?.rewardId || '')"
+              >
+                <UIcon
+                  v-if="claimingRewardId === recordRewardInfo(it)?.rewardId"
+                  name="i-lucide-loader-circle"
+                  class="size-3 animate-spin"
+                />
+                <span v-else>{{ $t('invite.claimGoods') }}</span>
+              </button>
+            </div>
           </div>
         </li>
       </ul>
@@ -125,9 +143,9 @@ import { formatDateTime, formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: InvitePageVM }>()
 const {
-  loading, error, invite, shareUrl, qrSvg, conditionText, records, recordsLoading, hasMore,
+  loading, error, invite, shareUrl, qrSvg, conditionText, records, recordsLoading, hasMore, claimingRewardId,
 } = toRefs(props.vm)
-const { rewardText, rewardWhen, fetchInvite, loadMore } = props.vm
+const { rewardText, rewardWhen, fetchInvite, loadMore, recordRewardInfo, claimGoods } = props.vm
 
 const { t, te } = useI18n()
 
@@ -140,6 +158,7 @@ const STATUS_TONE: Record<string, string> = {
   cooling: 'badge--violet',
   risk_hold: 'badge--yellow',
   rewarded: 'badge--green',
+  claimable: 'badge--accent',
   voided: 'badge--neutral',
 }
 

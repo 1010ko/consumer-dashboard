@@ -1728,24 +1728,32 @@
     "reward": {
       "balance": "{amount} store balance",
       "coupon": "Coupon",
+      "goods": "Gift item × {count}",
       "none": "No reward on this side"
     },
     "minSpend": "min. spend {amount}",
     "when": {
       "onRegister": "Granted right after your friend signs up and verifies their email",
-      "afterFirstOrder": "Paid after your friend's first qualifying order is completed and a {days}-day cooldown passes (not paid if refunded)"
+      "afterFirstOrder": "Paid after your friend's first qualifying order is completed and a {days}-day cooldown passes (not paid if refunded)",
+      "afterOrderConditions": "Issued after all order conditions are met and a {days}-day cooldown passes"
     },
     "cond": {
-      "minAmount": "at least {amount} paid",
+      "register": "Sign up and verify email",
+      "firstPaid": "Complete first eligible order",
+      "minAmount": "first order paid at least {amount}",
+      "cumulativeSpend": "cumulative spend at least {amount}",
       "nonBalance": "not paid with balance",
       "sep": "; "
     },
-    "condition": "Qualifying order: {text}",
+    "condition": "Requirement: {text}",
     "rules": "New sign-ups only; you can't invite yourself; rewards are granted once both emails are verified; no reward if your friend has no qualifying order before the campaign ends. Balance rewards go straight to your store balance for shopping.",
     "noActivity": "No referral campaign is running in this store right now. Stay tuned",
     "shareLink": "My invite link",
     "shareHint": "When a friend signs up to this store through your link, the invite counts for you.",
     "scanHint": "Scan to open the invite link",
+    "claimGoods": "Claim Gift",
+    "claimSuccess": "Claimed successfully",
+    "claimModalTitle": "Claim Gift Item",
     "stats": {
       "invited": "Invited",
       "rewarded": "Rewarded",
@@ -1766,6 +1774,7 @@
     },
     "rewardStatus": {
       "pending": "Pending",
+      "claimable": "Claimable",
       "issuing": "Paying out",
       "issued": "Paid",
       "voided": "Voided"

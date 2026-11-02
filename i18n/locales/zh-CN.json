@@ -1728,24 +1728,32 @@
     "reward": {
       "balance": "{amount} 商城余额",
       "coupon": "优惠券",
+      "goods": "赠品商品 × {count}",
       "none": "本活动无此项奖励"
     },
     "minSpend": "满 {amount} 可用",
     "when": {
       "onRegister": "好友注册并验证邮箱后立即发放",
-      "afterFirstOrder": "好友首个合格订单完成 {days} 天后发放（期间退款则不发）"
+      "afterFirstOrder": "好友首个合格订单完成 {days} 天后发放（期间退款则不发）",
+      "afterOrderConditions": "全部订单条件达成并经过 {days} 天冷静期后发放"
     },
     "cond": {
-      "minAmount": "好友订单实付不低于 {amount}",
+      "register": "注册并验证邮箱",
+      "firstPaid": "完成首个有效订单",
+      "minAmount": "首单实付不低于 {amount}",
+      "cumulativeSpend": "累计实付满 {amount}",
       "nonBalance": "需使用余额以外的方式支付",
       "sep": "；"
     },
-    "condition": "合格订单：{text}",
+    "condition": "达成条件：{text}",
     "rules": "仅限新注册用户；不能邀请自己；双方邮箱验证后才发放奖励；活动结束前好友仍无合格订单则不发。余额奖励直接转入商城余额，可用于购物。",
     "noActivity": "当前商城没有进行中的邀请活动，敬请期待",
     "shareLink": "我的邀请链接",
     "shareHint": "好友通过链接注册本商城即算你邀请成功。",
     "scanHint": "扫码打开邀请链接",
+    "claimGoods": "领取赠品",
+    "claimSuccess": "领取成功",
+    "claimModalTitle": "领取赠品商品",
     "stats": {
       "invited": "已邀请",
       "rewarded": "已发奖",
@@ -1766,6 +1774,7 @@
     },
     "rewardStatus": {
       "pending": "待发放",
+      "claimable": "待领取",
       "issuing": "发放中",
       "issued": "已发放",
       "voided": "已作废"

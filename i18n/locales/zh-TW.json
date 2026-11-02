@@ -1730,24 +1730,32 @@
     "reward": {
       "balance": "{amount} 商城餘額",
       "coupon": "優惠券",
+      "goods": "贈品商品 × {count}",
       "none": "本活動無此項獎勵"
     },
     "minSpend": "滿 {amount} 可用",
     "when": {
       "onRegister": "好友註冊並驗證信箱後立即發放",
-      "afterFirstOrder": "好友首筆合格訂單完成 {days} 天後發放（期間退款則不發）"
+      "afterFirstOrder": "好友首筆合格訂單完成 {days} 天後發放（期間退款則不發）",
+      "afterOrderConditions": "全部訂單條件達成並經過 {days} 天冷靜期後發放"
     },
     "cond": {
-      "minAmount": "好友訂單實付不低於 {amount}",
+      "register": "註冊並驗證信箱",
+      "firstPaid": "完成首個有效訂單",
+      "minAmount": "首單實付不低於 {amount}",
+      "cumulativeSpend": "累計實付滿 {amount}",
       "nonBalance": "需使用餘額以外的方式付款",
       "sep": "；"
     },
-    "condition": "合格訂單：{text}",
+    "condition": "達成條件：{text}",
     "rules": "僅限新註冊用戶；不能邀請自己；雙方信箱驗證後才發放獎勵；活動結束前好友仍無合格訂單則不發。餘額獎勵直接轉入商城餘額，可用於購物。",
     "noActivity": "目前商城沒有進行中的邀請活動，敬請期待",
     "shareLink": "我的邀請連結",
     "shareHint": "好友透過連結註冊本商城即算你邀請成功。",
     "scanHint": "掃碼開啟邀請連結",
+    "claimGoods": "領取贈品",
+    "claimSuccess": "領取成功",
+    "claimModalTitle": "領取贈品商品",
     "stats": {
       "invited": "已邀請",
       "rewarded": "已發獎",
@@ -1768,6 +1776,7 @@
     },
     "rewardStatus": {
       "pending": "待發放",
+      "claimable": "待領取",
       "issuing": "發放中",
       "issued": "已發放",
       "voided": "已作廢"
