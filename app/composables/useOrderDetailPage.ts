@@ -83,6 +83,7 @@ export function useOrderDetailPage() {
     icon: undefined,
     payCurrency: userBalanceCurrency.value || orderDetail.value?.brief?.totalCurrency || 'USD',
     requiresPaymentPassword: true,
+    feeRateBps: '0',
   }))
 
   const paymentMethods = computed<ConsumerPayMethodItem[]>(() => {
@@ -270,6 +271,49 @@ export function useOrderDetailPage() {
   // brief.totalAmount 是订单总额（已扣会员折扣与券后的应付）；商品总额 = 应付 + 会员折扣 + 券抵扣
   const payableMinor = computed(() => Number(orderDetail.value?.brief?.totalAmount || 0))
   const productTotalMinor = computed(() => payableMinor.value + memberDiscountMinor.value + discountMinor.value)
+
+  const isWaitPay = computed(() => {
+    const s = (orderDetail.value?.brief?.status || '').toLowerCase()
+    return ['wait_pay', 'unpaid', 'created', 'pending'].includes(s)
+  })
+
+  const feeRatePercent = computed(() => {
+    if (selectedPayment.value.toUpperCase() === 'BALANCE') return '0%'
+    const bps = Number(currentMethod.value?.feeRateBps || 0)
+    return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
+  })
+
+  const estimatedFeeMinor = computed(() => {
+    if (!isWaitPay.value) {
+      const d = orderDetail.value
+      if (d?.payAmount && d.payCurrency === d.brief?.totalCurrency) {
+        return Math.max(0, Number(d.payAmount) - payableMinor.value)
+      }
+      return 0
+    }
+    if (selectedPayment.value.toUpperCase() === 'BALANCE') return 0
+    const bps = Number(currentMethod.value?.feeRateBps || 0)
+    if (bps <= 0 || !payableMinor.value) return 0
+    return Math.round((payableMinor.value * bps) / 10000)
+  })
+
+  const feeAmountDisplay = computed(() => {
+    const curr = (isWaitPay.value ? currentMethod.value?.payCurrency : orderDetail.value?.payCurrency) || orderDetail.value?.brief?.totalCurrency || 'USD'
+    return formatMoney(estimatedFeeMinor.value, curr)
+  })
+
+  const totalPayAmountDisplay = computed(() => {
+    const curr = orderDetail.value?.brief?.totalCurrency || 'USD'
+    if (isWaitPay.value) {
+      return formatMoney(payableMinor.value + estimatedFeeMinor.value, curr)
+    }
+    const d = orderDetail.value
+    if (d?.payAmount) {
+      return formatMoney(d.payAmount, d.payCurrency || curr)
+    }
+    return formatMoney(payableMinor.value, curr)
+  })
+
   const showPaidRow = computed(() => {
     const d = orderDetail.value
     return !!d?.payAmount && !!d.payCurrency && d.payCurrency !== d.brief?.totalCurrency
@@ -432,11 +476,6 @@ export function useOrderDetailPage() {
         state: s === 'completed' ? 'completed' : isFulfilled.value ? 'active' : '',
       },
     ]
-  })
-
-  const isWaitPay = computed(() => {
-    const s = (orderDetail.value?.brief?.status || '').toLowerCase()
-    return ['wait_pay', 'unpaid', 'created', 'pending'].includes(s)
   })
 
   const isCompleted = computed(() => {
@@ -799,6 +838,7 @@ export function useOrderDetailPage() {
     checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
+    currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
     shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

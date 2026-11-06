@@ -108,15 +108,36 @@ export function useBalancePage() {
   // 兼容别名
   const finalUsdMinor = computed(() => finalAmountMinor.value)
 
-  const estimatedPayAmount = computed(() => {
+  const feeRatePercent = computed(() => {
+    const bps = Number(selectedMethod.value?.feeRateBps || 0)
+    if (bps <= 0) return ''
+    return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
+  })
+
+  const estimatedPrincipalMinor = computed(() => {
     if (payCurrency.value === currency.value) {
-      return formatMoney(finalAmountMinor.value, currency.value)
+      return finalAmountMinor.value
     }
-    if (!fxRate.value) return '—'
+    if (!fxRate.value) return 0
     const majorFrom = toMajor(finalAmountMinor.value, currency.value)
     const majorTo = majorFrom * fxRate.value
-    const minorTo = toMinor(majorTo, payCurrency.value)
-    return formatMoney(minorTo, payCurrency.value)
+    return toMinor(majorTo, payCurrency.value)
+  })
+
+  const estimatedFeeAmountMinor = computed(() => {
+    const bps = Number(selectedMethod.value?.feeRateBps || 0)
+    if (bps <= 0 || !estimatedPrincipalMinor.value) return 0
+    return Math.round((estimatedPrincipalMinor.value * bps) / 10000)
+  })
+
+  const estimatedFeeAmount = computed(() => {
+    return formatMoney(estimatedFeeAmountMinor.value, payCurrency.value)
+  })
+
+  const estimatedPayAmount = computed(() => {
+    if (payCurrency.value !== currency.value && !fxRate.value) return '—'
+    const totalMinor = estimatedPrincipalMinor.value + estimatedFeeAmountMinor.value
+    return formatMoney(totalMinor, payCurrency.value)
   })
 
   function selectPresetAmount(amt: number) {
@@ -136,6 +157,8 @@ export function useBalancePage() {
     orderNo: '',
     paymentNo: '',
     payAmount: '',
+    principalPayAmount: '',
+    feeAmount: '',
     payCurrency: 'USD',
     creditedAmount: '',
     payMethodName: '',
@@ -220,7 +243,11 @@ export function useBalancePage() {
       const item = res?.items?.find(i => i.rechargeNo === rechargeResult.orderNo)
       if (!item) return
       rechargeResult.creditedAmount = item.creditedAmount
-      rechargeResult.payAmount = item.payAmount
+      const principal = Number(item.principalPayAmount || 0)
+      const fee = Number(item.feeAmount || 0)
+      rechargeResult.principalPayAmount = item.principalPayAmount || '0'
+      rechargeResult.feeAmount = item.feeAmount || '0'
+      rechargeResult.payAmount = String(principal + fee)
       rechargeResult.payCurrency = item.payCurrency || rechargeResult.payCurrency
     } catch {}
   }
@@ -234,7 +261,16 @@ export function useBalancePage() {
     url.searchParams.delete('paymentNo')
     window.history.replaceState(window.history.state, '', url)
 
-    Object.assign(rechargeResult, { orderNo: '', paymentNo, payAmount: '', payCurrency: 'USD', creditedAmount: '', payMethodName: '' })
+    Object.assign(rechargeResult, {
+      orderNo: '',
+      paymentNo,
+      payAmount: '',
+      principalPayAmount: '',
+      feeAmount: '',
+      payCurrency: 'USD',
+      creditedAmount: '',
+      payMethodName: '',
+    })
     try {
       const key = pendingRechargeKey(paymentNo)
       const saved = sessionStorage.getItem(key)
@@ -269,6 +305,8 @@ export function useBalancePage() {
       rechargeResult.orderNo = res.rechargeNo
       rechargeResult.paymentNo = res.paymentNo
       rechargeResult.payAmount = res.payAmount || String(finalAmountMinor.value)
+      rechargeResult.feeAmount = res.feeAmount || '0'
+      rechargeResult.principalPayAmount = String(Math.max(0, Number(rechargeResult.payAmount) - Number(rechargeResult.feeAmount)))
       rechargeResult.payCurrency = res.payCurrency || payCurrency.value
       rechargeResult.creditedAmount = String(finalAmountMinor.value)
       rechargeResult.payMethodName = selectedMethod.value?.name || payMethodLabel(selectedPaymentMethod.value)
@@ -450,8 +488,9 @@ export function useBalancePage() {
 
   return reactive({
     loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
-    payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
-    selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
+    payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
+    selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
+    estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,
     showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
     txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
   })

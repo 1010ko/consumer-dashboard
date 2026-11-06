@@ -241,6 +241,9 @@
                   <span class="block truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
                 </span>
                 <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
+                <span v-if="Number(method.feeRateBps || 0) > 0" class="badge badge--neutral">
+                  +{{ Number(method.feeRateBps) / 100 }}% {{ $t('orderConfirm.fee') }}
+                </span>
                 <span
                   class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
                   :class="selectedPayment === method.key ? 'bg-accent ring-accent' : 'ring-n20'"
@@ -291,13 +294,18 @@
             <span class="text-n56">{{ $t('orderConfirm.memberDiscount') }}</span>
             <span class="font-semibold tabular-nums text-green">-{{ fmtBase(memberDiscount) }}</span>
           </div>
-          <div class="flex justify-between">
+          <div v-if="couponDiscount > 0" class="flex justify-between">
             <span class="text-n56">{{ $t('orderConfirm.couponDiscount') }}</span>
             <span class="font-semibold tabular-nums text-green">-{{ fmtBase(couponDiscount) }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-n56">{{ $t('orderConfirm.payableAmount') }}</span>
-            <span class="font-semibold tabular-nums text-fg">{{ fmtBase(finalTotal) }}</span>
+            <span class="text-n56">
+              {{ $t('orderConfirm.paymentFee') }}
+              <template v-if="Number(currentMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
+            </span>
+            <span class="font-semibold tabular-nums text-fg">
+              {{ estimatedFeeAmountMinor > 0 ? `+${feeAmountDisplay}` : feeAmountDisplay }}
+            </span>
           </div>
 
           <div class="divider my-1" />
@@ -444,8 +452,8 @@ const {
   loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
   selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
-  paymentMethods, isBalanceSelected, isBalanceInsufficient, previewError,
-  subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, fxNote,
+  paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
+  subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,
   fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
   onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
   loadData, handleConfirmPay,

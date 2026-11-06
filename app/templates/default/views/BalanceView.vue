@@ -149,6 +149,10 @@
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
               <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
             </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.feeAmount') }}</span>
+              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.feeAmount || '0', rechargeResult.payCurrency) }}</span>
+            </div>
             <div class="divider" />
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.creditedAmount') }}</span>
@@ -245,6 +249,9 @@
                   {{ pm.name || payMethodLabel(pm.methodCode) }}
                 </span>
                 <span class="badge badge--neutral">{{ pm.payCurrency }}</span>
+                <span v-if="Number(pm.feeRateBps || 0) > 0" class="badge badge--neutral">
+                  +{{ Number(pm.feeRateBps) / 100 }}% {{ $t('balance.fee') }}
+                </span>
                 <UIcon
                   :name="selectedPaymentMethod === pm.methodCode ? 'i-lucide-circle-check' : 'i-lucide-circle'"
                   class="size-5 shrink-0"
@@ -262,6 +269,15 @@
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.creditedAmount') }}</span>
               <span class="font-semibold tabular-nums text-fg">{{ formatMoney(finalAmountMinor, currency) }}</span>
+            </div>
+            <div class="flex justify-between gap-4">
+              <span class="text-n56">
+                {{ $t('balance.feeAmount') }}
+                <template v-if="Number(selectedMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
+              </span>
+              <span class="font-semibold tabular-nums text-fg">
+                {{ estimatedFeeAmountMinor > 0 ? `+${estimatedFeeAmount}` : estimatedFeeAmount }}
+              </span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
@@ -309,8 +325,9 @@ import type { BalancePageVM } from '~/composables/useBalancePage'
 const props = defineProps<{ vm: BalancePageVM }>()
 const {
   loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
-  payMethodLoading, selectedPaymentMethod, currentPaymentMethods, payCurrency, fxRate, payMethodLabel,
-  selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor, estimatedPayAmount, selectPresetAmount, handleCustomInput,
+  payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
+  selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
+  estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,
   showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
   txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
 } = toRefs(props.vm)

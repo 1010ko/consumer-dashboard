@@ -317,6 +317,15 @@
                 }}</span
               >
             </div>
+            <div class="flex justify-between">
+              <span class="text-n56">
+                {{ $t('orderConfirm.paymentFee') }}
+                <template v-if="Number(currentMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
+              </span>
+              <span class="font-semibold tabular-nums text-fg">
+                {{ estimatedFeeMinor > 0 ? `+${feeAmountDisplay}` : feeAmountDisplay }}
+              </span>
+            </div>
             <div v-if="showPaidRow" class="flex justify-between">
               <span class="text-n56">{{ $t("orderDetail.paidAmount") }}</span>
               <span class="font-semibold tabular-nums text-fg">{{
@@ -334,7 +343,7 @@
             <span
               class="text-2xl font-extrabold tabular-nums tracking-tight text-fg"
             >
-              {{ formatMoney(payableMinor, orderDetail.brief.totalCurrency) }}
+              {{ totalPayAmountDisplay }}
             </span>
           </div>
           <div
@@ -464,6 +473,9 @@
                   <span v-if="method.payCurrency" class="badge badge--neutral">{{
                     method.payCurrency
                   }}</span>
+                  <span v-if="Number(method.feeRateBps || 0) > 0" class="badge badge--neutral">
+                    +{{ Number(method.feeRateBps) / 100 }}% {{ $t('orderConfirm.fee') }}
+                  </span>
                   <span
                     class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
                     :class="
@@ -785,6 +797,7 @@ const {
   checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
+  currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
   statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
   shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

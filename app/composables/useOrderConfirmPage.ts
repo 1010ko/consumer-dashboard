@@ -38,6 +38,7 @@ interface PayMethodOption {
   iconUrl: string
   payCurrency: string
   requiresPaymentPassword: boolean
+  feeRateBps: string
 }
 
 /**
@@ -95,6 +96,7 @@ export function useOrderConfirmPage() {
     iconUrl: '',
     payCurrency: userBalanceCurrency.value || baseCurrency.value,
     requiresPaymentPassword: true,
+    feeRateBps: '0',
   }))
 
   const paymentMethods = computed<PayMethodOption[]>(() => {
@@ -226,12 +228,34 @@ export function useOrderConfirmPage() {
     return Math.max(0, subtotal.value - memberDiscount.value - couponDiscount.value)
   })
 
+  const feeRatePercent = computed(() => {
+    if (selectedPayment.value === 'BALANCE') return '0%'
+    const bps = Number(currentMethod.value?.feeRateBps || 0)
+    return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
+  })
+
+  const estimatedFeeAmountMinor = computed(() => {
+    if (selectedPayment.value === 'BALANCE') return 0
+    const bps = Number(currentMethod.value?.feeRateBps || 0)
+    if (bps <= 0) return 0
+    const basePay = Number(previewResult.value?.payAmount || 0)
+    if (!basePay) return 0
+    return Math.round((basePay * bps) / 10000)
+  })
+
+  const feeAmountDisplay = computed(() => {
+    const curr = previewResult.value?.payCurrency || baseCurrency.value
+    return formatMoney(estimatedFeeAmountMinor.value, curr)
+  })
+
   const payAmountDisplay = computed(() => {
     if (selectedPayment.value === 'BALANCE') {
       return fmtBase(finalTotal.value)
     }
     if (previewResult.value?.payAmount && previewResult.value.payCurrency) {
-      return formatMoney(previewResult.value.payAmount, previewResult.value.payCurrency)
+      const basePay = Number(previewResult.value.payAmount)
+      const total = basePay + estimatedFeeAmountMinor.value
+      return formatMoney(total, previewResult.value.payCurrency)
     }
     return fmtBase(finalTotal.value)
   })
@@ -281,6 +305,7 @@ export function useOrderConfirmPage() {
           iconUrl: m.icon?.url || '',
           payCurrency: m.payCurrency || '',
           requiresPaymentPassword: !!m.requiresPaymentPassword,
+          feeRateBps: m.feeRateBps || '0',
         }))
       if (!authStore.isLoggedIn) {
         selectedPayment.value = thirdPartyMethods.value[0]?.key || ''
@@ -708,8 +733,8 @@ export function useOrderConfirmPage() {
     loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
     selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
-    paymentMethods, isBalanceSelected, isBalanceInsufficient, previewError,
-    subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, fxNote,
+    paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
+    subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,
     fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
     onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
     loadData, handleConfirmPay,
