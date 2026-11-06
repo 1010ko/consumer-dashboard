@@ -27,7 +27,7 @@ LOG_DIR=deploy/webhook/logs
 # 上一版构建产物的暂存处（见 stash_prev_nuxt / merge_prev_nuxt）
 PREV_NUXT=deploy/webhook/prev-nuxt
 # 本地实测 nuxt build 峰值 RSS 约 2.8G。测试机内存有限，给 3G 上限靠更早的 GC 换稳定。
-NODE_HEAP=${FULOMAX_CONSUMER_NODE_HEAP:-3072}
+NODE_HEAP=${GIFTUMO_CONSUMER_NODE_HEAP:-3072}
 
 log() { echo "[$(date '+%F %T')] $*"; }
 

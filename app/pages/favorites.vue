@@ -8,7 +8,7 @@ definePageMeta({ middleware: 'auth' })
 const { t } = useI18n()
 
 useHead({
-  title: computed(() => `${t('favorites.title')} - FuloMax`),
+  title: computed(() => `${t('favorites.title')} - Giftumo`),
 })
 
 const vm = useFavoritesPage()

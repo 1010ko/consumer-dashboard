@@ -192,7 +192,7 @@
   "favorites": {
     "title": "My Favorites",
     "subtitle": "{count} saved items",
-    "pageTitle": "My Favorites - FuloMax",
+    "pageTitle": "My Favorites - Giftumo",
     "searchPlaceholder": "Search favorites by name or category...",
     "categoryAll": "All",
     "sortDefault": "Recently Added",
@@ -234,7 +234,7 @@
   "history": {
     "title": "Browsing History",
     "subtitle": "{count} browsing records saved",
-    "pageTitle": "Browsing History - FuloMax",
+    "pageTitle": "Browsing History - Giftumo",
     "searchPlaceholder": "Search history by name or category...",
     "categoryAll": "All Categories",
     "dateAll": "All Time",

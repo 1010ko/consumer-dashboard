@@ -69,4 +69,4 @@
 
 ### 10. Contact Information
 
-10.1 If you have any questions about this Privacy Policy, please contact us at: Email [legal@fulomax.com] / Customer Service page.
+10.1 If you have any questions about this Privacy Policy, please contact us at: Email [legal@giftumo.com] / Customer Service page.

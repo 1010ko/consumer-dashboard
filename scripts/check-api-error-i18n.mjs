@@ -35,7 +35,7 @@
  *
  * # backend 仓路径
  *
- * 默认 `~/project/fulomax/backend`，env `BACKEND` 覆盖（后端改动还在功能分支的
+ * 默认 `~/project/giftumo/backend`，env `BACKEND` 覆盖（后端改动还在功能分支的
  * worktree 上时就靠它指过去）。取不到就跳过依赖 backend 的检查（1 的 a/b 部分与 4），
  * 其余照常跑，不假红。
  *
@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-const CANDIDATES = [process.env.BACKEND, join(homedir(), 'project/fulomax/backend')].filter(Boolean)
+const CANDIDATES = [process.env.BACKEND, join(homedir(), 'project/giftumo/backend')].filter(Boolean)
 const isBackend = (p) => existsSync(join(p, 'app/consumer-bff'))
 const BACKEND = CANDIDATES.find(isBackend)
 // 显式指了 BACKEND 却不是个 backend 仓 → 说出来，别悄悄回落到默认路径

@@ -1,5 +1,5 @@
 # adnanh/webhook 配置（须以 -template 模式启动）。
-# env：FULOMAX_CONSUMER_REPO=仓库根绝对路径；DEPLOY_WEBHOOK_SECRET=触发暗号。
+# env：GIFTUMO_CONSUMER_REPO=仓库根绝对路径；DEPLOY_WEBHOOK_SECRET=触发暗号。
 # 端口 19002（后端 19000、platform-front 19001 已占）。
 #
 # 【本 hook 会很快返回，但部署没做完】pull-run 拉完代码就把构建交给脱离会话的子进程，
@@ -7,11 +7,11 @@
 # 平台看到失败会重试甚至禁用 webhook（后端仓因此瘫过一个半月）。
 # 结果去 deploy/webhook/logs/deploy-*.log 看，或直接看 deployed 标记有没有前移。
 - id: deploy
-  execute-command: '{{ getenv "FULOMAX_CONSUMER_REPO" }}/deploy/webhook/deploy.sh'
+  execute-command: '{{ getenv "GIFTUMO_CONSUMER_REPO" }}/deploy/webhook/deploy.sh'
   pass-arguments-to-command:
     - source: string
       name: run
-  command-working-directory: '{{ getenv "FULOMAX_CONSUMER_REPO" }}'
+  command-working-directory: '{{ getenv "GIFTUMO_CONSUMER_REPO" }}'
   include-command-output-in-response: true
   trigger-rule:
     match:
@@ -22,11 +22,11 @@
         name: X-Gitlab-Token
 
 - id: deploy-codeup
-  execute-command: '{{ getenv "FULOMAX_CONSUMER_REPO" }}/deploy/webhook/deploy.sh'
+  execute-command: '{{ getenv "GIFTUMO_CONSUMER_REPO" }}/deploy/webhook/deploy.sh'
   pass-arguments-to-command:
     - source: string
       name: pull-run
-  command-working-directory: '{{ getenv "FULOMAX_CONSUMER_REPO" }}'
+  command-working-directory: '{{ getenv "GIFTUMO_CONSUMER_REPO" }}'
   include-command-output-in-response: true
   trigger-rule:
     and:

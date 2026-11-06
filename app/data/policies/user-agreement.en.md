@@ -165,4 +165,4 @@
 
 ### 21. Contact Information
 
-21.1 If you have any questions about these Terms, please contact us at: Email [legal@fulomax.com] / Customer Service page.
+21.1 If you have any questions about these Terms, please contact us at: Email [legal@giftumo.com] / Customer Service page.

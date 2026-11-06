@@ -13,7 +13,7 @@ General terms:
 https://www.webmobilefirst.com/en/license-agreement/
 
 app-home-zh.webp and app-home-en.webp:
-First-party screenshots of the public FuloMax homepage, captured locally
+First-party screenshots of the public Giftumo homepage, captured locally
 at 390 x 844 and cropped to the top 390 x 420 pixels. These contain no
 signed-in user data and are not iOS home-screen or Apple-provided images.
 Refresh these crops when the homepage design changes.

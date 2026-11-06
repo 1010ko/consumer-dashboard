@@ -4,17 +4,17 @@
 # 起停：cd deploy && docker compose up -d --build
 # 自动部署由 deploy/webhook/deploy.sh 驱动，正常不用手敲。
 
-name: fulomax-consumer
+name: giftumo-consumer
 
 services:
   consumer:
-    container_name: fulomax-front-consumer
+    container_name: giftumo-front-consumer
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: fulomax-front-consumer
+    image: giftumo-front-consumer
     restart: unless-stopped
-    networks: [fulomax]
+    networks: [giftumo]
     # 5005：与前四端 5001-5004 连号，留作绕过网关的直连备用
     ports: ["5005:80"]
     environment:
@@ -30,15 +30,15 @@ services:
       # 这个概念，相对路径会被解析到 Nitro 自己身上、必然 404，数据就只能等到浏览器里
       # 再拉：开着 SSR 却渲染不出内容，首屏先是空数据的兜底、接口回来再换掉，肉眼可见地闪。
       #
-      # 走 traefik 而不是直连 fulomax-consumer-bff:8005：SSR 与浏览器共用同一套 PathPrefix
-      # 路由，路径语义完全一致，将来加别的 BFF 前缀也不用改前端。两者同在 fulomax_default。
-      NUXT_API_BASE_URL_SERVER: "http://fulomax-traefik"
+      # 走 traefik 而不是直连 giftumo-consumer-bff:8005：SSR 与浏览器共用同一套 PathPrefix
+      # 路由，路径语义完全一致，将来加别的 BFF 前缀也不用改前端。两者同在 giftumo_default。
+      NUXT_API_BASE_URL_SERVER: "http://giftumo-traefik"
       # 本地 mock 数据开关（app/mock）。生产恒 false；后端未就绪的演示环境可临时改 "true"。
       NUXT_PUBLIC_USE_MOCK: "false"
 
 networks:
-  fulomax:
-    # 后端 compose（项目名 fulomax）建的默认网络。后端栈没起时会报 network not found——
+  giftumo:
+    # 后端 compose（项目名 giftumo）建的默认网络。后端栈没起时会报 network not found——
     # 这是对的：连不到 consumer-bff 的话页面能开但一取数就挂，早失败比晚失败好。
     external: true
-    name: fulomax_default
+    name: giftumo_default

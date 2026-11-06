@@ -33,7 +33,7 @@ push master
 
 ## 首次装机
 
-前提：后端栈已在跑（容器要加入 `fulomax_default` 网络）。
+前提：后端栈已在跑（容器要加入 `giftumo_default` 网络）。
 
 ```bash
 # 1. node 22 + pnpm。
@@ -54,10 +54,10 @@ npm install -g corepack@latest && corepack enable
 git clone git@codeup.aliyun.com:.../consumer-dashboard.git /srv/consumer-dashboard
 
 # 3. webhook 接收器
-cp deploy/webhook/fulomax-consumer-webhook.service /etc/systemd/system/
-echo "DEPLOY_WEBHOOK_SECRET=<与 codeup 里填的一致>" > /etc/default/fulomax-consumer-webhook
-chmod 600 /etc/default/fulomax-consumer-webhook
-systemctl daemon-reload && systemctl enable --now fulomax-consumer-webhook
+cp deploy/webhook/giftumo-consumer-webhook.service /etc/systemd/system/
+echo "DEPLOY_WEBHOOK_SECRET=<与 codeup 里填的一致>" > /etc/default/giftumo-consumer-webhook
+chmod 600 /etc/default/giftumo-consumer-webhook
+systemctl daemon-reload && systemctl enable --now giftumo-consumer-webhook
 ```
 
 **第 4 步：codeup 配 webhook（URL `http://<IP>:19002/hooks/deploy-codeup`，事件 Push），

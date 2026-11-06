@@ -8,7 +8,7 @@ definePageMeta({ middleware: 'auth' })
 const { t } = useI18n()
 
 useHead({
-  title: computed(() => `${t('history.title')} - FuloMax`),
+  title: computed(() => `${t('history.title')} - Giftumo`),
 })
 
 const vm = useHistoryPage()

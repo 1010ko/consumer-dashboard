@@ -1,13 +1,13 @@
 [Unit]
-Description=fulomax consumer frontend deploy webhook receiver
+Description=giftumo consumer frontend deploy webhook receiver
 After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-Environment=FULOMAX_CONSUMER_REPO=/srv/consumer-dashboard
-EnvironmentFile=-/etc/default/fulomax-consumer-webhook
-Environment=FULOMAX_CONSUMER_NODE_HEAP=3072
+Environment=GIFTUMO_CONSUMER_REPO=/srv/consumer-dashboard
+EnvironmentFile=-/etc/default/giftumo-consumer-webhook
+Environment=GIFTUMO_CONSUMER_NODE_HEAP=3072
 # node22 而不是 node：本仓 pnpm 要求 >= 22.13，platform-front 那套用的是 20。
 Environment=PATH=/usr/local/node22/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 

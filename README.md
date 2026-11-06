@@ -1,4 +1,4 @@
-# FuloMax Consumer Dashboard
+# Giftumo Consumer Dashboard
 
 消费端（Nuxt 4 + Tailwind v4 + @nuxt/ui）。
 
@@ -106,7 +106,7 @@ storefront:
 **新增/修改后端 reason 后必须补两个语言包**，用这个检查兜住：
 
 ```bash
-pnpm check:api-errors                  # 默认读 ~/project/fulomax/backend
+pnpm check:api-errors                  # 默认读 ~/project/giftumo/backend
 BACKEND=/path/to/backend pnpm check:api-errors   # 后端在别处（如功能分支 worktree）
 ```
 
