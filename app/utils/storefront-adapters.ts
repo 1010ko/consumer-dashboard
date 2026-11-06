@@ -11,6 +11,7 @@ import type {
   ConsumerStoreCategory,
   ConsumerStoreProduct,
   ConsumerStoreSku,
+  ConsumerStoreSupplier,
 } from '../types/store'
 
 type JsonObject = Record<string, unknown>
@@ -49,6 +50,8 @@ export type StorefrontProductDetail = Omit<ConsumerProductDetailReply, 'skus'> &
   unavailableReasons: string[]
   requiredExternalChecks: string[]
   skus: StorefrontSku[]
+  brand?: string
+  suppliers?: ConsumerStoreSupplier[]
 }
 
 export class StorefrontContractError extends Error {
@@ -270,6 +273,8 @@ export function normalizeStoreProductDetail(
     available: base.available,
     unavailableReasons: base.unavailableReasons,
     requiredExternalChecks: base.requiredExternalChecks,
+    brand: product.brand || '',
+    suppliers: product.suppliers ?? [],
   }
 }
 

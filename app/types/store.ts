@@ -70,6 +70,11 @@ export interface ConsumerStoreSku {
   requiredExternalChecks?: string[]
 }
 
+export interface ConsumerStoreSupplier {
+  supplierId: string
+  name: string
+}
+
 export interface ConsumerStoreProduct {
   storeProductId: string
   productId: string
@@ -86,6 +91,8 @@ export interface ConsumerStoreProduct {
   deliveryForm: string
   /** 当前登录用户是否已收藏（仅详情返回；游客恒 false） */
   isFavorited?: boolean
+  brand?: string
+  suppliers?: ConsumerStoreSupplier[]
 }
 
 export interface ConsumerStoreProductListReply {

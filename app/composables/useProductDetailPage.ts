@@ -124,6 +124,10 @@ export function useProductDetailPage() {
     formatMoney(currentSku.value?.priceAmount ?? 0, currentSku.value?.priceCurrency || 'USD'),
   )
 
+  const primarySupplier = computed(() => {
+    return product.value?.suppliers?.[0] || null
+  })
+
   async function loadElementOptions(sku: StorefrontSku | undefined) {
     elementOptionsMap.value = {}
     if (!sku) return
@@ -305,7 +309,7 @@ export function useProductDetailPage() {
     cachedCoverImageUrl, product, relatedProducts, loading, selectedSkuIndex, activeImageIndex, quantity,
     isFavorited, favLoading, descriptorFields, descriptorFailed, dynamicElementValues, hasEmailInDescriptor,
     getFieldOptions, isSelectField, setElementValue, emailInput, selectSku, decreaseQuantity, increaseQuantity,
-    validateQuantity, getFieldLabel, getFieldPlaceholder, currentSku, galleryImages, currentPrice,
+    validateQuantity, getFieldLabel, getFieldPlaceholder, currentSku, galleryImages, currentPrice, primarySupplier,
     fetchDetail, toggleFavorite, handleBuyNow,
   })
 }

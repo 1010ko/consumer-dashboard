@@ -1378,6 +1378,7 @@
     "STORE_PRICE_BELOW_AUTH_PRICE": "該商品價格設定已失效，請稍後再試",
     "STORE_PRICE_CURRENCY_MISMATCH": "商城商品幣別與授權幣別不一致。",
     "STORE_HOME_SCHEMA_UNSUPPORTED": "商城首頁設定版本不受支援。",
+    "SUPPLIER_NOT_FOUND": "供應商不存在或未在目前商城上架商品",
     "SKU_NOT_FOUND": "所選規格不存在，請重新選擇",
     "INSUFFICIENT_INVENTORY": "庫存不足，請減少數量或稍後再試",
     "INVALID_ELEMENT_VALUES": "下單資訊填寫不完整，請檢查必填項",
@@ -1786,5 +1787,19 @@
       "issued": "已發放",
       "voided": "已作廢"
     }
+  },
+  "supplier": {
+    "title": "供應商店鋪",
+    "brandSupplier": "品牌供應商",
+    "officialAuthorized": "官方授權",
+    "visitShop": "進店逛逛",
+    "certifiedShop": "認證店鋪",
+    "fulfillmentGuarantee": "平台履約保障",
+    "defaultDesc": "平台精選優質供應商，官方正品保障，秒級自動直充。",
+    "searchPlaceholder": "搜尋店鋪內商品...",
+    "notFound": "未找到供應商店鋪",
+    "notFoundDesc": "該供應商可能未在目前商城上架商品或已暫停營業",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁"
   }
 }

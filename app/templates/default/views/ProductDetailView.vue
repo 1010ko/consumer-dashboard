@@ -101,9 +101,9 @@
         </section>
       </div>
 
-      <!-- Right column: purchase card -->
-      <div class="order-2 min-w-0">
-        <div class="card flex flex-col gap-5 p-5 desk:sticky desk:top-20">
+      <!-- Right column: purchase card & supplier card -->
+      <div class="order-2 min-w-0 flex flex-col gap-3 desk:sticky desk:top-20">
+        <div class="card flex flex-col gap-5 p-5">
           <!-- Name / category / price -->
           <div>
             <div class="flex items-start justify-between gap-3">
@@ -274,6 +274,38 @@
             <span class="truncate">{{ $t('productDetail.tagSecure') }}</span>
           </div>
         </div>
+
+        <!-- Supplier card -->
+        <div
+          v-if="primarySupplier"
+          class="card flex items-center justify-between gap-3 p-4"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-n8 text-fg ring-1 ring-inset ring-n16">
+              <UIcon name="i-lucide-store" class="size-5 text-accent" />
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="truncate text-sm font-bold text-fg">{{ primarySupplier.name }}</span>
+                <span class="badge badge--accent text-[10px]">{{ $t('supplier.certifiedShop') }}</span>
+              </div>
+              <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-n56">
+                <span v-if="product.brand" class="truncate text-n72">{{ product.brand }}</span>
+                <span v-if="product.brand">·</span>
+                <span>{{ $t('supplier.brandSupplier') }}</span>
+                <span>·</span>
+                <span>{{ $t('supplier.officialAuthorized') }}</span>
+              </div>
+            </div>
+          </div>
+          <NuxtLink
+            :to="storeContext.path(`/supplier/${encodeURIComponent(primarySupplier.supplierId)}`)"
+            class="btn btn--tonal btn--sm shrink-0 gap-1 text-xs no-underline"
+          >
+            <span>{{ $t('supplier.visitShop') }}</span>
+            <UIcon name="i-lucide-chevron-right" class="size-3.5" />
+          </NuxtLink>
+        </div>
       </div>
     </div>
 
@@ -297,7 +329,7 @@ const {
   cachedCoverImageUrl, product, relatedProducts, loading, selectedSkuIndex, activeImageIndex, quantity,
   isFavorited, favLoading, descriptorFields, descriptorFailed, dynamicElementValues, hasEmailInDescriptor,
   getFieldOptions, isSelectField, setElementValue, emailInput, selectSku, decreaseQuantity, increaseQuantity,
-  validateQuantity, getFieldLabel, getFieldPlaceholder, currentSku, galleryImages, currentPrice,
+  validateQuantity, getFieldLabel, getFieldPlaceholder, currentSku, galleryImages, currentPrice, primarySupplier,
   fetchDetail, toggleFavorite, handleBuyNow,
 } = toRefs(props.vm)
 

@@ -120,6 +120,42 @@ export interface ConsumerStoreProductRequest {
   storeProductId: string;
 }
 
+export interface ConsumerStoreSupplierRequest {
+  slug: string;
+  supplierId: string;
+}
+
+export interface ConsumerStoreSupplierProductListRequest {
+  slug: string;
+  supplierId: string;
+  categoryId: string;
+  keyword: string;
+  /**
+   * default（默认）|price_asc|price_desc|sales_desc。
+   * 价格取商城最低可售 SKU 零售价，无可售 SKU 时取最低零售价；销量取选入 SKU 的平台累计销量。
+   */
+  sort: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface ConsumerStoreSupplier {
+  supplierId: string;
+  name: string;
+}
+
+export interface ConsumerStoreSupplierReply {
+  supplier:
+    | ConsumerStoreSupplier
+    | undefined;
+  /** 当前地区可见且可售的关联商城商品数。 */
+  onSaleCount: string;
+  /** 当前地区可见的关联商城商品总数，不受列表搜索、分类及分页影响。 */
+  totalProductCount: string;
+  /** 当前供应商在本商城可售商品使用的平台分类。 */
+  categories: ConsumerStoreCategory[];
+}
+
 export interface ConsumerStoreSku {
   storeSkuId: string;
   skuId: string;
@@ -147,6 +183,9 @@ export interface ConsumerStoreProduct {
   region: string;
   /** 当前登录用户是否已收藏；游客恒 false。 */
   isFavorited: boolean;
+  brand: string;
+  /** 商品详情及供应商商品列表返回；仅含本商城选入 SKU 生效映射关联的在用供应商。 */
+  suppliers: ConsumerStoreSupplier[];
 }
 
 export interface ConsumerStoreProduct_NameI18nEntry {
@@ -307,6 +346,16 @@ export interface ConsumerStoreBFF {
   GetStoreOrderElements(request: ConsumerStoreProductRequest): Promise<OrderElementDescriptorReply>;
   GetStoreElementOptions(request: ConsumerStoreElementOptionsRequest): Promise<GetElementOptionsReply>;
   GetStoreSearchSuggestions(request: ConsumerStoreSearchRequest): Promise<SearchSuggestionsReply>;
+  /**
+   * 获取供应商在当前商城的展示信息、商品统计及分类。
+   * 仅统计当前地区可见的商城商品；供应商在本商城没有关联商品时返回 404 SUPPLIER_NOT_FOUND。
+   */
+  GetStoreSupplier(request: ConsumerStoreSupplierRequest): Promise<ConsumerStoreSupplierReply>;
+  /**
+   * 查询供应商在当前商城的商品，支持分类、名称/品牌搜索、排序及分页。
+   * 关联以本商城选入 SKU 的生效供货映射为准，不包含其他商城或未选入 SKU 的商品。
+   */
+  ListStoreSupplierProducts(request: ConsumerStoreSupplierProductListRequest): Promise<ConsumerStoreProductListReply>;
   /** 收藏商城商品（幂等）。商品须在本商城可售。 */
   AddStoreFavorite(request: ConsumerStoreProductRequest): Promise<StoreMutationReply>;
   /** 取消收藏（幂等，未收藏也成功）。 */

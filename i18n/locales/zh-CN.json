@@ -1376,6 +1376,7 @@
     "STORE_PRICE_BELOW_AUTH_PRICE": "该商品价格配置已失效，请稍后再试",
     "STORE_PRICE_CURRENCY_MISMATCH": "商城商品币种与授权币种不一致。",
     "STORE_HOME_SCHEMA_UNSUPPORTED": "商城首页配置版本不受支持。",
+    "SUPPLIER_NOT_FOUND": "供应商不存在或未在本商城上架商品",
     "SKU_NOT_FOUND": "所选规格不存在，请重新选择",
     "INSUFFICIENT_INVENTORY": "库存不足，请减少数量或稍后再试",
     "INVALID_ELEMENT_VALUES": "下单信息填写不完整，请检查必填项",
@@ -1784,5 +1785,19 @@
       "issued": "已发放",
       "voided": "已作废"
     }
+  },
+  "supplier": {
+    "title": "供应商店铺",
+    "brandSupplier": "品牌供应商",
+    "officialAuthorized": "官方授权",
+    "visitShop": "进店逛逛",
+    "certifiedShop": "认证店铺",
+    "fulfillmentGuarantee": "平台履约保障",
+    "defaultDesc": "平台精选优质供应商，官方正品保障，秒级自动直充。",
+    "searchPlaceholder": "搜索店铺内商品...",
+    "notFound": "未找到供应商店铺",
+    "notFoundDesc": "该供应商可能未在本商城上架商品或已暂停营业",
+    "prevPage": "上一页",
+    "nextPage": "下一页"
   }
 }

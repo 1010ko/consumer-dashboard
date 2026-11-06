@@ -6,6 +6,9 @@ import type {
   OrderElementDescriptorReply,
 } from '~/generated/api/consumer_bff.pb'
 import type {
+  ConsumerStoreSupplierReply,
+} from '~/generated/api/consumer_store.pb'
+import type {
   ConsumerStoreCategory,
   ConsumerStoreProduct,
   ConsumerStoreProductListReply,
@@ -159,6 +162,40 @@ export function useProductApi() {
     return { items }
   }
 
+  function getStoreSupplier(supplierId: string): Promise<ConsumerStoreSupplierReply> {
+    return get<ConsumerStoreSupplierReply>(
+      storeContext.apiPath(`/suppliers/${encodeURIComponent(supplierId)}`),
+    )
+  }
+
+  async function listStoreSupplierProducts(
+    supplierId: string,
+    params?: {
+      categoryId?: string
+      keyword?: string
+      sort?: string
+      page?: number
+      pageSize?: number
+    },
+  ): Promise<StoreProductListReply> {
+    const reply = await get<ConsumerStoreProductListReply>(
+      storeContext.apiPath(`/suppliers/${encodeURIComponent(supplierId)}/products`),
+      {
+        categoryId: params?.categoryId || undefined,
+        keyword: params?.keyword || undefined,
+        sort: params?.sort && params.sort !== 'default' ? params.sort : undefined,
+        page: params?.page || 1,
+        pageSize: params?.pageSize || 20,
+      },
+    )
+    return {
+      items: await normalizeCards(reply.items ?? []),
+      total: String(reply.total ?? '0'),
+      page: Number(reply.page || params?.page || 1),
+      pageSize: Number(reply.pageSize || params?.pageSize || 20),
+    }
+  }
+
   return {
     listProducts,
     getProductDetail,
@@ -171,5 +208,7 @@ export function useProductApi() {
     listFavorites,
     listCategories,
     normalizeCards,
+    getStoreSupplier,
+    listStoreSupplierProducts,
   }
 }

@@ -1376,6 +1376,7 @@
     "STORE_PRICE_BELOW_AUTH_PRICE": "This product's price configuration is no longer valid. Please try again later.",
     "STORE_PRICE_CURRENCY_MISMATCH": "The store product currency does not match the authorization currency.",
     "STORE_HOME_SCHEMA_UNSUPPORTED": "This store homepage schema version is not supported.",
+    "SUPPLIER_NOT_FOUND": "Supplier not found or has no active products in this store.",
     "SKU_NOT_FOUND": "The selected option no longer exists. Please choose again.",
     "INSUFFICIENT_INVENTORY": "Not enough stock. Reduce the quantity or try again later.",
     "INVALID_ELEMENT_VALUES": "Some required order details are missing. Please complete them.",
@@ -1784,5 +1785,19 @@
       "issued": "Paid",
       "voided": "Voided"
     }
+  },
+  "supplier": {
+    "title": "Supplier Shop",
+    "brandSupplier": "Brand Supplier",
+    "officialAuthorized": "Authorized",
+    "visitShop": "Visit Shop",
+    "certifiedShop": "Verified Shop",
+    "fulfillmentGuarantee": "Guaranteed Delivery",
+    "defaultDesc": "Platform verified supplier offering official top-up and instant delivery.",
+    "searchPlaceholder": "Search shop products...",
+    "notFound": "Supplier Shop Not Found",
+    "notFoundDesc": "This supplier may not have active products in this store or has paused operations.",
+    "prevPage": "Previous",
+    "nextPage": "Next"
   }
 }
