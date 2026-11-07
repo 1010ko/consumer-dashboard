@@ -3,6 +3,6 @@ deploy: bash deploy/webhook/deploy.sh run-fg
 clean: docker compose -f deploy/docker-compose.yml down --remove-orphans
 logs: docker compose -f deploy/docker-compose.yml logs --no-color --since "$E2E_SINCE" $E2E_SERVICE
 order: 20            # 要等后端建好 giftumo_default 网络
-requires: [docker, docker compose, node, pnpm, flock]
+requires: [docker, docker compose, node>=22.13, pnpm>=9, flock]   # pnpm 要求 Node ≥ 22.13（见 deploy/webhook/deploy.sh 开头）
 systems:
   consumer: "http://${E2E_HOST}:5005"
