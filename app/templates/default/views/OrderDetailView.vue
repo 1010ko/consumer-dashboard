@@ -317,10 +317,10 @@
                 }}</span
               >
             </div>
-            <div class="flex justify-between">
+            <div v-if="showFeeRow" class="flex justify-between">
               <span class="text-n56">
                 {{ $t('orderConfirm.paymentFee') }}
-                <template v-if="Number(currentMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
+                <template v-if="isWaitPay && Number(currentMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
               </span>
               <span class="font-semibold tabular-nums text-fg">
                 {{ estimatedFeeMinor > 0 ? `+${feeAmountDisplay}` : feeAmountDisplay }}
@@ -329,7 +329,9 @@
             <div v-if="showPaidRow" class="flex justify-between">
               <span class="text-n56">{{ $t("orderDetail.paidAmount") }}</span>
               <span class="font-semibold tabular-nums text-fg">{{
-                formatMoney(orderDetail.payAmount, orderDetail.payCurrency)
+                hasPaidFeeInfo && orderDetail.chargedAmount
+                  ? formatMoney(orderDetail.chargedAmount, orderDetail.chargedCurrency)
+                  : formatMoney(orderDetail.payAmount, orderDetail.payCurrency)
               }}</span>
             </div>
           </div>
@@ -798,6 +800,7 @@ const {
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
+  hasPaidFeeInfo, showFeeRow,
   statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
   shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

@@ -1,3 +1,4 @@
+import { useI18n } from '#imports'
 import { formatMoney } from '~/utils/money'
 import { paymentResultPath } from '~/utils/payment-result'
 
@@ -92,6 +93,7 @@ export function usePaymentProcessingPage() {
 
   const payAmountDisplay = computed(() => {
     const d = orderDetail.value
+    if (d?.chargedAmount) return formatMoney(d.chargedAmount, d.chargedCurrency || d.payCurrency || 'USD')
     if (d?.payAmount) return formatMoney(d.payAmount, d.payCurrency || d.brief?.totalCurrency || 'USD')
     return formatMoney(d?.brief?.totalAmount || 0, d?.brief?.totalCurrency || 'USD')
   })

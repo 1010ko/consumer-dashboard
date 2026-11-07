@@ -3,6 +3,7 @@ import type {
   ConsumerStoreWallet,
   ConsumerWalletTransactionItem,
 } from '~/generated/api/consumer_bff.pb'
+import { useI18n } from '#imports'
 import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/utils/recharge-result'
 import { formatMoney, getCurrencySymbol, toMajor, toMinor } from '~/utils/money'
 
@@ -157,6 +158,7 @@ export function useBalancePage() {
     orderNo: '',
     paymentNo: '',
     payAmount: '',
+    chargedAmount: '',
     principalPayAmount: '',
     feeAmount: '',
     payCurrency: 'USD',
@@ -247,7 +249,8 @@ export function useBalancePage() {
       const fee = Number(item.feeAmount || 0)
       rechargeResult.principalPayAmount = item.principalPayAmount || '0'
       rechargeResult.feeAmount = item.feeAmount || '0'
-      rechargeResult.payAmount = String(principal + fee)
+      rechargeResult.payAmount = item.principalPayAmount || '0'
+      rechargeResult.chargedAmount = String(principal + fee)
       rechargeResult.payCurrency = item.payCurrency || rechargeResult.payCurrency
     } catch {}
   }
@@ -265,6 +268,7 @@ export function useBalancePage() {
       orderNo: '',
       paymentNo,
       payAmount: '',
+      chargedAmount: '',
       principalPayAmount: '',
       feeAmount: '',
       payCurrency: 'USD',
@@ -306,7 +310,8 @@ export function useBalancePage() {
       rechargeResult.paymentNo = res.paymentNo
       rechargeResult.payAmount = res.payAmount || String(finalAmountMinor.value)
       rechargeResult.feeAmount = res.feeAmount || '0'
-      rechargeResult.principalPayAmount = String(Math.max(0, Number(rechargeResult.payAmount) - Number(rechargeResult.feeAmount)))
+      rechargeResult.chargedAmount = res.chargedAmount || String(Number(rechargeResult.payAmount) + Number(rechargeResult.feeAmount))
+      rechargeResult.principalPayAmount = res.payAmount || String(finalAmountMinor.value)
       rechargeResult.payCurrency = res.payCurrency || payCurrency.value
       rechargeResult.creditedAmount = String(finalAmountMinor.value)
       rechargeResult.payMethodName = selectedMethod.value?.name || payMethodLabel(selectedPaymentMethod.value)

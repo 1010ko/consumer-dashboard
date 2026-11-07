@@ -33,8 +33,12 @@ export function usePaymentResultPage() {
   }
 
   const payAmountDisplay = computed(() => {
-    const curr = orderDetail.value?.payCurrency || orderDetail.value?.brief?.totalCurrency || 'USD'
-    const minor = orderDetail.value?.payAmount || orderDetail.value?.brief?.totalAmount || 0
+    const d = orderDetail.value
+    if (d?.chargedAmount) {
+      return formatMoney(d.chargedAmount, d.chargedCurrency || d.payCurrency || 'USD')
+    }
+    const curr = d?.payCurrency || d?.brief?.totalCurrency || 'USD'
+    const minor = d?.payAmount || d?.brief?.totalAmount || 0
     return formatMoney(minor, curr)
   })
 
@@ -46,8 +50,9 @@ export function usePaymentResultPage() {
       if (localStorage.getItem(key)) return
       localStorage.setItem(key, '1')
     } catch {}
-    const curr = orderDetail.value?.payCurrency || orderDetail.value?.brief?.totalCurrency || 'USD'
-    const minor = orderDetail.value?.payAmount || orderDetail.value?.brief?.totalAmount || 0
+    const d = orderDetail.value
+    const curr = d?.chargedCurrency || d?.payCurrency || d?.brief?.totalCurrency || 'USD'
+    const minor = d?.chargedAmount || d?.payAmount || d?.brief?.totalAmount || 0
     ads.ensurePixels().then(() => {
       ads.track('purchase', { eventId: `purchase_${orderNo.value}`, orderNo: orderNo.value, value: toMajor(minor, curr), currency: curr })
     })

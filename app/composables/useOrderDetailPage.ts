@@ -6,6 +6,7 @@ import type {
   InitiatePaymentReply,
   OrderDetailReply,
 } from '~/generated/api/consumer_bff.pb'
+import { useI18n } from '#imports'
 import { formatDateTime } from '~/utils/money'
 import { paymentResultPath } from '~/utils/payment-result'
 
@@ -277,6 +278,18 @@ export function useOrderDetailPage() {
     return ['wait_pay', 'unpaid', 'created', 'pending'].includes(s)
   })
 
+  // 是否有支付成功单的手续费与实扣信息（后端仅在存在成功支付单时返回 chargedCurrency 与 chargedAmount/paymentFeeAmount）
+  const hasPaidFeeInfo = computed(() => {
+    const d = orderDetail.value
+    return Boolean(d?.chargedCurrency && d.chargedAmount !== undefined)
+  })
+
+  // 待付款时展示当前支付方式的手续费；已支付等状态只有在后端返回了支付单手续费数据时才展示（避免未支付订单显示 0 手续费）
+  const showFeeRow = computed(() => {
+    if (isWaitPay.value) return true
+    return hasPaidFeeInfo.value
+  })
+
   const feeRatePercent = computed(() => {
     if (selectedPayment.value.toUpperCase() === 'BALANCE') return '0%'
     const bps = Number(currentMethod.value?.feeRateBps || 0)
@@ -285,9 +298,8 @@ export function useOrderDetailPage() {
 
   const estimatedFeeMinor = computed(() => {
     if (!isWaitPay.value) {
-      const d = orderDetail.value
-      if (d?.payAmount && d.payCurrency === d.brief?.totalCurrency) {
-        return Math.max(0, Number(d.payAmount) - payableMinor.value)
+      if (hasPaidFeeInfo.value) {
+        return Number(orderDetail.value?.paymentFeeAmount || 0)
       }
       return 0
     }
@@ -298,8 +310,15 @@ export function useOrderDetailPage() {
   })
 
   const feeAmountDisplay = computed(() => {
-    const curr = (isWaitPay.value ? currentMethod.value?.payCurrency : orderDetail.value?.payCurrency) || orderDetail.value?.brief?.totalCurrency || 'USD'
-    return formatMoney(estimatedFeeMinor.value, curr)
+    if (isWaitPay.value) {
+      const curr = (currentMethod.value?.payCurrency || orderDetail.value?.brief?.totalCurrency || 'USD')
+      return formatMoney(estimatedFeeMinor.value, curr)
+    }
+    if (hasPaidFeeInfo.value) {
+      const d = orderDetail.value!
+      return formatMoney(d.paymentFeeAmount || '0', d.chargedCurrency)
+    }
+    return ''
   })
 
   const totalPayAmountDisplay = computed(() => {
@@ -308,6 +327,10 @@ export function useOrderDetailPage() {
       return formatMoney(payableMinor.value + estimatedFeeMinor.value, curr)
     }
     const d = orderDetail.value
+    // 已支付：优先展示实际扣款金额 chargedAmount（含手续费）
+    if (hasPaidFeeInfo.value && d?.chargedAmount) {
+      return formatMoney(d.chargedAmount, d.chargedCurrency || curr)
+    }
     if (d?.payAmount) {
       return formatMoney(d.payAmount, d.payCurrency || curr)
     }
@@ -316,6 +339,9 @@ export function useOrderDetailPage() {
 
   const showPaidRow = computed(() => {
     const d = orderDetail.value
+    if (hasPaidFeeInfo.value) {
+      return Boolean(d?.chargedCurrency && d.chargedCurrency !== d.brief?.totalCurrency)
+    }
     return !!d?.payAmount && !!d.payCurrency && d.payCurrency !== d.brief?.totalCurrency
   })
 
@@ -839,6 +865,7 @@ export function useOrderDetailPage() {
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
+    hasPaidFeeInfo, showFeeRow,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
     shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

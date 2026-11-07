@@ -1,4 +1,5 @@
 import type { ConsumerStoreCategory, ConsumerStoreSupplier } from '~/generated/api/consumer_store.pb'
+import { useI18n } from '#imports'
 import { normalizeStoreCategory, type StorefrontProductCard } from '~/utils/storefront-adapters'
 
 export function useSupplierShopPage() {

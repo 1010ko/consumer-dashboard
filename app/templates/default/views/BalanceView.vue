@@ -147,7 +147,7 @@
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
+              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.chargedAmount || rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.feeAmount') }}</span>
