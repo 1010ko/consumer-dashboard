@@ -306,8 +306,22 @@ export function useOrderDetailPage() {
   })
 
   const campaignDiscountMinor = computed<number>(() => {
-    if (!isWaitPay.value || !currentOrderCampaign.value?.eligible) return 0
-    return Number(currentOrderCampaign.value.discountAmount || 0)
+    if (isWaitPay.value) {
+      if (!currentOrderCampaign.value?.eligible) return 0
+      return Number(currentOrderCampaign.value.discountAmount || 0)
+    }
+    return Number(orderDetail.value?.payCampaignDiscountAmount || 0)
+  })
+
+  const campaignDiscountCurrency = computed<string>(() => {
+    if (isWaitPay.value) {
+      return currentOrderCampaign.value?.currency
+        || orderDetail.value?.brief?.totalCurrency
+        || 'USD'
+    }
+    return orderDetail.value?.chargedCurrency
+      || orderDetail.value?.brief?.totalCurrency
+      || 'USD'
   })
 
   const discountedPayableMinor = computed(() => {
@@ -912,7 +926,7 @@ export function useOrderDetailPage() {
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
     hasPaidFeeInfo, showFeeRow,
-    orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor, discountedPayableMinor,
+    orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor, campaignDiscountCurrency, discountedPayableMinor,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
     shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

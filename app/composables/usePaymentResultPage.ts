@@ -21,6 +21,7 @@ export function usePaymentResultPage() {
 
   const orderDetail = ref<any>(null)
   const paymentStatus = ref('')
+  const paymentInfo = ref<any>(null)
   const resultStatus = computed(() => paymentResultStatus(orderDetail.value?.brief?.status, paymentStatus.value))
   let pollTimer: ReturnType<typeof setInterval> | undefined
   let isDisposed = false
@@ -32,10 +33,32 @@ export function usePaymentResultPage() {
     }
   }
 
+  const campaignDiscountMinor = computed(() => {
+    const d = orderDetail.value
+    if (d?.payCampaignDiscountAmount) {
+      return Number(d.payCampaignDiscountAmount)
+    }
+    if (paymentInfo.value?.discountAmount) {
+      return Number(paymentInfo.value.discountAmount)
+    }
+    return 0
+  })
+
+  const campaignDiscountCurrency = computed(() => {
+    return orderDetail.value?.chargedCurrency
+      || paymentInfo.value?.currency
+      || orderDetail.value?.payCurrency
+      || orderDetail.value?.brief?.totalCurrency
+      || 'USD'
+  })
+
   const payAmountDisplay = computed(() => {
     const d = orderDetail.value
     if (d?.chargedAmount) {
       return formatMoney(d.chargedAmount, d.chargedCurrency || d.payCurrency || 'USD')
+    }
+    if (paymentInfo.value?.chargedAmount) {
+      return formatMoney(paymentInfo.value.chargedAmount, paymentInfo.value.currency || 'USD')
     }
     const curr = d?.payCurrency || d?.brief?.totalCurrency || 'USD'
     const minor = d?.payAmount || d?.brief?.totalAmount || 0
@@ -62,8 +85,14 @@ export function usePaymentResultPage() {
     if (isDisposed || !orderNo.value) return
     try {
       orderDetail.value = await orderApi.getOrderDetail(orderNo.value)
-      if (paymentNo.value && paymentResultStatus(orderDetail.value?.brief?.status) === 'pending') {
-        paymentStatus.value = (await orderApi.queryPaymentStatus(paymentNo.value)).status || ''
+      if (paymentNo.value) {
+        try {
+          const pInfo = await orderApi.queryPaymentStatus(paymentNo.value)
+          paymentInfo.value = pInfo
+          if (paymentResultStatus(orderDetail.value?.brief?.status) === 'pending') {
+            paymentStatus.value = pInfo.status || ''
+          }
+        } catch {}
       }
       trackPurchase()
       if (resultStatus.value !== 'pending') {
@@ -94,7 +123,11 @@ export function usePaymentResultPage() {
     clearPollTimer()
   })
 
-  return reactive({ storeName, storeLogo, orderNo, orderDetail, resultStatus, payAmountDisplay, handleRetryPay, isLoggedIn })
+  return reactive({
+    storeName, storeLogo, orderNo, orderDetail, paymentInfo, resultStatus,
+    payAmountDisplay, campaignDiscountMinor, campaignDiscountCurrency,
+    handleRetryPay, isLoggedIn,
+  })
 }
 
 export type PaymentResultPageVM = ReturnType<typeof usePaymentResultPage>

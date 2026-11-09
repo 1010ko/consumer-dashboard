@@ -239,13 +239,29 @@
                 </span>
                 <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
                   <span class="truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
-                  <span
-                    v-if="method.campaign"
-                    class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20"
-                  >
-                    <UIcon name="i-lucide-sparkles" class="size-3" />
-                    {{ formatCampaignRule(method.campaign, $t, $i18n.locale) }}
-                  </span>
+                  <template v-if="methodPricingsMap[method.key]">
+                    <span
+                      v-if="methodPricingsMap[method.key].campaignEligible && Number(methodPricingsMap[method.key].campaignDiscountAmount || 0) > 0"
+                      class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20"
+                    >
+                      <UIcon name="i-lucide-sparkles" class="size-3" />
+                      {{ $t('payCampaign.orderDiscount', { amount: formatMoney(methodPricingsMap[method.key].campaignDiscountAmount, methodPricingsMap[method.key].currency || method.payCurrency || 'USD') }) }}
+                    </span>
+                    <span
+                      v-else-if="!methodPricingsMap[method.key].campaignEligible && methodPricingsMap[method.key].campaignIneligibleReason"
+                      class="shrink-0 text-xs text-n40"
+                    >
+                      {{ formatIneligibleReason(methodPricingsMap[method.key].campaignIneligibleReason, $t) }}
+                    </span>
+                  </template>
+                  <template v-else-if="method.campaign">
+                    <span
+                      class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20"
+                    >
+                      <UIcon name="i-lucide-sparkles" class="size-3" />
+                      {{ formatCampaignRule(method.campaign, $t, $i18n.locale) }}
+                    </span>
+                  </template>
                 </span>
                 <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
                 <span v-if="Number(method.feeRateBps || 0) > 0" class="badge badge--neutral">
@@ -305,6 +321,10 @@
             <span class="text-n56">{{ $t('orderConfirm.couponDiscount') }}</span>
             <span class="font-semibold tabular-nums text-green">-{{ fmtBase(couponDiscount) }}</span>
           </div>
+          <div v-if="campaignDiscount > 0" class="flex justify-between">
+            <span class="text-n56">{{ $t('orderConfirm.payCampaignDiscount') }}</span>
+            <span class="font-semibold tabular-nums text-green">-{{ formatMoney(campaignDiscount, currentMethodPricing?.currency || baseCurrency) }}</span>
+          </div>
           <div class="flex justify-between">
             <span class="text-n56">
               {{ $t('orderConfirm.paymentFee') }}
@@ -322,7 +342,11 @@
               <div class="text-sm font-semibold text-fg">{{ $t('orderConfirm.payAmount') }}</div>
               <div v-if="fxNote" class="mt-0.5 text-xs text-n56">{{ fxNote }}</div>
               <div class="text-xs text-n56">{{ $t('orderConfirm.fxNote') }}</div>
-              <div v-if="currentMethod?.campaign && isLoggedIn" class="mt-1 flex items-center gap-1 text-xs text-amber-500 font-medium">
+              <div v-if="campaignDiscount > 0" class="mt-1 flex items-center gap-1 text-xs text-amber-500 font-medium">
+                <UIcon name="i-lucide-sparkles" class="size-3 shrink-0" />
+                <span>{{ $t('payCampaign.appliedNotice') }}</span>
+              </div>
+              <div v-else-if="currentMethod?.campaign && isLoggedIn" class="mt-1 flex items-center gap-1 text-xs text-amber-500 font-medium">
                 <UIcon name="i-lucide-sparkles" class="size-3 shrink-0" />
                 <span>{{ $t('payCampaign.appliedAtPayNotice') }}</span>
               </div>
@@ -462,7 +486,7 @@
 
 <script setup lang="ts">
 import type { OrderConfirmPageVM } from '~/composables/useOrderConfirmPage'
-import { formatCampaignRule } from '~/utils/campaign'
+import { formatCampaignRule, formatIneligibleReason } from '~/utils/campaign'
 import { formatDateTime, formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: OrderConfirmPageVM }>()
@@ -471,6 +495,7 @@ const {
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
   selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
   paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
+  methodPricingsMap, currentMethodPricing, campaignDiscount,
   subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,
   fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
   onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,

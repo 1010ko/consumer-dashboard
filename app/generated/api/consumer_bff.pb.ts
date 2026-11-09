@@ -392,7 +392,18 @@ export interface OrderDetailReply {
   /** 实际扣款币种（命中渠道的收款币，可能与 pay_currency 不同） */
   chargedCurrency: string;
   /** 支付手续费（charged_currency 的最小货币单位），已含在 charged_amount 内；余额支付恒为 0 */
-  paymentFeeAmount?: string | undefined;
+  paymentFeeAmount?:
+    | string
+    | undefined;
+  /**
+   * 支付活动（2026-11-09）：同取自那笔支付成功的支付单，币种同 charged_currency；与上面三个字段同时出现 / 同时缺省。
+   * 活动减免前的应付（老支付单无此数据时回落为减免后的应付）
+   */
+  originalPayAmount?:
+    | string
+    | undefined;
+  /** 支付活动减免额（没享受活动为 0）。关系：charged_amount = original_pay_amount - pay_campaign_discount_amount + payment_fee_amount */
+  payCampaignDiscountAmount?: string | undefined;
 }
 
 export interface ConsumerOrderItem {
@@ -1483,6 +1494,42 @@ export interface PreviewCheckoutReply {
   fxRateE8: string;
   /** 会员折扣（商品币，C8：先会员折扣再券；展示顺序 小计 → 会员折扣 → 优惠券 → 应付） */
   memberDiscountAmount: string;
+  /**
+   * 按支付方式的最终账单（2026-11-09）：请求 method_codes 里每个可用方式一行（没有可用渠道的方式不返回）。
+   * 后端按「发起支付时同一套算法」算好：选路 → 币种 → 支付活动减免 → 手续费，前端直接展示，**不要再自己算手续费**。
+   * 仍是预估：真正发起时以发起支付回包为准（活动预算可能在这期间用完）。
+   */
+  methodPricings: CheckoutMethodPricing[];
+}
+
+/**
+ * 某支付方式下本单的账单（金额均为 currency 的最小货币单位）：
+ *   pay_amount = original_pay_amount - campaign_discount_amount
+ *   charged_amount = pay_amount + fee_amount
+ */
+export interface CheckoutMethodPricing {
+  /** 支付方式代码 */
+  methodCode: string;
+  /** 该方式实际扣款币种（余额 = 商品币；外部渠道 = 命中渠道的收款币，可能与 pay_currency 不同） */
+  currency: string;
+  /** 活动减免前的应付（已扣会员折扣与优惠券） */
+  originalPayAmount: string;
+  /** 该方式当前的支付活动规则；没有活动为空 */
+  campaign:
+    | PayMethodCampaign
+    | undefined;
+  /** 本单能否享受活动；不能时 campaign_ineligible_reason：LOGIN_REQUIRED / THRESHOLD_NOT_MET / PER_USER_LIMIT_REACHED / BUDGET_EXHAUSTED */
+  campaignEligible: boolean;
+  campaignIneligibleReason: string;
+  /** 活动减免额（不能享受为 0） */
+  campaignDiscountAmount: string;
+  /** 应付（减免后，不含手续费） */
+  payAmount: string;
+  /** 手续费率（万分比）与手续费（按减免后的应付算；余额恒 0） */
+  feeRateBps: string;
+  feeAmount: string;
+  /** 实付（含手续费） */
+  chargedAmount: string;
 }
 
 export interface ListConsumerPayMethodsRequest {
@@ -1708,6 +1755,22 @@ export interface QueryPaymentStatusReply {
   orderNo: string;
   /** 附带的订单状态，供前端一次轮询同时刷新两处。余额充值的支付单为充值单状态原值（success = 已入账） */
   orderStatus: string;
+  /**
+   * 金额（2026-11-09，均为 currency 的最小货币单位，取自这笔支付单）：
+   *   charged_amount = original_pay_amount - discount_amount + fee_amount；pay_amount = original_pay_amount - discount_amount
+   * 扣款币种（命中渠道的收款币）
+   */
+  currency: string;
+  /** 支付活动减免前的应付 */
+  originalPayAmount: string;
+  /** 支付活动减免额（没享受为 0；余额充值恒为 0） */
+  discountAmount: string;
+  /** 应付（减免后、不含手续费） */
+  payAmount: string;
+  /** 支付手续费 */
+  feeAmount: string;
+  /** 实际扣款（含手续费） */
+  chargedAmount: string;
 }
 
 export interface SwitchPayMethodRequest {

@@ -323,7 +323,7 @@
               }}</span>
               <span class="font-semibold tabular-nums text-green"
                 >-{{
-                  formatMoney(campaignDiscountMinor, currentOrderCampaign?.currency || orderDetail.brief.totalCurrency)
+                  formatMoney(campaignDiscountMinor, campaignDiscountCurrency)
                 }}</span
               >
             </div>
@@ -834,7 +834,7 @@ const {
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
   hasPaidFeeInfo, showFeeRow,
-  orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor,
+  orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor, campaignDiscountCurrency,
   statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
   shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

@@ -1,5 +1,6 @@
 import type {
   CheckoutCountryItem,
+  CheckoutMethodPricing,
   DescriptorField,
   ElementOption,
   PayMethodCampaign,
@@ -231,14 +232,40 @@ export function useOrderConfirmPage() {
     return Math.max(0, subtotal.value - memberDiscount.value - couponDiscount.value)
   })
 
+  const methodPricingsMap = computed<Record<string, CheckoutMethodPricing>>(() => {
+    const map: Record<string, CheckoutMethodPricing> = {}
+    for (const p of previewResult.value?.methodPricings || []) {
+      map[p.methodCode] = p
+      map[p.methodCode.toUpperCase()] = p
+    }
+    return map
+  })
+
+  const currentMethodPricing = computed<CheckoutMethodPricing | undefined>(() => {
+    const key = selectedPayment.value || ''
+    return methodPricingsMap.value[key] || methodPricingsMap.value[key.toUpperCase()]
+  })
+
+  const campaignDiscount = computed(() => {
+    if (currentMethodPricing.value) {
+      return Number(currentMethodPricing.value.campaignDiscountAmount || 0)
+    }
+    return 0
+  })
+
   const feeRatePercent = computed(() => {
     if (selectedPayment.value === 'BALANCE') return '0%'
-    const bps = Number(currentMethod.value?.feeRateBps || 0)
+    const bps = currentMethodPricing.value?.feeRateBps !== undefined
+      ? Number(currentMethodPricing.value.feeRateBps)
+      : Number(currentMethod.value?.feeRateBps || 0)
     return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
   })
 
   const estimatedFeeAmountMinor = computed(() => {
     if (selectedPayment.value === 'BALANCE') return 0
+    if (currentMethodPricing.value?.feeAmount !== undefined) {
+      return Number(currentMethodPricing.value.feeAmount || 0)
+    }
     const bps = Number(currentMethod.value?.feeRateBps || 0)
     if (bps <= 0) return 0
     const basePay = Number(previewResult.value?.payAmount || 0)
@@ -247,11 +274,19 @@ export function useOrderConfirmPage() {
   })
 
   const feeAmountDisplay = computed(() => {
-    const curr = previewResult.value?.payCurrency || baseCurrency.value
+    const curr = currentMethodPricing.value?.currency
+      || previewResult.value?.payCurrency
+      || baseCurrency.value
     return formatMoney(estimatedFeeAmountMinor.value, curr)
   })
 
   const payAmountDisplay = computed(() => {
+    if (currentMethodPricing.value?.chargedAmount !== undefined) {
+      return formatMoney(
+        currentMethodPricing.value.chargedAmount,
+        currentMethodPricing.value.currency || baseCurrency.value,
+      )
+    }
     if (selectedPayment.value === 'BALANCE') {
       return fmtBase(finalTotal.value)
     }
@@ -265,7 +300,7 @@ export function useOrderConfirmPage() {
 
   const fxNote = computed(() => {
     if (selectedPayment.value === 'BALANCE') return ''
-    const payCurrency = previewResult.value?.payCurrency
+    const payCurrency = currentMethodPricing.value?.currency || previewResult.value?.payCurrency
     const rate = Number(previewResult.value?.fxRateE8 || 0)
     if (!payCurrency || payCurrency === baseCurrency.value || !rate) return ''
     return `1 ${baseCurrency.value} ≈ ${(rate / 1e8).toFixed(4)} ${payCurrency}`
@@ -371,10 +406,15 @@ export function useOrderConfirmPage() {
     if (items.value.length === 0) return
     const seq = ++previewSeq
     try {
+      const methodCodes = [
+        ...(authStore.isLoggedIn ? ['BALANCE'] : []),
+        ...thirdPartyMethods.value.map(m => m.key).filter(Boolean),
+      ]
       const res = await orderApi.previewCheckout({
         items: checkoutItems(),
         userCouponId: authStore.isLoggedIn ? (selectedCoupon.value?.userCouponId || '') : '',
         countryCode: selectedCountry.value?.code || '',
+        methodCodes: Array.from(new Set(methodCodes)),
       })
       if (seq !== previewSeq) return
       previewResult.value = res
@@ -559,7 +599,8 @@ export function useOrderConfirmPage() {
           : Promise.resolve(),
       ])
       // 支付方式依赖选中的国家
-      await Promise.all([fetchPayMethods(), triggerPreviewCheckout()])
+      await fetchPayMethods()
+      await triggerPreviewCheckout()
     }
 
     loading.value = false
@@ -725,7 +766,8 @@ export function useOrderConfirmPage() {
           } catch {}
         })(),
       ])
-      await Promise.all([fetchPayMethods(), triggerPreviewCheckout()])
+      await fetchPayMethods()
+      await triggerPreviewCheckout()
     }
   })
 
@@ -738,6 +780,7 @@ export function useOrderConfirmPage() {
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
     selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
     paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
+    methodPricingsMap, currentMethodPricing, campaignDiscount,
     subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,
     fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
     onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,

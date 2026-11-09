@@ -1810,6 +1810,7 @@
     "discountRate": "{rate} 折",
     "discountRateOverThreshold": "满 {threshold} 享 {rate} 折",
     "orderDiscount": "本单立减 {amount}",
+    "appliedNotice": "已享受支付活动立减优惠",
     "appliedAtPayNotice": "所选方式享活动优惠，将在确认支付时自动减免",
     "loginToEnjoyNotice": "登录会员享此支付活动优惠，点击登录 ›",
     "ineligibleReason": {

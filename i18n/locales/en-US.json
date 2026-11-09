@@ -1810,6 +1810,7 @@
     "discountRate": "{rate}% OFF",
     "discountRateOverThreshold": "{rate}% OFF over {threshold}",
     "orderDiscount": "Save {amount}",
+    "appliedNotice": "Payment promotion discount applied",
     "appliedAtPayNotice": "Promotion discount will be automatically applied at payment",
     "loginToEnjoyNotice": "Log in to enjoy this payment promotion ›",
     "ineligibleReason": {

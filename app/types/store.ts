@@ -123,6 +123,8 @@ export interface StoreCheckoutRequest {
   userCouponId?: string
   /** 支付国家（ISO 3166 二字码），只决定支付币 */
   countryCode?: string
+  /** 仅预览用（2026-11-09）：要算账单的支付方式代码（取自支付方式列表 method_code，可传一个或全部）；空 = 不返回 methodPricings */
+  methodCodes?: string[]
 }
 
 export interface StoreCreateOrderRequest {

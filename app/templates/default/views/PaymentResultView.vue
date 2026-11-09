@@ -61,6 +61,14 @@
           </div>
         </template>
 
+        <template v-if="campaignDiscountMinor > 0">
+          <div class="divider" />
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-n56">{{ $t('orderConfirm.payCampaignDiscount') }}</span>
+            <span class="font-semibold tabular-nums text-green">-{{ formatMoney(campaignDiscountMinor, campaignDiscountCurrency) }}</span>
+          </div>
+        </template>
+
         <div class="divider" />
         <div class="flex items-center justify-between gap-4">
           <span class="text-n56">{{ $t('paymentResult.actualPay') }}</span>
@@ -108,7 +116,11 @@ import type { PaymentResultPageVM } from '~/composables/usePaymentResultPage'
 import { formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: PaymentResultPageVM }>()
-const { storeName, storeLogo, orderNo, orderDetail, resultStatus, payAmountDisplay, handleRetryPay, isLoggedIn } = toRefs(props.vm)
+const {
+  storeName, storeLogo, orderNo, orderDetail, paymentInfo, resultStatus,
+  payAmountDisplay, campaignDiscountMinor, campaignDiscountCurrency,
+  handleRetryPay, isLoggedIn,
+} = toRefs(props.vm)
 
 const storeContext = useStoreContext()
 </script>
