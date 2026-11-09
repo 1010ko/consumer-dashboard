@@ -651,6 +651,7 @@
     "productTotal": "商品總額",
     "couponDiscount": "優惠券抵扣",
     "memberDiscount": "會員折扣",
+    "payCampaignDiscount": "支付活動優惠",
     "payableAmount": "實付金額",
     "paidAmount": "支付幣種金額",
     "payCountdown": "剩餘支付時間 {time}",
@@ -698,6 +699,7 @@
     "productTotal": "商品總額",
     "memberDiscount": "會員折扣",
     "couponDiscount": "優惠券抵扣",
+    "payCampaignDiscount": "支付活動優惠",
     "payableAmount": "應付金額",
     "paymentFee": "支付手續費",
     "fee": "手續費",
@@ -1801,5 +1803,22 @@
     "notFoundDesc": "該供應商可能未在目前商城上架商品或已暫停營業",
     "prevPage": "上一頁",
     "nextPage": "下一頁"
+  },
+  "payCampaign": {
+    "discountTag": "立減",
+    "promoTag": "優惠",
+    "saveAmount": "立減 {amount}",
+    "saveOverThreshold": "滿 {threshold} 減 {discount}",
+    "discountRate": "{rate} 折",
+    "discountRateOverThreshold": "滿 {threshold} 享 {rate} 折",
+    "orderDiscount": "本單立減 {amount}",
+    "appliedAtPayNotice": "所選方式享活動優惠，將在確認支付時自動減免",
+    "loginToEnjoyNotice": "登入會員享此支付活動優惠，點擊登入 ›",
+    "ineligibleReason": {
+      "LOGIN_REQUIRED": "會員專享",
+      "THRESHOLD_NOT_MET": "未達門檻",
+      "PER_USER_LIMIT_REACHED": "次數已達上限",
+      "BUDGET_EXHAUSTED": "名額已滿"
+    }
   }
 }

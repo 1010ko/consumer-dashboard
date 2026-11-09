@@ -317,6 +317,16 @@
                 }}</span
               >
             </div>
+            <div v-if="campaignDiscountMinor > 0" class="flex justify-between">
+              <span class="text-n56">{{
+                $t("orderDetail.payCampaignDiscount")
+              }}</span>
+              <span class="font-semibold tabular-nums text-green"
+                >-{{
+                  formatMoney(campaignDiscountMinor, currentOrderCampaign?.currency || orderDetail.brief.totalCurrency)
+                }}</span
+              >
+            </div>
             <div v-if="showFeeRow" class="flex justify-between">
               <span class="text-n56">
                 {{ $t('orderConfirm.paymentFee') }}
@@ -469,8 +479,30 @@
                     />
                     <UIcon v-else name="i-lucide-credit-card" class="size-4 text-fg" />
                   </span>
-                  <span class="min-w-0 flex-1 truncate text-sm font-bold text-fg">
-                    {{ getMethodName(method) }}
+                  <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                    <span class="truncate text-sm font-bold text-fg">{{ getMethodName(method) }}</span>
+                    <!-- 支付活动徽标 / 优惠试算 -->
+                    <template v-if="orderCampaignsMap[method.methodCode]">
+                      <span
+                        v-if="orderCampaignsMap[method.methodCode].eligible && Number(orderCampaignsMap[method.methodCode].discountAmount || 0) > 0"
+                        class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20"
+                      >
+                        <UIcon name="i-lucide-sparkles" class="size-3" />
+                        {{ $t('payCampaign.orderDiscount', { amount: formatMoney(orderCampaignsMap[method.methodCode].discountAmount, orderCampaignsMap[method.methodCode].currency || method.payCurrency || 'USD') }) }}
+                      </span>
+                      <span
+                        v-else-if="!orderCampaignsMap[method.methodCode].eligible && orderCampaignsMap[method.methodCode].ineligibleReason"
+                        class="shrink-0 text-xs text-n40"
+                      >
+                        {{ formatIneligibleReason(orderCampaignsMap[method.methodCode].ineligibleReason, $t) }}
+                      </span>
+                    </template>
+                    <template v-else-if="method.campaign">
+                      <span class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20">
+                        <UIcon name="i-lucide-sparkles" class="size-3" />
+                        {{ formatCampaignRule(method.campaign, $t, $i18n.locale) }}
+                      </span>
+                    </template>
                   </span>
                   <span v-if="method.payCurrency" class="badge badge--neutral">{{
                     method.payCurrency
@@ -788,6 +820,7 @@
 
 <script setup lang="ts">
 import type { OrderDetailPageVM } from '~/composables/useOrderDetailPage'
+import { formatCampaignRule, formatIneligibleReason } from '~/utils/campaign'
 import { formatDateTime, formatMoney } from '~/utils/money'
 import { elementDisplayValue } from '~/utils/order-elements'
 
@@ -801,6 +834,7 @@ const {
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
   hasPaidFeeInfo, showFeeRow,
+  orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor,
   statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
   countdown, isWaitPay, isCompleted,
   shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

@@ -651,6 +651,7 @@
     "productTotal": "商品总额",
     "couponDiscount": "优惠券抵扣",
     "memberDiscount": "会员折扣",
+    "payCampaignDiscount": "支付活动优惠",
     "payableAmount": "实付金额",
     "paidAmount": "支付币种金额",
     "payCountdown": "剩余支付时间 {time}",
@@ -698,6 +699,7 @@
     "productTotal": "商品总额",
     "memberDiscount": "会员折扣",
     "couponDiscount": "优惠券抵扣",
+    "payCampaignDiscount": "支付活动优惠",
     "payableAmount": "应付金额",
     "paymentFee": "支付手续费",
     "fee": "手续费",
@@ -1799,5 +1801,22 @@
     "notFoundDesc": "该供应商可能未在本商城上架商品或已暂停营业",
     "prevPage": "上一页",
     "nextPage": "下一页"
+  },
+  "payCampaign": {
+    "discountTag": "立减",
+    "promoTag": "优惠",
+    "saveAmount": "立减 {amount}",
+    "saveOverThreshold": "满 {threshold} 减 {discount}",
+    "discountRate": "{rate} 折",
+    "discountRateOverThreshold": "满 {threshold} 享 {rate} 折",
+    "orderDiscount": "本单立减 {amount}",
+    "appliedAtPayNotice": "所选方式享活动优惠，将在确认支付时自动减免",
+    "loginToEnjoyNotice": "登录会员享此支付活动优惠，点击登录 ›",
+    "ineligibleReason": {
+      "LOGIN_REQUIRED": "登录专享",
+      "THRESHOLD_NOT_MET": "未达门槛",
+      "PER_USER_LIMIT_REACHED": "次数已达上限",
+      "BUDGET_EXHAUSTED": "名额已满"
+    }
   }
 }

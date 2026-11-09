@@ -5,8 +5,10 @@ import type {
   ConsumerPayMethodItem,
   InitiatePaymentReply,
   OrderDetailReply,
+  OrderPayCampaignItem,
 } from '~/generated/api/consumer_bff.pb'
 import { useI18n } from '#imports'
+import { formatCampaignRule, formatIneligibleReason } from '~/utils/campaign'
 import { formatDateTime } from '~/utils/money'
 import { paymentResultPath } from '~/utils/payment-result'
 
@@ -296,6 +298,23 @@ export function useOrderDetailPage() {
     return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
   })
 
+  const orderCampaignsMap = ref<Record<string, OrderPayCampaignItem>>({})
+
+  const currentOrderCampaign = computed<OrderPayCampaignItem | undefined>(() => {
+    if (isBalanceSelected.value) return undefined
+    return orderCampaignsMap.value[selectedPayment.value]
+  })
+
+  const campaignDiscountMinor = computed<number>(() => {
+    if (!isWaitPay.value || !currentOrderCampaign.value?.eligible) return 0
+    return Number(currentOrderCampaign.value.discountAmount || 0)
+  })
+
+  const discountedPayableMinor = computed(() => {
+    if (!isWaitPay.value) return payableMinor.value
+    return Math.max(0, payableMinor.value - campaignDiscountMinor.value)
+  })
+
   const estimatedFeeMinor = computed(() => {
     if (!isWaitPay.value) {
       if (hasPaidFeeInfo.value) {
@@ -305,8 +324,8 @@ export function useOrderDetailPage() {
     }
     if (selectedPayment.value.toUpperCase() === 'BALANCE') return 0
     const bps = Number(currentMethod.value?.feeRateBps || 0)
-    if (bps <= 0 || !payableMinor.value) return 0
-    return Math.round((payableMinor.value * bps) / 10000)
+    if (bps <= 0 || !discountedPayableMinor.value) return 0
+    return Math.round((discountedPayableMinor.value * bps) / 10000)
   })
 
   const feeAmountDisplay = computed(() => {
@@ -324,7 +343,7 @@ export function useOrderDetailPage() {
   const totalPayAmountDisplay = computed(() => {
     const curr = orderDetail.value?.brief?.totalCurrency || 'USD'
     if (isWaitPay.value) {
-      return formatMoney(payableMinor.value + estimatedFeeMinor.value, curr)
+      return formatMoney(discountedPayableMinor.value + estimatedFeeMinor.value, curr)
     }
     const d = orderDetail.value
     // 已支付：优先展示实际扣款金额 chargedAmount（含手续费）
@@ -654,12 +673,38 @@ export function useOrderDetailPage() {
     }
   }
 
+  async function fetchOrderPayCampaigns() {
+    const orderNo = orderDetail.value?.brief?.orderNo
+    if (!orderNo || !isWaitPay.value) {
+      orderCampaignsMap.value = {}
+      return
+    }
+    const methodCodes = thirdPartyMethods.value
+      .map(m => m.methodCode)
+      .filter(Boolean)
+    if (!methodCodes.length) {
+      orderCampaignsMap.value = {}
+      return
+    }
+    try {
+      const res = await orderApi.listOrderPayCampaigns(orderNo, methodCodes)
+      const map: Record<string, OrderPayCampaignItem> = {}
+      for (const item of res.items || []) {
+        map[item.methodCode] = item
+      }
+      orderCampaignsMap.value = map
+    } catch {
+      orderCampaignsMap.value = {}
+    }
+  }
+
   async function onCountryChange(e: Event) {
     const code = (e.target as HTMLSelectElement).value
     const country = checkoutCountries.value.find(c => c.code === code)
     if (country) {
       selectedCountry.value = country
       await fetchThirdPartyMethods(country.code)
+      await fetchOrderPayCampaigns()
     }
   }
 
@@ -670,6 +715,7 @@ export function useOrderDetailPage() {
       fetchCheckoutCountries(),
     ])
     await fetchThirdPartyMethods(selectedCountry.value?.code)
+    await fetchOrderPayCampaigns()
     const previous = (orderDetail.value.paymentMethod || '').toUpperCase()
     if (authStore.isLoggedIn && (previous === 'BALANCE' || !previous)) {
       selectedPayment.value = 'BALANCE'
@@ -866,6 +912,7 @@ export function useOrderDetailPage() {
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
     hasPaidFeeInfo, showFeeRow,
+    orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor, discountedPayableMinor,
     statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
     countdown, isWaitPay, isCompleted,
     shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,

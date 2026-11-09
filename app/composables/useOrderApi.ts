@@ -8,6 +8,7 @@ import type {
   ListCheckoutCountriesReply,
   ListConsumerPayMethodsReply,
   ListOrderCouponsReply,
+  ListOrderPayCampaignsReply,
   ListOrdersReply,
   ListOrdersRequest,
   OrderActionReply,
@@ -112,6 +113,14 @@ export function useOrderApi() {
     return post<ListOrderCouponsReply>(storeContext.apiPath('/checkout/coupons'), body)
   }
 
+  /** 本单各支付方式的支付活动试算（只读，不占预算；登录会员才算得出减免） */
+  function listOrderPayCampaigns(orderNo: string, methodCodes: string[]): Promise<ListOrderPayCampaignsReply> {
+    return get<ListOrderPayCampaignsReply>(
+      `/v1/consumer/orders/${encodeURIComponent(orderNo)}/pay-campaigns`,
+      { methodCodes },
+    )
+  }
+
   /** 发起支付（返回 client_action 供前端跳转/调SDK） */
   function initiatePayment(orderNo: string, body: InitiatePaymentRequest): Promise<InitiatePaymentReply> {
     return post<InitiatePaymentReply>(`/v1/consumer/orders/${encodeURIComponent(orderNo)}/payments`, body)
@@ -146,6 +155,7 @@ export function useOrderApi() {
     listCheckoutCountries,
     listPayMethods,
     listOrderCoupons,
+    listOrderPayCampaigns,
     initiatePayment,
     queryPaymentStatus,
     cancelPayment,

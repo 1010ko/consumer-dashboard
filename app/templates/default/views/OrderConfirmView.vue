@@ -237,8 +237,15 @@
                   <img v-if="method.iconUrl" :src="method.iconUrl" :alt="method.name" class="h-full w-full object-cover" />
                   <UIcon v-else name="i-lucide-credit-card" class="size-5" />
                 </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
+                <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                  <span class="truncate text-sm font-bold tracking-tight text-fg">{{ method.name }}</span>
+                  <span
+                    v-if="method.campaign"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20"
+                  >
+                    <UIcon name="i-lucide-sparkles" class="size-3" />
+                    {{ formatCampaignRule(method.campaign, $t, $i18n.locale) }}
+                  </span>
                 </span>
                 <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
                 <span v-if="Number(method.feeRateBps || 0) > 0" class="badge badge--neutral">
@@ -315,6 +322,16 @@
               <div class="text-sm font-semibold text-fg">{{ $t('orderConfirm.payAmount') }}</div>
               <div v-if="fxNote" class="mt-0.5 text-xs text-n56">{{ fxNote }}</div>
               <div class="text-xs text-n56">{{ $t('orderConfirm.fxNote') }}</div>
+              <div v-if="currentMethod?.campaign && isLoggedIn" class="mt-1 flex items-center gap-1 text-xs text-amber-500 font-medium">
+                <UIcon name="i-lucide-sparkles" class="size-3 shrink-0" />
+                <span>{{ $t('payCampaign.appliedAtPayNotice') }}</span>
+              </div>
+              <div v-else-if="currentMethod?.campaign && !isLoggedIn" class="mt-1 flex items-center gap-1 text-xs text-amber-500 font-medium">
+                <UIcon name="i-lucide-sparkles" class="size-3 shrink-0" />
+                <button type="button" class="underline hover:text-amber-400 text-left" @click="openLogin">
+                  {{ $t('payCampaign.loginToEnjoyNotice') }}
+                </button>
+              </div>
             </div>
             <div class="shrink-0 text-2xl font-extrabold tabular-nums tracking-tight text-fg">
               {{ payAmountDisplay }}
@@ -445,6 +462,7 @@
 
 <script setup lang="ts">
 import type { OrderConfirmPageVM } from '~/composables/useOrderConfirmPage'
+import { formatCampaignRule } from '~/utils/campaign'
 import { formatDateTime, formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: OrderConfirmPageVM }>()

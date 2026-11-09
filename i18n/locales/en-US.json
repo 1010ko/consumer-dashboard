@@ -651,6 +651,7 @@
     "productTotal": "Product Total",
     "couponDiscount": "Coupon Discount",
     "memberDiscount": "Member discount",
+    "payCampaignDiscount": "Payment Promotion",
     "payableAmount": "Amount Paid",
     "paidAmount": "Charged in payment currency",
     "payCountdown": "Pay within {time}",
@@ -698,6 +699,7 @@
     "productTotal": "Product Total",
     "memberDiscount": "Member discount",
     "couponDiscount": "Coupon Discount",
+    "payCampaignDiscount": "Payment Promotion",
     "payableAmount": "Payable Amount",
     "paymentFee": "Payment Fee",
     "fee": "Fee",
@@ -1799,5 +1801,22 @@
     "notFoundDesc": "This supplier may not have active products in this store or has paused operations.",
     "prevPage": "Previous",
     "nextPage": "Next"
+  },
+  "payCampaign": {
+    "discountTag": "OFF",
+    "promoTag": "PROMO",
+    "saveAmount": "Save {amount}",
+    "saveOverThreshold": "Save {discount} over {threshold}",
+    "discountRate": "{rate}% OFF",
+    "discountRateOverThreshold": "{rate}% OFF over {threshold}",
+    "orderDiscount": "Save {amount}",
+    "appliedAtPayNotice": "Promotion discount will be automatically applied at payment",
+    "loginToEnjoyNotice": "Log in to enjoy this payment promotion ›",
+    "ineligibleReason": {
+      "LOGIN_REQUIRED": "Members only",
+      "THRESHOLD_NOT_MET": "Threshold not met",
+      "PER_USER_LIMIT_REACHED": "Limit reached",
+      "BUDGET_EXHAUSTED": "Budget exhausted"
+    }
   }
 }

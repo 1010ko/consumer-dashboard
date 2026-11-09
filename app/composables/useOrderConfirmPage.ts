@@ -2,6 +2,7 @@ import type {
   CheckoutCountryItem,
   DescriptorField,
   ElementOption,
+  PayMethodCampaign,
   PreviewCheckoutReply,
 } from '~/generated/api/consumer_bff.pb'
 import type { StoreCheckoutItem } from '~/types/store'
@@ -40,6 +41,7 @@ interface PayMethodOption {
   payCurrency: string
   requiresPaymentPassword: boolean
   feeRateBps: string
+  campaign?: PayMethodCampaign
 }
 
 /**
@@ -307,6 +309,7 @@ export function useOrderConfirmPage() {
           payCurrency: m.payCurrency || '',
           requiresPaymentPassword: !!m.requiresPaymentPassword,
           feeRateBps: m.feeRateBps || '0',
+          campaign: m.campaign,
         }))
       if (!authStore.isLoggedIn) {
         selectedPayment.value = thirdPartyMethods.value[0]?.key || ''
