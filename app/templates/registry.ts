@@ -7,6 +7,7 @@ import { defineAsyncComponent, type Component } from 'vue'
  * 页面只负责取数（composables/use*Page），视图只负责展示，入参统一是 `vm`。
  * 模板可以只覆盖部分视图，没覆盖的回落到 default。
  */
+// 商城模板按需加载注册表（支持 default 与各定制模板，包含 Blindbox, Wheel, Egg 等）
 const loaders = import.meta.glob<Component>('./*/views/*View.vue', { import: 'default' })
 
 const DEFAULT_TEMPLATE = 'default'
