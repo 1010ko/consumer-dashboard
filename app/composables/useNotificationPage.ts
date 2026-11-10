@@ -427,6 +427,26 @@ export function useNotificationPage() {
     showDetailModal.value = true
   }
 
+  /**
+   * 判断是否是有实际跳转单据的业务通知（订单、售后等），公告或无对应单据的消息不展示关联单号
+   */
+  function hasActionableTarget(item?: InboxItem | null): boolean {
+    if (!item || item.isAnnouncement) return false
+    const cat = item.category || ''
+    const code = item.eventCode || ''
+    const relatedId = item.relatedId?.trim()
+    return Boolean(relatedId && (cat === 'order' || cat === 'aftersale' || code.startsWith('order.') || code.startsWith('aftersale.')))
+  }
+
+  function getTargetActionText(item?: InboxItem | null): string {
+    if (!item) return ''
+    const cat = item.category || ''
+    const code = item.eventCode || ''
+    if (cat === 'order' || code.startsWith('order.')) return t('orders.viewDetail', '查看订单')
+    if (cat === 'aftersale' || code.startsWith('aftersale.')) return t('orders.btnViewAfterSale', '查看售后')
+    return t('notifications.jumpToRelated', '查看单据')
+  }
+
   onMounted(() => {
     fetchList()
     fetchNotificationUnreadCount()
@@ -461,6 +481,8 @@ export function useNotificationPage() {
     getCategoryIcon,
     getCategoryLabel,
     getCategoryCount,
+    hasActionableTarget,
+    getTargetActionText,
     fetchList,
     loadMore,
     switchCategory,

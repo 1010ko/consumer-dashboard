@@ -295,8 +295,8 @@
             v-html="sanitizeRichHtml(getItemContent(activeDetailItem))"
           />
 
-          <!-- Related Order Info -->
-          <div v-if="activeDetailItem.relatedId" class="flex items-center justify-between rounded-xl bg-n4 p-3 ring-1 ring-inset ring-n8">
+          <!-- Actionable Order/AfterSale Link (never shown on announcements or general notices) -->
+          <div v-if="hasActionableTarget(activeDetailItem)" class="flex items-center justify-between rounded-xl bg-n4 p-3 ring-1 ring-inset ring-n8">
             <div class="text-xs font-semibold text-n56">
               <span>{{ $t('notifications.relatedOrder') }}: </span>
               <span class="font-bold text-fg tabular-nums">{{ activeDetailItem.relatedId }}</span>
@@ -306,7 +306,7 @@
               class="btn btn--filled btn--sm"
               @click="handleItemClick(activeDetailItem)"
             >
-              {{ $t('notifications.jumpToRelated') }}
+              {{ getTargetActionText(activeDetailItem) }}
             </button>
           </div>
         </div>
@@ -405,6 +405,8 @@ const {
   getCategoryIcon,
   getCategoryLabel,
   getCategoryCount,
+  hasActionableTarget,
+  getTargetActionText,
   fetchList,
   loadMore,
   switchCategory,
