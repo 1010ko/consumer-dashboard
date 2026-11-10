@@ -18,10 +18,10 @@ export function useAppHeader() {
   const userEmail = computed(() => authStore.user?.email || '')
   const userInitial = computed(() => (authStore.user?.avatarInitial || userName.value.charAt(0) || '?').toUpperCase())
 
-  // ─── Balance ──────────────────────────────────────────────────────────────
-  // 余额与热搜词都出自 useAppShell —— 由布局在服务端取一次，
+  // ─── Balance & Notification ───────────────────────────────────────────────
+  // 余额、热搜词与消息未读数都出自 useAppShell —— 由布局在服务端取一次，
   // 这里只消费；登录态变了才单独重取（见下方 watch authStore.token）。
-  const { balance, balanceCurrency, hotSearches, fetchBalance } = useAppShell()
+  const { balance, balanceCurrency, hotSearches, notificationUnreadCount, fetchBalance, fetchNotificationUnreadCount } = useAppShell()
   const balanceText = computed(() => {
     if (balance.value === null) return '—'
     return formatMoney(balance.value, balanceCurrency.value)
@@ -69,9 +69,20 @@ export function useAppHeader() {
     if (authStore.token && !authStore.user) {
       try { authStore.setUser(await authApi.getMe()) } catch { authStore.logout() }
     }
+    if (authStore.token) {
+      fetchNotificationUnreadCount()
+    }
   })
-  // 登录 / 登出后余额必须跟着变，这一条不能省 —— 服务端那次取的是当时的登录态
-  watch(() => authStore.token, (tk) => { if (tk) fetchBalance(); else balance.value = null })
+  // 登录 / 登出后余额与未读数必须跟着变，这一条不能省 —— 服务端那次取的是当时的登录态
+  watch(() => authStore.token, (tk) => {
+    if (tk) {
+      fetchBalance()
+      fetchNotificationUnreadCount()
+    } else {
+      balance.value = null
+      notificationUnreadCount.value = 0
+    }
+  })
 
   // ─── User menu ────────────────────────────────────────────────────────────
   function handleLogout() {
@@ -82,6 +93,7 @@ export function useAppHeader() {
   const userMenuItems = computed(() => [[
     { label: userName.value, description: userEmail.value, disabled: true, class: 'opacity-100' },
   ], [
+    { label: t('nav.notifications'), icon: 'i-lucide-bell', onSelect: () => navigateTo(storeContext.path('/notifications')) },
     { label: t('header.userProfile'), icon: 'i-lucide-user', onSelect: () => navigateTo(storeContext.path('/profile')) },
     { label: t('header.myOrders'), icon: 'i-lucide-receipt-text', onSelect: () => navigateTo(storeContext.path('/orders')) },
     { label: t('nav.favorites'), icon: 'i-lucide-heart', onSelect: () => navigateTo(storeContext.path('/favorites')) },
@@ -95,6 +107,7 @@ export function useAppHeader() {
 
   return {
     storeName, storeLogo, isLoggedIn, userName, userEmail, userInitial, balanceText, hotSearches,
+    unreadCount: notificationUnreadCount, fetchNotificationUnreadCount,
     searchQuery, searchHistory, suggestions, submitSearch, clearHistory, handleLogout, userMenuItems,
   }
 }

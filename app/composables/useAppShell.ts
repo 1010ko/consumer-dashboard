@@ -14,6 +14,7 @@ export function useAppShell() {
   // （那时 useNuxtApp() 已不可用，见 useApi.ts 的注释）
   const productApi = useProductApi()
   const balanceApi = useBalanceApi()
+  const notificationApi = useNotificationApi()
   const homeApi = useHomeApi()
   const globalApi = useGlobalApi()
   const authStore = useAuthStore()
@@ -28,6 +29,8 @@ export function useAppShell() {
   const balanceCurrency = useState<string>('shell-balance-currency', () => 'USD')
   /** 搜索框未输入时展示的热门词 */
   const hotSearches = useState<string[]>('shell-hot-searches', () => [])
+  /** 站内信未读数；0 = 无未读或未登录 */
+  const notificationUnreadCount = useState<number>('shell-notification-unread-count', () => 0)
 
   async function fetchCategories() {
     try {
@@ -62,13 +65,44 @@ export function useAppShell() {
     } catch {}
   }
 
+  async function fetchNotificationUnreadCount() {
+    if (!authStore.token) {
+      notificationUnreadCount.value = 0
+      return
+    }
+    try {
+      const res = await notificationApi.GetConsumerNotificationUnreadCount({})
+      notificationUnreadCount.value = Number(res?.unreadCount || 0)
+    } catch {
+      notificationUnreadCount.value = 0
+    }
+  }
+
   /** 并发取，互不阻塞；单个失败不影响其余（各自已吞异常，这里再兜一层） */
   async function refreshAll() {
     if (!storeContext.isReady.value) return
     categories.value = []
     hotSearches.value = []
-    await Promise.allSettled([fetchCategories(), fetchBalance(), fetchHotSearches(), fetchRegions()])
+    await Promise.allSettled([
+      fetchCategories(),
+      fetchBalance(),
+      fetchHotSearches(),
+      fetchRegions(),
+      fetchNotificationUnreadCount(),
+    ])
   }
 
-  return { categories, balance, balanceCurrency, hotSearches, fetchCategories, fetchBalance, fetchHotSearches, fetchRegions, refreshAll }
+  return {
+    categories,
+    balance,
+    balanceCurrency,
+    hotSearches,
+    notificationUnreadCount,
+    fetchCategories,
+    fetchBalance,
+    fetchHotSearches,
+    fetchRegions,
+    fetchNotificationUnreadCount,
+    refreshAll,
+  }
 }

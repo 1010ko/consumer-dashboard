@@ -54,6 +54,22 @@
         </button>
 
         <template v-if="isLoggedIn">
+          <!-- Notification Bell -->
+          <NuxtLink
+            :to="storeContext.path('/notifications')"
+            class="relative flex h-10 w-10 items-center justify-center rounded-xl bg-n4 ring-1 ring-inset ring-n8 transition-colors hover:bg-n8 text-fg"
+            :title="$t('notifications.title')"
+            :aria-label="$t('notifications.title')"
+          >
+            <UIcon name="i-lucide-bell" class="size-5 text-fg/80" />
+            <span
+              v-if="unreadCount > 0"
+              class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red px-1 text-[10px] font-black leading-none text-white ring-2 ring-bg tabular-nums"
+            >
+              {{ unreadCount > 99 ? '99+' : unreadCount }}
+            </span>
+          </NuxtLink>
+
           <!-- Balance shell -->
           <NuxtLink
             :to="storeContext.path('/balance')"
@@ -132,7 +148,7 @@ const { openRegionModal } = useRegionModal()
 const route = useRoute()
 const storeContext = useStoreContext()
 const {
-  storeName, storeLogo, isLoggedIn, userName, userInitial, balanceText, hotSearches,
+  storeName, storeLogo, isLoggedIn, userName, userInitial, balanceText, hotSearches, unreadCount,
   searchQuery, searchHistory, suggestions, submitSearch, clearHistory, userMenuItems,
 } = useAppHeader()
 
