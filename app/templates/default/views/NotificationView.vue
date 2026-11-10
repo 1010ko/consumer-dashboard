@@ -229,26 +229,16 @@
         </div>
 
         <!-- Content -->
-        <p class="text-sm font-medium leading-relaxed text-n72 line-clamp-3 tab:line-clamp-2 pl-12">
-          {{ getItemContent(item) }}
-        </p>
+        <div
+          class="rich-text text-sm font-medium leading-relaxed text-n72 line-clamp-3 tab:line-clamp-2 pl-12 [&>p]:inline [&>p+p]:block [&>p+p]:mt-1"
+          v-html="sanitizeRichHtml(getItemContent(item))"
+        />
 
-        <!-- Meta Footer: Category, Time, RelatedId, Channel -->
+        <!-- Meta Footer: Category, Time -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pl-12 text-xs font-semibold text-n56">
           <span>{{ getCategoryLabel(item.category) }}</span>
           <span class="text-n32">·</span>
           <span class="tabular-nums">{{ formatItemTime(item.sendTime) }}</span>
-
-          <template v-if="item.relatedId">
-            <span class="text-n32">·</span>
-            <span class="inline-flex items-center gap-1 text-fg/80">
-              <span>{{ $t('notifications.relatedOrder') }}:</span>
-              <span class="font-bold tabular-nums text-accent hover:underline">{{ item.relatedId }}</span>
-            </span>
-          </template>
-
-          <span class="text-n32">·</span>
-          <span>{{ $t('notifications.channel') }}: {{ $t('notifications.channelInbox') }}</span>
         </div>
       </div>
 
@@ -300,9 +290,10 @@
           </div>
 
           <!-- Content -->
-          <div class="rounded-xl bg-n8 p-4 text-sm font-medium leading-relaxed text-fg whitespace-pre-wrap break-words">
-            {{ getItemContent(activeDetailItem) }}
-          </div>
+          <div
+            class="rich-text rounded-xl bg-n8 p-4 text-sm font-medium leading-relaxed text-fg break-words"
+            v-html="sanitizeRichHtml(getItemContent(activeDetailItem))"
+          />
 
           <!-- Related Order Info -->
           <div v-if="activeDetailItem.relatedId" class="flex items-center justify-between rounded-xl bg-n4 p-3 ring-1 ring-inset ring-n8">
@@ -379,6 +370,7 @@
 
 <script setup lang="ts">
 import type { NotificationPageVM } from '~/composables/useNotificationPage'
+import { sanitizeRichHtml } from '~/utils/rich-text'
 
 const props = defineProps<{
   vm: NotificationPageVM
