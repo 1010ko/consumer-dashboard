@@ -9,16 +9,20 @@
 export interface GrantClaimCover {
   enterpriseName: string
   enterpriseLogoUrl: string
-  /** balance | product */
+  /** balance | product | gift_pack */
   grantType: string
   blessing: string
   expiresAt: string
   lang: string
-  /** active | ended | expired */
+  /** 任务状态：created 已创建|sent 已发放|claimed 领取中|fulfilled 已完成 (亦兼容 active|ended|expired) */
   taskStatus: string
   /** 活动入口（企业 pathKey + 活动码）；无活动的发放为空 */
   pathKey: string
   activityCode: string
+  /** 商品发放方式：h5（H5凭证领取）、direct（直接发放到账号） */
+  deliveryMethod?: string
+  /** 商品 H5 领取有效期天数 */
+  claimValidityDays?: number
 }
 
 export interface GrantClaimMine {
@@ -80,7 +84,7 @@ export function grantClaimState(
 ): GrantClaimState {
   if (mine?.claimStatus === 'claimed') return 'claimed'
   if (cover.taskStatus === 'expired' || mine?.claimStatus === 'expired') return 'expired'
-  if (cover.taskStatus === 'ended') return 'cancelled'
+  if (cover.taskStatus === 'ended' || cover.taskStatus === 'cancelled') return 'cancelled'
   if (!mine) return 'guest'
   if (mine.claimStatus === 'claimable') return 'claimable'
   return notEligibleState(mine.notClaimableReason)
@@ -140,13 +144,17 @@ export interface ActivityView {
   /** none | scratch | blindbox */
   revealStyle: string
   expiresAt: string
-  /** active | ended | expired */
+  /** active | ended | expired | fulfilled */
   activityStatus: string
   /** 是否允许不带个人凭证、按登录邮箱在名单中认领 */
   publicLinkEnabled: boolean
   /** 允许嵌入本活动的宿主来源（https://host），embed 模式 postMessage 只发给其中之一 */
   embedOrigins: string[]
   lang: string
+  /** 商品发放方式：h5、direct */
+  deliveryMethod?: string
+  /** 商品 H5 领取有效期天数 */
+  claimValidityDays?: number
 }
 
 /** 本人（/me） */
@@ -191,7 +199,7 @@ export function activityState(
 ): ActivityState {
   if (mine?.myStatus === 'claimed') return 'claimed'
   if (view.activityStatus === 'expired') return 'expired'
-  if (view.activityStatus === 'ended') return 'cancelled'
+  if (view.activityStatus === 'ended' || view.activityStatus === 'cancelled') return 'cancelled'
   if (!mine) return !hasLinkToken && !view.publicLinkEnabled ? 'linkRequired' : 'guest'
   switch (mine.myStatus) {
     case 'claimable': return 'claimable'

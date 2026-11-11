@@ -9,6 +9,8 @@
  *   注册 / 购买的 eventID 与服务端回传一致（register_{userId} / purchase_{orderNo}），投放平台据此去重。
  */
 
+import type { RecordStoreTrafficVisitRequest } from '~/generated/v1/consumer_store.pb'
+
 type Win = Window & Record<string, any>
 
 export interface StoreAdPixel {
@@ -35,8 +37,9 @@ const VISITOR_RE = /^[\w-]{1,64}$/
 // 进程（标签页）级状态：像素只装一次；/go 跳转后的那次路由不再重复记触点。
 const pixelState: { storeId: string, pixels: StoreAdPixel[], loading: Promise<void> | null } = { storeId: '', pixels: [], loading: null }
 let skipNextTouch = false
-// 同一路径短时间内重复触发（重定向 / replace 导航）只报一次 PageView
+// 同一路径短时间内重复触发（重定向 / replace 导航）只报一次 PageView / 访问采集
 let lastPageView = { path: '', at: 0 }
+let lastVisit = { key: '', at: 0 }
 const handledTouchKeys = new Set<string>()
 
 function randomId(): string {
@@ -209,12 +212,54 @@ export function useAdTracking() {
     }
   }
 
-  /** 路由变化：装像素 → 带 UTM / fl_lk 进店时记触点 → PageView。 */
+  /**
+   * 站点访问采集（M1 新增接口）：POST /v1/consumer/stores/{slug}/visits
+   * IP 从可信代理链派生，商城由 Host/slug 解析，地区取 X-Region。
+   * referrer 为落地页 document.referrer；商品访问须传本商城可见的 store_product_id。
+   * 返回商城范围的来源 Cookie，后续浏览及下单据此沿用来源。
+   */
+  async function recordTrafficVisit(params: Partial<RecordStoreTrafficVisitRequest> = {}) {
+    if (import.meta.server) return null
+    const slug = params.slug || storeContext.slug.value || ''
+    if (!slug) return null
+    const payload: RecordStoreTrafficVisitRequest = {
+      slug,
+      storeProductId: params.storeProductId || '',
+      referrer: params.referrer ?? (typeof document !== 'undefined' ? document.referrer : ''),
+      utmSource: params.utmSource || '',
+      utmMedium: params.utmMedium || '',
+    }
+    try {
+      return await api.post(storeContext.apiPath('/visits'), payload)
+    } catch {
+      return null
+    }
+  }
+
+  /** 路由变化：装像素 → 站点访问采集（/visits） → 带 UTM / fl_lk 进店时记触点 → PageView。 */
   async function onRoute(to: { fullPath: string, path: string, query: Record<string, any> }) {
     if (storeContext.state.value !== 'ready') return
     await ensurePixels()
     const q = (k: string) => (typeof to.query[k] === 'string' ? (to.query[k] as string) : '')
     const isGo = /\/go\/[^/]+$/.test(to.path)
+
+    // 站点访问采集：对非 /go 路由记录站点访问（商品详情页自动带上 storeProductId）
+    if (!isGo) {
+      let storeProductId = ''
+      if (to.path.startsWith('/product-detail/')) {
+        storeProductId = to.path.slice('/product-detail/'.length).split('/')[0] || ''
+      }
+      const visitKey = `${to.path}?spid=${storeProductId}&src=${q('utm_source')}&med=${q('utm_medium')}`
+      if (lastVisit.key !== visitKey || Date.now() - lastVisit.at > 2000) {
+        lastVisit = { key: visitKey, at: Date.now() }
+        recordTrafficVisit({
+          storeProductId,
+          utmSource: q('utm_source'),
+          utmMedium: q('utm_medium'),
+        }).catch(() => {})
+      }
+    }
+
     if (!isGo && (q('utm_source') || q('fl_lk'))) {
       const key = to.fullPath
       if (skipNextTouch) {
@@ -241,6 +286,7 @@ export function useAdTracking() {
     visitorId,
     currentTouchId,
     recordTouch,
+    recordTrafficVisit,
     ensurePixels,
     track,
     onRoute,

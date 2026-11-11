@@ -56,6 +56,9 @@ export function useGrantClaimPage() {
       : '',
   )
   const expiresText = computed(() => view.value?.expiresAt ? formatDateTime(view.value.expiresAt) : '')
+  const deliveryMethod = computed(() => view.value?.deliveryMethod || '')
+  const isH5Delivery = computed(() => deliveryMethod.value === 'h5')
+  const claimValidityDays = computed(() => Number(view.value?.claimValidityDays || 0))
 
   /** 有登录态才拉 /me；401（令牌失效，useApi 已清登录态）按未登录 */
   async function fetchMine(): Promise<GrantClaimMine | null> {
@@ -163,7 +166,7 @@ export function useGrantClaimPage() {
 
   return reactive({
     state, view, mine, enterpriseName, enterpriseInitial, isBalance, hasContent, amountText, productValueText,
-    expiresText, loadErrorMessage, claiming, claimedTarget, claimedEntitlementIds, load, login, register, switchAccount, claim,
+    expiresText, deliveryMethod, isH5Delivery, claimValidityDays, loadErrorMessage, claiming, claimedTarget, claimedEntitlementIds, load, login, register, switchAccount, claim,
   })
 }
 

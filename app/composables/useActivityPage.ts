@@ -64,6 +64,9 @@ export function useActivityPage() {
   const enterpriseName = computed(() => view.value?.enterpriseName || t('grantClaim.unknownEnterprise'))
   const enterpriseInitial = computed(() => enterpriseName.value.charAt(0).toUpperCase())
   const expiresText = computed(() => view.value?.expiresAt ? formatDateTime(view.value.expiresAt) : '')
+  const deliveryMethod = computed(() => view.value?.deliveryMethod || '')
+  const isH5Delivery = computed(() => deliveryMethod.value === 'h5')
+  const claimValidityDays = computed(() => Number(view.value?.claimValidityDays || 0))
   const accountText = computed(() => authStore.user?.email || authStore.user?.nickname || t('activity.signedIn'))
 
   const resultGrantType = computed(() => receipt.value?.grantType || view.value?.grantType || '')
@@ -286,7 +289,7 @@ export function useActivityPage() {
   useHead(() => ({ title: view.value?.title || t('grantClaim.title') }))
 
   return reactive({
-    state, mode, view, mine, options, hasLinkToken, embed, enterpriseName, enterpriseInitial, expiresText, accountText, loadErrorMessage,
+    state, mode, view, mine, options, hasLinkToken, embed, enterpriseName, enterpriseInitial, expiresText, deliveryMethod, isH5Delivery, claimValidityDays, accountText, loadErrorMessage,
     claiming, receipt, showResult, resultGrantType, resultItems, resultTarget, resultLinkText, linkTarget,
     scratchResetKey, scratchRevealed, revealRequested, boxOpening, boxOpened, selectedOption, confirmOpen,
     load, login, register, switchAccount, claim, startScratch, requestReveal, openBox, chooseOption, confirmOption,

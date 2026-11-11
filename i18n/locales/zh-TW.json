@@ -1631,6 +1631,8 @@
     "unknownProduct": "福利商品",
     "balanceLabel": "商城餘額",
     "productLabel": "福利商品",
+    "h5DeliveryTag": "H5 領取",
+    "claimValidityTip": "領取後請在 {days} 天內完成兌換",
     "productValue": "價值 {value}",
     "validUntil": "領取有效期至 {time}",
     "claimBtn": "立即領取",

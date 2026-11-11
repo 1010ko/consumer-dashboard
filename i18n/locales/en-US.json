@@ -1629,6 +1629,8 @@
     "unknownProduct": "Gift item",
     "balanceLabel": "Store balance",
     "productLabel": "Gift item",
+    "h5DeliveryTag": "H5 Voucher",
+    "claimValidityTip": "Please redeem within {days} days after claiming",
     "productValue": "Worth {value}",
     "validUntil": "Claim by {time}",
     "claimBtn": "Claim now",

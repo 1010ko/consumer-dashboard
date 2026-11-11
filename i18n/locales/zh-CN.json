@@ -1629,6 +1629,8 @@
     "unknownProduct": "福利商品",
     "balanceLabel": "商城余额",
     "productLabel": "福利商品",
+    "h5DeliveryTag": "H5 领取",
+    "claimValidityTip": "领取后请在 {days} 天内完成兑换",
     "productValue": "价值 {value}",
     "validUntil": "领取有效期至 {time}",
     "claimBtn": "立即领取",

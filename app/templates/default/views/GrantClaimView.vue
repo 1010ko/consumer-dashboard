@@ -51,6 +51,10 @@
           <div v-if="productValueText" class="mt-1 text-xs font-semibold text-n56">
             {{ $t('grantClaim.productValue', { value: productValueText }) }}
           </div>
+          <div v-if="isH5Delivery || claimValidityDays > 0" class="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-accent">
+            <span v-if="isH5Delivery" class="rounded bg-accent-16 px-1.5 py-0.5 text-[10px] font-bold">{{ $t('grantClaim.h5DeliveryTag') }}</span>
+            <span v-if="claimValidityDays > 0">{{ $t('grantClaim.claimValidityTip', { days: claimValidityDays }) }}</span>
+          </div>
         </template>
       </div>
 
@@ -106,7 +110,7 @@ import type { GrantClaimPageVM } from '~/composables/useGrantClaimPage'
 const props = defineProps<{ vm: GrantClaimPageVM }>()
 const {
   state, view, mine, enterpriseName, enterpriseInitial, isBalance, hasContent, amountText, productValueText,
-  expiresText, loadErrorMessage, claiming, claimedTarget, claimedEntitlementIds, load, login, register, switchAccount, claim,
+  expiresText, isH5Delivery, claimValidityDays, loadErrorMessage, claiming, claimedTarget, claimedEntitlementIds, load, login, register, switchAccount, claim,
 } = toRefs(props.vm)
 
 const { t } = useI18n()
