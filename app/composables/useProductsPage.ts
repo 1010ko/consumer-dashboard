@@ -1,4 +1,4 @@
-import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/v1/consumer_bff.pb'
 
 /** 商品列表：搜索、分类、排序与取数，和路由 query 双向同步。 */
 export function useProductsPage() {

@@ -1,4 +1,4 @@
-import type { CouponItem } from '~/generated/api/consumer_bff.pb'
+import type { CouponItem } from '~/generated/v1/consumer_bff.pb'
 import { toMajor, formatMoney, formatDateTime } from '~/utils/money'
 
 export const CURRENCY_SYMBOLS: Record<string, string> = {

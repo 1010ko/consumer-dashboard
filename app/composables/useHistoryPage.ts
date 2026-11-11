@@ -1,4 +1,4 @@
-import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/v1/consumer_bff.pb'
 import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { formatMoney } from '~/utils/money'
 

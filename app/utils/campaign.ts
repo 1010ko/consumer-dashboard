@@ -1,4 +1,4 @@
-import type { PayMethodCampaign } from '~/generated/api/consumer_bff.pb'
+import type { PayMethodCampaign } from '~/generated/v1/consumer_bff.pb'
 import { formatMoney } from '~/utils/money'
 
 /**

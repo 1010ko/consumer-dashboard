@@ -1,4 +1,4 @@
-import type { ListMyCommissionsReply, MyCommission } from '~/generated/api/consumer_growth.pb'
+import type { ListMyCommissionsReply, MyCommission } from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 佣金明细列表（G1 / G2）：分销佣金、代理佣金、代理订单三个接口回包相同，共用这一套状态筛选 + 加载更多。

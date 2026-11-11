@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { MeReply } from '~/generated/api/consumer_bff.pb'
+import type { MeReply } from '~/generated/v1/consumer_bff.pb'
 
 const TOKEN_KEY = 'auth_token'
 const USER_KEY = 'auth_user'

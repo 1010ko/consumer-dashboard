@@ -2,7 +2,7 @@ import {
   type AfterSaleReply,
   type ConsumerOrderBrief,
   AfterSaleType,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import {
   AFTER_SALE_OPEN_STATUSES,
   AFTER_SALE_REASON_KEYS,

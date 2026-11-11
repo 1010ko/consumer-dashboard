@@ -7,7 +7,7 @@ import type {
   BlindboxRecordsReply,
   BlindboxRecordsRequest,
   ConsumerBlindboxBFF,
-} from '~/generated/api/consumer_blindbox.pb'
+} from '~/generated/v1/consumer_blindbox.pb'
 
 /**
  * 盲盒消费端 API 封装

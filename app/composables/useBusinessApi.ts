@@ -1,7 +1,7 @@
 import type {
   SubmitBusinessApplicationRequest,
   SubmitBusinessApplicationReply,
-} from '~/generated/api/consumer_store.pb'
+} from '~/generated/v1/consumer_store.pb'
 
 /**
  * 商务合作相关 API

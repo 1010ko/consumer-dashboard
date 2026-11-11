@@ -4,7 +4,7 @@ import type {
   HomeProduct,
   HomepageReply,
   SearchSuggestionsReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import type { StoreHomepageReply } from '~/types/store'
 import type { StorefrontHomepageSection } from '~/utils/storefront-adapters'
 import {

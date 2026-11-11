@@ -1,4 +1,4 @@
-import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/v1/consumer_bff.pb'
 
 /** 收藏：取数、分类统计、筛选排序、批量选择与删除（乐观更新 + 失败回滚）。网格/列表切换归视图。 */
 export function useFavoritesPage() {

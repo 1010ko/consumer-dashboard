@@ -7,7 +7,7 @@ import type {
   WheelRecord,
   WheelRecordsReply,
   WheelRecordsRequest,
-} from '~/generated/api/consumer_wheel.pb'
+} from '~/generated/v1/consumer_wheel.pb'
 
 /**
  * 大转盘消费端 API 封装

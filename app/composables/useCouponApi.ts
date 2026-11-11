@@ -2,7 +2,7 @@ import type {
   CouponItem,
   ListAvailableCouponsReply,
   ListCouponsReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 
 export type ConsumerCoupon = CouponItem & { source?: string; userCouponId?: string }
 type ConsumerCouponsReply = Omit<ListCouponsReply, 'items'> & { items: ConsumerCoupon[] }

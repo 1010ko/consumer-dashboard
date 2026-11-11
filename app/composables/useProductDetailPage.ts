@@ -1,4 +1,4 @@
-import type { DescriptorField, ElementOption, ProductCard } from '~/generated/api/consumer_bff.pb'
+import type { DescriptorField, ElementOption, ProductCard } from '~/generated/v1/consumer_bff.pb'
 import { formatMoney } from '~/utils/money'
 import { pickOrderElements } from '~/utils/order-elements'
 import { storeSkuIdOf } from '~/utils/store-context'

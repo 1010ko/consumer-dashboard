@@ -1,4 +1,4 @@
-import type { BindReferralReply, TouchReferralReply } from '~/generated/api/consumer_growth.pb'
+import type { BindReferralReply, TouchReferralReply } from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 推荐链接（G-a，store-aware）。

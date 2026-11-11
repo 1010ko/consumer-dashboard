@@ -7,7 +7,7 @@ import type {
   GridRecord,
   GridRecordsReply,
   GridRecordsRequest,
-} from '~/generated/api/consumer_grid.pb'
+} from '~/generated/v1/consumer_grid.pb'
 
 /**
  * 九宫格抽奖消费端 API 封装

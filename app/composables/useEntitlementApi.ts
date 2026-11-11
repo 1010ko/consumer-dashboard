@@ -6,7 +6,7 @@ import type {
   MyEntitlementItem,
   OrderElementDescriptorReply,
   RedeemCodeBFFReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import type { ActivityClaimReply, ActivityMine, ActivityView, GrantClaimCover, GrantClaimMine } from '~/utils/grant-claim'
 
 /**

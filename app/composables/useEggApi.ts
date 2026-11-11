@@ -7,7 +7,7 @@ import type {
   EggRecord,
   EggRecordsReply,
   EggRecordsRequest,
-} from '~/generated/api/consumer_egg.pb'
+} from '~/generated/v1/consumer_egg.pb'
 
 /**
  * 砸金蛋消费端 API 封装

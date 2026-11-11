@@ -1,4 +1,4 @@
-import type { BannerItem, FaqItem } from '~/generated/api/consumer_bff.pb'
+import type { BannerItem, FaqItem } from '~/generated/v1/consumer_bff.pb'
 import type { StorefrontHomepageSection } from '~/utils/storefront-adapters'
 import { storeProductIdOf } from '~/utils/store-context'
 

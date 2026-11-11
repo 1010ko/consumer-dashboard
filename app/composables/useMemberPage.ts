@@ -1,4 +1,4 @@
-import type { ListMyMemberLogsReply, MemberLevelBrief, MyMemberLog, MyMemberReply } from '~/generated/api/consumer_growth.pb'
+import type { ListMyMemberLogsReply, MemberLevelBrief, MyMemberLog, MyMemberReply } from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 我的会员（C8）：本商户的会员等级按近 12 个月（滚动 365 天）商城消费额（USD）自动升降。

@@ -1,4 +1,4 @@
-import type { DescriptorField, ElementOption } from '~/generated/api/consumer_bff.pb'
+import type { DescriptorField, ElementOption } from '~/generated/v1/consumer_bff.pb'
 import type { EntitlementDeliverable, EntitlementItem } from '~/composables/useEntitlementApi'
 import { formatDateTime, formatMoney } from '~/utils/money'
 import { pickOrderElements } from '~/utils/order-elements'

@@ -1,4 +1,4 @@
-import type { StorePoliciesReply } from '~/generated/api/consumer_store.pb'
+import type { StorePoliciesReply } from '~/generated/v1/consumer_store.pb'
 
 /**
  * 商城服务协议与隐私政策 API（公开读接口，免登录）

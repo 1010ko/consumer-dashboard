@@ -17,6 +17,8 @@ export interface NotifyEventRequest {
   enterpriseId: string;
   supplierUserId: string;
   consumerUserId: string;
+  /** 只发给该商户下的这一个操作员（须同时带 merchant_id 且归属此商户）；0=按事件定义发给该商户符合条件的全部操作员 */
+  merchantUserId: string;
 }
 
 export interface NotifyEventRequest_VarsEntry {
@@ -105,7 +107,7 @@ export interface InboxResult {
 }
 
 export interface PublishAnnouncementRequest {
-  /** zh-CN 与 en-US 必填（title、content 都不能为空） */
+  /** en-US 必填（title、content 都不能为空）；其它语言（含 zh-CN）可选，都空的整段丢弃、只填一半拒 */
   i18n: { [key: string]: InboxI18n };
   /** 接收端：platform/merchant/enterprise/supplier/consumer 的非空子集 */
   scopes: string[];

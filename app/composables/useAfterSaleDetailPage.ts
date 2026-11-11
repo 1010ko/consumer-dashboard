@@ -1,4 +1,4 @@
-import type { AfterSaleMessageReply, AfterSaleTimelineEvent } from '~/generated/api/consumer_bff.pb'
+import type { AfterSaleMessageReply, AfterSaleTimelineEvent } from '~/generated/v1/consumer_bff.pb'
 import type { AfterSaleReply } from '~/composables/useAfterSaleApi'
 import {
   AFTER_SALE_OPEN_STATUSES,

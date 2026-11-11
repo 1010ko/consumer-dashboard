@@ -1,4 +1,4 @@
-import type { PolicyDocReply } from '~/generated/api/consumer_bff.pb'
+import type { PolicyDocReply } from '~/generated/v1/consumer_bff.pb'
 
 export type PolicyDoc = PolicyDocReply & {
   updatedAt?: string

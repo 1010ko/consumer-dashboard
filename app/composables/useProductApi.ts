@@ -4,10 +4,10 @@ import type {
   ListConsumerProductsRequest,
   ListRelatedProductsReply,
   OrderElementDescriptorReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import type {
   ConsumerStoreSupplierReply,
-} from '~/generated/api/consumer_store.pb'
+} from '~/generated/v1/consumer_store.pb'
 import type {
   ConsumerStoreCategory,
   ConsumerStoreProduct,

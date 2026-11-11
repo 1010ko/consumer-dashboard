@@ -1,4 +1,4 @@
-import type { EggActivity, EggPrize, EggRecord } from '~/generated/api/consumer_egg.pb'
+import type { EggActivity, EggPrize, EggRecord } from '~/generated/v1/consumer_egg.pb'
 
 export interface EggPageVM {
   activity: Ref<EggActivity | null>

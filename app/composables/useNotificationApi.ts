@@ -4,7 +4,7 @@ import type {
   ConsumerNotificationIdReq,
   ConsumerNotificationMutation,
   ConsumerNotificationsReq,
-} from '~/generated/api/consumer_notification.pb'
+} from '~/generated/v1/consumer_notification.pb'
 import type {
   InboxItem,
   InboxListReply,

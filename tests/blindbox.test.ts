@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import type {
   BlindboxActivity,
   BlindboxRecord,
-} from '../app/generated/api/consumer_blindbox.pb.ts'
+} from '../app/generated/v1/consumer_blindbox.pb.ts'
 
 test('blindbox activity: parses boxes and style correctly', () => {
   const activity = ref<BlindboxActivity>({

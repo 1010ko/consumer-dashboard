@@ -1,4 +1,4 @@
-import type { MyDistributionSummaryReply } from '~/generated/api/consumer_growth.pb'
+import type { MyDistributionSummaryReply } from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 分销中心（G2 / G-e）：活动期内非代理的已登录消费者即分销员。

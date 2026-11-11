@@ -3,7 +3,7 @@ import type {
   ListLanguagesReply,
   FxRatesReply,
   PolicyDocReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 
 /**
  * 全局公共 API 封装（均为 public，无需 Token）

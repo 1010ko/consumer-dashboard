@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CardSecretItem } from '~/generated/api/consumer_bff.pb'
+import type { CardSecretItem } from '~/generated/v1/consumer_bff.pb'
 import { formatDateTime } from '~/utils/money'
 
 /**

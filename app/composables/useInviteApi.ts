@@ -6,7 +6,7 @@ import type {
   ListMyInviteRewardsReply,
   ListMyInviteRewardsRequest,
   MyInviteReply,
-} from '~/generated/api/consumer_growth.pb'
+} from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 邀请有礼（Growth 3 / G-f）API 封装

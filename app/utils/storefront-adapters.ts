@@ -6,7 +6,7 @@ import type {
   HomepageSection,
   ProductCard,
   SkuInfo,
-} from '../generated/api/consumer_bff.pb'
+} from '../generated/v1/consumer_bff.pb'
 import type {
   ConsumerStoreCategory,
   ConsumerStoreProduct,

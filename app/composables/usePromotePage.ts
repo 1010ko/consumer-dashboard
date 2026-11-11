@@ -1,4 +1,4 @@
-import type { MyAgentReply, MyDistributionSummaryReply, MyInviteReply } from '~/generated/api/consumer_growth.pb'
+import type { MyAgentReply, MyDistributionSummaryReply, MyInviteReply } from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 推广中心：邀请好友 / 分销 / 代理三个入口的汇总页，每张卡只显示接口给得出的状态。

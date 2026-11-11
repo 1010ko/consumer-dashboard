@@ -553,7 +553,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/v1/consumer_bff.pb'
 import type { FavoritesPageVM } from '~/composables/useFavoritesPage'
 import { formatMoney } from '~/utils/money'
 

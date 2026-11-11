@@ -1,4 +1,4 @@
-import type { ProductCard as ProductCardModel } from '~/generated/api/consumer_bff.pb'
+import type { ProductCard as ProductCardModel } from '~/generated/v1/consumer_bff.pb'
 import { formatDateTime } from '~/utils/money'
 
 /** 我的订单：本商城订单列表（页签 / 关键词 / 排序在前端过滤）、取消订单、再次购买、常购商品。 */

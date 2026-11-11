@@ -1,4 +1,4 @@
-import type { WheelActivity, WheelRecord, WheelSector } from '~/generated/api/consumer_wheel.pb'
+import type { WheelActivity, WheelRecord, WheelSector } from '~/generated/v1/consumer_wheel.pb'
 
 export interface WheelPageVM {
   activity: Ref<WheelActivity | null>

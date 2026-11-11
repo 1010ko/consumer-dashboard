@@ -1,4 +1,4 @@
-import type { ConsumerCategoryItem } from '~/generated/api/consumer_bff.pb'
+import type { ConsumerCategoryItem } from '~/generated/v1/consumer_bff.pb'
 import { defaultFlagMap } from '~/utils/flagMap'
 
 /**

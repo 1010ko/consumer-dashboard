@@ -6,7 +6,7 @@ import type {
   EggActivity,
   EggPrize,
   EggRecord,
-} from '../app/generated/api/consumer_egg.pb.ts'
+} from '../app/generated/v1/consumer_egg.pb.ts'
 
 test('egg activity: eggs sort by position and defaults correctly', () => {
   const activity = ref<EggActivity>({

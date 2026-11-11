@@ -2,7 +2,7 @@ import type {
   ConsumerPayMethodItem,
   ConsumerStoreWallet,
   ConsumerWalletTransactionItem,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import { useI18n } from '#imports'
 import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/utils/recharge-result'
 import { formatMoney, getCurrencySymbol, toMajor, toMinor } from '~/utils/money'

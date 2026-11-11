@@ -16,7 +16,7 @@ import type {
   PreviewCheckoutReply,
   QueryPaymentStatusReply,
   SwitchPayMethodRequest,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import type {
   StoreCheckoutRequest,
   StoreCreateOrderRequest,

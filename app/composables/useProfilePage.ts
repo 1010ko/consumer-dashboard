@@ -1,5 +1,5 @@
-import type { ProfileReply } from '~/generated/api/consumer_bff.pb'
-import type { MyMemberReply } from '~/generated/api/consumer_growth.pb'
+import type { ProfileReply } from '~/generated/v1/consumer_bff.pb'
+import type { MyMemberReply } from '~/generated/v1/consumer_growth.pb'
 import type { StorefrontHistoryItem as BrowseHistoryItem } from '~/composables/useBrowseHistoryApi'
 import { normalizeLocale, useRegionLangStore } from '~/stores/regionLang'
 import { formatDateTime, formatMoney } from '~/utils/money'

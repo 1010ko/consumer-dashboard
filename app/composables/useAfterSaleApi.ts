@@ -9,7 +9,7 @@ import type {
   AfterSaleMessageReply,
   ListAfterSaleMessagesRequest,
   ListAfterSaleMessagesReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 
 export type AfterSaleReply = GeneratedAfterSaleReply & {
   reviewDueAt?: string

@@ -441,7 +441,7 @@
 
 <script setup lang="ts">
 import type { WheelPageVM } from '~/composables/useWheelPage'
-import type { WheelSector } from '~/generated/api/consumer_wheel.pb'
+import type { WheelSector } from '~/generated/v1/consumer_wheel.pb'
 import { formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: WheelPageVM }>()

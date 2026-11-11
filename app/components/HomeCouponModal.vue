@@ -158,7 +158,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CouponItem } from '~/generated/api/consumer_bff.pb'
+import type { CouponItem } from '~/generated/v1/consumer_bff.pb'
 import {
   formatCouponValue,
   formatCouponThreshold,

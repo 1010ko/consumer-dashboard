@@ -7,7 +7,7 @@ import type {
   CreateRechargeReply,
   ListConsumerRechargeOrdersRequest,
   ListConsumerRechargeOrdersReply,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 
 /**
  * 余额 & 充值相关 API 封装（均需 Auth）

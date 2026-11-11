@@ -1,4 +1,4 @@
-import type { BlindboxActivity, BlindboxRecord } from '~/generated/api/consumer_blindbox.pb'
+import type { BlindboxActivity, BlindboxRecord } from '~/generated/v1/consumer_blindbox.pb'
 
 export interface BlindboxPageVM {
   activity: Ref<BlindboxActivity | null>

@@ -1,4 +1,4 @@
-import type { GridActivity, GridCell, GridRecord } from '~/generated/api/consumer_grid.pb'
+import type { GridActivity, GridCell, GridRecord } from '~/generated/v1/consumer_grid.pb'
 
 export interface GridPageVM {
   activity: Ref<GridActivity | null>

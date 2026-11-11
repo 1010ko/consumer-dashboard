@@ -1,5 +1,5 @@
-import type { CouponItem } from '~/generated/api/consumer_bff.pb'
-import type { InviteReward, MyInviteRecord, MyInviteReply } from '~/generated/api/consumer_growth.pb'
+import type { CouponItem } from '~/generated/v1/consumer_bff.pb'
+import type { InviteReward, MyInviteRecord, MyInviteReply } from '~/generated/v1/consumer_growth.pb'
 import { renderSVG } from 'uqr'
 import { formatMoney } from '~/utils/money'
 

@@ -1,4 +1,4 @@
-import type { FaqReply } from '~/generated/api/consumer_bff.pb'
+import type { FaqReply } from '~/generated/v1/consumer_bff.pb'
 
 export interface StoreFaqItem {
   id: string

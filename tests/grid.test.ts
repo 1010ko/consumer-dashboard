@@ -6,7 +6,7 @@ import type {
   GridActivity,
   GridCell,
   GridRecord,
-} from '../app/generated/api/consumer_grid.pb.ts'
+} from '../app/generated/v1/consumer_grid.pb.ts'
 
 test('grid activity: cells mapping and sorting by position', () => {
   const activity = ref<GridActivity>({

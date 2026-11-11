@@ -1,4 +1,4 @@
-import type { PolicyDocReply } from '~/generated/api/consumer_bff.pb'
+import type { PolicyDocReply } from '~/generated/v1/consumer_bff.pb'
 import { getFallbackPolicy } from '~/data/policies'
 
 /** 商城联系方式与 ?doc= 政策文档；FAQ 独立放在帮助中心。 */

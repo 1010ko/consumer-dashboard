@@ -6,7 +6,7 @@ import type {
   InitiatePaymentReply,
   OrderDetailReply,
   OrderPayCampaignItem,
-} from '~/generated/api/consumer_bff.pb'
+} from '~/generated/v1/consumer_bff.pb'
 import { useI18n } from '#imports'
 import { formatCampaignRule, formatIneligibleReason } from '~/utils/campaign'
 import { formatDateTime } from '~/utils/money'

@@ -6,7 +6,7 @@ import type {
   WheelActivity,
   WheelRecord,
   WheelSector,
-} from '../app/generated/api/consumer_wheel.pb.ts'
+} from '../app/generated/v1/consumer_wheel.pb.ts'
 
 test('wheel activity: sectors sort by position and defaults correctly', () => {
   const activity = ref<WheelActivity>({

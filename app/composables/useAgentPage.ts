@@ -4,7 +4,7 @@ import type {
   MyAgentReply,
   MyShareReply,
   MyTeamMember,
-} from '~/generated/api/consumer_growth.pb'
+} from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 代理（G1 / G-d）：申请与代理中心合一。
