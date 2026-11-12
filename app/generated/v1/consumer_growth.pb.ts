@@ -178,6 +178,158 @@ export interface ListMyCommissionsReply {
   currency: string;
 }
 
+/** ----- 佣金钱包 ----- */
+export interface GetMyCommissionWalletRequest {
+}
+
+export interface MyCommissionWalletReply {
+  /** 可提现（USD minor units） */
+  availableAmount: string;
+  /** 提现审核中 */
+  frozenAmount: string;
+  /** 累计已提现 */
+  withdrawnAmount: string;
+  /** 恒 USD */
+  currency: string;
+}
+
+export interface ListMyCommissionWalletTransactionsRequest {
+  /**
+   * 类型筛选：agent_direct 直推佣金 / agent_override 间接佣金 / agent_recruit 发展奖励 /
+   * withdraw_freeze / withdraw_unfreeze / withdraw_payout（提现类）；空 = 全部
+   */
+  bizType: string;
+  /** 从 1 开始 */
+  page: number;
+  /** 默认 20，上限 100 */
+  pageSize: number;
+}
+
+export interface MyCommissionWalletTransaction {
+  id: string;
+  /** credit 入账 / debit 出账（相对可用余额） */
+  direction: string;
+  /** 无符号 USD minor units，正负看 direction */
+  amount: string;
+  currency: string;
+  /**
+   * agent_direct / agent_override / agent_recruit 佣金入账（可提现 +）；
+   * withdraw_freeze 申请提现（可提现 −，转审核中）/ withdraw_unfreeze 驳回或打款失败退回（可提现 +）/
+   * withdraw_payout 打款完成（审核中 → 已提现，可提现不变）
+   */
+  bizType: string;
+  /** 关联订单号 / 提现单号 */
+  relatedNo: string;
+  /** 变动后可用余额 */
+  balanceAfter: string;
+  /** RFC3339 UTC */
+  createdAt: string;
+}
+
+export interface ListMyCommissionWalletTransactionsReply {
+  items: MyCommissionWalletTransaction[];
+  total: string;
+}
+
+/** ----- 收款账户 ----- */
+export interface MyPayoutAccount {
+  id: string;
+  /** bank_card 银行卡 / paypal / stripe */
+  accountType: string;
+  holderName: string;
+  /** 脱敏 */
+  accountNo: string;
+  bankName: string;
+  remark: string;
+  createdAt: string;
+}
+
+export interface ListMyPayoutAccountsRequest {
+}
+
+export interface ListMyPayoutAccountsReply {
+  items: MyPayoutAccount[];
+}
+
+export interface SaveMyPayoutAccountRequest {
+  /** 编辑时取路径 */
+  id: string;
+  accountType: string;
+  /** 必填，≤ 64 */
+  holderName: string;
+  /** 新增必填（银行卡 ≥ 6 位数字 / PayPal 邮箱）；编辑留空 = 不改 */
+  accountNo: string;
+  bankName: string;
+  remark: string;
+}
+
+export interface DeleteMyPayoutAccountRequest {
+  id: string;
+}
+
+export interface DeleteMyPayoutAccountReply {
+}
+
+/** ----- 佣金提现 ----- */
+export interface GetMyWithdrawRuleRequest {
+}
+
+export interface MyWithdrawRule {
+  /** 最低提现额（USD minor units） */
+  minAmount: string;
+  /** 恒 USD */
+  currency: string;
+}
+
+export interface CreateMyWithdrawalRequest {
+  payoutAccountId: string;
+  /** USD minor units */
+  amount: string;
+  /** 前端生成的一次性串（≤ 64），重复提交回同一单 */
+  clientToken: string;
+}
+
+export interface MyWithdrawal {
+  id: string;
+  withdrawalNo: string;
+  /** USD minor units */
+  amount: string;
+  currency: string;
+  /**
+   * merchant_review 待商户初审 / platform_review 待平台复审 / payout_pending 待打款 / paid 已打款 /
+   * rejected 已驳回 / payout_failed 打款失败（金额已退回可提现）
+   */
+  status: string;
+  accountType: string;
+  holderName: string;
+  /** 脱敏 */
+  accountNo: string;
+  /** 驳回原因（商户或平台填写） */
+  rejectReason: string;
+  /** 打款失败原因 */
+  failureReason: string;
+  /** 打款日期 YYYY-MM-DD（仅已打款） */
+  paidDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListMyWithdrawalsRequest {
+  /** 空 = 全部 */
+  status: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface ListMyWithdrawalsReply {
+  items: MyWithdrawal[];
+  total: string;
+}
+
+export interface GetMyWithdrawalRequest {
+  id: string;
+}
+
 export interface GetMyAgentRequest {
 }
 
@@ -464,6 +616,35 @@ export interface ConsumerGrowthBFF {
   ListMyAgentTeam(request: ListMyAgentTeamRequest): Promise<ListMyAgentTeamReply>;
   /** 代理订单（名下客户的订单维度佣金，一级含二级客户）。 */
   ListMyAgentOrders(request: ListMyCommissionsRequest): Promise<ListMyCommissionsReply>;
+  /**
+   * 我的佣金钱包（代理佣金专用，与商城储值余额分开，恒 USD）：可提现 / 提现审核中 / 累计已提现。
+   * 归属 = 登录用户 × 当前商城所属商户；从未入过代理佣金回全 0（不报错）。代理终止后仍可查看。
+   */
+  GetMyCommissionWallet(request: GetMyCommissionWalletRequest): Promise<MyCommissionWalletReply>;
+  /** 佣金钱包流水（时间倒序分页）：佣金入账；二期起含提现冻结 / 解冻 / 打款。 */
+  ListMyCommissionWalletTransactions(
+    request: ListMyCommissionWalletTransactionsRequest,
+  ): Promise<ListMyCommissionWalletTransactionsReply>;
+  /** ----- 收款账户（提现用；账号回包一律脱敏）----- */
+  ListMyPayoutAccounts(request: ListMyPayoutAccountsRequest): Promise<ListMyPayoutAccountsReply>;
+  /** 新增（每人最多 10 个；PAYOUT_ACCOUNT_INVALID / PAYOUT_ACCOUNT_LIMIT）。 */
+  CreateMyPayoutAccount(request: SaveMyPayoutAccountRequest): Promise<MyPayoutAccount>;
+  /** 编辑（account_no 留空 = 不改账号）。 */
+  UpdateMyPayoutAccount(request: SaveMyPayoutAccountRequest): Promise<MyPayoutAccount>;
+  DeleteMyPayoutAccount(request: DeleteMyPayoutAccountRequest): Promise<DeleteMyPayoutAccountReply>;
+  /**
+   * ----- 佣金提现 -----
+   * 提现须知：最低提现额（商户设置优先，否则平台默认）。
+   */
+  GetMyWithdrawRule(request: GetMyWithdrawRuleRequest): Promise<MyWithdrawRule>;
+  /**
+   * 申请提现：代理冻结中 COMMISSION_WITHDRAW_AGENT_FROZEN；低于最低额 COMMISSION_WITHDRAW_BELOW_MIN（metadata.min_amount）；
+   * 余额不足 COMMISSION_WALLET_INSUFFICIENT；账户不存在 PAYOUT_ACCOUNT_NOT_FOUND。client_token 防重复提交（同 token 回同一单）。
+   * 代理终止后仍可把余额提完。
+   */
+  CreateMyWithdrawal(request: CreateMyWithdrawalRequest): Promise<MyWithdrawal>;
+  ListMyWithdrawals(request: ListMyWithdrawalsRequest): Promise<ListMyWithdrawalsReply>;
+  GetMyWithdrawal(request: GetMyWithdrawalRequest): Promise<MyWithdrawal>;
   /** ===== 邀请有礼（G-f）===== */
   GetMyInvite(request: GetMyInviteRequest): Promise<MyInviteReply>;
   ListMyInviteRecords(request: ListMyInviteRecordsRequest): Promise<ListMyInviteRecordsReply>;

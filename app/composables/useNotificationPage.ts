@@ -390,6 +390,12 @@ export function useNotificationPage() {
       return
     }
 
+    // 代理佣金提现站内信：withdraw.approved / withdraw.rejected / commission_withdraw.payout_failed
+    if (code === 'withdraw.approved' || code === 'withdraw.rejected' || code.startsWith('commission_withdraw.')) {
+      navigateTo(storeContext.path('/agent?tab=withdrawals'))
+      return
+    }
+
     if (code.startsWith('settlement.') || code.startsWith('withdraw.') || code.startsWith('balance.') || code.startsWith('recharge.') || cat === 'fund') {
       navigateTo(storeContext.path('/balance'))
       return
@@ -435,7 +441,11 @@ export function useNotificationPage() {
     const cat = item.category || ''
     const code = item.eventCode || ''
     const relatedId = item.relatedId?.trim()
-    return Boolean(relatedId && (cat === 'order' || cat === 'aftersale' || code.startsWith('order.') || code.startsWith('aftersale.')))
+    return Boolean(relatedId && (
+      cat === 'order' || cat === 'aftersale' ||
+      code.startsWith('order.') || code.startsWith('aftersale.') ||
+      code === 'withdraw.approved' || code === 'withdraw.rejected' || code.startsWith('commission_withdraw.')
+    ))
   }
 
   function getTargetActionText(item?: InboxItem | null): string {
@@ -444,6 +454,9 @@ export function useNotificationPage() {
     const code = item.eventCode || ''
     if (cat === 'order' || code.startsWith('order.')) return t('orders.viewDetail', '查看订单')
     if (cat === 'aftersale' || code.startsWith('aftersale.')) return t('orders.btnViewAfterSale', '查看售后')
+    if (code === 'withdraw.approved' || code === 'withdraw.rejected' || code.startsWith('commission_withdraw.')) {
+      return t('agent.tabWithdrawals', '提现记录')
+    }
     return t('notifications.jumpToRelated', '查看单据')
   }
 
