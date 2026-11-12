@@ -144,7 +144,7 @@ export interface ActivityView {
   /** none | scratch | blindbox */
   revealStyle: string
   expiresAt: string
-  /** active | ended | expired | fulfilled */
+  /** 商品 / 礼包：active | ended | expired；余额：created | sent | claimed | fulfilled */
   activityStatus: string
   /** 是否允许不带个人凭证、按登录邮箱在名单中认领 */
   publicLinkEnabled: boolean
@@ -193,13 +193,20 @@ export type ActivityMode = 'plain' | 'scratch' | 'blindbox' | 'giftPack'
  * 直接提示走专属链接（登录也没用），否则引导登录。
  */
 export function activityState(
-  view: Pick<ActivityView, 'activityStatus' | 'publicLinkEnabled'>,
+  view: Pick<ActivityView, 'activityStatus' | 'publicLinkEnabled'> & Partial<Pick<ActivityView, 'expiresAt'>>,
   mine: Pick<ActivityMine, 'myStatus' | 'notClaimableReason'> | null,
   hasLinkToken: boolean,
+  now: number = Date.now(),
 ): ActivityState {
   if (mine?.myStatus === 'claimed') return 'claimed'
   if (view.activityStatus === 'expired') return 'expired'
   if (view.activityStatus === 'ended' || view.activityStatus === 'cancelled') return 'cancelled'
+  // 余额活动返回任务四阶段（created / sent / claimed / fulfilled）：fulfilled = 已收口，
+  // 过了领取期限算已过期，否则是被取消 / 已领完
+  if (view.activityStatus === 'fulfilled') {
+    const end = view.expiresAt ? Date.parse(view.expiresAt) : Number.NaN
+    return !Number.isNaN(end) && now >= end ? 'expired' : 'cancelled'
+  }
   if (!mine) return !hasLinkToken && !view.publicLinkEnabled ? 'linkRequired' : 'guest'
   switch (mine.myStatus) {
     case 'claimable': return 'claimable'

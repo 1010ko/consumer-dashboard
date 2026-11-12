@@ -24,6 +24,15 @@ test('activity state: claimed wins, then activity status, then my status', () =>
   assert.equal(activityState(cover(), me('not_in_list'), false), 'notInList')
 })
 
+test('activity state: balance activities report task stages', () => {
+  const balance = (activityStatus: string, expiresAt: string) => ({ activityStatus, publicLinkEnabled: true, expiresAt })
+  const now = Date.parse('2026-11-12T03:21:00Z')
+  assert.equal(activityState(balance('fulfilled', '2026-11-12T03:20:17Z'), me('not_eligible'), true, now), 'expired')
+  assert.equal(activityState(balance('fulfilled', '2026-11-13T00:00:00Z'), me('not_eligible'), true, now), 'cancelled')
+  assert.equal(activityState(balance('fulfilled', '2026-11-12T03:20:17Z'), me('claimed'), true, now), 'claimed')
+  assert.equal(activityState(balance('sent', '2026-11-13T00:00:00Z'), me('claimable'), true, now), 'claimable')
+})
+
 test('activity state: signed out (no /me) asks to sign in unless only the personal link can work', () => {
   assert.equal(activityState(cover('active', true), null, false), 'guest')
   assert.equal(activityState(cover('active', false), null, true), 'guest')
