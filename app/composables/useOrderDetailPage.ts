@@ -491,10 +491,10 @@ export function useOrderDetailPage() {
     ['pending', 'approved', 'refunding'].includes(orderDetail.value?.afterSale?.status || ''),
   )
 
-  // 只要付钱了（已付款、处理中、已发货、已完成等，排除未支付和已取消）就可以申请售后，没有处理中的售后才显示入口
+  // 只要付钱了（已付款、处理中、已发货、已完成等，排除未支付、已取消和已退款 / 退款中）就可以申请售后，没有处理中的售后才显示入口
   const canApplyAfterSale = computed(() => {
     const s = String(orderDetail.value?.brief?.status || '').toLowerCase()
-    const isPaid = !!s && !['wait_pay', 'pending_payment', 'cancelled'].includes(s)
+    const isPaid = !!s && !['wait_pay', 'pending_payment', 'cancelled', 'refunded', 'refunding'].includes(s)
     return (isPaid || !!orderDetail.value?.brief?.actions?.includes('after_sale'))
       && !hasActiveAfterSale.value
       && !orderDetail.value?.afterSaleUnavailable

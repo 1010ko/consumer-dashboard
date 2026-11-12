@@ -132,7 +132,8 @@ export function useOrdersPage() {
   function isOrderPaid(status?: string | null): boolean {
     if (!status) return false
     const s = status.toLowerCase()
-    return !['pending_payment', 'wait_pay', 'cancelled'].includes(s)
+    // 仅用于售后入口：已退款 / 退款中的单不能再申请售后
+    return !['pending_payment', 'wait_pay', 'cancelled', 'refunded', 'refunding'].includes(s)
   }
 
   function goAfterSale(order: any) {
