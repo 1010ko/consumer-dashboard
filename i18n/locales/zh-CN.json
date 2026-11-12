@@ -702,6 +702,7 @@
     "payCampaignDiscount": "支付活动优惠",
     "payableAmount": "应付金额",
     "paymentFee": "支付手续费",
+    "feeNonRefundable": "支付手续费由支付渠道收取，申请售后退款时不退还。",
     "fee": "手续费",
     "orderRemarkTitle": "订单备注",
     "orderRemarkPlaceholder": "选填，如有特殊需求请备注",

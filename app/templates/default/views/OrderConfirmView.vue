@@ -334,6 +334,8 @@
               {{ estimatedFeeAmountMinor > 0 ? `+${feeAmountDisplay}` : feeAmountDisplay }}
             </span>
           </div>
+          <!-- 规格（payment-provider-account）：退款只退应付，手续费不退——下单前说清 -->
+          <p v-if="estimatedFeeAmountMinor > 0" class="text-xs text-n56">{{ $t('orderConfirm.feeNonRefundable') }}</p>
 
           <div class="divider my-1" />
 

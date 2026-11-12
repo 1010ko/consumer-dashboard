@@ -702,6 +702,7 @@
     "payCampaignDiscount": "Payment Promotion",
     "payableAmount": "Payable Amount",
     "paymentFee": "Payment Fee",
+    "feeNonRefundable": "The payment fee is charged by the payment provider and is not refunded if you request a refund.",
     "fee": "Fee",
     "orderRemarkTitle": "Order Remark",
     "orderRemarkPlaceholder": "Optional, add notes if you have special requests",

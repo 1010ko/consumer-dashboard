@@ -702,6 +702,7 @@
     "payCampaignDiscount": "支付活動優惠",
     "payableAmount": "應付金額",
     "paymentFee": "支付手續費",
+    "feeNonRefundable": "支付手續費由支付渠道收取，申請售後退款時不退還。",
     "fee": "手續費",
     "orderRemarkTitle": "訂單備註",
     "orderRemarkPlaceholder": "選填，如有特殊需求請備註",
