@@ -1338,6 +1338,7 @@
     "region": "Region & language"
   },
   "apiErrors": {
+    "ORDER_LOOKUP_LOGIN_REQUIRED": "This order belongs to an account. Please sign in to view it.",
     "unknown": "Something went wrong. Please try again.",
     "BUSINESS_DUPLICATE": "This company has already submitted an application. Please do not submit duplicates.",
     "BUSINESS_INVALID_ARGUMENT": "Invalid application details. Please verify and try again.",
@@ -2059,5 +2060,21 @@
       "PER_USER_LIMIT_REACHED": "Limit reached",
       "BUDGET_EXHAUSTED": "Budget exhausted"
     }
+  },
+  "orderLookup": {
+    "title": "Find your order",
+    "desc": "Checked out without an account? Find your order with its number and the email you used.",
+    "orderNoLabel": "Order number",
+    "orderNoPlaceholder": "From your delivery email",
+    "emailLabel": "Order email",
+    "emailPlaceholder": "The email you entered at checkout",
+    "codeLabel": "Verification code",
+    "codePlaceholder": "6-digit code",
+    "sendCode": "Send code",
+    "resendIn": "Resend in {n}s",
+    "codeSent": "Code sent — check your inbox",
+    "submit": "View order",
+    "signIn": "Sign in to view",
+    "memberHint": "Orders placed with an account are under My Orders after you sign in."
   }
 }

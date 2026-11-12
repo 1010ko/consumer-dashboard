@@ -1340,6 +1340,7 @@
     "region": "地區與語言"
   },
   "apiErrors": {
+    "ORDER_LOOKUP_LOGIN_REQUIRED": "此訂單屬於已註冊帳號，請登入後查看",
     "unknown": "操作失敗，請稍後重試",
     "BUSINESS_DUPLICATE": "該公司名稱已提交過合作申請，請勿重複提交",
     "BUSINESS_INVALID_ARGUMENT": "提交資訊格式有誤，請檢查後重試",
@@ -2061,5 +2062,21 @@
       "PER_USER_LIMIT_REACHED": "次數已達上限",
       "BUDGET_EXHAUSTED": "名額已滿"
     }
+  },
+  "orderLookup": {
+    "title": "訂單查詢",
+    "desc": "未登入下單的訂單，可憑訂單號與下單信箱找回。",
+    "orderNoLabel": "訂單號",
+    "orderNoPlaceholder": "交付郵件中的訂單號",
+    "emailLabel": "下單信箱",
+    "emailPlaceholder": "下單時填寫的信箱",
+    "codeLabel": "信箱驗證碼",
+    "codePlaceholder": "6 位驗證碼",
+    "sendCode": "發送驗證碼",
+    "resendIn": "{n} 秒後重發",
+    "codeSent": "驗證碼已發送，請查收郵件",
+    "submit": "查看訂單",
+    "signIn": "登入查看",
+    "memberHint": "已註冊帳號的訂單，登入後在「我的訂單」查看。"
   }
 }

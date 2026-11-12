@@ -39,7 +39,7 @@ export function useFooterLinks() {
       title: t('footer.help'),
       links: [
         { label: t('footer.faq'), to: storeContext.path('/help') },
-        { label: t('footer.orderTracking'), to: storeContext.path('/orders') },
+        { label: t('footer.orderTracking'), to: storeContext.path('/order-lookup') },
         { label: t('footer.afterSale'), to: storeContext.path('/after-sale') },
         { label: t('help.contact'), onClick: () => { supportOpen.value = true } },
       ],
