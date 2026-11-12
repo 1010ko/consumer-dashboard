@@ -251,7 +251,7 @@
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t("orderDetail.payMethod") }}</span>
               <span class="font-semibold text-fg">{{
-                orderDetail.paymentMethod || $t("orderDetail.unpaid")
+                paidMethodText || $t("orderDetail.unpaid")
               }}</span>
             </div>
             <div v-if="orderDetail.region" class="flex justify-between gap-4">
@@ -265,7 +265,7 @@
                 $t("orderDetail.receiverAccount")
               }}</span>
               <span class="truncate font-semibold text-fg">{{
-                orderDetail.accountInfo || "—"
+                receiverAccountText || "—"
               }}</span>
             </div>
             <div v-if="orderDetail.remark" class="flex justify-between gap-4">
@@ -606,7 +606,9 @@
         isCurrentTopup
           ? $t('orderDetail.topupDeliveredDesc')
           : secretRevealed
-            ? (currentSecretData?.masked ? $t('cardSecret.dialogDesc') : $t('orderDetail.cardSecretViewTip'))
+            ? (currentSecretData?.masked
+              ? (isLoggedIn ? $t('cardSecret.dialogDesc') : $t('cardSecret.dialogDescGuest'))
+              : $t('orderDetail.cardSecretViewTip'))
             : $t('orderDetail.cardSecretClickToView')
       "
       :ui="{ content: 'max-w-lg' }"
@@ -828,7 +830,7 @@ const props = defineProps<{ vm: OrderDetailPageVM }>()
 const {
   orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
   isPasswordSet, paying,
-  userBalance, userBalanceCurrency, getMethodName, isBalanceSelected, isBalanceInsufficient,
+  userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceSelected, isBalanceInsufficient,
   checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,

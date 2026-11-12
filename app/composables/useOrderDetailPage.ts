@@ -114,6 +114,14 @@ export function useOrderDetailPage() {
     return String(code).replace(/_/g, ' ').replace(/\b\w/g, (ch: string) => ch.toUpperCase())
   }
 
+  /** 已付订单的支付方式显示名：后端只回方式代码（如 card），按可选方式列表 / 内置名称映射成可读名称 */
+  const paidMethodText = computed(() => {
+    const code = orderDetail.value?.paymentMethod || ''
+    if (!code) return ''
+    const m = paymentMethods.value.find(x => x.methodCode.toLowerCase() === code.toLowerCase())
+    return getMethodName(m ?? { ...walletMethod.value, methodCode: code, name: '' })
+  })
+
   async function fetchBalance() {
     if (!authStore.isLoggedIn) return
     try {
@@ -168,6 +176,14 @@ export function useOrderDetailPage() {
     } catch {}
     return {}
   }
+
+  /** 接收账号：accountInfo 为空时按凭证弹窗同一口径，从首个明细行的下单要素里取账号 / 邮箱 */
+  const receiverAccountText = computed(() => {
+    const d = orderDetail.value
+    if (d?.accountInfo) return d.accountInfo
+    const ev = parseElementValues(d?.items?.[0]?.elementValues)
+    return String(ev.account || ev.ACCOUNT || ev.email || ev.EMAIL || '')
+  })
 
   // 判断特定 item 是否为直充（非卡密，无凭证）
   function isTopupDeliverable(item?: ConsumerOrderItem | null): boolean {
@@ -920,7 +936,7 @@ export function useOrderDetailPage() {
   return reactive({
     orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
     isPasswordSet, isCheckingPasswordStatus, paying,
-    userBalance, userBalanceCurrency, getMethodName, isBalanceSelected, isBalanceInsufficient,
+    userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceSelected, isBalanceInsufficient,
     checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,

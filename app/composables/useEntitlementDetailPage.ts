@@ -124,6 +124,11 @@ export function useEntitlementDetailPage() {
     try {
       const desc = await entitlementApi.getElementDescriptor(item.value.productId)
       fields.value = desc.fields || []
+      // 与下单页同口径：接收邮箱默认带入账号邮箱，用户仍可改
+      const accountEmail = useAuthStore().user?.email
+      if (accountEmail && fields.value.some(f => f.atomCode === 'EMAIL')) {
+        fieldValues.value = { ...fieldValues.value, EMAIL: accountEmail }
+      }
       fieldOptions.value = {}
       const skuId = item.value.skuId || ''
       await Promise.all(fields.value

@@ -336,7 +336,7 @@
   },
   "afterSale": {
     "reviewDueAt": "商家处理截止",
-    "evidenceDeadlineHint": "建议在 {time} 前补充举证。此提示不单独关闭沟通或因缺少证据自动驳回；待处理申请仍按既有超时规则自动同意，退款另行执行。",
+    "evidenceDeadlineHint": "建议在 {time} 前补充截图等凭证，方便商家尽快处理。",
     "eventThresholdApproved": "符合商城免审规则，已同意",
     "eventFulfillFailedRefund": "商品暂时无法发货，平台已为您发起全额退款",
     "title": "申请售后",
@@ -1951,6 +1951,7 @@
   },
   "cardSecret": {
     "maskedHint": "卡密已隐藏，查看需验证登录密码",
+    "maskedHintGuest": "卡密已隐藏，点击「显示」查看",
     "show": "显示",
     "passwordLabel": "登录密码",
     "passwordPlaceholder": "输入登录密码以显示卡密",
@@ -1962,7 +1963,8 @@
     "cardNo": "卡号",
     "secret": "卡密",
     "copyAll": "复制全部",
-    "dialogDesc": "卡密默认隐藏，验证登录密码后显示 60 秒"
+    "dialogDesc": "卡密默认隐藏，验证登录密码后显示 60 秒",
+    "dialogDescGuest": "卡密默认隐藏，点击显示后可查看 60 秒"
   },
   "invite": {
     "title": "邀请有礼",

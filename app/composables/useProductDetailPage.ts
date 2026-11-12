@@ -157,7 +157,8 @@ export function useProductDetailPage() {
       ])
       productImageCache.remember(storeProductId.value, detailRes.coverImageUrl)
       product.value = detailRes
-      relatedProducts.value = relatedRes.items ?? []
+      // 相关推荐接口会把当前商品也返回，过滤掉（卡片 productId 即商城商品 id）
+      relatedProducts.value = (relatedRes.items ?? []).filter(p => p.productId !== storeProductId.value)
       isFavorited.value = detailRes.isFavorited ?? false
       selectedSkuIndex.value = 0
       activeImageIndex.value = 0

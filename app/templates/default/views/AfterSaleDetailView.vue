@@ -38,7 +38,8 @@
             <UIcon name="i-lucide-messages-square" class="size-4 text-accent" />
             <h3 class="h-card text-fg">{{ $t('afterSale.evidenceChat') }}</h3>
           </div>
-          <p v-if="afterSale.evidenceDueAt" class="mb-3 text-sm text-n56">
+          <!-- 举证提示只在售后进行中显示；结束后（已退款 / 已驳回 / 已关闭）不再提示补充 -->
+          <p v-if="afterSale.evidenceDueAt && canChat" class="mb-3 text-sm text-n56">
             {{ $t('afterSale.evidenceDeadlineHint', { time: formatDateTime(afterSale.evidenceDueAt) }) }}
           </p>
 

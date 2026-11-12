@@ -15,7 +15,7 @@
       <template v-else>
         <span class="flex items-center gap-1.5 font-semibold text-n56">
           <UIcon name="i-lucide-lock" class="size-3.5" />
-          {{ $t('cardSecret.maskedHint') }}
+          {{ authStore.isLoggedIn ? $t('cardSecret.maskedHint') : $t('cardSecret.maskedHintGuest') }}
         </span>
         <button v-if="!askPassword" type="button" class="btn btn--tonal btn--sm" :disabled="submitting" @click="openAsk">
           <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-3.5 animate-spin" />

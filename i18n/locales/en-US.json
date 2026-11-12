@@ -336,7 +336,7 @@
   },
   "afterSale": {
     "reviewDueAt": "Merchant review deadline",
-    "evidenceDeadlineHint": "Submit evidence before {time}. This guidance does not independently close the conversation or reject a case for missing evidence. Existing timeout approval still applies; refunds are executed separately.",
+    "evidenceDeadlineHint": "Add evidence such as screenshots before {time} to help the store resolve your request faster.",
     "eventThresholdApproved": "Approved under store auto-approval policy",
     "eventFulfillFailedRefund": "We couldn't fulfill this item, so the platform issued a full refund",
     "title": "Apply for After-sales",
@@ -1951,6 +1951,7 @@
   },
   "cardSecret": {
     "maskedHint": "Code hidden. Verify your password to view.",
+    "maskedHintGuest": "Code hidden. Tap Show to view it.",
     "show": "Show",
     "passwordLabel": "Login password",
     "passwordPlaceholder": "Enter your login password",
@@ -1962,7 +1963,8 @@
     "cardNo": "Card No.",
     "secret": "Code",
     "copyAll": "Copy all",
-    "dialogDesc": "Codes are hidden by default and shown for 60 seconds after password verification"
+    "dialogDesc": "Codes are hidden by default and shown for 60 seconds after password verification",
+    "dialogDescGuest": "Codes are hidden by default and shown for 60 seconds after you tap Show"
   },
   "invite": {
     "title": "Invite friends",
