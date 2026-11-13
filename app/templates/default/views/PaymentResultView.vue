@@ -32,7 +32,7 @@
         <template v-else>{{ $t('paymentResult.pendingDesc') }}</template>
       </p>
 
-      <p v-if="resultStatus === 'success'" class="mt-3 text-xs font-semibold text-n56">{{ $t('paymentResult.instantProcessing') }}</p>
+      <p v-if="resultStatus === 'success'" class="mt-3 text-xs font-semibold text-n56">{{ isLoggedIn ? $t('paymentResult.instantProcessing') : $t('paymentResult.instantProcessingGuest') }}</p>
 
       <!-- Key / value rows -->
       <div class="surface mt-6 flex flex-col gap-2.5 p-4 text-left text-sm">

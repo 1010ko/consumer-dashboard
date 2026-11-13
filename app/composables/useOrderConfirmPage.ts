@@ -189,6 +189,12 @@ export function useOrderConfirmPage() {
     elementValues.value[atomCode] = val
   }
 
+  // 访客且商品自带「接收邮箱」要素时，卡密就发这个邮箱：不再另填通知邮箱，只再确认一次（G31 体验修正）
+  const emailFromElement = computed(() => !authStore.isLoggedIn && activeFields.value.some(f => f.atomCode === 'EMAIL'))
+  function effectiveNotifyEmail(): string {
+    return (emailFromElement.value ? getFieldValue('EMAIL') : notifyEmail.value).trim()
+  }
+
   function getFieldOptions(field: ActiveFieldItem) {
     const opts = elementOptionsMap.value[field.atomCode] || []
     return opts.map(opt => ({ label: opt.nativeName || opt.value, value: opt.value }))
@@ -626,7 +632,7 @@ export function useOrderConfirmPage() {
       userCouponId: authStore.isLoggedIn ? (selectedCoupon.value?.userCouponId || '') : '',
       countryCode,
       clientToken,
-      notifyEmail: notifyEmail.value.trim(),
+      notifyEmail: effectiveNotifyEmail(),
     })
 
     pendingOrderNo.value = orderRes.orderNo
@@ -646,7 +652,7 @@ export function useOrderConfirmPage() {
   async function handleConfirmPay() {
     if (!pendingOrderNo.value) {
       if (!authStore.isLoggedIn) {
-        const email = notifyEmail.value.trim()
+        const email = effectiveNotifyEmail()
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           toast.add({
             title: t('orderConfirm.notifyEmailRequired'),
@@ -654,7 +660,7 @@ export function useOrderConfirmPage() {
             color: 'warning',
             icon: 'i-lucide-triangle-alert',
           })
-          const el = document.getElementById('notify-email-input')
+          const el = document.getElementById(emailFromElement.value ? 'element-input-EMAIL' : 'notify-email-input')
           if (el) el.focus()
           return
         }
@@ -788,7 +794,7 @@ export function useOrderConfirmPage() {
   })
 
   return reactive({
-    loading, submitting, items, notifyEmail, notifyEmailConfirm, descriptorFailed, activeFields,
+    loading, submitting, items, notifyEmail, notifyEmailConfirm, emailFromElement, descriptorFailed, activeFields,
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
     selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
     paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,

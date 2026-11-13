@@ -175,7 +175,8 @@ function normalizeSku(sku: ConsumerStoreSku): StorefrontSku {
     skuCode: String(sku.skuId || ''),
     priceAmount: amount,
     priceCurrency: currency,
-    specName: `${currency} ${(Number(amount || 0) / 100).toFixed(2)}`,
+    // 规格名由后端按请求语言下发；平台未配置时才退回「币种 + 价格」
+    specName: String((sku as ConsumerStoreSku & { specName?: string }).specName || '') || `${currency} ${(Number(amount || 0) / 100).toFixed(2)}`,
     available: Boolean(sku.available),
     requiredExternalChecks: Array.isArray(sku.requiredExternalChecks)
       ? sku.requiredExternalChecks.filter((item): item is string => typeof item === 'string')

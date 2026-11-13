@@ -23,6 +23,8 @@ export function usePaymentProcessingPage() {
   const queryMethodCode = computed(() => (route.query.methodCode as string) || (route.query.paymentMethod as string) || '')
 
   const orderDetail = ref<any>(null)
+  // 轮询拿到的支付单：实扣金额（含手续费）在付款完成前只在支付单上
+  const paymentInfo = ref<any>(null)
   let pollTimer: ReturnType<typeof setInterval> | undefined
   let isDisposed = false
 
@@ -94,6 +96,7 @@ export function usePaymentProcessingPage() {
   const payAmountDisplay = computed(() => {
     const d = orderDetail.value
     if (d?.chargedAmount) return formatMoney(d.chargedAmount, d.chargedCurrency || d.payCurrency || 'USD')
+    if (paymentInfo.value?.chargedAmount) return formatMoney(paymentInfo.value.chargedAmount, paymentInfo.value.currency || 'USD')
     if (d?.payAmount) return formatMoney(d.payAmount, d.payCurrency || d.brief?.totalCurrency || 'USD')
     return formatMoney(d?.brief?.totalAmount || 0, d?.brief?.totalCurrency || 'USD')
   })
@@ -262,6 +265,7 @@ export function usePaymentProcessingPage() {
       let orderStatus = ''
       if (paymentNo.value) {
         const res = await orderApi.queryPaymentStatus(paymentNo.value)
+        paymentInfo.value = res
         status = (res.status || '').toUpperCase()
         orderStatus = (res.orderStatus || '').toUpperCase()
       } else {

@@ -23,7 +23,7 @@
           <span class="text-n56">{{ $t('paymentProcessing.payAmount') }}</span>
           <span class="font-extrabold tabular-nums tracking-tight text-fg">{{ payAmountDisplay }}</span>
         </div>
-        <div class="flex justify-between gap-4">
+        <div v-if="orderDetail.accountInfo" class="flex justify-between gap-4">
           <span class="text-n56">{{ $t('paymentProcessing.accountInfo') }}</span>
           <span class="truncate font-semibold text-fg">{{ orderDetail.accountInfo || $t('paymentProcessing.none') }}</span>
         </div>

@@ -14,7 +14,7 @@
       <div class="skeleton h-72 rounded-xl" />
     </div>
 
-    <div v-else-if="afterSale" class="grid gap-4 desk:grid-cols-[1fr_360px] desk:items-start">
+    <div v-else-if="afterSale" class="grid grid-cols-[minmax(0,1fr)] gap-4 desk:grid-cols-[minmax(0,1fr)_360px] desk:items-start">
       <div class="flex flex-col gap-4">
         <!-- 状态 -->
         <section class="card p-5">

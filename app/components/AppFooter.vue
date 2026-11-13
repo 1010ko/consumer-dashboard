@@ -38,9 +38,9 @@
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.email') }}</div>
               <a :href="`mailto:${supportEmail}`" class="text-n72 no-underline hover:text-accent">{{ supportEmail }}</a>
             </div>
-            <div class="py-1">
+            <div v-if="serviceHours" class="py-1">
               <div class="text-[11px] font-bold text-n32">{{ $t('footer.hours') }}</div>
-              <div class="text-n72">{{ $t('footer.hoursVal') }}</div>
+              <div class="whitespace-pre-line text-n72">{{ serviceHours }}</div>
             </div>
           </div>
           <div class="mt-2 flex gap-2">
@@ -73,5 +73,5 @@ import { NuxtLink } from '#components'
 const regionLangStore = useRegionLangStore()
 const storeContext = useStoreContext()
 const { openRegionModal } = useRegionModal()
-const { storeName, storeLogo, supportEmail, groups, socials } = useFooterLinks()
+const { storeName, storeLogo, supportEmail, serviceHours, groups, socials } = useFooterLinks()
 </script>

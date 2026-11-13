@@ -492,13 +492,16 @@ export function useOrderDetailPage() {
   )
 
   // 只要付钱了（已付款、处理中、已发货、已完成等，排除未支付、已取消和已退款 / 退款中）就可以申请售后，没有处理中的售后才显示入口
-  const canApplyAfterSale = computed(() => {
+  const afterSaleEligible = computed(() => {
     const s = String(orderDetail.value?.brief?.status || '').toLowerCase()
     const isPaid = !!s && !['wait_pay', 'pending_payment', 'cancelled', 'refunded', 'refunding'].includes(s)
     return (isPaid || !!orderDetail.value?.brief?.actions?.includes('after_sale'))
       && !hasActiveAfterSale.value
       && !orderDetail.value?.afterSaleUnavailable
   })
+  // 售后申请要求登录；访客单注册后也不会归到新账号，所以访客改为提示联系商城客服
+  const canApplyAfterSale = computed(() => afterSaleEligible.value && authStore.isLoggedIn)
+  const showGuestAfterSaleHint = computed(() => afterSaleEligible.value && !authStore.isLoggedIn)
 
   function afterSaleStatusText(status: string) {
     const map: Record<string, string> = {
@@ -535,7 +538,12 @@ export function useOrderDetailPage() {
       },
       {
         label: t('orderDetail.stepPayConfirm'),
-        time: orderDetail.value.payExpireAt ? formatDateTime(orderDetail.value.payExpireAt) : '',
+        // 已付款显示付款时间；待付款显示截止时间（payExpireAt 是截止时间，不能冒充付款时间）
+        time: (orderDetail.value as { paidAt?: string }).paidAt
+          ? formatDateTime((orderDetail.value as { paidAt?: string }).paidAt as string)
+          : s === 'wait_pay' && orderDetail.value.payExpireAt
+            ? t('orderDetail.payBy', { time: formatDateTime(orderDetail.value.payExpireAt) })
+            : '',
         state: s === 'wait_pay' ? 'active' : 'completed',
       },
       // 已发货 = 这一步完成；已付款但还没发货 = 进行中；没付款 = 还没轮到
@@ -943,7 +951,7 @@ export function useOrderDetailPage() {
     currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
     hasPaidFeeInfo, showFeeRow,
     orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor, campaignDiscountCurrency, discountedPayableMinor,
-    statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
+    statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, showGuestAfterSaleHint, timelineSteps,
     countdown, isWaitPay, isCompleted,
     shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
     afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, revealCurrentCards,

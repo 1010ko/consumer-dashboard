@@ -5,6 +5,8 @@ export function useFooterLinks() {
   const storeName = computed(() => storeContext.storeName.value)
   const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
   const supportEmail = computed(() => storeContext.store.value?.customerServiceEmail || '')
+  // 客服时间取商城配置；未配置不展示（此前写死「9:00–23:00 GMT+8」，对海外商城是错的）
+  const serviceHours = computed(() => storeContext.store.value?.customerServiceHours || '')
   const { socials } = useStoreSupport()
   const { supportOpen } = useSidebar()
   const { openBusinessModal } = useBusinessModal()
@@ -70,5 +72,5 @@ export function useFooterLinks() {
     },
   ])
 
-  return { storeName, storeLogo, supportEmail, groups, socials }
+  return { storeName, storeLogo, supportEmail, serviceHours, groups, socials }
 }

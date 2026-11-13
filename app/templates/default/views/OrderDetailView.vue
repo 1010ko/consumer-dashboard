@@ -27,7 +27,7 @@
 
     <div
       v-else-if="orderDetail && orderDetail.brief"
-      class="grid gap-4 desk:grid-cols-[1fr_360px] desk:items-start"
+      class="grid grid-cols-[minmax(0,1fr)] gap-4 desk:grid-cols-[minmax(0,1fr)_360px] desk:items-start"
     >
       <!-- ── Left column ─────────────────────────────────────────────── -->
       <div class="flex flex-col gap-4">
@@ -67,7 +67,7 @@
             <div
               v-for="(step, idx) in timelineSteps"
               :key="idx"
-              class="relative flex flex-1 flex-col items-center text-center"
+              class="relative flex min-w-0 flex-1 flex-col items-center text-center"
             >
               <span
                 v-if="idx < timelineSteps.length - 1"
@@ -83,7 +83,7 @@
                 "
               />
               <span
-                class="mt-2 px-1 text-xs font-bold tracking-tight"
+                class="mt-2 break-words px-1 text-xs font-bold tracking-tight"
                 :class="step.state ? 'text-fg' : 'text-n56'"
               >
                 {{ step.label }}
@@ -229,12 +229,12 @@
           <div class="flex flex-col gap-2.5 text-sm">
             <div class="flex items-center justify-between gap-4">
               <span class="text-n56">{{ $t("orderDetail.orderNo") }}</span>
-              <span class="flex items-center gap-1">
-                <span class="font-semibold tabular-nums text-fg">{{
+              <span class="flex min-w-0 items-center gap-1">
+                <span class="min-w-0 break-all text-right font-semibold tabular-nums text-fg">{{
                   orderDetail.brief.orderNo
                 }}</span>
                 <button
-                  class="btn btn--ghost btn--icon h-8 w-8"
+                  class="btn btn--ghost btn--icon h-8 w-8 shrink-0"
                   :aria-label="$t('common.copy')"
                   @click="copyText(orderDetail.brief.orderNo)"
                 >
@@ -568,6 +568,9 @@
             >
               {{ $t("orders.btnContactService") }}
             </button>
+            <p v-if="showGuestAfterSaleHint" class="text-xs leading-5 text-n56">
+              {{ $t("orderDetail.guestAfterSaleHint") }}
+            </p>
             <button
               v-if="isWaitPay"
               class="btn btn--danger btn--md w-full"
@@ -837,7 +840,7 @@ const {
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
   hasPaidFeeInfo, showFeeRow,
   orderCampaignsMap, currentOrderCampaign, campaignDiscountMinor, campaignDiscountCurrency,
-  statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, timelineSteps,
+  statusDesc, statusText, statusBadgeClass, statusIcon, isValidityUrgent, canApplyAfterSale, showGuestAfterSaleHint, timelineSteps,
   countdown, isWaitPay, isCompleted,
   shouldShowDeliverableButton, getDeliverableButtonText, getDeliverableIcon,
   afterSaleStatusText, afterSaleBadgeClass, openSecretDialog, viewCardSecret, revealCurrentCards,

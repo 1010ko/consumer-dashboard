@@ -112,7 +112,8 @@
             <span>{{ $t('header.myOrders') }}</span>
           </NuxtLink>
           <button type="button" class="btn btn--tonal btn--md" @click="openLogin()">{{ $t('header.loginShort') }}</button>
-          <button type="button" class="btn btn--filled btn--md" @click="openRegister()">{{ $t('header.register') }}</button>
+          <!-- 窄屏只留「登录」（登录弹窗内可切到注册），否则长文案下注册按钮会被挤出屏幕 -->
+          <button type="button" class="btn btn--filled btn--md hidden tab:inline-flex" @click="openRegister()">{{ $t('header.register') }}</button>
         </template>
       </div>
     </div>

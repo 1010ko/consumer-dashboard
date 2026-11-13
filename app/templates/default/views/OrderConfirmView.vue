@@ -133,6 +133,7 @@
               <!-- TEXT -->
               <input
                 v-else
+                :id="`element-input-${field.atomCode}`"
                 type="text"
                 :value="getFieldValue(field.atomCode)"
                 :placeholder="getFieldPlaceholder(field.atomCode)"
@@ -141,8 +142,8 @@
               />
             </div>
 
-            <!-- Notify email -->
-            <div>
+            <!-- Notify email（访客且商品自带接收邮箱时就用它，不再另填） -->
+            <div v-if="!emailFromElement">
               <label class="label flex items-center gap-1.5" for="notify-email-input">
                 {{ $t('orderConfirm.notifyEmailTitle') }}
                 <span v-if="!isLoggedIn" class="badge badge--primary">{{ $t('common.required') }}</span>
@@ -162,7 +163,7 @@
               </p>
             </div>
             <div v-if="!isLoggedIn">
-              <label class="label" for="notify-email-confirm-input">{{ $t('orderConfirm.notifyEmailConfirmTitle') }}</label>
+              <label class="label" for="notify-email-confirm-input">{{ emailFromElement ? $t('orderConfirm.deliveryEmailConfirmTitle') : $t('orderConfirm.notifyEmailConfirmTitle') }}</label>
               <input
                 id="notify-email-confirm-input"
                 v-model="notifyEmailConfirm"
@@ -506,7 +507,7 @@ import { formatDateTime, formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: OrderConfirmPageVM }>()
 const {
-  loading, submitting, items, notifyEmail, notifyEmailConfirm, descriptorFailed, activeFields,
+  loading, submitting, items, notifyEmail, notifyEmailConfirm, emailFromElement, descriptorFailed, activeFields,
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
   selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
   paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
