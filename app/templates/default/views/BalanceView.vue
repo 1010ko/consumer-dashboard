@@ -25,7 +25,7 @@
             <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg" data-testid="balance-amount">
               {{ formatMoney(balanceAmount, currency) }}
             </div>
-            <div v-if="totalAmountUsd && totalAmountUsd !== '0'" class="mt-1 text-xs text-n56 tabular-nums">
+            <div v-if="currency !== 'USD' && totalAmountUsd && totalAmountUsd !== '0'" class="mt-1 text-xs text-n56 tabular-nums">
               {{ $t('balance.approxUsd', { total: formatMoney(totalAmountUsd, 'USD') }) }}
             </div>
           </div>

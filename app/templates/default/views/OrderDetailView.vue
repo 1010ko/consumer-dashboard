@@ -45,7 +45,7 @@
                 {{ statusDesc }}
               </p>
               <div
-                v-if="orderDetail.usageValidUntil"
+                v-if="orderDetail.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(orderDetail.brief?.status || '')"
                 class="mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
                 :class="
                   isValidityUrgent
@@ -359,7 +359,7 @@
             </span>
           </div>
           <div
-            v-if="orderDetail.usageValidUntil"
+            v-if="orderDetail.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(orderDetail.brief?.status || '')"
             class="flex justify-between gap-4"
           >
             <span class="text-n56">{{

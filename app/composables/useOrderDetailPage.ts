@@ -396,8 +396,9 @@ export function useOrderDetailPage() {
 
   const statusDesc = computed(() => {
     if (!orderDetail.value?.brief) return ''
-    if (orderDetail.value.fulfillmentStatus === 'pending_complete') return t('orderDetail.awaitingExpiryDesc')
     const s = orderDetail.value.brief.status
+    // 已交付待到期只描述「已付款」订单；退款 / 取消后履约状态仍停在 pending_complete，不能盖掉退款说明
+    if (s === 'paid' && orderDetail.value.fulfillmentStatus === 'pending_complete') return t('orderDetail.awaitingExpiryDesc')
     const map: Record<string, string> = {
       wait_pay: t('orderDetail.waitPayDesc'),
       paid: t('orderDetail.paidDesc'),

@@ -2,7 +2,7 @@
   <div>
     <PageHeader :title="$t('afterSale.serviceTitle')" :subtitle="$t('afterSale.serviceSubTitle')" back="/profile" />
 
-    <div class="grid gap-4 desk:grid-cols-[1.1fr_1fr] desk:items-start">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 desk:grid-cols-[1.1fr_1fr] desk:items-start">
       <!-- 申请售后 -->
       <section class="card flex flex-col gap-4 p-5">
         <div class="flex items-center gap-2">

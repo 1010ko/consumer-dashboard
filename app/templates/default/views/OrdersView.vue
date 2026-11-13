@@ -121,7 +121,7 @@
         </div>
 
         <div
-          v-if="order.usageValidUntil"
+          v-if="order.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(order.status)"
           class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
           :class="isValidityUrgent(order.usageValidUntil) ? 'bg-yellow/10 text-yellow' : 'bg-n8 text-n72'"
         >

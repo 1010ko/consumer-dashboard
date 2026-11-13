@@ -142,7 +142,7 @@
               />
             </div>
 
-            <!-- Notify email（访客且商品自带接收邮箱时就用它，不再另填） -->
+            <!-- Notify email（商品自带接收邮箱时就用它，不再另填） -->
             <div v-if="!emailFromElement">
               <label class="label flex items-center gap-1.5" for="notify-email-input">
                 {{ $t('orderConfirm.notifyEmailTitle') }}
@@ -357,7 +357,7 @@
             <div class="min-w-0">
               <div class="text-sm font-semibold text-fg">{{ $t('orderConfirm.payAmount') }}</div>
               <div v-if="fxNote" class="mt-0.5 text-xs text-n56">{{ fxNote }}</div>
-              <div class="text-xs text-n56">{{ $t('orderConfirm.fxNote') }}</div>
+              <div v-if="fxNote" class="text-xs text-n56">{{ $t('orderConfirm.fxNote') }}</div>
               <div v-if="campaignDiscount > 0" class="mt-1 flex items-center gap-1 text-xs text-amber-500 font-medium">
                 <UIcon name="i-lucide-sparkles" class="size-3 shrink-0" />
                 <span>{{ $t('payCampaign.appliedNotice') }}</span>

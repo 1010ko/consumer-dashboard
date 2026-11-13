@@ -189,8 +189,8 @@ export function useOrderConfirmPage() {
     elementValues.value[atomCode] = val
   }
 
-  // 访客且商品自带「接收邮箱」要素时，卡密就发这个邮箱：不再另填通知邮箱，只再确认一次（G31 体验修正）
-  const emailFromElement = computed(() => !authStore.isLoggedIn && activeFields.value.some(f => f.atomCode === 'EMAIL'))
+  // 商品自带「接收邮箱」要素时，卡密就发这个邮箱：不再另填通知邮箱（访客再确认一次）（G31 / U21 体验修正）
+  const emailFromElement = computed(() => activeFields.value.some(f => f.atomCode === 'EMAIL'))
   function effectiveNotifyEmail(): string {
     return (emailFromElement.value ? getFieldValue('EMAIL') : notifyEmail.value).trim()
   }

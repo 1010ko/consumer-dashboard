@@ -32,6 +32,7 @@ export function useProfilePage() {
   const authApi = useAuthApi()
   const balanceApi = useBalanceApi()
   const couponApi = useCouponApi()
+  const orderApi = useOrderApi()
   const productApi = useProductApi()
   const browseHistoryApi = useBrowseHistoryApi()
   const { get } = useApi()
@@ -41,6 +42,7 @@ export function useProfilePage() {
 
   const profile = ref<ProfileReply | null>(null)
   const availableCouponsCount = ref(2)
+  const orderCounts = ref<Record<string, string>>({ all: '—', pending: '—', processing: '—', completed: '—' })
 
   const loading = ref(true)
   const error = ref('')
@@ -114,10 +116,10 @@ export function useProfilePage() {
 
   const stats = computed(() => [
     { value: availableCouponsCount.value, label: t('profile.statCoupons'), to: storeContext.path('/coupons') },
-    { value: '—', label: t('profile.statOrders'), to: storeContext.path('/orders?tab=all') },
-    { value: '—', label: t('profile.statPending'), to: storeContext.path('/orders?tab=pending_payment') },
-    { value: '—', label: t('profile.statProcessing'), to: storeContext.path('/orders?tab=paid') },
-    { value: '—', label: t('profile.statCompleted'), to: storeContext.path('/orders?tab=completed') },
+    { value: orderCounts.value.all, label: t('profile.statOrders'), to: storeContext.path('/orders?tab=all') },
+    { value: orderCounts.value.pending, label: t('profile.statPending'), to: storeContext.path('/orders?tab=pending_payment') },
+    { value: orderCounts.value.processing, label: t('profile.statProcessing'), to: storeContext.path('/orders?tab=paid') },
+    { value: orderCounts.value.completed, label: t('profile.statCompleted'), to: storeContext.path('/orders?tab=completed') },
   ])
 
   const serviceItems = computed(() => [
@@ -218,7 +220,9 @@ export function useProfilePage() {
       } catch {}
       try {
         const memberRes = await get<MyMemberReply>('/v1/consumer/member').catch(() => null)
-        memberLevelName.value = memberRes?.level?.name || ''
+        // 等级名按当前语言取（同会员页 levelName），缺失回退默认名
+        const lv = memberRes?.level as (MyMemberReply['level'] & { nameI18n?: Record<string, string> }) | undefined
+        memberLevelName.value = lv?.nameI18n?.[locale.value] || lv?.name || ''
       } catch {}
       if (p.settings) {
         if (p.settings.language) settingsForm.language = normalizeLocale(p.settings.language)
@@ -234,6 +238,13 @@ export function useProfilePage() {
     try {
       const c = await couponApi.listCoupons('available')
       if (c.items) availableCouponsCount.value = c.items.length
+    } catch {}
+
+    // 订单统计：按页签各取 1 条读 total（页签值是后端契约：空=全部 / 待付款 / 进行中 / 已完成）
+    try {
+      const tabs: Record<string, string> = { all: '', pending: '待付款', processing: '进行中', completed: '已完成' }
+      const res = await Promise.all(Object.values(tabs).map(tab => orderApi.listOrders({ tab, page: 1, pageSize: 1 })))
+      Object.keys(tabs).forEach((k, i) => { orderCounts.value[k] = String(res[i]?.total ?? 0) })
     } catch {}
 
     loading.value = false
