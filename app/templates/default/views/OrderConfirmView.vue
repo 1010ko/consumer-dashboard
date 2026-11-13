@@ -161,6 +161,19 @@
                 {{ !isLoggedIn ? $t('orderConfirm.guestEmailNotice') : $t('orderConfirm.notifyEmailDesc') }}
               </p>
             </div>
+            <div v-if="!isLoggedIn">
+              <label class="label" for="notify-email-confirm-input">{{ $t('orderConfirm.notifyEmailConfirmTitle') }}</label>
+              <input
+                id="notify-email-confirm-input"
+                v-model="notifyEmailConfirm"
+                type="email"
+                autocomplete="off"
+                required
+                :placeholder="$t('orderConfirm.phEmailConfirm')"
+                class="field"
+                @paste.prevent
+              />
+            </div>
           </div>
 
           <p class="mt-4 flex items-start gap-2 text-xs font-semibold leading-4 text-n56">
@@ -493,7 +506,7 @@ import { formatDateTime, formatMoney } from '~/utils/money'
 
 const props = defineProps<{ vm: OrderConfirmPageVM }>()
 const {
-  loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
+  loading, submitting, items, notifyEmail, notifyEmailConfirm, descriptorFailed, activeFields,
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
   selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
   paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,

@@ -44,7 +44,7 @@
             class="btn btn--tonal btn--sm h-8 gap-1.5 text-xs"
           >
             <UIcon name="i-lucide-external-link" class="size-3.5" />
-            <span>新窗口查看</span>
+            <span>{{ $t('customerService.openInNewWindow') }}</span>
           </a>
         </div>
         <div v-if="pdfLoading" class="flex min-h-[300px] flex-col items-center justify-center gap-2">
@@ -58,7 +58,7 @@
           </div>
           <h4 class="mb-1 text-sm font-bold text-fg">{{ policyDoc?.title || $t('footer.legal') }}</h4>
           <p class="mb-5 max-w-sm text-xs leading-5 text-n56">
-            当前协议为 PDF 格式文档，请点击下方按钮在新窗口中打开或下载阅读。
+            {{ $t('customerService.pdfHint') }}
           </p>
           <a
             :href="storePolicyUrl"
@@ -67,7 +67,7 @@
             class="btn btn--filled btn--sm gap-2"
           >
             <UIcon name="i-lucide-download" class="size-4" />
-            <span>打开 / 下载文档</span>
+            <span>{{ $t('customerService.openOrDownload') }}</span>
           </a>
         </div>
       </article>

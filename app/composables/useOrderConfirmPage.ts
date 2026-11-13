@@ -77,6 +77,8 @@ export function useOrderConfirmPage() {
   const items = ref<CheckoutItem[]>([])
   /** 通知邮箱：会员预填账号邮箱，游客必填 */
   const notifyEmail = ref('')
+  // 访客再输一次邮箱：卡密只发这个邮箱，填错就取不到货（G31）
+  const notifyEmailConfirm = ref('')
   const elementValues = ref<Record<string, string>>({})
   const descriptorFields = ref<DescriptorField[]>([])
   const descriptorFailed = ref(false)
@@ -656,6 +658,16 @@ export function useOrderConfirmPage() {
           if (el) el.focus()
           return
         }
+        if (notifyEmailConfirm.value.trim().toLowerCase() !== email.toLowerCase()) {
+          toast.add({
+            title: t('orderConfirm.notifyEmailMismatch'),
+            color: 'warning',
+            icon: 'i-lucide-triangle-alert',
+          })
+          const el = document.getElementById('notify-email-confirm-input')
+          if (el) el.focus()
+          return
+        }
       }
       if (descriptorFailed.value) {
         toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
@@ -776,7 +788,7 @@ export function useOrderConfirmPage() {
   })
 
   return reactive({
-    loading, submitting, items, notifyEmail, descriptorFailed, activeFields,
+    loading, submitting, items, notifyEmail, notifyEmailConfirm, descriptorFailed, activeFields,
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
     selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
     paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
