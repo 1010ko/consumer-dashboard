@@ -106,6 +106,20 @@ const { t, locale } = useI18n()
 const { isOpen, docType } = usePolicyModal()
 const { policies, fetchPolicies, loading } = useStorePolicies()
 
+// 商城未上传文件时：平台在总后台配置的政策文档优先，没有再用内置文本
+const globalApi = useGlobalApi()
+const siteDocContent = ref<Record<string, string>>({})
+async function loadSiteDoc() {
+  const key = docType.value
+  if (siteDocContent.value[key] !== undefined) return
+  try {
+    const res = await globalApi.getPolicyDocument(key)
+    siteDocContent.value = { ...siteDocContent.value, [key]: res?.content || '' }
+  } catch {
+    siteDocContent.value = { ...siteDocContent.value, [key]: '' }
+  }
+}
+
 const modalTitle = computed(() => {
   return docType.value === 'terms'
     ? t('login.userAgreement')
@@ -183,7 +197,9 @@ watch(
   ([open, url, type]) => {
     if (open) {
       fetchPolicies()
-      if (type === 'txt' && url) {
+      if (type === 'fallback') {
+        loadSiteDoc()
+      } else if (type === 'txt' && url) {
         loadText(url)
       } else if (type === 'pdf' && url) {
         loadPdf(url)
@@ -206,6 +222,7 @@ onBeforeUnmount(() => {
 
 const fallbackContent = computed(() => {
   const key = docType.value === 'terms' ? 'terms' : 'privacy'
+  if (siteDocContent.value[key]) return siteDocContent.value[key]
   const doc = getFallbackPolicy(key, locale.value)
   return doc?.content || ''
 })

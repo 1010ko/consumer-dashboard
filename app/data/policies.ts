@@ -115,9 +115,9 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
     <div class="mb-4">
       <h3 class="text-sm font-bold text-fg mb-1.5">11. Refund and Return Policy (Digital Goods Special Provisions)</h3>
       <p>11.1 <strong>Once digital goods are delivered, refunds, returns, or exchanges are in principle not supported.</strong> Due to the instant delivery and instant consumption nature of digital goods, once the recharge code/card key is displayed or sent, it is deemed delivered.</p>
-      <p>11.2 Refunds may be requested in the following exceptional circumstances: (i) the Platform failed to deliver the goods; (ii) the delivered code/key is invalid and verified by the Platform; (iii) the Platform double-charged. Refunds will be returned to the original payment account.</p>
-      <p>11.3 Refunds will not be granted in the following cases: (i) the code/key has been successfully redeemed and used; (ii) the inability to use is due to user error (wrong product/region selected); (iii) the application deadline has passed.</p>
-      <p>11.4 Refund requests must be submitted through customer service within <strong>7/14 days</strong> of delivery, with order number and other evidence provided. The Platform will review and process within a reasonable period.</p>
+      <p>11.2 Refunds may be requested in the following exceptional circumstances: (i) the goods were not delivered; (ii) the delivered code/key is invalid, as verified by the store; (iii) you were charged more than once for the same order. Approved refunds are returned to the original payment method; payment processing fees are not refunded.</p>
+      <p>11.3 Refunds will not be granted in the following cases: (i) the code/key has been successfully redeemed and used; (ii) the inability to use is due to user error (wrong product/region selected).</p>
+      <p>11.4 Refund requests are submitted as an after-sale request on the order details page (guest buyers contact the store&rsquo;s customer service with the order number) and are reviewed by the store.</p>
       <p>11.5 If applicable law mandates refund rights, the legal requirements shall prevail.</p>
     </div>
 
@@ -187,7 +187,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-fg mb-1.5">21. Contact Information</h3>
-      <p>21.1 If you have any questions about these Terms, please contact us at: Email <a href="mailto:legal@giftumo.com" class="text-accent underline">legal@giftumo.com</a> or visit our Customer Service page.</p>
+      <p>21.1 If you have any questions about these Terms, please contact us via the customer service email shown under &ldquo;Contact Us&rdquo; at the bottom of this store&rsquo;s pages.</p>
     </div>
   </section>
 </div>
@@ -281,7 +281,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-fg mb-1.5">10. Contact Information</h3>
-      <p>10.1 If you have any questions about this Privacy Policy, please contact us at: Email <a href="mailto:legal@giftumo.com" class="text-accent underline">legal@giftumo.com</a> or visit our Customer Service page.</p>
+      <p>10.1 If you have any questions about this Privacy Policy, please contact us via the customer service email shown under &ldquo;Contact Us&rdquo; at the bottom of this store&rsquo;s pages.</p>
     </div>
   </section>
 </div>
@@ -312,11 +312,11 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
       <h3 class="text-sm font-bold text-fg mb-1.5">2. Exceptional Circumstances for Refund</h3>
       <p>Refunds may be requested in the following exceptional circumstances:</p>
       <ul class="list-disc pl-5 space-y-1.5 mt-1 text-n72">
-        <li>The Platform failed to deliver the goods within the promised timeframe.</li>
-        <li>The delivered code/key is invalid or already redeemed prior to delivery, verified by the Platform and publisher.</li>
-        <li>The Platform double-charged for the same transaction order.</li>
+        <li>The goods were not delivered within the promised timeframe.</li>
+        <li>The delivered code/key is invalid or was already redeemed before delivery, as verified by the store.</li>
+        <li>You were charged more than once for the same order.</li>
       </ul>
-      <p class="mt-2">Approved refunds will be returned to the original payment method or credited to your account balance as agreed.</p>
+      <p class="mt-2">Approved refunds are returned automatically to the original payment method (orders paid with account balance are refunded to the balance). Payment processing fees are not refunded.</p>
     </div>
 
     <div class="mb-4">
@@ -325,14 +325,13 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
       <ul class="list-disc pl-5 space-y-1.5 mt-1 text-n72">
         <li>The code/key has been successfully redeemed and used.</li>
         <li>The inability to use is due to user error (e.g. wrong product, wrong server, or wrong region selected).</li>
-        <li>The application deadline or dispute window has passed.</li>
-        <li>Purchases made by unauthorized minors without parental consent where credentials were shared voluntarily.</li>
+                <li>Purchases made by unauthorized minors without parental consent where credentials were shared voluntarily.</li>
       </ul>
     </div>
 
     <div class="mb-4">
-      <h3 class="text-sm font-bold text-fg mb-1.5">4. Submission Timeframe and Process</h3>
-      <p>Refund requests must be submitted through customer service within <strong>7 to 14 days</strong> of delivery, with order number and necessary supporting evidence provided. The Platform will review and process requests within a reasonable period.</p>
+      <h3 class="text-sm font-bold text-fg mb-1.5">4. How to Request a Refund</h3>
+      <p>Signed-in customers open the order details page and submit an after-sale request with a description and supporting evidence. Guest buyers contact the customer service email shown under &ldquo;Contact Us&rdquo; at the bottom of this store&rsquo;s pages with the order number. The store reviews each request; a request that is not handled within the review period is approved automatically.</p>
     </div>
 
     <div class="mb-4">
@@ -342,7 +341,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-fg mb-1.5">6. Contact for Disputes</h3>
-      <p>For any refund or after-sale requests, please submit an issue via our <a href="/after-sale" class="text-accent underline">After-Sale Support</a> or email <a href="mailto:support@giftumo.com" class="text-accent underline">support@giftumo.com</a>.</p>
+      <p>For any refund or after-sale question, submit an after-sale request from the order details page or contact the customer service email shown under &ldquo;Contact Us&rdquo; at the bottom of this store&rsquo;s pages.</p>
     </div>
   </section>
 </div>
@@ -386,7 +385,7 @@ export const DEFAULT_POLICIES_EN: Record<string, PolicyDoc> = {
 
     <div class="mb-4">
       <h3 class="text-sm font-bold text-fg mb-1.5">4. Contact Us</h3>
-      <p>If you have questions about our Cookie Policy, please contact us at <a href="mailto:legal@giftumo.com" class="text-accent underline">legal@giftumo.com</a>.</p>
+      <p>If you have questions about our Cookie Policy, please contact us via the customer service email shown under &ldquo;Contact Us&rdquo; at the bottom of this store&rsquo;s pages.</p>
     </div>
   </section>
 </div>
