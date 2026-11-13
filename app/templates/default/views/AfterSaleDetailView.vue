@@ -28,6 +28,9 @@
               <div v-if="rejectReason" class="mt-3 rounded-lg bg-red-16 px-3 py-2 text-sm font-semibold text-red">
                 {{ $t('afterSale.rejectReason', { reason: rejectReason }) }}
               </div>
+              <div v-if="approveRemark" class="mt-3 rounded-lg bg-n8 px-3 py-2 text-sm font-semibold text-fg">
+                {{ $t('afterSale.storeRemark', { remark: approveRemark }) }}
+              </div>
             </div>
           </div>
         </section>
@@ -38,8 +41,8 @@
             <UIcon name="i-lucide-messages-square" class="size-4 text-accent" />
             <h3 class="h-card text-fg">{{ $t('afterSale.evidenceChat') }}</h3>
           </div>
-          <!-- 举证提示只在售后进行中显示；结束后（已退款 / 已驳回 / 已关闭）不再提示补充 -->
-          <p v-if="afterSale.evidenceDueAt && canChat" class="mb-3 text-sm text-n56">
+          <!-- 举证截止即商家审核截止：只在待审核时提示；审核后仍可沟通，但不再提示补充证据 -->
+          <p v-if="afterSale.evidenceDueAt && afterSale.status === 'pending'" class="mb-3 text-sm text-n56">
             {{ $t('afterSale.evidenceDeadlineHint', { time: formatDateTime(afterSale.evidenceDueAt) }) }}
           </p>
 
@@ -184,6 +187,9 @@
                 <div v-if="e.event === 'AFTER_SALE_REJECTED' && e.description" class="mt-1 text-xs font-semibold text-red">
                   {{ $t('afterSale.rejectReason', { reason: e.description }) }}
                 </div>
+                <div v-if="e.event === 'AFTER_SALE_APPROVED' && e.description" class="mt-1 text-xs font-semibold text-n72">
+                  {{ $t('afterSale.storeRemark', { remark: e.description }) }}
+                </div>
               </div>
             </li>
           </ol>
@@ -209,7 +215,7 @@ import { formatDateTime, formatMoney } from '~/utils/money'
 const props = defineProps<{ vm: AfterSaleDetailPageVM }>()
 const {
   afterSale, loading, messages, chatInput, sendingMessage, previewImageUrl,
-  statusText, statusBadgeClass, statusDesc, canChat, rejectReason, typeText, reasonText,
+  statusText, statusBadgeClass, statusDesc, canChat, rejectReason, approveRemark, typeText, reasonText,
   eventLabel, operatorLabel, senderLabel, openImagePreview, openOrder, copyText, handleSendMessage,
 } = toRefs(props.vm)
 </script>

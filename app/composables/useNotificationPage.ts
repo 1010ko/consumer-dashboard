@@ -34,15 +34,14 @@ export function useNotificationPage() {
   const pushNotificationEnabled = ref(true)
 
   /**
-   * 5 类主分类定义
+   * 消费者收件箱分类：风控类没有发给消费者的事件，不设页签（个别手动发送的仍在「全部」里）
    */
   const categories = computed(() => [
     { key: '' as NotificationCategory, label: t('notifications.tabAll', '全部') },
     { key: 'order' as NotificationCategory, label: t('notifications.tabOrder', '订单与履约') },
-    { key: 'fund' as NotificationCategory, label: t('notifications.tabFund', '资金与结算') },
+    { key: 'fund' as NotificationCategory, label: t('notifications.tabFund', '资金与提现') },
     { key: 'aftersale' as NotificationCategory, label: t('notifications.tabAftersale', '售后与工单') },
     { key: 'system' as NotificationCategory, label: t('notifications.tabSystem', '系统与公告') },
-    { key: 'risk' as NotificationCategory, label: t('notifications.tabRisk', '风控与预警') },
   ])
 
   /**
@@ -135,7 +134,7 @@ export function useNotificationPage() {
       case 'order':
         return t('notifications.tabOrder', '订单与履约')
       case 'fund':
-        return t('notifications.tabFund', '资金与结算')
+        return t('notifications.tabFund', '资金与提现')
       case 'aftersale':
         return t('notifications.tabAftersale', '售后与工单')
       case 'system':

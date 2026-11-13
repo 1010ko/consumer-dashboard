@@ -100,10 +100,10 @@
         <ul v-if="logs.length" class="card divide-y divide-n8">
           <li v-for="(it, i) in logs" :key="i" class="flex items-center gap-3 px-4 py-3">
             <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-bold text-fg">{{ it.fromLevelName || '—' }} → {{ it.toLevelName || '—' }}</div>
+              <div class="truncate text-sm font-bold text-fg"><template v-if="it.fromLevelName">{{ it.fromLevelName }} → </template>{{ it.toLevelName || '—' }}</div>
               <div class="mt-0.5 text-xs font-medium text-n56">{{ formatDateTime(it.createdAt) }}</div>
             </div>
-            <span class="badge badge--neutral shrink-0">{{ reasonText(it.reason) }}</span>
+            <span class="badge badge--neutral shrink-0">{{ reasonText(it.reason, it.fromLevelName) }}</span>
           </li>
         </ul>
         <div v-else-if="!logsLoading" class="card px-4 py-10 text-center text-sm font-medium text-n56">

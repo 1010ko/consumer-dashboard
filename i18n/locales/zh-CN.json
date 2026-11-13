@@ -399,6 +399,7 @@
     "appliedAt": "申请时间",
     "refundedAt": "退款时间",
     "rejectReason": "驳回原因：{reason}",
+    "storeRemark": "商家备注：{remark}",
     "statusDescPending": "商家正在处理您的申请，超时未处理将由系统自动同意",
     "statusDescApproved": "商家已同意您的申请，退款即将执行",
     "statusDescRejected": "商家已驳回您的申请，如有疑问可联系商家客服或重新申请",
@@ -1212,7 +1213,7 @@
     "statRead": "已读消息",
     "tabAll": "全部",
     "tabOrder": "订单与履约",
-    "tabFund": "资金与结算",
+    "tabFund": "资金与提现",
     "tabAftersale": "售后与工单",
     "tabSystem": "系统与公告",
     "tabRisk": "风控与预警",
@@ -1550,7 +1551,10 @@
       "quarterly_review": "季度复核",
       "manual": "商家调整",
       "level_deleted": "等级调整",
-      "config_upgrade": "升级"
+      "config_upgrade": "升级",
+      "initial": "成为会员",
+      "membership_enabled": "商家恢复会员资格",
+      "membership_disabled": "商家停用会员资格"
     }
   },
   "growth": {

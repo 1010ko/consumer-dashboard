@@ -91,7 +91,9 @@
           </div>
         </div>
         <div v-else>
+          <label for="pay-pin-input" class="block mb-1 text-xs font-semibold text-n56">{{ $t('profile.payPinLabel') }}</label>
           <input
+            id="pay-pin-input"
             v-model="payPassword"
             type="password"
             inputmode="numeric"

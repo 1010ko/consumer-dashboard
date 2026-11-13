@@ -399,6 +399,7 @@
     "appliedAt": "Submitted at",
     "refundedAt": "Refunded at",
     "rejectReason": "Rejection reason: {reason}",
+    "storeRemark": "Store note: {remark}",
     "statusDescPending": "The store is reviewing your request. If it does not respond in time, the request will be approved automatically.",
     "statusDescApproved": "The store approved your request. The refund will be processed shortly.",
     "statusDescRejected": "The store rejected your request. Contact store support or submit a new request if you have questions.",
@@ -1212,7 +1213,7 @@
     "statRead": "Read",
     "tabAll": "All",
     "tabOrder": "Orders & Delivery",
-    "tabFund": "Funds & Settlement",
+    "tabFund": "Funds & Withdrawals",
     "tabAftersale": "After-sale & Tickets",
     "tabSystem": "System & Announcements",
     "tabRisk": "Risk & Alerts",
@@ -1550,7 +1551,10 @@
       "quarterly_review": "Quarterly review",
       "manual": "Adjusted by store",
       "level_deleted": "Level change",
-      "config_upgrade": "Upgrade"
+      "config_upgrade": "Upgrade",
+      "initial": "Joined",
+      "membership_enabled": "Membership restored by store",
+      "membership_disabled": "Membership suspended by store"
     }
   },
   "growth": {

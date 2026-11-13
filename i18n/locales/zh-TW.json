@@ -399,6 +399,7 @@
     "appliedAt": "申請時間",
     "refundedAt": "退款時間",
     "rejectReason": "駁回原因：{reason}",
+    "storeRemark": "商家備註：{remark}",
     "statusDescPending": "商家正在處理您的申請，逾時未處理將由系統自動同意",
     "statusDescApproved": "商家已同意您的申請，退款即將執行",
     "statusDescRejected": "商家已駁回您的申請，如有疑問可聯絡商家客服或重新申請",
@@ -1214,7 +1215,7 @@
     "statRead": "已讀訊息",
     "tabAll": "全部",
     "tabOrder": "訂單與履約",
-    "tabFund": "資金與結算",
+    "tabFund": "資金與提現",
     "tabAftersale": "售後與工單",
     "tabSystem": "系統與公告",
     "tabRisk": "風控與預警",
@@ -1552,7 +1553,10 @@
       "quarterly_review": "季度複核",
       "manual": "商家調整",
       "level_deleted": "等級調整",
-      "config_upgrade": "升級"
+      "config_upgrade": "升級",
+      "initial": "成為會員",
+      "membership_enabled": "商家恢復會員資格",
+      "membership_disabled": "商家停用會員資格"
     }
   },
   "growth": {

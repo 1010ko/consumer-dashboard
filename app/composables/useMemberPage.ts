@@ -26,7 +26,9 @@ export function useMemberPage() {
     return t('member.discount', { zhe: n / 1000, pct: (10000 - n) / 100 })
   }
 
-  function reasonText(reason: string): string {
+  /** 变动前无等级的升级是首次成为会员，不叫「升级」 */
+  function reasonText(reason: string, fromLevelName = '-'): string {
+    if (!fromLevelName && (reason === 'spend_upgrade' || reason === 'config_upgrade')) reason = 'initial'
     const key = `member.reason.${reason}`
     const text = t(key)
     return text === key ? reason : text

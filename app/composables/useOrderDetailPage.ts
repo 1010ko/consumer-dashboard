@@ -245,9 +245,13 @@ export function useOrderDetailPage() {
     return ['paid', 'completed', 'completed_abnormal', 'pending_complete'].includes(s)
   })
 
-  // 是否展示交付按钮（仅在已支付/已完成履约状态下展示）
+  // 是否展示交付按钮：已付款且已发货才展示（未发货时点开只会提示「尚未就绪」）；订单已完成的照常展示
   function shouldShowDeliverableButton(item: ConsumerOrderItem): boolean {
     if (!isPaidOrDelivering.value) {
+      return false
+    }
+    const s = orderDetail.value?.brief?.status || ''
+    if (!isFulfilled.value && s !== 'completed' && s !== 'completed_abnormal') {
       return false
     }
     return !!(item.cardSecretViewStatus || item.deliveryForm || isTopupDeliverable(item))

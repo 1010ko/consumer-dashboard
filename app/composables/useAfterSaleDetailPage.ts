@@ -61,6 +61,11 @@ export function useAfterSaleDetailPage() {
     const events = afterSale.value?.timeline || []
     return [...events].reverse().find(e => e.event === 'AFTER_SALE_REJECTED')?.description || ''
   })
+  /** 商家同意时的备注（选填，同样记在 AFTER_SALE_APPROVED 事件上；系统自动同意是另外的事件，不含在内）。 */
+  const approveRemark = computed(() => {
+    const events = afterSale.value?.timeline || []
+    return [...events].reverse().find(e => e.event === 'AFTER_SALE_APPROVED')?.description || ''
+  })
 
   const typeText = computed(() => {
     const key = AFTER_SALE_TYPE_KEYS[afterSale.value?.type || '']
@@ -154,7 +159,7 @@ export function useAfterSaleDetailPage() {
 
   return reactive({
     afterSale, loading, messages, chatInput, sendingMessage, previewImageUrl,
-    statusText, statusBadgeClass, statusDesc, canChat, rejectReason, typeText, reasonText,
+    statusText, statusBadgeClass, statusDesc, canChat, rejectReason, approveRemark, typeText, reasonText,
     eventLabel, operatorLabel, senderLabel, openImagePreview, openOrder, copyText, handleSendMessage,
   })
 }
