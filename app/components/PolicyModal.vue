@@ -111,12 +111,13 @@ const globalApi = useGlobalApi()
 const siteDocContent = ref<Record<string, string>>({})
 async function loadSiteDoc() {
   const key = docType.value
-  if (siteDocContent.value[key] !== undefined) return
+  const cacheKey = `${key}:${locale.value}`
+  if (siteDocContent.value[cacheKey] !== undefined) return
   try {
     const res = await globalApi.getPolicyDocument(key)
-    siteDocContent.value = { ...siteDocContent.value, [key]: res?.content || '' }
+    siteDocContent.value = { ...siteDocContent.value, [cacheKey]: res?.content || '' }
   } catch {
-    siteDocContent.value = { ...siteDocContent.value, [key]: '' }
+    siteDocContent.value = { ...siteDocContent.value, [cacheKey]: '' }
   }
 }
 
@@ -193,7 +194,7 @@ async function loadPdf(url: string) {
 }
 
 watch(
-  [isOpen, currentUrl, fileType],
+  [isOpen, currentUrl, fileType, locale],
   ([open, url, type]) => {
     if (open) {
       fetchPolicies()
@@ -222,7 +223,8 @@ onBeforeUnmount(() => {
 
 const fallbackContent = computed(() => {
   const key = docType.value === 'terms' ? 'terms' : 'privacy'
-  if (siteDocContent.value[key]) return siteDocContent.value[key]
+  const site = siteDocContent.value[`${key}:${locale.value}`]
+  if (site) return site
   const doc = getFallbackPolicy(key, locale.value)
   return doc?.content || ''
 })
