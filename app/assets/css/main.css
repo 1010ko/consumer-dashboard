@@ -3,6 +3,7 @@
 @import "@fontsource-variable/inter";
 /* Storefront templates: scoped under html[data-template="<code>"] (beats :root regardless of order) */
 @import "../../templates/arcade/arcade.css";
+@import "../../templates/default/default.css";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Design tokens
@@ -120,15 +121,8 @@
   --btn-filled-shadow-hover: 0 3px 0 0 #c48a12, 0 6px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
   --btn-filled-shadow-active: 0 1px 0 0 #c48a12, 0 2px 4px rgba(0, 0, 0, 0.2), inset 0 1px 2px rgba(0, 0, 0, 0.15);
   --skeleton-shine: linear-gradient(90deg, transparent 0%, rgba(220, 227, 244, 0.05) 35%, rgba(245, 228, 74, 0.08) 50%, rgba(220, 227, 244, 0.05) 65%, transparent 100%);
-  /* Gradients keep literal stops: var-derived alpha colours (color-mix / rgb(from …)) render ±1/255 off */
-  --menu-item-shine: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
-  --menu-item-active-bg: linear-gradient(90deg, rgb(246 181 53 / 0.22) 0%, rgb(246 181 53 / 0.08) 60%, rgb(246 181 53 / 0.02) 100%);
-  --menu-item-active-bg-hover: linear-gradient(90deg, rgb(246 181 53 / 0.28) 0%, rgb(246 181 53 / 0.12) 60%, rgb(246 181 53 / 0.04) 100%);
 
   --header-h: calc(64px + env(safe-area-inset-top));
-  --sidebar-w: 232px;
-  --sidebar-w-compact: 72px;
-  --bottom-nav-h: 63px;
 }
 
 html,
@@ -303,154 +297,6 @@ img[src*="logo"] {
   .badge--red { @apply bg-red-16 text-red-hover; }
   .badge--green { @apply bg-green-16 text-green; }
   .badge--violet { @apply bg-violet-16 text-violet; }
-
-  /* ── Sidebar menu ──────────────────────────────────────────────────────
-   * Motion system (qzino-style): 100ms colour, 300ms fold, 500ms shine sweep.
-   * ──────────────────────────────────────────────────────────────────────── */
-  /* ── Sidebar sizing & collapse ─────────────────────────────────────────── */
-  @media (min-width: 45rem) {
-    aside.sidebar {
-      width: var(--sidebar-w);
-    }
-    aside.sidebar.sidebar--compact {
-      width: var(--sidebar-w-compact);
-    }
-  }
-
-  .menu-group {
-    @apply relative flex flex-col gap-0.5 rounded-10 bg-n8 p-1;
-    --g: 0;
-    transition: background-color 0.1s ease-in-out;
-  }
-  .menu-group--flat { @apply bg-transparent p-0; }
-  .menu-group--open { @apply bg-n12; }
-
-  .menu-item {
-    @apply relative flex min-h-10 items-center rounded-10 text-fg cursor-pointer select-none no-underline;
-    transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out;
-  }
-  .menu-item:hover { @apply bg-n12; }
-  .menu-group--open > .menu-item:hover { @apply bg-n16; }
-  /* 分组头里的链接**只占内容宽度**，标签右侧的空白全留给折叠按钮当热区。
-     早先这里是 flex-1（链接吃满整行），折叠就只剩箭头那 40px 能点中。 */
-  .menu-item__link { @apply flex h-full min-w-0 items-center rounded-[inherit] text-inherit no-underline; }
-  /* 收起态没有箭头，链接得把整行吃回来，并且居中显示图标 */
-  .sidebar--compact .menu-item__link { @apply flex-1 justify-center; }
-  .sidebar--compact .menu-item { @apply justify-center; }
-
-  /* Hover: a skewed highlight band sweeps across the item once */
-  .menu-item__shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-  .menu-item__shine::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    background: var(--menu-item-shine);
-  }
-  .menu-item:hover > .menu-item__shine::before { animation: menu-shine 0.5s ease-out forwards; }
-
-  /* Active item: golden amber gradient background & glowing accent icon */
-  .menu-item--active,
-  .menu-group--open > .menu-item--active {
-    background: var(--menu-item-active-bg);
-  }
-  .menu-item--active:hover,
-  .menu-group--open > .menu-item--active:hover {
-    background: var(--menu-item-active-bg-hover);
-  }
-
-  .menu-item__icon {
-    @apply flex h-10 w-10 shrink-0 items-center justify-center text-n56;
-    transition: color 0.1s ease-in-out;
-  }
-  .menu-item:hover .menu-item__icon { @apply text-fg; }
-  .menu-item--active .menu-item__icon,
-  .menu-item--active:hover .menu-item__icon {
-    color: var(--color-accent);
-  }
-
-  .menu-item__label {
-    @apply min-w-0 flex-1 truncate text-left text-sm font-bold tracking-tight text-n72;
-    padding-right: 0.5rem;
-    white-space: nowrap;
-    transition: color 0.15s ease-in-out, opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-    max-width: 180px;
-  }
-  .menu-item:hover .menu-item__label {
-    @apply text-fg;
-  }
-  .menu-item--active .menu-item__label,
-  .menu-item--active:hover .menu-item__label {
-    @apply text-fg;
-  }
-  .menu-item__trailing {
-    @apply mr-2 shrink-0;
-    transition: opacity 0.2s ease-in-out, max-width 0.25s ease-in-out, margin 0.25s ease-in-out;
-    max-width: 40px;
-  }
-  .sidebar--compact .menu-item__label {
-    opacity: 0;
-    max-width: 0;
-    padding-right: 0;
-    transform: translateX(-6px);
-    pointer-events: none;
-  }
-  .sidebar--compact .menu-item__trailing {
-    opacity: 0;
-    max-width: 0;
-    margin-right: 0;
-    pointer-events: none;
-  }
-
-  /* Fold arrow (group header) */
-  .menu-item__arrow {
-    @apply flex h-10 min-w-10 flex-1 items-center justify-end rounded-10 pr-3 text-n72 cursor-pointer;
-    transition: color 0.15s ease-in-out;
-  }
-  .menu-item__arrow:hover { @apply text-fg; }
-  .menu-item__arrow > * { transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
-  .menu-group--open .menu-item__arrow > * { transform: rotate(180deg); }
-  .sidebar--compact .menu-item__arrow { display: none; }
-
-  /* Fold body: animate grid rows 0fr → 1fr */
-  .menu-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease-in-out; }
-  .menu-fold--open { grid-template-rows: 1fr; }
-  .menu-fold > div { min-height: 0; overflow: hidden; }
-  .menu-fold__body { @apply flex flex-col gap-0.5 pt-0.5; }
-
-  /* Compact-mode tooltip, slides in from the icon */
-  .menu-item__tip {
-    @apply pointer-events-none fixed z-[60] whitespace-nowrap rounded-10 px-3.5 py-2 text-sm font-bold text-n72;
-    left: calc(var(--sidebar-w-compact) - 8px);
-    top: var(--tip-top, 0px);
-    background: var(--color-surface-elevated);
-    box-shadow: 0 0 0 1px var(--color-n8), 0 12px 32px rgb(0 0 0 / 0.5);
-    transform: translate(-5px, -50%);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.1s ease-in-out, transform 0.1s ease-in-out, visibility 0.1s ease-in-out;
-  }
-  .menu-item:hover > .menu-item__tip { transform: translate(0, -50%); opacity: 1; visibility: visible; }
-
-
-  /* Staggered reveal on mount: group offset (--g) + position in group */
-  .menu-reveal {
-    animation: menu-reveal 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--g) * 60ms + var(--n, 0) * 30ms);
-  }
-  .menu-reveal:nth-child(2) { --n: 1; }
-  .menu-reveal:nth-child(3) { --n: 2; }
-  .menu-reveal:nth-child(4) { --n: 3; }
-  .menu-reveal:nth-child(5) { --n: 4; }
-  .menu-reveal:nth-child(6) { --n: 5; }
-  .menu-reveal:nth-child(7) { --n: 6; }
-  .menu-reveal:nth-child(8) { --n: 7; }
-  .menu-fold__body > .menu-reveal { --n: 1; }
-  .menu-fold__body > .menu-reveal:nth-child(2) { --n: 2; }
-  .menu-fold__body > .menu-reveal:nth-child(3) { --n: 3; }
-  .menu-fold__body > .menu-reveal:nth-child(4) { --n: 4; }
-  .menu-fold__body > .menu-reveal:nth-child(5) { --n: 5; }
-  .menu-fold__body > .menu-reveal:nth-child(6) { --n: 6; }
 
   /* Skeleton with shimmer effect */
   .skeleton {

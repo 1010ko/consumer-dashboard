@@ -1,0 +1,362 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Template "default": light marketplace look (top nav + category bar, white
+ * cards on a light-grey canvas, single accent from the merchant's primaryColor).
+ * Accent tokens (--color-accent*, --color-ink, --mk-brand*) are injected on <html>
+ * by the default LayoutView (see theme.ts); the values below are only fallbacks.
+ * Everything is scoped to html[data-template="default"].
+ * ───────────────────────────────────────────────────────────────────────── */
+html[data-template="default"] {
+  color-scheme: light;
+
+  --color-bg: #f4f5f7;
+  --color-fg: #16181d;
+  --color-secondary: #5b6270;
+
+  --color-surface-muted: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-accented: #eef0f3;
+  --color-surface-card: #ffffff;
+  --color-surface-card-hover: #ffffff;
+  --color-surface-coupon: #ffffff;
+  --color-surface-bar: #ffffff;
+  --color-surface-bar-alt: #f7f8fa;
+  --color-surface-option: #ffffff;
+
+  /* 灰阶反过来：深色墨水按透明度叠在浅底上 */
+  --color-n2: rgb(22 24 29 / 0.02);
+  --color-n4: rgb(22 24 29 / 0.04);
+  --color-n8: rgb(22 24 29 / 0.08);
+  --color-n12: rgb(22 24 29 / 0.12);
+  --color-n16: rgb(22 24 29 / 0.16);
+  --color-n20: rgb(22 24 29 / 0.20);
+  --color-n32: rgb(22 24 29 / 0.36);
+  --color-n56: rgb(22 24 29 / 0.60);
+  --color-n72: rgb(22 24 29 / 0.76);
+
+  /* 语义色在白底上要压暗才读得清 */
+  --color-red: #dc2626;
+  --color-red-hover: #b91c1c;
+  --color-green: #15803d;
+  --color-yellow: #b45309;
+  --color-yellow-hover: #d97706;
+  --color-yellow-pressed: #b45309;
+  --color-lime: #4d7c0f;
+  --color-lime-light: #65a30d;
+  --color-violet: #4f46e5;
+
+  --color-accent: #ea580c;
+  --color-accent-hover: #d34f0b;
+  --color-accent-pressed: #bb460a;
+  --color-accent-16: rgb(234 88 12 / 0.16);
+  --color-accent-32: rgb(234 88 12 / 0.32);
+  --color-accent-56: rgb(234 88 12 / 0.56);
+  --color-ink: #ffffff;
+  --mk-brand: #ea580c;
+  --mk-brand-hover: #d7510b;
+  --mk-brand-pressed: #c54a0a;
+  --mk-on-brand: #ffffff;
+  --mk-brand-2: #ea0c19;
+  --mk-grad: linear-gradient(120deg, #ea580c 0%, #ea0c19 100%);
+  --mk-grad-hover: linear-gradient(120deg, #d7510b 0%, #d70b17 100%);
+  --mk-grad-soft: linear-gradient(120deg, rgb(234 88 12 / 0.12) 0%, rgb(234 12 25 / 0.08) 100%);
+  --mk-glow: rgb(234 88 12 / 0.14);
+
+  /* 系统原生中英文配对（Segoe UI + 微软雅黑 UI / 苹方），避免 Inter 英文 + 雅黑中文的混排 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+
+  --btn-filled-fg: var(--mk-on-brand);
+  --btn-filled-bg: var(--mk-grad);
+  --btn-filled-bg-hover: var(--mk-grad-hover);
+  --btn-filled-bg-active: var(--mk-brand-pressed);
+  --btn-filled-shadow: 0 2px 8px var(--mk-glow), 0 1px 2px rgb(22 24 29 / 0.10);
+  --btn-filled-shadow-hover: 0 8px 20px var(--mk-glow), 0 2px 4px rgb(22 24 29 / 0.10);
+  --btn-filled-shadow-active: none;
+  --skeleton-shine: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.6) 50%, transparent 100%);
+
+  /* 动效曲线（取自 .claude/skills/animate）：进出场 ease-out，屏内移动 ease-in-out，抽屉 iOS 曲线 */
+  --mk-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mk-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --mk-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --mk-line: rgb(22 24 29 / 0.08);
+  --mk-shadow-card: 0 1px 2px rgb(22 24 29 / 0.04);
+  --mk-shadow-hover: 0 8px 24px rgb(22 24 29 / 0.10);
+  /* 圆角基数减半：Nuxt UI 把 rounded-* 定义成 --ui-radius 的倍数（默认 8px → lg=16px），
+     LootBar 是 4–8px 的小圆角；改 4px 后 sm/md/lg/xl/2xl = 4/6/8/12/16 */
+  --ui-radius: 0.25rem;
+
+  /* 内容区 1200（参考 LootBar），加两侧 24px 内边距 */
+  --mk-max: 1248px;
+}
+
+/* 桌面端页头多一行分类导航（64 + 44） */
+@media (min-width: 63.75rem) {
+  html[data-template="default"] { --header-h: calc(108px + env(safe-area-inset-top)); }
+}
+
+@layer components {
+  /* default 公共类在浅色下的修正：卡片用白底 + 细描边，输入框白底 + 描边，选中 chip 用深底白字 */
+  html[data-template="default"] .card { background: var(--color-surface-card); box-shadow: var(--mk-shadow-card), inset 0 0 0 1px var(--mk-line); }
+  html[data-template="default"] .card--hover:hover { background: var(--color-surface-card); box-shadow: var(--mk-shadow-hover), inset 0 0 0 1px var(--mk-line); }
+  html[data-template="default"] .field { background: #ffffff; box-shadow: inset 0 0 0 1px var(--color-n16); }
+  html[data-template="default"] .field:focus { background: #ffffff; box-shadow: inset 0 0 0 1px var(--color-accent), 0 0 0 3px var(--color-accent-16); }
+  html[data-template="default"] .chip--active,
+  html[data-template="default"] .chip--active:hover { background: var(--color-fg); color: #ffffff; }
+  html[data-template="default"] .skeleton { background-color: var(--color-n8); }
+  /* 强调色当小字用对比度不够（橙色对白底约 3:1），角标文字压暗一档 */
+  html[data-template="default"] .badge--accent { color: var(--color-accent-pressed); }
+
+  .mk-container { width: 100%; max-width: var(--mk-max); margin-inline: auto; padding-inline: 16px; }
+  @media (min-width: 45rem) { .mk-container { padding-inline: 24px; } }
+
+  /* ── 字号阶梯：展示 40 / 版块 22 / 卡片标题 16 / 正文 14 / 辅助 12；中文不收字距，正文行高 ≥ 1.6 ── */
+  html[data-template="default"] body { letter-spacing: 0; }
+  .mk-display { font-size: 26px; line-height: 36px; font-weight: 700; letter-spacing: 0; }
+  @media (min-width: 45rem) { .mk-display { font-size: 34px; line-height: 44px; } }
+  @media (min-width: 63.75rem) { .mk-display { font-size: 40px; line-height: 52px; } }
+  .mk-h3 { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--color-fg); }
+  .mk-body { font-size: 14px; line-height: 22px; font-weight: 400; }
+  .mk-meta { font-size: 12px; line-height: 18px; font-weight: 400; color: var(--color-n56); }
+  .mk-price { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; color: var(--color-fg); }
+  /* 渐变文字：只用于 ≥ 20px 的粗体（大字号对比度要求 3:1，主色渐变满足） */
+  .mk-grad-text { background: var(--mk-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* 表单标签：default 是 12px 粗体收字距，浅色下显得挤，改成 13px 常规中灰 */
+  html[data-template="default"] .label { font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: 0; color: var(--color-n72); }
+
+  /* 版块标题：前置一段主色渐变色条 */
+  .mk-title { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 26px; font-weight: 600; color: var(--color-fg); }
+  .mk-title::before { content: ""; width: 4px; height: 18px; flex-shrink: 0; border-radius: 9999px; background: var(--mk-grad); }
+  @media (min-width: 63.75rem) { .mk-title { font-size: 20px; line-height: 28px; } }
+
+  /* 页面底：顶部一层主色柔光，往下淡出到浅灰 */
+  .mk-page {
+    background:
+      radial-gradient(ellipse 70% 420px at 15% 0, var(--mk-glow), transparent 70%),
+      radial-gradient(ellipse 60% 360px at 90% 80px, rgb(99 102 241 / 0.06), transparent 70%),
+      var(--color-bg);
+    background-repeat: no-repeat;
+  }
+
+  /* 渐变图标底：信任条、步骤编号 */
+  .mk-grad-badge { display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 9999px; background: var(--mk-grad); color: var(--mk-on-brand); box-shadow: 0 4px 12px var(--mk-glow); }
+
+  .mk-link { font-size: 14px; font-weight: 500; color: var(--color-n56); text-decoration: none; transition: color 0.15s ease; }
+  .mk-link:hover { color: var(--color-accent); }
+
+  /* 商品卡：封面为主，白底信息区 */
+  .mk-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--color-surface-card);
+    box-shadow: var(--mk-shadow-card), inset 0 0 0 1px var(--mk-line);
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  /* 触屏点按会误触发 :hover，悬停位移只给有鼠标的设备 */
+  @media (hover: hover) and (pointer: fine) {
+    .mk-card:hover { transform: translateY(-2px); box-shadow: var(--mk-shadow-hover), inset 0 0 0 1px var(--mk-line); }
+  }
+  .mk-card__art { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--color-surface-accented); }
+  .mk-card__name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 36px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+  }
+  /* 名称 14/18（同 LootBar），手机三列时卡片约 110px 宽，降到 13px */
+  @media (min-width: 45rem) { .mk-card__name { min-height: 36px; font-size: 14px; } }
+
+  /* 无图兜底：按商品名稳定取一种色调 + 名称首字，避免一排同色块 */
+  .mk-fallback {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--mk-fb-from), var(--mk-fb-to));
+    color: var(--mk-fb-ink);
+    font-weight: 800;
+  }
+  .mk-fallback--0 { --mk-fb-from: #e0e7ff; --mk-fb-to: #c7d2fe; --mk-fb-ink: #4338ca; }
+  .mk-fallback--1 { --mk-fb-from: #ccfbf1; --mk-fb-to: #99f6e4; --mk-fb-ink: #0f766e; }
+  .mk-fallback--2 { --mk-fb-from: #ffe4e6; --mk-fb-to: #fecdd3; --mk-fb-ink: #be123c; }
+  .mk-fallback--3 { --mk-fb-from: #fef3c7; --mk-fb-to: #fde68a; --mk-fb-ink: #b45309; }
+  .mk-fallback--4 { --mk-fb-from: #e0f2fe; --mk-fb-to: #bae6fd; --mk-fb-ink: #0369a1; }
+  .mk-fallback--5 { --mk-fb-from: #f3e8ff; --mk-fb-to: #e9d5ff; --mk-fb-ink: #7e22ce; }
+
+  /* 面额卡（参考 LootBar：每行 5 个、间距 8；名称 15/18，价格 20 主色；选中 = 主色描边 + 浅底 + 右上角勾） */
+  .mk-sku {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 92px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 12px;
+    text-align: left;
+    box-shadow: inset 0 0 0 1px var(--color-n16);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mk-sku:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-accent-56); }
+  }
+  .mk-sku[aria-pressed="true"] { background: color-mix(in oklab, var(--color-accent) 8%, #ffffff); box-shadow: inset 0 0 0 2px var(--color-accent); }
+  .mk-sku:disabled { cursor: not-allowed; opacity: 0.45; }
+  .mk-sku__name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--color-fg);
+  }
+  /* 价格 20/700 用压暗一档的主色：小于 24px 的字，原色对白底对比度不够 */
+  .mk-sku__price { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-accent-pressed); }
+  .mk-sku__check {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: flex;
+    height: 20px;
+    width: 22px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0 7px 0 8px;
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+
+  /* 页脚：链接与按钮统一颜色。全局 a { color: inherit !important } 让 <a> 只能继承父级颜色，
+     所以颜色放在父级、深浅用透明度表达，<a> 和 <button> 才会一致 */
+  .mk-footer { color: var(--color-fg); }
+  .mk-footer a, .mk-footer button { color: inherit; }
+  .mk-footer__link { display: block; padding: 6px 0; font-size: 14px; line-height: 22px; font-weight: 400; text-align: left; opacity: 0.6; transition: opacity 0.15s ease; }
+  .mk-footer__link:hover { opacity: 1; }
+
+  /* 支付方式选项：白底细描边，选中 = 主色描边 + 极浅主色底 + 实心单选点（不再整块铺橙色） */
+  .mk-pay {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 12px;
+    text-align: left;
+    box-shadow: inset 0 0 0 1px var(--color-n16);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mk-pay:hover { box-shadow: inset 0 0 0 1px var(--color-accent-56); }
+  }
+  .mk-pay[aria-pressed="true"] { background: color-mix(in oklab, var(--color-accent) 6%, #ffffff); box-shadow: inset 0 0 0 2px var(--color-accent); }
+  .mk-pay__icon {
+    display: flex;
+    height: 40px;
+    width: 40px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--color-n4);
+    color: var(--color-fg);
+  }
+  .mk-pay__promo { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; background: #fffbeb; padding: 1px 6px; font-size: 12px; font-weight: 500; color: #b45309; box-shadow: inset 0 0 0 1px #fde68a; }
+  /* 单选点：父按钮 aria-pressed 或自身 data-on 为 true 时实心 */
+  .mk-pay__radio {
+    position: relative;
+    height: 18px;
+    width: 18px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    box-shadow: inset 0 0 0 1.5px var(--color-n32);
+    transition: box-shadow 150ms ease;
+  }
+  .mk-pay[aria-pressed="true"] .mk-pay__radio,
+  .mk-pay__radio[data-on="true"] { box-shadow: inset 0 0 0 5px var(--color-accent); }
+
+  /* ── 动效（规则见 .claude/skills/animate）────────────────────────────── */
+
+  /* 按压反馈：按钮、面额卡、chip、商品卡按下时收一点（:active 在触屏上也是真按压，不用 hover 门控） */
+  html[data-template="default"] :is(.btn, .mk-sku, .mk-pay, .chip, .mk-card) {
+    transition-property: transform, box-shadow, background-color, color, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--mk-ease-out);
+  }
+  html[data-template="default"] :is(.btn, .mk-sku, .mk-pay, .chip, .mk-card):active:not(:disabled) { transform: scale(0.97); }
+
+  /* 面额选中：勾选标记从 0.9 缩放淡入（选中是状态变化，标记不该凭空出现） */
+  .mk-sku__check {
+    transition: opacity 180ms var(--mk-ease-out), transform 180ms var(--mk-ease-out);
+    @starting-style { opacity: 0; transform: scale(0.9); }
+  }
+
+  /* 页头：滚动离开顶部后出现阴影，提示内容在其下方滚动 */
+  .mk-header { transition: box-shadow 200ms ease; }
+  .mk-header[data-scrolled="true"] { box-shadow: 0 4px 16px rgb(22 24 29 / 0.06); }
+
+  /* 分类导航下划线：在选项之间滑动（屏内移动 → ease-in-out） */
+  .mk-nav-indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    width: 1px;
+    border-radius: 9999px;
+    background: var(--mk-grad);
+    transform-origin: left center;
+    transition: transform 250ms var(--mk-ease-in-out), opacity 150ms ease;
+  }
+
+  /* 首次出现：上移 + 淡入；用于首屏文案、商品区（每次访问一次，不是高频操作） */
+  .mk-rise { animation: mk-rise 500ms var(--mk-ease-out) backwards; }
+  .mk-stagger > * { animation: mk-rise 320ms var(--mk-ease-out) backwards; }
+  .mk-stagger > :nth-child(2) { animation-delay: 40ms; }
+  .mk-stagger > :nth-child(3) { animation-delay: 75ms; }
+  .mk-stagger > :nth-child(4) { animation-delay: 105ms; }
+  .mk-stagger > :nth-child(5) { animation-delay: 130ms; }
+  .mk-stagger > :nth-child(n + 6) { animation-delay: 150ms; }
+
+  /* 横幅切换：交叉淡入淡出，避免图片硬切 */
+  .mk-xfade-enter-active, .mk-xfade-leave-active { transition: opacity 500ms ease; }
+  .mk-xfade-enter-from, .mk-xfade-leave-to { opacity: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* 更少更柔，不是全关：保留淡入，去掉位移、缩放、漂浮 */
+    .mk-rise, .mk-stagger > * { animation-name: mk-fade; }
+    html[data-template="default"] :is(.btn, .mk-sku, .mk-pay, .chip, .mk-card):active:not(:disabled) { transform: none; }
+    .mk-card:hover { transform: none; }
+    .mk-sku__check { @starting-style { transform: none; } }
+    .mk-nav-indicator { transition: opacity 150ms ease; }
+  }
+
+  /* 手机/平板：输入框字号至少 16px——iOS Safari 对 < 16px 的输入框聚焦时会自动放大页面。
+     部分输入框带 text-xs/text-sm 工具类（工具类层级高于组件层），所以这里用 !important */
+  @media (max-width: 63.74rem) {
+    html[data-template="default"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px !important; }
+  }
+
+  /* 详情页手机/平板有吸底购买栏（fixed），给页脚留出等高空间，免得最后一行被盖住 */
+  @media (max-width: 63.74rem) {
+    body:has(.mk-buybar) .mk-footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  }
+}
+
+@keyframes mk-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes mk-fade {
+  from { opacity: 0; }
+}

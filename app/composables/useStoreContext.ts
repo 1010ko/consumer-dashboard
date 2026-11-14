@@ -119,6 +119,8 @@ export function useStoreContext() {
     const slug = storeSlugFromPath(path)
     const invalidPathSlug = hasStorePrefix(path) && !slug
     const { host, protocol } = requestLocation()
+    // 仅开发环境：?template=<id> 临时覆盖商城模板，用于预览未上线的模板；只在解析上下文时读一次，站内跳转保持
+    const previewTemplate = import.meta.dev ? useRequestURL().searchParams.get('template') : null
     const key = storeContextKey(host, slug, protocol)
     if (!force && resolution.value.key === key && resolution.value.state !== 'loading') {
       return resolution.value
@@ -179,6 +181,7 @@ export function useStoreContext() {
         }
         return resolution.value
       }
+      if (previewTemplate) context.templateId = previewTemplate
 
       resolution.value = {
         state: 'ready',

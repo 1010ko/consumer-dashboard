@@ -1,197 +1,168 @@
 <template>
   <div>
-    <PageHeader
-      :title="$t('orders.title')"
-      :subtitle="$t('orders.totalCount', { count: orders.length })"
-      :back="isLoggedIn ? '/profile' : '/'"
-    />
+    <!-- 与商品列表页同一套规格：标题 32/600、搜索框 248×38、商品网格 7 列 -->
+    <nav class="flex min-w-0 items-center gap-1 text-sm" :aria-label="$t('market.breadcrumb')">
+      <NuxtLink :to="storeContext.path(isLoggedIn ? '/profile' : '/')" class="shrink-0 no-underline">
+        <span class="mk-link">{{ isLoggedIn ? $t('header.userProfile') : $t('nav.home') }}</span>
+      </NuxtLink>
+      <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
+      <span class="truncate font-medium text-fg">{{ $t('orders.title') }}</span>
+    </nav>
 
-    <!-- Toolbar -->
-    <div class="mb-4 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
+    <div class="mt-3 flex items-end justify-between gap-4 border-b border-n8 pb-4">
+      <h1 class="text-2xl font-semibold leading-8 text-fg desk:text-[32px] desk:leading-10">{{ $t('orders.title') }}</h1>
+      <span class="shrink-0 text-sm text-n72 desk:text-base">{{ $t('orders.totalCount', { count: orders.length }) }}</span>
+    </div>
+
+    <!-- 工具栏：状态标签（下划线式）+ 搜索 + 排序 -->
+    <div class="mt-4 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
       <div class="no-scrollbar -mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
-        <div class="tabs">
+        <div class="flex gap-5">
           <button
             v-for="tab in tabs"
             :key="tab.key"
-            class="tab flex items-center gap-1.5"
-            :class="{ 'tab--active': activeTab === tab.key }"
+            type="button"
+            class="relative flex h-10 shrink-0 items-center gap-1 whitespace-nowrap text-sm transition-colors duration-150"
+            :class="activeTab === tab.key ? 'font-semibold text-fg' : 'text-n56 hover:text-fg'"
+            :aria-pressed="activeTab === tab.key"
             @click="switchTab(tab.key)"
           >
             {{ tab.label }}
-            <span class="text-xs tabular-nums text-n56">{{ getTabCount(tab.key) }}</span>
+            <span class="text-xs tabular-nums" :class="activeTab === tab.key ? 'text-n72' : 'text-n32'">{{ getTabCount(tab.key) }}</span>
+            <span v-if="activeTab === tab.key" class="absolute inset-x-0 bottom-0 h-0.5 rounded-full" style="background: var(--mk-grad)" />
           </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 tab:w-80">
-        <div class="relative flex-1">
-          <UIcon
-            name="i-lucide-search"
-            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-n56"
-          />
+      <div class="flex items-center gap-2">
+        <div class="relative w-full tab:w-[248px]">
+          <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-n56" />
           <input
             v-model="searchQuery"
             type="search"
-            class="field field--sm pl-9"
+            class="field field--sm h-11 desk:h-[38px] rounded-lg pl-9"
             :placeholder="$t('orders.searchPlaceholder')"
           />
         </div>
         <button
-          class="btn btn--tonal btn--icon h-10 w-10 shrink-0"
+          type="button"
+          class="btn btn--outline btn--icon h-11 w-11 desk:h-[38px] desk:w-[38px] shrink-0 rounded-lg"
           :aria-label="$t('orders.sort')"
           :title="$t('orders.sort')"
           @click="sortAsc = !sortAsc"
         >
-          <UIcon
-            :name="sortAsc ? 'i-lucide-arrow-up-narrow-wide' : 'i-lucide-arrow-down-wide-narrow'"
-            class="size-4"
-          />
+          <UIcon :name="sortAsc ? 'i-lucide-arrow-up-narrow-wide' : 'i-lucide-arrow-down-wide-narrow'" />
         </button>
       </div>
     </div>
 
-    <div v-if="searchQuery" class="mb-3 text-xs font-semibold text-n56">
+    <div v-if="searchQuery" class="mt-3 text-[13px] text-n56">
       {{ $t('orders.searchResultsCount', { count: filteredOrders.length }) }}
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="flex flex-col gap-3">
-      <div v-for="i in 4" :key="i" class="card flex flex-col gap-3 p-4">
-        <div class="flex items-center justify-between">
-          <div class="skeleton h-4 w-40" />
-          <div class="skeleton h-5 w-16" />
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="skeleton h-16 w-16" />
-          <div class="flex flex-1 flex-col gap-2">
-            <div class="skeleton h-4 w-2/3" />
-            <div class="skeleton h-3 w-1/3" />
-          </div>
-          <div class="skeleton h-5 w-20" />
-        </div>
-        <div class="flex justify-end gap-2">
-          <div class="skeleton h-8 w-20 rounded-lg" />
-          <div class="skeleton h-8 w-20 rounded-lg" />
-        </div>
-      </div>
+    <div v-if="loading" class="mt-4 flex flex-col gap-3">
+      <div v-for="i in 4" :key="i" class="skeleton h-[148px] rounded-lg" />
     </div>
 
     <!-- List -->
-    <div v-else-if="filteredOrders.length > 0" class="flex flex-col gap-3">
+    <div v-else-if="filteredOrders.length > 0" class="mk-stagger mt-4 flex flex-col gap-3">
       <div
         v-for="order in filteredOrders"
         :key="order.orderNo"
-        class="card card--hover flex cursor-pointer flex-col gap-3 p-4"
+        class="card card--hover cursor-pointer overflow-hidden"
         @click="goDetail(order)"
       >
-        <!-- Header -->
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-2 text-xs text-n56">
-            <span class="font-bold tabular-nums">{{ order.orderNo }}</span>
-            <span class="hidden h-3 w-px bg-n12 tab:block" />
-            <span class="truncate font-semibold tabular-nums">{{ formatDateTime(order.createdAt) }}</span>
+        <!-- 卡头：单号 · 时间 | 状态 -->
+        <div class="flex items-center justify-between gap-3 border-b border-n8 bg-n2 px-4 py-2.5">
+          <div class="flex min-w-0 flex-col gap-0.5 text-xs text-n56 tab:flex-row tab:items-center tab:gap-2">
+            <span class="truncate font-medium tabular-nums text-n72">{{ order.orderNo }}</span>
+            <span class="hidden h-3 w-px shrink-0 bg-n12 tab:block" />
+            <span class="shrink-0 tabular-nums">{{ formatDateTime(order.createdAt) }}</span>
           </div>
           <span class="badge shrink-0" :class="getStatusBadgeClass(order.status)">{{ getStatusText(order.status) }}</span>
         </div>
 
-        <!-- Body -->
-        <div v-for="(item, iIdx) in order.items" :key="iIdx" class="flex items-center gap-3">
-          <img
-            v-if="item.image"
-            :src="item.image"
-            :alt="item.name"
-            class="h-16 w-16 shrink-0 rounded-md object-cover"
-          />
-          <div v-else class="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-n8 text-n32">
-            <UIcon name="i-lucide-image" class="size-6" />
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-bold tracking-tight text-fg">
-              {{ item.name }}
+        <div class="flex flex-col gap-3 p-4">
+          <div v-for="(item, iIdx) in order.items" :key="iIdx" class="flex items-center gap-3">
+            <MarketThumb :src="item.image" :name="item.name" class="h-14 w-14 rounded-lg" text-class="text-xl" />
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-[15px] font-medium leading-[22px] text-fg">{{ item.name }}</div>
+              <div class="mt-0.5 text-[13px] text-n56">{{ item.spec || $t('common.standardSpec') }} · ×{{ item.quantity || 1 }}</div>
             </div>
-            <div class="mt-0.5 text-xs font-semibold text-n56">
-              {{ item.spec || $t('common.standardSpec') }} · ×{{ item.quantity || 1 }}
-            </div>
+            <div class="mk-price shrink-0 text-base">{{ formatMoney(order.totalAmount, order.totalCurrency) }}</div>
           </div>
-          <div class="shrink-0 text-right">
-            <div class="text-base font-extrabold tabular-nums tracking-tight text-fg">
-              {{ formatMoney(order.totalAmount, order.totalCurrency) }}
-            </div>
+
+          <div
+            v-if="order.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(order.status)"
+            class="flex items-center gap-1.5 rounded-md px-3 py-2 text-xs"
+            :class="isValidityUrgent(order.usageValidUntil) ? 'bg-amber-50 font-medium text-amber-800' : 'bg-n4 text-n72'"
+          >
+            <UIcon name="i-lucide-clock-3" class="shrink-0" style="width: 14px; height: 14px" />
+            {{ $t('orders.usageValidUntil', { time: formatDateTime(order.usageValidUntil) }) }}
           </div>
-        </div>
 
-        <div
-          v-if="order.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(order.status)"
-          class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
-          :class="isValidityUrgent(order.usageValidUntil) ? 'bg-yellow/10 text-yellow' : 'bg-n8 text-n72'"
-        >
-          <UIcon name="i-lucide-clock-3" class="size-3.5 shrink-0" />
-          {{ $t('orders.usageValidUntil', { time: formatDateTime(order.usageValidUntil) }) }}
-        </div>
+          <!-- 操作 -->
+          <div class="flex justify-end gap-2">
+            <template v-if="order.status === 'pending_payment' || order.status === 'wait_pay'">
+              <button type="button" class="btn btn--ghost btn--sm h-10 desk:h-8 rounded-md" @click.stop="cancelOrder(order)">
+                {{ $t('orders.btnCancelOrder') }}
+              </button>
+              <button type="button" class="btn btn--filled btn--sm h-10 desk:h-8 rounded-md px-4" @click.stop="goDetail(order)">
+                {{ $t('orders.btnPayNow') }}
+              </button>
+            </template>
 
-        <!-- Footer actions -->
-        <div class="flex justify-end gap-2">
-          <template v-if="order.status === 'pending_payment' || order.status === 'wait_pay'">
-            <button class="btn btn--ghost btn--sm" @click.stop="cancelOrder(order)">
-              {{ $t('orders.btnCancelOrder') }}
-            </button>
-            <button class="btn btn--filled btn--sm" @click.stop="goDetail(order)">
-              {{ $t('orders.btnPayNow') }}
-            </button>
-          </template>
+            <template v-else-if="order.status === 'dispute'">
+              <button type="button" class="btn btn--outline btn--sm h-10 desk:h-8 rounded-md" @click.stop="goAfterSale(order)">
+                {{ $t('orders.btnViewAfterSale') }}
+              </button>
+            </template>
 
-          <template v-else-if="order.status === 'dispute'">
-            <button class="btn btn--tonal btn--sm" @click.stop="goAfterSale(order)">
-              {{ $t('orders.btnViewAfterSale') }}
-            </button>
-          </template>
+            <template v-else-if="order.status === 'completed'">
+              <button type="button" class="btn btn--outline btn--sm h-10 desk:h-8 rounded-md" @click.stop="goAfterSale(order)">
+                {{ $t('orders.btnApplyAfterSale') }}
+              </button>
+              <button type="button" class="btn btn--outline btn--sm h-10 desk:h-8 rounded-md" @click.stop="openRebuyModal(order)">
+                {{ $t('orders.btnBuyAgain') }}
+              </button>
+            </template>
 
-          <template v-else-if="order.status === 'completed'">
-            <button class="btn btn--tonal btn--sm" @click.stop="goAfterSale(order)">
-              {{ $t('orders.btnApplyAfterSale') }}
-            </button>
-            <button class="btn btn--tonal btn--sm" @click.stop="openRebuyModal(order)">
-              {{ $t('orders.btnBuyAgain') }}
-            </button>
-          </template>
+            <template v-else-if="isOrderPaid(order.status) || order.actions?.includes('after_sale')">
+              <button type="button" class="btn btn--outline btn--sm h-10 desk:h-8 rounded-md" @click.stop="goAfterSale(order)">
+                {{ $t('orders.btnApplyAfterSale') }}
+              </button>
+            </template>
 
-          <template v-else-if="isOrderPaid(order.status) || order.actions?.includes('after_sale')">
-            <button class="btn btn--tonal btn--sm" @click.stop="goAfterSale(order)">
-              {{ $t('orders.btnApplyAfterSale') }}
+            <button v-else type="button" class="btn btn--outline btn--sm h-10 desk:h-8 rounded-md" @click.stop="goCustomerService">
+              {{ $t('orders.btnContactService') }}
             </button>
-          </template>
-
-          <button v-else class="btn btn--tonal btn--sm" @click.stop="goCustomerService">
-            {{ $t('orders.btnContactService') }}
-          </button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Empty -->
-    <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-      <UIcon name="i-lucide-receipt-text" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-fg">
-        {{ $t('orders.emptyOrders') }}
-      </div>
-      <div class="mt-1 text-sm font-medium text-n56">
-        {{ $t('orders.emptyOrdersDesc') }}
-      </div>
-      <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">
+    <div v-else class="card mt-4 flex flex-col items-center justify-center px-4 py-16 text-center">
+      <span class="mk-grad-badge mb-4 h-14 w-14"><UIcon name="i-lucide-receipt-text" style="width: 26px; height: 26px" /></span>
+      <div class="text-base font-semibold text-fg">{{ $t('orders.emptyOrders') }}</div>
+      <div class="mt-1 text-sm text-n56">{{ $t('orders.emptyOrdersDesc') }}</div>
+      <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--sm mt-5 h-9 rounded-lg px-5 no-underline">
         {{ $t('orders.goShopping') }}
       </NuxtLink>
     </div>
 
     <!-- 店铺商品（通用商品列表，与购买历史无关，标题不得暗示个性化） -->
     <section v-if="frequentProducts.length" class="mt-10">
-      <SectionHeading :title="$t('orders.moreProductsTitle')">
-        <NuxtLink :to="storeContext.path('/products')" class="btn btn--ghost btn--sm gap-1 no-underline">
-          {{ $t('orders.buyNow') }}
-          <UIcon name="i-lucide-chevron-right" class="size-4" />
+      <div class="mb-4 flex items-end justify-between gap-4">
+        <h2 class="mk-title">{{ $t('orders.moreProductsTitle') }}</h2>
+        <NuxtLink :to="storeContext.path('/products')" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 no-underline">
+          <span class="mk-link">{{ $t('orders.buyNow') }}</span>
+          <UIcon name="i-lucide-chevron-right" class="size-4 text-n56" />
         </NuxtLink>
-      </SectionHeading>
-      <div class="grid grid-cols-2 gap-4 tab:grid-cols-3 desk:grid-cols-4">
-        <ProductCard v-for="fp in frequentProducts" :key="storeProductIdOf(fp)" :product="fp" />
+      </div>
+      <div class="grid grid-cols-3 gap-x-3 gap-y-4 tab:grid-cols-5 tab:gap-4 desk:grid-cols-7">
+        <MarketProductCard v-for="fp in frequentProducts" :key="storeProductIdOf(fp)" :product="fp" />
       </div>
     </section>
 
@@ -203,34 +174,30 @@
     >
       <template #body>
         <div v-if="activeOrderForRebuy" class="flex flex-col gap-3">
-          <div class="surface divide-y divide-n8 px-4">
+          <div class="divide-y divide-n8 rounded-lg px-4 ring-1 ring-inset ring-n8">
             <div
               v-for="(it, idx) in activeOrderForRebuy.items"
               :key="idx"
               class="flex items-center justify-between gap-3 py-3 text-sm"
             >
               <div class="min-w-0">
-                <div class="truncate font-bold text-fg">{{ it.name }}</div>
-                <div class="text-xs font-semibold text-n56">{{ it.spec }} · ×{{ it.quantity || 1 }}</div>
+                <div class="truncate font-medium text-fg">{{ it.name }}</div>
+                <div class="text-xs text-n56">{{ it.spec }} · ×{{ it.quantity || 1 }}</div>
               </div>
-              <span class="shrink-0 font-bold tabular-nums text-fg">
-                {{ formatMoney(it.price, activeOrderForRebuy.totalCurrency) }}
-              </span>
+              <span class="mk-price shrink-0">{{ formatMoney(it.price, activeOrderForRebuy.totalCurrency) }}</span>
             </div>
           </div>
           <div class="flex items-center justify-between text-sm">
             <span class="text-n56">{{ $t('orders.subtotal') }}</span>
-            <span class="text-xl font-extrabold tabular-nums tracking-tight text-fg">
-              {{ formatMoney(activeOrderForRebuy.totalAmount, activeOrderForRebuy.totalCurrency) }}
-            </span>
+            <span class="mk-price mk-grad-text text-xl">{{ formatMoney(activeOrderForRebuy.totalAmount, activeOrderForRebuy.totalCurrency) }}</span>
           </div>
         </div>
       </template>
       <template #footer>
-        <button class="btn btn--tonal btn--md flex-1" @click="showRebuyModal = false">
+        <button type="button" class="btn btn--outline btn--md flex-1 rounded-lg" @click="showRebuyModal = false">
           {{ $t('common.cancel') }}
         </button>
-        <button class="btn btn--filled btn--md flex-1" @click="confirmRebuy">
+        <button type="button" class="btn btn--filled btn--md flex-1 rounded-lg" @click="confirmRebuy">
           {{ $t('orders.confirmRebuy') }}
         </button>
       </template>
@@ -242,6 +209,8 @@
 import type { OrdersPageVM } from '~/composables/useOrdersPage'
 import { formatDateTime, formatMoney } from '~/utils/money'
 import { storeProductIdOf } from '~/utils/store-context'
+import MarketProductCard from '../components/MarketProductCard.vue'
+import MarketThumb from '../components/MarketThumb.vue'
 
 const props = defineProps<{ vm: OrdersPageVM }>()
 const {

@@ -1,131 +1,178 @@
 <template>
-  <div class="flex flex-col gap-10 desk:gap-14">
-    <div v-if="homeError" class="card flex items-start gap-3 border border-red-500/20 p-4">
-      <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red-hover" />
+  <div class="flex flex-col gap-8 desk:gap-12">
+    <div v-if="homeError" class="card flex items-start gap-3 p-4">
+      <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red" />
       <div>
-        <div class="text-sm font-bold text-fg">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
-        <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ homeError }}</p>
+        <div class="text-sm font-semibold text-fg">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
+        <p class="mt-1 text-sm leading-5 text-n56">{{ homeError }}</p>
       </div>
     </div>
 
-    <!-- 默认 Hero 固定为第一张，运营配置的 Banner 从第二张开始追加。 -->
-    <section class="hero relative overflow-hidden">
-      <div v-if="loading" class="h-[330px] p-4 tab:h-[380px] tab:p-6 desk:h-[420px]">
-        <div class="skeleton h-full w-full" />
-      </div>
+    <!-- ── Hero：有运营横幅就只轮播横幅，没有时显示品牌色默认页 ───────────── -->
+    <!-- 没有运营横幅时品牌页高度随内容（没有图可看，不占首屏；固定高度会把文案挤掉） -->
+    <section
+      class="relative overflow-hidden rounded-2xl"
+      :class="loading || banners.length ? 'h-[180px] tab:h-[280px] desk:h-[340px]' : ''"
+    >
+      <div v-if="loading" class="skeleton h-full w-full" />
 
-      <div v-else class="relative h-[330px] tab:h-[380px] desk:h-[420px]">
-        <div
-          v-show="activeBanner === 0"
-          class="grid h-full items-center gap-6 p-5 tab:grid-cols-[1.2fr_1fr] tab:p-8 desk:p-10"
-        >
-          <div class="flex flex-col items-start gap-4">
-            <span class="badge badge--accent h-6 px-2">{{ $t('home.heroKicker') }}</span>
-            <h1 class="title-gradient text-[32px] font-extrabold leading-10 tracking-tighter tab:text-4xl desk:text-5xl desk:leading-[56px]">
-              {{ $t('home.heroTitle') }}
-            </h1>
-            <p class="max-w-md text-sm font-semibold leading-5 text-n72 desk:text-base desk:leading-6">
-              {{ $t('home.heroSubtitle') }}
-            </p>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--lg no-underline">{{ $t('home.heroCta') }}</NuxtLink>
-              <a href="#how" class="btn btn--tonal btn--lg no-underline">{{ $t('home.heroSecondary') }}</a>
-            </div>
-          </div>
+      <template v-else-if="banners.length">
+        <!-- 横幅叠放在同一位置，切换时交叉淡入淡出 -->
+        <Transition v-for="(b, i) in banners" :key="b.id" name="mk-xfade">
+          <component
+            :is="b.linkUrl ? BannerLink : 'div'"
+            v-show="i === active"
+            :to="b.linkUrl ? storeAwareActivityUrl(b.linkUrl) : undefined"
+            class="absolute inset-0 block no-underline"
+          >
+            <img v-if="b.imageUrl" :src="b.imageUrl" :alt="b.altText || b.title" class="absolute inset-0 h-full w-full object-cover" />
+            <template v-if="b.title">
+              <span class="absolute inset-0 bg-gradient-to-r from-black/60 via-black/25 to-transparent" />
+              <div class="relative flex h-full max-w-lg flex-col items-start justify-center gap-2 p-5 tab:gap-3 tab:p-10">
+                <h2 class="mk-display text-white">{{ b.title }}</h2>
+                <p v-if="b.subtitle" class="line-clamp-2 text-xs leading-5 text-white/85 tab:text-base tab:leading-6">{{ b.subtitle }}</p>
+                <span v-if="b.ctaText" class="btn btn--filled btn--md mt-1 rounded-full">{{ b.ctaText }}</span>
+              </div>
+            </template>
+          </component>
+        </Transition>
+      </template>
 
-          <div class="relative hidden h-56 tab:block desk:h-64">
-            <img
-              v-for="(img, i) in heroCovers"
-              :key="img"
-              :src="img"
-              alt=""
-              class="absolute h-36 w-36 rounded-xl object-cover ring-1 ring-n16 shadow-[0_24px_48px_rgba(0,0,0,0.5)] desk:h-44 desk:w-44"
-              :class="heroCoverPos[i]"
-            />
+      <!-- 默认横幅：深色主题底 + 流动丝带 + 右侧插画（版式参考 3:1 运营横幅） -->
+      <div v-else class="mk-hero relative flex min-h-[240px] items-center overflow-hidden tab:min-h-[300px] desk:min-h-[344px]">
+        <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="mk-ribbon-a" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" style="stop-color: var(--mk-brand)" stop-opacity="0" />
+              <stop offset="0.6" style="stop-color: var(--mk-brand)" stop-opacity="0.4" />
+              <stop offset="1" style="stop-color: var(--mk-brand-2)" stop-opacity="0.2" />
+            </linearGradient>
+            <linearGradient id="mk-ribbon-b" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.10" />
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M-40 330C220 220 360 380 620 270S980 60 1260 120V420H-40Z" fill="url(#mk-ribbon-a)" />
+          <path d="M-40 80C180 20 340 150 560 110S900 -40 1260 40V-20H-40Z" fill="url(#mk-ribbon-b)" />
+          <path d="M300 420C420 300 640 330 780 230S1040 130 1260 210" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="60" />
+          <path d="M520 420C640 340 820 360 940 280S1120 200 1260 250" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="28" />
+        </svg>
+
+        <div class="relative z-10 flex w-full flex-col items-start gap-3 px-6 py-8 tab:w-[58%] tab:px-10 desk:px-14">
+          <div class="mk-rise flex items-center gap-2">
+            <img v-if="storeLogo" :src="storeLogo" :alt="storeContext.storeName.value" class="h-7 w-7 rounded-lg object-contain" />
+            <span v-else class="flex h-7 w-7 items-center justify-center rounded-lg" style="background: var(--mk-grad)"><UIcon name="i-lucide-store" class="text-white" /></span>
+            <span class="text-sm font-bold text-white/90">{{ storeContext.storeName.value }}</span>
           </div>
+          <h1 class="mk-hero__title mk-rise" style="animation-delay: 50ms">{{ $t('home.heroTitle') }}</h1>
+          <p class="mk-hero__accent mk-rise" style="animation-delay: 90ms">{{ $t('home.heroKicker') }}</p>
+          <p class="mk-rise line-clamp-2 max-w-[30em] text-pretty text-[13px] leading-5 text-white/70 tab:text-sm tab:leading-6" style="animation-delay: 120ms">{{ $t('home.heroSubtitle') }}</p>
+          <NuxtLink
+            :to="storeContext.path('/products')"
+            class="group mk-rise mt-2 inline-flex h-11 items-center gap-1.5 rounded-full px-6 no-underline shadow-[0_10px_24px_rgba(0,0,0,0.25)]"
+            style="animation-delay: 150ms; background: var(--mk-grad)"
+          >
+            <span class="text-sm font-bold" style="color: var(--mk-on-brand)">{{ $t('home.heroCta') }}</span>
+            <UIcon name="i-lucide-arrow-right" class="transition-transform duration-200 group-hover:translate-x-0.5" style="color: var(--mk-on-brand)" />
+          </NuxtLink>
         </div>
 
-        <component
-          :is="b.linkUrl ? BannerLink : 'div'"
-          v-for="(b, i) in banners"
-          v-show="i + 1 === activeBanner"
-          :key="b.id"
-          :to="b.linkUrl ? storeAwareActivityUrl(b.linkUrl) : undefined"
-          class="absolute inset-0 block h-full no-underline"
-        >
-          <img
-            v-if="b.imageUrl"
-            :src="b.imageUrl"
-            :alt="b.altText || b.title"
-            class="absolute inset-0 h-full w-full object-cover object-right tab:object-center"
-          />
-          <!-- 左侧渐变遮罩：保证文案在任何图上都读得清 -->
-          <span class="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/78 via-62% to-ink/20 tab:from-ink/85 tab:via-ink/55 tab:via-50% tab:to-transparent" />
-
-          <div class="relative flex h-full max-w-xl flex-col items-start justify-center gap-2 p-4 tab:gap-3 tab:p-8 desk:p-10">
-            <h1 class="text-[22px] font-extrabold leading-7 tracking-tighter text-fg tab:text-4xl tab:leading-10 desk:text-5xl desk:leading-[56px]">
-              {{ b.title }}
-            </h1>
-            <p v-if="b.subtitle" class="line-clamp-2 max-w-md text-xs font-semibold leading-4 text-n72 tab:text-sm tab:leading-5 desk:text-base desk:leading-6">
-              {{ b.subtitle }}
-            </p>
-            <span v-if="b.ctaText" class="btn btn--filled btn--lg mt-0.5 tab:mt-1">{{ b.ctaText }}</span>
+        <!-- 外层负责亮相，内层负责漂浮：两段动画都作用在 transform 上，分开挂才不会互相覆盖 -->
+        <div class="mk-rise pointer-events-none absolute inset-y-0 right-4 hidden items-center tab:flex desk:right-8" style="animation-delay: 180ms">
+          <div class="mk-float h-[250px] desk:h-[310px]">
+            <MarketHeroArt />
           </div>
-        </component>
+        </div>
+      </div>
 
-        <div v-if="carouselLength > 1" class="absolute bottom-3 left-4 flex gap-1.5 tab:bottom-4 tab:left-8 desk:left-10">
-          <button
-            type="button"
-            class="h-1.5 rounded-full transition-all duration-200"
-            :class="activeBanner === 0 ? 'w-5 bg-accent' : 'w-1.5 bg-n32 hover:bg-n56'"
-            :aria-label="$t('home.heroTitle')"
-            @click="selectBanner(0)"
-          />
+      <template v-if="!loading && banners.length > 1">
+        <button
+          type="button"
+          class="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-fg shadow-sm transition-colors hover:bg-white desk:flex"
+          :aria-label="$t('market.prevBanner')"
+          @click="select(active - 1)"
+        >
+          <UIcon name="i-lucide-chevron-left" class="size-5" />
+        </button>
+        <button
+          type="button"
+          class="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-fg shadow-sm transition-colors hover:bg-white desk:flex"
+          :aria-label="$t('market.nextBanner')"
+          @click="select(active + 1)"
+        >
+          <UIcon name="i-lucide-chevron-right" class="size-5" />
+        </button>
+        <!-- 指示点等宽，长短用 scaleX 表达：不动画 width（会触发重排） -->
+        <div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-0.5">
           <button
             v-for="(b, i) in banners"
             :key="`dot-${b.id}`"
             type="button"
-            class="h-1.5 rounded-full transition-all duration-200"
-            :class="i + 1 === activeBanner ? 'w-5 bg-accent' : 'w-1.5 bg-n32 hover:bg-n56'"
-            :aria-label="b.title"
-            @click="selectBanner(i + 1)"
+            class="mk-dot h-1.5 w-5 rounded-full"
+            :class="i === active ? 'bg-white' : 'scale-x-[0.3] bg-white/50 hover:bg-white/80'"
+            :aria-label="b.title || `${i + 1}`"
+            @click="select(i)"
           />
         </div>
-      </div>
-
-
+      </template>
     </section>
 
-    <!-- ── Product sections ─────────────────────────────────────────────── -->
+    <!-- ── 信任条 ────────────────────────────────────────────────────────── -->
+    <section class="card grid grid-cols-2 gap-y-4 px-4 py-4 tab:grid-cols-4 tab:px-6" style="background: var(--mk-grad-soft), #ffffff">
+      <div v-for="p in perks" :key="p.title" class="flex min-w-0 items-center gap-3">
+        <span class="mk-grad-badge h-10 w-10">
+          <UIcon :name="p.icon" />
+        </span>
+        <div class="min-w-0">
+          <div class="truncate text-sm font-semibold leading-[22px] text-fg">{{ p.title }}</div>
+          <div class="mk-meta hidden truncate desk:block">{{ p.desc }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 分类入口（桌面端页头已有分类栏） ──────────────────────────────── -->
+    <!-- desk:hidden 放外层：首屏内联 CSS 有不分层的 .flex { display: flex }，同一元素上的 desk:hidden 压不过它 -->
+    <div v-if="categories.length" class="-mt-2 desk:hidden">
+      <nav class="flex gap-2 overflow-x-auto no-scrollbar" :aria-label="$t('market.categories')">
+        <NuxtLink :to="storeContext.path('/products')" class="chip shrink-0 bg-white no-underline">{{ $t('market.allProducts') }}</NuxtLink>
+        <NuxtLink
+          v-for="c in categories"
+          :key="c.id"
+          :to="{ path: storeContext.path('/products'), query: { category: c.id } }"
+          class="chip shrink-0 bg-white no-underline"
+        >
+          {{ c.name }}
+        </NuxtLink>
+      </nav>
+    </div>
+
+    <!-- ── 商品板块 ──────────────────────────────────────────────────────── -->
     <template v-if="loading">
       <section v-for="n in 2" :key="n">
-        <div class="skeleton mb-4 h-7 w-40" />
-        <div class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
-          <div v-for="m in 4" :key="m" class="skeleton aspect-[3/4]" />
+        <div class="skeleton mb-4 h-7 w-40 rounded-lg" />
+        <div class="grid grid-cols-3 gap-x-3 gap-y-4 tab:grid-cols-5 tab:gap-4 desk:grid-cols-7">
+          <div v-for="m in 7" :key="m" class="skeleton aspect-[3/4] rounded-xl" />
         </div>
       </section>
     </template>
 
     <template v-else>
       <section v-for="section in productSections" :key="section.sectionId">
-        <SectionHeading v-if="section.name && section.sectionType !== 'ACTIVITY_ENTRY'" :title="section.name">
-          <NuxtLink
-            v-if="section.sectionType === 'PRODUCT_LIST'"
-            :to="storeContext.path('/products')"
-            class="btn btn--ghost btn--sm gap-1 no-underline"
-          >
-            {{ $t('home.shopAll') }}
-            <UIcon name="i-lucide-chevron-right" class="size-4" />
+        <div v-if="section.name && section.sectionType !== 'ACTIVITY_ENTRY'" class="mb-4 flex items-end justify-between gap-4">
+          <h2 class="mk-title">{{ section.name }}</h2>
+          <NuxtLink v-if="section.sectionType === 'PRODUCT_LIST'" :to="storeContext.path('/products')" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 no-underline">
+            <span class="mk-link">{{ $t('home.shopAll') }}</span>
+            <UIcon name="i-lucide-chevron-right" class="size-4 text-n56" />
           </NuxtLink>
-        </SectionHeading>
+        </div>
 
         <template v-if="section.sectionType === 'PRODUCT_LIST'">
-          <div v-if="section.products?.length" class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
-            <ProductCard v-for="p in section.products" :key="storeProductIdOf(p)" :product="p" major />
+          <div v-if="section.products?.length" class="mk-stagger grid grid-cols-3 gap-x-3 gap-y-4 tab:grid-cols-5 tab:gap-4 desk:grid-cols-7">
+            <MarketProductCard v-for="p in section.products" :key="storeProductIdOf(p)" :product="p" major />
           </div>
           <div v-else class="card flex flex-col items-center justify-center py-10 text-center">
             <UIcon name="i-lucide-package-open" class="mb-2 size-7 text-n32" />
-            <div class="text-sm font-semibold text-n56">{{ $t('home.noSectionProducts') }}</div>
+            <div class="text-sm text-n56">{{ $t('home.noSectionProducts') }}</div>
           </div>
         </template>
 
@@ -133,34 +180,23 @@
           :is="section.activityUrl ? BannerLink : 'div'"
           v-else-if="section.sectionType === 'ACTIVITY_ENTRY'"
           :to="section.activityUrl ? storeAwareActivityUrl(section.activityUrl) : undefined"
-          class="card group relative flex min-h-40 flex-col overflow-hidden bg-gradient-to-br from-accent-16 via-n4 to-blue-950/40 no-underline tab:min-h-48 tab:flex-row"
+          class="card group flex flex-col overflow-hidden no-underline tab:flex-row"
         >
           <div v-if="section.imageUrl" class="relative aspect-[16/9] shrink-0 overflow-hidden tab:aspect-auto tab:w-2/5">
-            <img
-              :src="section.imageUrl"
-              :alt="section.name"
-              class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
+            <img :src="section.imageUrl" :alt="section.name" class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
           </div>
-          <div class="relative z-10 flex max-w-xl flex-col items-start justify-center p-6 tab:p-8">
+          <div class="flex flex-col items-start justify-center p-6 tab:p-8">
             <span class="badge badge--accent mb-3">{{ $t('home.activityBadge') }}</span>
-            <h2 v-if="section.name" class="h-section text-fg">{{ section.name }}</h2>
-            <p class="mt-2 max-w-lg text-sm font-medium leading-6 text-n72">
-              {{ section.subtitle || $t('home.activityDesc') }}
-            </p>
-            <span v-if="section.activityUrl" class="btn btn--filled btn--md mt-5 gap-1">
+            <h2 v-if="section.name" class="mk-title">{{ section.name }}</h2>
+            <p class="mt-2 max-w-lg text-sm leading-6 text-n56">{{ section.subtitle || $t('home.activityDesc') }}</p>
+            <span v-if="section.activityUrl" class="btn btn--filled btn--md mt-5 gap-1 rounded-full">
               {{ $t('home.activityCta') }}
               <UIcon name="i-lucide-arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
-          <UIcon v-if="!section.imageUrl" name="i-lucide-gift" class="absolute -bottom-8 right-6 size-44 rotate-[-8deg] text-accent opacity-15 tab:right-12 tab:size-56" />
         </component>
 
-        <div
-          v-else-if="section.sectionType === 'CUSTOM'"
-          class="card relative overflow-hidden p-6 tab:p-8"
-        >
-          <span class="absolute inset-y-0 left-0 w-1 bg-accent" />
+        <div v-else-if="section.sectionType === 'CUSTOM'" class="card p-6 tab:p-8">
           <!-- 后端写入时已按白名单过滤，这里再过一遍（纵深防御） -->
           <div class="rich-text max-w-4xl" v-html="sanitizeRichHtml(section.customContent)" />
         </div>
@@ -168,50 +204,38 @@
 
       <section v-if="!productSections?.length" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
         <UIcon name="i-lucide-package-open" class="mb-3 size-8 text-n32" />
-        <h3 class="text-base font-bold text-fg">{{ $t('home.noRecommendations') }}</h3>
-        <p class="mt-1 max-w-sm text-sm font-medium text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
-        <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--md mt-5 no-underline">{{ $t('home.browseAll') }}</NuxtLink>
+        <h3 class="text-base font-semibold text-fg">{{ $t('home.noRecommendations') }}</h3>
+        <p class="mt-1 max-w-sm text-sm text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
+        <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--md mt-5 rounded-full no-underline">{{ $t('home.browseAll') }}</NuxtLink>
       </section>
     </template>
 
-    <!-- ── Perks ─────────────────────────────────────────────────────────── -->
+    <!-- ── 购买流程 ──────────────────────────────────────────────────────── -->
     <section>
-      <SectionHeading :title="$t('home.perksTitle', { name: storeContext.storeName.value })" />
-      <div class="grid gap-3 tab:grid-cols-2 desk:grid-cols-4">
-        <div v-for="p in perks" :key="p.title" class="card flex flex-col gap-3 p-5">
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-16 text-accent">
-            <UIcon :name="p.icon" class="size-5" />
-          </span>
-          <div>
-            <div class="h-card text-fg">{{ p.title }}</div>
-            <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ p.desc }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── How it works ─────────────────────────────────────────────────── -->
-    <section id="how" class="scroll-mt-20">
-      <SectionHeading :title="$t('home.howTitle')" :subtitle="$t('home.howSubtitle')" />
-      <div class="grid gap-3 tab:grid-cols-3">
-        <div v-for="(s, i) in steps" :key="s.title" class="card relative overflow-hidden p-5">
-          <div class="mb-4 flex items-center justify-between">
-            <span class="badge badge--neutral">Step {{ i + 1 }}</span>
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-n8 text-fg">
-              <UIcon :name="s.icon" class="size-5" />
-            </span>
-          </div>
-          <div class="h-card text-fg">{{ s.title }}</div>
-          <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ s.desc }}</p>
-        </div>
+      <h2 class="mk-title mb-4">{{ $t('home.howTitle') }}</h2>
+      <!-- 内边距放外层：首屏内联 CSS 有不分层的 ul, ol { padding: 0 }，会吃掉 ol 上的 p-* -->
+      <div class="card p-5 tab:p-6">
+        <ol class="grid gap-5 tab:grid-cols-3 tab:gap-6">
+          <li v-for="(s, i) in steps" :key="s.title" class="flex gap-3">
+            <span class="mk-grad-badge h-8 w-8 text-sm font-bold">{{ i + 1 }}</span>
+            <div class="min-w-0">
+              <div class="text-[15px] font-semibold leading-6 text-fg">{{ s.title }}</div>
+              <p class="mk-body mt-0.5 text-n56">{{ s.desc }}</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
     <!-- ── FAQ ───────────────────────────────────────────────────────────── -->
     <section v-if="faqItems.length">
-      <SectionHeading :title="$t('home.faqTitle')" :subtitle="$t('home.faqSubtitle')">
-        <NuxtLink :to="storeContext.path('/help')" class="btn btn--tonal btn--sm no-underline">{{ $t('home.faqMore') }}</NuxtLink>
-      </SectionHeading>
+      <div class="mb-4 flex items-end justify-between gap-4">
+        <h2 class="mk-title">{{ $t('home.faqTitle') }}</h2>
+        <NuxtLink :to="storeContext.path('/help')" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 no-underline">
+          <span class="mk-link">{{ $t('home.faqMore') }}</span>
+          <UIcon name="i-lucide-chevron-right" class="size-4 text-n56" />
+        </NuxtLink>
+      </div>
       <FaqAccordion :items="faqItems" />
     </section>
   </div>
@@ -221,6 +245,8 @@
 import type { HomePageVM } from '~/composables/useHomePage'
 import { sanitizeRichHtml } from '~/utils/rich-text'
 import { storeProductIdOf } from '~/utils/store-context'
+import MarketHeroArt from '../components/MarketHeroArt.vue'
+import MarketProductCard from '../components/MarketProductCard.vue'
 
 const props = defineProps<{ vm: HomePageVM }>()
 const { loading, banners, productSections, faqItems, homeError, storeAwareActivityUrl } = toRefs(props.vm)
@@ -228,14 +254,7 @@ const { loading, banners, productSections, faqItems, homeError, storeAwareActivi
 const { t } = useI18n()
 const BannerLink = resolveComponent('NuxtLink')
 const storeContext = useStoreContext()
-
-/** 当前展示第几张轮播 */
-const activeBanner = ref(0)
-const carouselLength = computed(() => banners.value.length + 1)
-let bannerTimer: ReturnType<typeof setTimeout> | undefined
-
-const heroCovers = ['/images/prod-game-mlbb.svg', '/images/prod-card-steam.svg', '/images/prod-category-video.svg']
-const heroCoverPos = ['left-0 top-6 -rotate-6 z-10', 'left-1/2 top-0 -translate-x-1/2 z-20', 'right-0 top-8 rotate-6 z-10']
+const { categories } = useAppShell()
 
 const perks = computed(() => [
   { icon: 'i-lucide-badge-check', title: t('home.perk1'), desc: t('home.perk1Desc') },
@@ -244,47 +263,89 @@ const perks = computed(() => [
   { icon: 'i-lucide-wallet', title: t('home.perk4'), desc: t('home.perk4Desc') },
 ])
 
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
+
 const steps = computed(() => [
-  { icon: 'i-lucide-mouse-pointer-click', title: t('home.step1'), desc: t('home.step1Desc') },
-  { icon: 'i-lucide-clipboard-pen', title: t('home.step2'), desc: t('home.step2Desc') },
-  { icon: 'i-lucide-zap', title: t('home.step3'), desc: t('home.step3Desc') },
+  { title: t('home.step1'), desc: t('home.step1Desc') },
+  { title: t('home.step2'), desc: t('home.step2Desc') },
+  { title: t('home.step3'), desc: t('home.step3Desc') },
 ])
 
-/**
- * 轮播自动切换。
- *
- * 默认 Hero 停留 5 秒；运营图按各自 displayDuration 停留。
- */
-function startBannerLoop() {
-  stopBannerLoop()
-  if (carouselLength.value <= 1) return
-  const banner = banners.value[activeBanner.value - 1]
-  const sec = Number(banner?.displayDuration) || 5
-  bannerTimer = setTimeout(() => {
-    activeBanner.value = (activeBanner.value + 1) % carouselLength.value
-    startBannerLoop()
-  }, Math.max(sec, 2) * 1000)
-}
+/** 当前展示第几张横幅；各张按自己的 displayDuration 停留（默认 5 秒） */
+const active = ref(0)
+let timer: ReturnType<typeof setTimeout> | undefined
 
-function stopBannerLoop() {
-  if (bannerTimer) {
-    clearTimeout(bannerTimer)
-    bannerTimer = undefined
+function stop() {
+  if (timer) {
+    clearTimeout(timer)
+    timer = undefined
   }
 }
 
-function selectBanner(index: number) {
-  activeBanner.value = index
-  startBannerLoop()
+function start() {
+  stop()
+  const count = banners.value.length
+  if (count <= 1) return
+  const sec = Number(banners.value[active.value]?.displayDuration) || 5
+  timer = setTimeout(() => {
+    active.value = (active.value + 1) % count
+    start()
+  }, Math.max(sec, 2) * 1000)
+}
+
+function select(index: number) {
+  const count = banners.value.length
+  active.value = (index + count) % count
+  start()
 }
 
 watch(banners, () => {
-  activeBanner.value = 0
-  startBannerLoop()
+  active.value = 0
+  start()
 })
 
-onUnmounted(stopBannerLoop)
-
-// 客户端首次挂载时轮播定时器还没起过（服务端不跑 watch 的副作用），这里补一次
-onMounted(startBannerLoop)
+onMounted(start)
+onUnmounted(stop)
 </script>
+
+<style scoped>
+/* 默认横幅：固定深靛蓝底（冷色），主题色只做光晕/丝带/点缀，形成互补对比；白字在任何主题色下都清楚 */
+.mk-hero {
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 80% 55%, color-mix(in oklab, var(--mk-brand-2) 50%, transparent) 0, transparent 48%),
+    radial-gradient(circle at 0% 0%, color-mix(in oklab, var(--mk-brand) 35%, transparent) 0, transparent 40%),
+    linear-gradient(120deg, #0e0f33 0%, #1b1650 55%, #2a1a66 100%);
+}
+.mk-hero__title { font-size: 30px; line-height: 38px; font-weight: 800; color: #ffffff; text-wrap: balance; }
+.mk-hero__accent {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--mk-brand) 50%, #ffffff), color-mix(in oklab, var(--mk-brand-2) 30%, #ffffff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (min-width: 45rem) {
+  .mk-hero__title { font-size: 40px; line-height: 50px; }
+  .mk-hero__accent { font-size: 22px; line-height: 30px; }
+}
+@media (min-width: 63.75rem) {
+  .mk-hero__title { font-size: 52px; line-height: 62px; }
+  .mk-hero__accent { font-size: 26px; line-height: 34px; }
+}
+/* 首屏唯一的常驻动效：插画缓慢上下漂浮（营销区，非功能 UI；慢、幅度小，不抢注意力） */
+.mk-float { animation: mk-float 6s ease-in-out infinite alternate; }
+/* 横幅指示点：屏内形变 → ease-in-out */
+.mk-dot { transition: scale 250ms var(--mk-ease-in-out), background-color 250ms ease; }
+@keyframes mk-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-float { animation: none; }
+}
+</style>
