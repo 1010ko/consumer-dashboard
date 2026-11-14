@@ -1,368 +1,271 @@
 <template>
-  <div>
-    <PageHeader
-      :title="$t('notifications.title')"
-      :subtitle="$t('notifications.subtitle')"
-      back="/profile"
-    />
+  <div class="pb-12">
+    <ArcadePageHead :title="$t('notifications.title')" :subtitle="$t('notifications.subtitle')" back="/profile" />
 
-    <!-- 4 Stats Cards -->
-    <div class="mb-5 grid grid-cols-2 gap-3 tab:grid-cols-4 tab:gap-4">
-      <!-- Unread -->
-      <div class="card flex flex-col justify-between p-3.5 tab:p-4">
-        <div class="flex items-center justify-between text-xs font-semibold text-n56">
-          <span>{{ $t('notifications.statUnread') }}</span>
-          <UIcon name="i-lucide-bell" class="size-4 text-accent" />
-        </div>
-        <div class="mt-2 text-2xl font-extrabold tabular-nums tracking-tight text-accent tab:text-3xl">
-          {{ unreadCount }}
-        </div>
+    <!-- 概览：未读 / 今日 / 全部 / 已读 -->
+    <div class="ac-panel grid grid-cols-2 overflow-hidden tab:grid-cols-4">
+      <div class="ac-line flex flex-col gap-1 border-b border-r px-4 py-3.5 tab:border-b-0">
+        <span class="ac-muted flex items-center gap-1.5 text-[13px]">
+          <UIcon name="i-lucide-bell" style="width: 14px; height: 14px" />
+          {{ $t('notifications.statUnread') }}
+        </span>
+        <span class="text-2xl font-bold tabular-nums" style="color: var(--color-accent)">{{ unreadCount }}</span>
       </div>
-
-      <!-- Today -->
-      <div class="card flex flex-col justify-between p-3.5 tab:p-4">
-        <div class="flex items-center justify-between text-xs font-semibold text-n56">
-          <span>{{ $t('notifications.statToday') }}</span>
-          <UIcon name="i-lucide-calendar-days" class="size-4 text-n56" />
-        </div>
-        <div class="mt-2 text-2xl font-extrabold tabular-nums tracking-tight text-fg tab:text-3xl">
-          {{ todayCount }}
-        </div>
+      <div class="ac-line flex flex-col gap-1 border-b px-4 py-3.5 tab:border-b-0 tab:border-r">
+        <span class="ac-muted flex items-center gap-1.5 text-[13px]">
+          <UIcon name="i-lucide-calendar-days" style="width: 14px; height: 14px" />
+          {{ $t('notifications.statToday') }}
+        </span>
+        <span class="text-2xl font-bold tabular-nums">{{ todayCount }}</span>
       </div>
-
-      <!-- Total -->
-      <div class="card flex flex-col justify-between p-3.5 tab:p-4">
-        <div class="flex items-center justify-between text-xs font-semibold text-n56">
-          <span>{{ $t('notifications.statTotal') }}</span>
-          <UIcon name="i-lucide-inbox" class="size-4 text-n56" />
-        </div>
-        <div class="mt-2 text-2xl font-extrabold tabular-nums tracking-tight text-fg tab:text-3xl">
-          {{ totalCount }}
-        </div>
+      <div class="ac-line flex flex-col gap-1 border-r px-4 py-3.5">
+        <span class="ac-muted flex items-center gap-1.5 text-[13px]">
+          <UIcon name="i-lucide-inbox" style="width: 14px; height: 14px" />
+          {{ $t('notifications.statTotal') }}
+        </span>
+        <span class="text-2xl font-bold tabular-nums">{{ totalCount }}</span>
       </div>
-
-      <!-- Read -->
-      <div class="card flex flex-col justify-between p-3.5 tab:p-4">
-        <div class="flex items-center justify-between text-xs font-semibold text-n56">
-          <span>{{ $t('notifications.statRead') }}</span>
-          <UIcon name="i-lucide-check-circle-2" class="size-4 text-green" />
-        </div>
-        <div class="mt-2 text-2xl font-extrabold tabular-nums tracking-tight text-green tab:text-3xl">
-          {{ readCount }}
-        </div>
+      <div class="flex flex-col gap-1 px-4 py-3.5">
+        <span class="ac-muted flex items-center gap-1.5 text-[13px]">
+          <UIcon name="i-lucide-check-circle-2" style="width: 14px; height: 14px" />
+          {{ $t('notifications.statRead') }}
+        </span>
+        <span class="text-2xl font-bold tabular-nums text-[#15803d]">{{ readCount }}</span>
       </div>
     </div>
 
-    <!-- Filter Tabs & Actions Toolbar -->
-    <div class="mb-4 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
-      <!-- Tabs -->
-      <div class="no-scrollbar -mx-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
-        <div class="tabs">
-          <button
-            v-for="cat in categories"
-            :key="cat.key"
-            type="button"
-            class="tab flex items-center gap-1.5"
-            :class="{ 'tab--active': activeCategory === cat.key }"
-            @click="switchCategory(cat.key)"
-          >
-            <span>{{ cat.label }}</span>
-            <span v-if="getCategoryCount(cat.key) > 0" class="text-xs tabular-nums text-n56">
-              ({{ getCategoryCount(cat.key) }})
-            </span>
-          </button>
-        </div>
+    <!-- 工具栏：分类胶囊 + 批量操作 -->
+    <div class="mt-5 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between tab:gap-4">
+      <div class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+        <button
+          v-for="cat in categories"
+          :key="cat.key"
+          type="button"
+          class="ac-btn ac-btn--sm shrink-0"
+          :class="activeCategory === cat.key ? 'ac-btn--primary' : 'ac-btn--ghost'"
+          :aria-pressed="activeCategory === cat.key"
+          @click="switchCategory(cat.key)"
+        >
+          {{ cat.label }}
+          <span v-if="getCategoryCount(cat.key) > 0" class="text-xs tabular-nums opacity-70">{{ getCategoryCount(cat.key) }}</span>
+        </button>
       </div>
 
-      <!-- Quick Actions -->
-      <div class="flex items-center gap-2 self-end tab:self-auto shrink-0">
-        <!-- Unread only toggle -->
+      <div class="no-scrollbar -mx-4 flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 tab:mx-0 tab:px-0">
         <button
           type="button"
-          class="btn btn--sm gap-1.5"
-          :class="unreadOnly ? 'btn--filled' : 'btn--tonal'"
+          class="ac-btn ac-btn--sm shrink-0"
+          :class="unreadOnly ? 'ac-btn--line' : 'ac-btn--ghost'"
+          :aria-pressed="unreadOnly"
           @click="toggleUnreadOnly"
         >
-          <UIcon :name="unreadOnly ? 'i-lucide-check' : 'i-lucide-filter'" class="size-3.5" />
-          <span>{{ $t('notifications.unreadOnly') }}</span>
+          <UIcon :name="unreadOnly ? 'i-lucide-check' : 'i-lucide-filter'" style="width: 14px; height: 14px" />
+          {{ $t('notifications.unreadOnly') }}
         </button>
-
-        <!-- Mark all as read -->
         <button
           type="button"
-          class="btn btn--tonal btn--sm gap-1.5"
+          class="ac-btn ac-btn--ghost ac-btn--sm shrink-0"
           :disabled="unreadCount === 0 || isMutatingAll"
           @click="markAllAsRead"
         >
-          <UIcon name="i-lucide-check-check" class="size-3.5" />
-          <span>{{ $t('notifications.markAllRead') }}</span>
+          <UIcon name="i-lucide-check-check" style="width: 14px; height: 14px" />
+          {{ $t('notifications.markAllRead') }}
         </button>
-
-        <!-- Clear all read -->
         <button
           type="button"
-          class="btn btn--ghost btn--sm gap-1.5 text-red-hover hover:bg-red-16"
+          class="ac-btn ac-btn--ghost ac-btn--sm shrink-0 text-[#fda4af]"
           :disabled="readCount === 0 || isMutatingAll"
           @click="promptClearAllRead"
         >
-          <UIcon name="i-lucide-trash-2" class="size-3.5" />
-          <span>{{ $t('notifications.clearAllRead') }}</span>
+          <UIcon name="i-lucide-trash-2" style="width: 14px; height: 14px" />
+          {{ $t('notifications.clearAllRead') }}
         </button>
       </div>
     </div>
 
-    <!-- Loading Skeletons -->
-    <div v-if="loading" class="flex flex-col gap-3">
-      <div v-for="i in 4" :key="i" class="card flex flex-col gap-3 p-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="skeleton h-8 w-8 rounded-lg" />
-            <div class="skeleton h-4 w-48" />
-          </div>
-          <div class="skeleton h-4 w-20" />
+    <!-- 加载中 -->
+    <div v-if="loading" class="ac-panel mt-4 overflow-hidden">
+      <div v-for="i in 4" :key="i" class="ac-line flex gap-3 border-b p-4 last:border-b-0">
+        <div class="h-9 w-9 shrink-0 animate-pulse rounded-full bg-[#efe8f3]" />
+        <div class="flex flex-1 flex-col gap-2">
+          <div class="h-4 w-48 animate-pulse rounded bg-[#efe8f3]" />
+          <div class="h-3 w-5/6 animate-pulse rounded bg-[#efe8f3]" />
+          <div class="h-3 w-24 animate-pulse rounded bg-[#efe8f3]" />
         </div>
-        <div class="skeleton h-3 w-5/6" />
-        <div class="skeleton h-3 w-1/2" />
       </div>
     </div>
 
-    <!-- List -->
-    <div v-else-if="notifications.length > 0" class="flex flex-col gap-3">
-      <div
-        v-for="item in notifications"
-        :key="item.id"
-        class="card card--hover group relative flex cursor-pointer flex-col gap-2.5 p-4 transition-all duration-150"
-        :class="{ 'ring-accent/30 bg-n6': !item.isRead }"
-        @click="handleItemClick(item)"
-      >
-        <!-- Top Row: Unread Dot + Icon + Title + Badges + Actions -->
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex min-w-0 items-start gap-3">
-            <!-- Icon with unread indicator -->
-            <div class="relative shrink-0">
-              <div
-                class="flex h-9 w-9 items-center justify-center rounded-xl transition-colors"
-                :class="[
-                  item.urgent
-                    ? 'bg-red-16 text-red-hover'
-                    : item.isAnnouncement
-                      ? 'bg-violet-16 text-violet'
-                      : !item.isRead
-                        ? 'bg-accent/15 text-accent'
-                        : 'bg-n8 text-n72',
-                ]"
-              >
-                <UIcon :name="getCategoryIcon(item.category)" class="size-5" />
-              </div>
-              <!-- Red unread dot -->
-              <span
-                v-if="!item.isRead"
-                class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red ring-2 ring-bg"
-              />
-            </div>
+    <!-- 列表：白卡收件箱 -->
+    <template v-else-if="notifications.length > 0">
+      <div class="ac-panel mt-4 overflow-hidden">
+        <div
+          v-for="(item, idx) in notifications"
+          :key="item.id"
+          class="group relative flex cursor-pointer gap-3 px-3 py-4 transition-colors duration-150 hover:bg-[#faf7fc] tab:px-4"
+          :class="idx > 0 ? 'ac-line border-t' : ''"
+          :style="!item.isRead ? 'background: #f6f3ff' : undefined"
+          @click="handleItemClick(item)"
+        >
+          <!-- 图标 + 未读点 -->
+          <div class="relative shrink-0">
+            <span
+              class="ac-status h-9 w-9"
+              :class="item.urgent ? 'ac-status--error' : !item.isRead ? 'ac-status--brand' : ''"
+              :style="item.isAnnouncement
+                ? 'background: #e0e7ff; color: #4338ca'
+                : !item.urgent && item.isRead ? 'background: #f3eef6; color: #6f5b7b' : undefined"
+            >
+              <UIcon :name="getCategoryIcon(item.category)" style="width: 18px; height: 18px" />
+            </span>
+            <span v-if="!item.isRead" class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#ff5f86] ring-2 ring-white" />
+          </div>
 
-            <!-- Title & Badges -->
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span
-                  class="text-sm font-bold tracking-tight text-fg transition-colors group-hover:text-accent"
-                  :class="{ 'font-extrabold': !item.isRead }"
-                >
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span class="text-[15px] leading-[22px]" :class="item.isRead ? 'font-medium' : 'font-bold'">
                   {{ getItemTitle(item) }}
                 </span>
+                <span v-if="item.urgent" class="rounded-full px-2 py-0.5 text-[11px] font-bold" style="background: #fee2e2; color: #b91c1c">{{ $t('notifications.urgent') }}</span>
+                <span v-if="item.isAnnouncement" class="rounded-full px-2 py-0.5 text-[11px] font-bold" style="background: #e0e7ff; color: #4338ca">{{ $t('notifications.announcement') }}</span>
+              </div>
+              <span class="ac-muted shrink-0 pt-0.5 text-xs tabular-nums">{{ formatItemTime(item.sendTime) }}</span>
+            </div>
 
-                <!-- Urgent badge -->
-                <span
-                  v-if="item.urgent"
-                  class="inline-flex items-center rounded bg-red-16 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-red-hover ring-1 ring-inset ring-red/20"
-                >
-                  {{ $t('notifications.urgent') }}
-                </span>
+            <!-- 预览不加 .rich-text：arcade 的富文本链接是浅色（为深色底设计），放在白卡里会看不见 -->
+            <div
+              class="ac-muted mt-1 line-clamp-2 text-sm leading-[22px] [&>p]:inline [&>p+p]:mt-1 [&>p+p]:block"
+              v-html="sanitizeRichHtml(getItemContent(item))"
+            />
 
-                <!-- Announcement badge -->
-                <span
-                  v-if="item.isAnnouncement"
-                  class="inline-flex items-center rounded bg-violet-16 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-violet ring-1 ring-inset ring-violet/20"
+            <div class="mt-2 flex items-center justify-between gap-3">
+              <span class="ac-muted text-xs">{{ getCategoryLabel(item.category) }}</span>
+
+              <div class="-my-1.5 flex shrink-0 items-center gap-1" @click.stop>
+                <button
+                  v-if="!item.isRead"
+                  type="button"
+                  class="h-9 rounded-full px-3 text-[13px] font-bold transition-colors duration-150 hover:bg-[#ede8ff]"
+                  style="color: var(--color-accent)"
+                  :disabled="actionLoading.has(item.id)"
+                  @click.stop="markAsRead(item)"
                 >
-                  {{ $t('notifications.announcement') }}
-                </span>
+                  {{ $t('notifications.markAsRead') }}
+                </button>
+                <button
+                  v-else-if="!item.isAnnouncement"
+                  type="button"
+                  class="ac-muted h-9 rounded-full px-3 text-[13px] font-bold transition-colors duration-150 hover:bg-[#f3eef6]"
+                  :disabled="actionLoading.has(item.id)"
+                  @click.stop="markAsUnread(item)"
+                >
+                  {{ $t('notifications.markAsUnread') }}
+                </button>
+                <button
+                  v-if="!item.isAnnouncement"
+                  type="button"
+                  class="ac-muted flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 hover:bg-[#fff1f2] hover:text-[#e11d48]"
+                  :title="$t('notifications.delete')"
+                  :disabled="actionLoading.has(item.id)"
+                  @click.stop="promptDeleteItem(item)"
+                >
+                  <UIcon name="i-lucide-trash-2" style="width: 16px; height: 16px" />
+                </button>
               </div>
             </div>
           </div>
-
-          <!-- Item Action Buttons -->
-          <div class="flex shrink-0 items-center gap-1" @click.stop>
-            <!-- Mark as read -->
-            <button
-              v-if="!item.isRead"
-              type="button"
-              class="btn btn--ghost btn--sm text-xs font-semibold text-accent hover:bg-accent-16"
-              :disabled="actionLoading.has(item.id)"
-              @click.stop="markAsRead(item)"
-            >
-              {{ $t('notifications.markAsRead') }}
-            </button>
-
-            <!-- Mark as unread (not allowed for announcement) -->
-            <button
-              v-else-if="!item.isAnnouncement"
-              type="button"
-              class="btn btn--ghost btn--sm text-xs font-semibold text-n56 hover:bg-n8 hover:text-fg"
-              :disabled="actionLoading.has(item.id)"
-              @click.stop="markAsUnread(item)"
-            >
-              {{ $t('notifications.markAsUnread') }}
-            </button>
-
-            <!-- Delete (not allowed for announcement) -->
-            <button
-              v-if="!item.isAnnouncement"
-              type="button"
-              class="btn btn--ghost btn--sm h-8 w-8 p-0 text-n56 hover:bg-red-16 hover:text-red-hover"
-              :title="$t('notifications.delete')"
-              :disabled="actionLoading.has(item.id)"
-              @click.stop="promptDeleteItem(item)"
-            >
-              <UIcon name="i-lucide-trash-2" class="size-4" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Content -->
-        <div
-          class="rich-text text-sm font-medium leading-relaxed text-n72 line-clamp-3 tab:line-clamp-2 pl-12 [&>p]:inline [&>p+p]:block [&>p+p]:mt-1"
-          v-html="sanitizeRichHtml(getItemContent(item))"
-        />
-
-        <!-- Meta Footer: Category, Time -->
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pl-12 text-xs font-semibold text-n56">
-          <span>{{ getCategoryLabel(item.category) }}</span>
-          <span class="text-n32">·</span>
-          <span class="tabular-nums">{{ formatItemTime(item.sendTime) }}</span>
         </div>
       </div>
 
-      <!-- Load more button -->
-      <div v-if="hasMore" class="mt-4 flex justify-center">
-        <button
-          type="button"
-          class="btn btn--tonal btn--md"
-          :disabled="loadingMore"
-          @click="loadMore"
-        >
-          <UIcon v-if="loadingMore" name="i-lucide-loader-2" class="size-4 animate-spin" />
-          <span>{{ loadingMore ? $t('common.loading') : $t('notifications.loadMore') }}</span>
+      <div v-if="hasMore" class="mt-5 flex justify-center">
+        <button type="button" class="ac-btn ac-btn--ghost" :disabled="loadingMore" @click="loadMore">
+          <UIcon v-if="loadingMore" name="i-lucide-loader-2" class="animate-spin" style="width: 16px; height: 16px" />
+          {{ loadingMore ? $t('common.loading') : $t('notifications.loadMore') }}
         </button>
       </div>
-    </div>
+    </template>
 
-    <!-- Empty State -->
-    <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-      <UIcon name="i-lucide-bell-off" class="mb-3 size-10 text-n32" />
-      <div class="text-sm font-bold text-fg">
-        {{ $t('notifications.noNotifications') }}
-      </div>
-      <div class="mt-1 max-w-sm text-sm font-medium text-n56">
-        {{ $t('notifications.noNotificationsDesc') }}
-      </div>
-      <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">
+    <!-- 空状态 -->
+    <div v-else class="ac-panel mt-4 flex flex-col items-center justify-center px-4 py-14 text-center">
+      <span class="ac-status mb-4 h-14 w-14" style="background: #f3eef6; color: #6f5b7b"><UIcon name="i-lucide-bell-off" style="width: 26px; height: 26px" /></span>
+      <div class="text-lg font-bold">{{ $t('notifications.noNotifications') }}</div>
+      <div class="ac-muted mt-1 max-w-sm text-sm">{{ $t('notifications.noNotificationsDesc') }}</div>
+      <NuxtLink :to="storeContext.path('/products')" class="ac-btn ac-btn--primary mt-5 no-underline">
         {{ $t('orders.goShopping') }}
       </NuxtLink>
     </div>
 
-    <!-- Notification Detail & Announcement Modal -->
+    <!-- 详情 / 公告（弹窗是深色主题，富文本链接用浅色正好） -->
     <UModal
       v-model:open="showDetailModal"
       :title="getItemTitle(activeDetailItem) || $t('notifications.detailTitle')"
     >
       <template #body>
         <div v-if="activeDetailItem" class="flex flex-col gap-4">
-          <!-- Meta tags -->
-          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-n56">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-n56">
             <span class="badge badge--neutral">{{ getCategoryLabel(activeDetailItem.category) }}</span>
-            <span v-if="activeDetailItem.urgent" class="badge bg-red-16 text-red-hover">
-              {{ $t('notifications.urgent') }}
-            </span>
-            <span v-if="activeDetailItem.isAnnouncement" class="badge bg-violet-16 text-violet">
-              {{ $t('notifications.announcement') }}
-            </span>
+            <span v-if="activeDetailItem.urgent" class="badge" style="background: #fee2e2; color: #b91c1c">{{ $t('notifications.urgent') }}</span>
+            <span v-if="activeDetailItem.isAnnouncement" class="badge" style="background: #e0e7ff; color: #4338ca">{{ $t('notifications.announcement') }}</span>
             <span class="tabular-nums">{{ formatItemTime(activeDetailItem.sendTime) }}</span>
           </div>
 
-          <!-- Content -->
           <div
-            class="rich-text rounded-xl bg-n8 p-4 text-sm font-medium leading-relaxed text-fg break-words"
+            class="rich-text break-words rounded-xl bg-n8 p-4 text-sm leading-[22px] text-fg"
             v-html="sanitizeRichHtml(getItemContent(activeDetailItem))"
           />
 
-          <!-- Actionable Order/AfterSale Link (never shown on announcements or general notices) -->
-          <div v-if="hasActionableTarget(activeDetailItem)" class="flex items-center justify-between rounded-xl bg-n4 p-3 ring-1 ring-inset ring-n8">
-            <div class="text-xs font-semibold text-n56">
-              <span>{{ $t('notifications.relatedOrder') }}: </span>
-              <span class="font-bold text-fg tabular-nums">{{ activeDetailItem.relatedId }}</span>
+          <!-- 关联订单 / 售后（公告与普通通知不显示） -->
+          <div v-if="hasActionableTarget(activeDetailItem)" class="flex items-center justify-between gap-3 rounded-xl bg-n8 px-4 py-3">
+            <div class="min-w-0 text-[13px] text-n56">
+              {{ $t('notifications.relatedOrder') }}:
+              <span class="font-bold tabular-nums text-fg">{{ activeDetailItem.relatedId }}</span>
             </div>
-            <button
-              type="button"
-              class="btn btn--filled btn--sm"
-              @click="handleItemClick(activeDetailItem)"
-            >
+            <button type="button" class="ac-btn ac-btn--primary ac-btn--sm shrink-0" @click="handleItemClick(activeDetailItem)">
               {{ getTargetActionText(activeDetailItem) }}
             </button>
           </div>
         </div>
       </template>
-
       <template #footer>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn btn--tonal btn--md" @click="showDetailModal = false">
+        <div class="flex w-full justify-end">
+          <button type="button" class="ac-btn ac-btn--ghost" @click="showDetailModal = false">
             {{ $t('common.close') }}
           </button>
         </div>
       </template>
     </UModal>
 
-    <!-- Clear All Read Confirm Modal -->
+    <!-- 清空已读确认 -->
     <UModal
       v-model:open="showClearReadModal"
       :title="$t('notifications.deleteConfirmTitle')"
       :description="$t('notifications.deleteConfirmDesc')"
+      :ui="{ content: 'max-w-sm' }"
     >
       <template #footer>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn btn--ghost btn--md" @click="showClearReadModal = false">
-            {{ $t('common.cancel') }}
-          </button>
-          <button
-            type="button"
-            class="btn btn--danger btn--md"
-            :disabled="isMutatingAll"
-            @click="confirmClearAllRead"
-          >
-            {{ isMutatingAll ? $t('common.submitting') : $t('notifications.clearAllRead') }}
-          </button>
-        </div>
+        <button type="button" class="ac-btn ac-btn--ghost flex-1" @click="showClearReadModal = false">
+          {{ $t('common.cancel') }}
+        </button>
+        <button type="button" class="ac-btn ac-btn--danger flex-1" :disabled="isMutatingAll" @click="confirmClearAllRead">
+          {{ isMutatingAll ? $t('common.submitting') : $t('notifications.clearAllRead') }}
+        </button>
       </template>
     </UModal>
 
-    <!-- Delete Single Item Confirm Modal -->
+    <!-- 删除单条确认 -->
     <UModal
       v-model:open="showDeleteOneModal"
       :title="$t('notifications.deleteOneConfirmTitle')"
       :description="$t('notifications.deleteOneConfirmDesc')"
+      :ui="{ content: 'max-w-sm' }"
     >
       <template #footer>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn btn--ghost btn--md" @click="showDeleteOneModal = false">
-            {{ $t('common.cancel') }}
-          </button>
-          <button
-            type="button"
-            class="btn btn--danger btn--md"
-            @click="confirmDeleteOne"
-          >
-            {{ $t('common.delete') }}
-          </button>
-        </div>
+        <button type="button" class="ac-btn ac-btn--ghost flex-1" @click="showDeleteOneModal = false">
+          {{ $t('common.cancel') }}
+        </button>
+        <button type="button" class="ac-btn ac-btn--danger flex-1" @click="confirmDeleteOne">
+          {{ $t('common.delete') }}
+        </button>
       </template>
     </UModal>
   </div>
@@ -371,6 +274,7 @@
 <script setup lang="ts">
 import type { NotificationPageVM } from '~/composables/useNotificationPage'
 import { sanitizeRichHtml } from '~/utils/rich-text'
+import ArcadePageHead from '../components/ArcadePageHead.vue'
 
 const props = defineProps<{
   vm: NotificationPageVM
@@ -381,9 +285,6 @@ const {
   loadingMore,
   actionLoading,
   notifications,
-  total,
-  page,
-  pageSize,
   hasMore,
   activeCategory,
   categories,
@@ -396,9 +297,7 @@ const {
   activeDetailItem,
   showClearReadModal,
   showDeleteOneModal,
-  itemToDelete,
   isMutatingAll,
-  pushNotificationEnabled,
   getItemTitle,
   getItemContent,
   formatItemTime,
@@ -407,7 +306,6 @@ const {
   getCategoryCount,
   hasActionableTarget,
   getTargetActionText,
-  fetchList,
   loadMore,
   switchCategory,
   toggleUnreadOnly,
@@ -419,7 +317,6 @@ const {
   promptClearAllRead,
   confirmClearAllRead,
   handleItemClick,
-  openDetailModal,
 } = props.vm
 
 const storeContext = useStoreContext()

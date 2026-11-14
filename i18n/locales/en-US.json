@@ -524,7 +524,6 @@
     "productName": "Product Name:",
     "payAmount": "Pay Amount:",
     "accountInfo": "Account Info:",
-    "none": "None",
     "paidTip": "If you have completed payment, please wait a moment for automatic redirection.",
     "goToCashier": "Go to Payment Cashier",
     "refreshStatus": "Refresh Payment Status",
@@ -1313,7 +1312,6 @@
     }
   },
   "arcade": {
-    "tagline": "The fastest & easiest way to buy digital goods",
     "menu": "Menu",
     "categories": "Categories",
     "account": "My account",
@@ -1328,8 +1326,6 @@
     "step1": "Enter account details",
     "step2": "Select item",
     "step3": "Confirm & buy",
-    "summaryItem": "Item",
-    "summaryQuantity": "Quantity",
     "summaryTotal": "Total",
     "ctaPick": "Select an item",
     "region": "Region & language"

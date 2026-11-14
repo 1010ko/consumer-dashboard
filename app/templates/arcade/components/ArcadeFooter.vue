@@ -1,13 +1,13 @@
 <template>
   <footer class="ac-footer mt-16">
-    <div class="mx-auto grid max-w-[1280px] grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 tab:px-6 desk:grid-cols-[1.3fr_repeat(4,1fr)]">
+    <div class="ac-container grid grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 tab:px-6 desk:grid-cols-[1.3fr_repeat(4,1fr)]">
       <div class="col-span-2 flex flex-col gap-3 desk:col-span-1">
         <NuxtLink :to="storeContext.path('/')" class="flex items-center gap-2 no-underline">
           <img v-if="storeLogo" :src="storeLogo" :alt="storeName" class="h-8 w-8 object-contain" />
-          <UIcon v-else name="i-lucide-gem" class="size-7" />
-          <span class="truncate text-base font-black uppercase tracking-wide">{{ storeName }}</span>
+          <UIcon v-else name="i-lucide-store" class="size-7" />
+          <span class="truncate text-base font-bold">{{ storeName }}</span>
         </NuxtLink>
-        <p class="max-w-xs text-[13px] font-semibold leading-5 opacity-80">{{ $t('arcade.tagline') }}</p>
+        <p class="max-w-xs text-[13px] font-semibold leading-5 opacity-80">{{ $t('footer.tagline') }}</p>
         <a v-if="supportEmail" :href="`mailto:${supportEmail}`" class="ac-footer__link inline-flex items-center gap-1.5">
           <UIcon name="i-lucide-mail" class="size-4" />{{ supportEmail }}
         </a>
@@ -43,7 +43,7 @@
     </div>
 
     <div class="border-t border-black/10">
-      <div class="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 py-4 text-xs font-semibold tab:flex-row tab:items-center tab:justify-between tab:px-6">
+      <div class="ac-container flex flex-col gap-2 px-4 py-4 text-xs font-semibold tab:flex-row tab:items-center tab:justify-between tab:px-6">
         <span class="opacity-75">© 2026 {{ storeName }}. {{ $t('footer.rightsReserved') }}</span>
         <button type="button" class="ac-footer__link inline-flex items-center gap-1.5 self-start tab:self-auto" @click="openRegionModal">
           <span class="text-base leading-none">{{ regionLangStore.flag }}</span>

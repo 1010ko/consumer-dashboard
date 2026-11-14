@@ -1,7 +1,7 @@
 <template>
   <div class="w-full text-fg">
     <!-- PC/移动端统一顶部导航条（嵌入 iframe 时隐藏） -->
-    <PageHeader
+    <ArcadePageHead
       v-if="!isEmbedded"
       :title="activity?.name || $t('egg.tag', '砸金蛋抽奖')"
       :subtitle="$t('egg.centerSubtitle', '金蛋敲出大礼，惊喜连连不断')"
@@ -34,7 +34,7 @@
         <UIcon name="i-lucide-circle-alert" class="size-7" />
       </div>
       <h2 class="mt-4 text-base font-bold text-fg">{{ error }}</h2>
-      <button class="btn btn--tonal btn--md mt-5" @click="load">
+      <button class="ac-btn ac-btn--ghost mt-5" @click="load">
         {{ $t('common.retry', '重试') }}
       </button>
     </div>
@@ -50,12 +50,12 @@
 
         <!-- 活动头部标签与副标题 -->
         <div class="relative text-center">
-          <div class="inline-flex items-center gap-1.5 rounded-full bg-accent-16 px-3.5 py-1 text-xs font-extrabold text-accent">
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-accent-32 px-3.5 py-1 text-xs font-semibold text-[#d6ccff]">
             <UIcon name="i-lucide-sparkles" class="size-3.5" />
             <span>{{ $t('egg.tag', '砸金蛋抽奖') }}</span>
           </div>
 
-          <h2 class="mt-3 text-2xl font-black tracking-tight text-fg tab:text-3xl">
+          <h2 class="mt-3 text-2xl font-bold text-fg tab:text-3xl">
             {{ activity?.name || $t('egg.tag', '砸金蛋抽奖') }}
           </h2>
 
@@ -69,7 +69,7 @@
               <span class="text-n72">{{ $t('egg.dailyLimit', { n: activity?.dailyLimit || 3 }) }}</span>
             </template>
             <template v-else-if="remainingToday > 0">
-              <span class="text-accent">{{ $t('egg.remainingToday', { n: remainingToday }) }}</span>
+              <span class="text-[#b4a5ff]">{{ $t('egg.remainingToday', { n: remainingToday }) }}</span>
             </template>
             <template v-else>
               <span class="text-n56">{{ $t('egg.noRemainingToday', '今日抽奖次数已用完') }}</span>
@@ -181,7 +181,7 @@
                   <div class="h-2 w-12 rounded-full bg-amber-400/20 blur-[1px]" />
                   <span
                     class="mt-1.5 text-xs font-bold transition-colors"
-                    :class="selectedEggIndex === idx ? 'text-accent' : 'text-n56 group-hover:text-n72'"
+                    :class="selectedEggIndex === idx ? 'text-[#b4a5ff]' : 'text-n56 group-hover:text-n72'"
                   >
                     {{ selectedEggIndex === idx ? $t('egg.selected', '已选此蛋') : `金蛋 ${idx + 1}` }}
                   </span>
@@ -195,7 +195,7 @@
         <div class="mx-auto mt-6 flex max-w-sm flex-col items-center">
           <button
             type="button"
-            class="btn btn--filled btn--xl w-full text-base font-extrabold shadow-lg"
+            class="ac-btn ac-btn--primary h-12 w-full text-base"
             :disabled="!canDraw && !isGuest"
             @click="smash(selectedEggIndex)"
           >
@@ -269,7 +269,7 @@
               <p>{{ $t('egg.loginToViewRecords', '登录后查看中奖记录') }}</p>
               <button
                 type="button"
-                class="btn btn--tonal btn--xs mt-2.5"
+                class="ac-btn ac-btn--ghost ac-btn--sm mt-2.5"
                 @click="login"
               >
                 {{ $t('activity.login', '登录') }}
@@ -286,7 +286,7 @@
             <div
               v-for="rec in myRecords"
               :key="rec.id"
-              class="flex items-center justify-between rounded-xl bg-surface-card p-3 text-xs transition-colors hover:bg-n8"
+              class="flex items-center justify-between rounded-lg bg-white/5 p-3 text-xs transition-colors hover:bg-white/10"
             >
               <div class="min-w-0 flex-1">
                 <p class="truncate font-bold text-fg">{{ rec.prizeName }}</p>
@@ -299,7 +299,7 @@
                 <NuxtLink
                   v-if="rec.entitlementId"
                   :to="storeContext.path(`/entitlements/${rec.entitlementId}`)"
-                  class="rounded-lg bg-accent-16 px-2.5 py-1 text-xs font-bold text-accent hover:bg-accent-32 no-underline"
+                  class="rounded-full bg-accent px-3 py-1 text-xs font-semibold no-underline hover:bg-accent-hover"
                 >
                   {{ $t('egg.viewEntitlement', '查看') }}
                 </NuxtLink>
@@ -312,7 +312,7 @@
         <div class="card p-5 shadow-lg">
           <div class="flex items-center justify-between border-b border-n8 pb-3">
             <div class="flex items-center gap-2 text-sm font-bold text-fg">
-              <UIcon name="i-lucide-gift" class="size-4 text-accent" />
+              <UIcon name="i-lucide-gift" class="size-4 text-[#b4a5ff]" />
               <span>{{ $t('egg.prizePool', '金蛋奖池') }}</span>
             </div>
             <span class="text-[11px] font-medium text-n56">
@@ -324,7 +324,7 @@
             <div
               v-for="prize in activity?.eggs || []"
               :key="prize.id"
-              class="flex items-center justify-between rounded-xl bg-surface-card p-3 text-xs"
+              class="flex items-center justify-between rounded-lg bg-white/5 p-3 text-xs"
             >
               <div class="min-w-0 flex-1">
                 <p class="truncate font-bold text-fg">{{ prize.name }}</p>
@@ -334,7 +334,7 @@
               </div>
 
               <div class="text-right shrink-0 ml-2">
-                <span class="font-extrabold text-accent">
+                <span class="font-bold text-[#b4a5ff]">
                   {{ formatPrizePrice(prize.displayPrice, prize.currency) }}
                 </span>
                 <p v-if="prize.probability" class="text-[10px] text-n56 font-mono">
@@ -348,7 +348,7 @@
         <!-- 卡片3：📜 活动规则 -->
         <div class="card p-5 shadow-lg">
           <div class="flex items-center gap-2 border-b border-n8 pb-3 text-sm font-bold text-fg">
-            <UIcon name="i-lucide-scroll-text" class="size-4 text-accent" />
+            <UIcon name="i-lucide-scroll-text" class="size-4 text-[#b4a5ff]" />
             <span>{{ $t('egg.rulesTitle', '活动规则') }}</span>
           </div>
 
@@ -377,13 +377,13 @@
           </div>
 
           <!-- 恭喜文案 -->
-          <h3 class="mt-4 text-xl font-black text-fg">
+          <h3 class="mt-4 text-xl font-bold text-fg">
             {{ $t('egg.congrats', '恭喜您中奖啦！') }}
           </h3>
 
           <!-- 中奖奖品名称 -->
           <div class="mt-3 rounded-xl bg-n8 p-3.5">
-            <p class="text-base font-extrabold text-accent">
+            <p class="text-base font-bold text-[#b4a5ff]">
               {{ drawnRecord.prizeName }}
             </p>
             <p class="mt-1 text-xs font-medium text-n56">
@@ -395,7 +395,7 @@
           <div class="mt-6 flex flex-col gap-2.5">
             <NuxtLink
               :to="resultTarget"
-              class="btn btn--filled btn--lg w-full no-underline"
+              class="ac-btn ac-btn--primary w-full no-underline"
               @click="closePrizeModal"
             >
               {{ $t('egg.viewEntitlement', '查看我的权益') }}
@@ -404,7 +404,7 @@
             <button
               v-if="remainingToday > 0"
               type="button"
-              class="btn btn--tonal btn--md w-full"
+              class="ac-btn ac-btn--ghost w-full"
               @click="smashAgain"
             >
               {{ $t('egg.drawAgain', '再砸一次') }} ({{ remainingToday }})
@@ -412,7 +412,7 @@
 
             <button
               type="button"
-              class="btn btn--ghost btn--md w-full text-n56 hover:text-fg"
+              class="ac-btn w-full bg-transparent text-secondary hover:text-fg"
               @click="closePrizeModal"
             >
               {{ $t('egg.close', '关闭') }}
@@ -425,6 +425,7 @@
 </template>
 
 <script setup lang="ts">
+import ArcadePageHead from '../components/ArcadePageHead.vue'
 import type { EggPageVM } from '~/composables/useEggPage'
 import { formatMoney } from '~/utils/money'
 

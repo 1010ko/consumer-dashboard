@@ -524,7 +524,6 @@
     "productName": "商品名称:",
     "payAmount": "支付金额:",
     "accountInfo": "充值信息:",
-    "none": "无",
     "paidTip": "如您已完成扣款，请稍候片刻，后台处理完成后将自动跳转。",
     "goToCashier": "直接前往三方收银台支付",
     "refreshStatus": "刷新查询支付结果",
@@ -1313,7 +1312,6 @@
     }
   },
   "arcade": {
-    "tagline": "最快、最省心的数字商品购买方式",
     "menu": "菜单",
     "categories": "商品分类",
     "account": "我的账户",
@@ -1328,8 +1326,6 @@
     "step1": "填写账号信息",
     "step2": "选择商品",
     "step3": "确认并购买",
-    "summaryItem": "商品",
-    "summaryQuantity": "数量",
     "summaryTotal": "合计",
     "ctaPick": "请选择商品",
     "region": "地区与语言"

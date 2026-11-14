@@ -3,7 +3,7 @@
     <ArcadeHeader />
     <ArcadeDrawer />
     <main class="w-full flex-1 pt-[var(--header-h)]">
-      <div class="mx-auto w-full max-w-[1280px] px-3 pb-10 pt-4 min-[360px]:px-4 tab:px-6 tab:pt-6">
+      <div class="ac-container pb-10 pt-4 tab:pt-6">
         <slot />
       </div>
     </main>

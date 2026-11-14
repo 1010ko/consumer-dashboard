@@ -1,629 +1,418 @@
 <template>
-  <div class="flex flex-col gap-5 pb-16">
-    <!-- Top Header -->
-    <PageHeader
-      :title="$t('history.title')"
-      :subtitle="$t('history.subtitle', { count: totalCount })"
-      back="/profile"
-    >
-      <template #right>
-        <div v-if="items.length > 0" class="flex items-center gap-1.5 min-[360px]:gap-2">
-          <!-- Clear all button -->
-          <button
-            v-if="!isBatchMode"
-            class="btn btn--ghost btn--sm text-n56 hover:text-red-hover hover:bg-red-16/30 transition-all gap-1.5"
-            :title="$t('history.clearAll')"
-            @click="showClearModal = true"
-          >
-            <UIcon name="i-lucide-trash-2" class="size-4" />
-            <span class="hidden min-[480px]:inline">{{ $t('history.clearAll') }}</span>
-          </button>
-
-          <!-- Batch mode toggle -->
-          <button
-            class="btn btn--sm transition-all gap-1.5"
-            :class="isBatchMode ? 'btn--accent-soft ring-1 ring-accent/30' : 'btn--tonal'"
-            @click="toggleBatchMode"
-          >
-            <UIcon :name="isBatchMode ? 'i-lucide-check-check' : 'i-lucide-list-checks'" class="size-4" />
-            <span class="hidden min-[420px]:inline">{{ isBatchMode ? $t('history.exitBatch') : $t('history.batchManage') }}</span>
-          </button>
-
-          <!-- View mode toggle (Grid / Timeline) -->
-          <div class="hidden items-center rounded-xl bg-n8 p-0.5 tab:flex">
-            <button
-              class="btn btn--ghost btn--icon h-8 w-8 rounded-lg transition-colors"
-              :class="viewMode === 'grid' ? 'bg-n12 text-fg' : 'text-n56 hover:text-fg'"
-              :title="$t('history.viewModeGrid')"
-              :aria-label="$t('history.viewModeGrid')"
-              @click="viewMode = 'grid'"
-            >
-              <UIcon name="i-lucide-layout-grid" class="size-4" />
-            </button>
-            <button
-              class="btn btn--ghost btn--icon h-8 w-8 rounded-lg transition-colors"
-              :class="viewMode === 'timeline' ? 'bg-n12 text-fg' : 'text-n56 hover:text-fg'"
-              :title="$t('history.viewModeTimeline')"
-              :aria-label="$t('history.viewModeTimeline')"
-              @click="viewMode = 'timeline'"
-            >
-              <UIcon name="i-lucide-clock-3" class="size-4" />
-            </button>
-          </div>
-        </div>
+  <div :class="isBatchMode ? 'pb-28' : 'pb-12'">
+    <ArcadePageHead :title="$t('history.title')" :subtitle="$t('history.subtitle', { count: totalCount })" back="/profile">
+      <template v-if="items.length > 0" #right>
+        <button
+          v-if="!isBatchMode"
+          type="button"
+          class="ac-btn ac-btn--ghost ac-btn--sm px-3"
+          :title="$t('history.clearAll')"
+          @click="showClearModal = true"
+        >
+          <UIcon name="i-lucide-trash-2" style="width: 16px; height: 16px" />
+          <span class="hidden tab:inline">{{ $t('history.clearAll') }}</span>
+        </button>
+        <button
+          type="button"
+          class="ac-btn ac-btn--sm px-3"
+          :class="isBatchMode ? 'ac-btn--primary' : 'ac-btn--ghost'"
+          :aria-pressed="isBatchMode"
+          @click="toggleBatchMode"
+        >
+          <UIcon :name="isBatchMode ? 'i-lucide-check-check' : 'i-lucide-list-checks'" style="width: 16px; height: 16px" />
+          <span class="hidden tab:inline">{{ isBatchMode ? $t('history.exitBatch') : $t('history.batchManage') }}</span>
+        </button>
       </template>
-    </PageHeader>
+    </ArcadePageHead>
 
-    <!-- Loading State -->
+    <!-- 加载中 -->
     <div v-if="loading" class="flex flex-col gap-4">
-      <div class="grid grid-cols-3 gap-3">
-        <div v-for="n in 3" :key="n" class="skeleton h-20 rounded-2xl" />
+      <div class="flex gap-2">
+        <div v-for="n in 3" :key="n" class="skeleton h-9 w-20 rounded-full" />
       </div>
-      <div class="grid grid-cols-2 gap-3 tab:grid-cols-4 desk:grid-cols-5">
-        <div v-for="n in 10" :key="n" class="card overflow-hidden">
-          <div class="skeleton aspect-square w-full" />
-          <div class="flex flex-col gap-2 p-3.5">
-            <div class="skeleton h-3 w-16" />
-            <div class="skeleton h-4 w-full" />
-            <div class="skeleton mt-2 h-5 w-24" />
-          </div>
-        </div>
+      <div class="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6 desk:gap-4">
+        <div v-for="n in 10" :key="n" class="skeleton aspect-[3/4] rounded-xl" />
       </div>
     </div>
 
-    <!-- Error State -->
-    <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-      <UIcon name="i-lucide-circle-alert" class="mb-3 size-10 text-n32" />
-      <div class="text-base font-bold text-fg">{{ error }}</div>
-      <button class="btn btn--tonal btn--md mt-5" @click="fetchHistory">
-        <UIcon name="i-lucide-refresh-cw" class="size-4" />
+    <!-- 加载失败 -->
+    <div v-else-if="error" class="ac-panel flex flex-col items-center justify-center px-4 py-14 text-center">
+      <span class="ac-status ac-status--error mb-4 h-14 w-14"><UIcon name="i-lucide-circle-alert" style="width: 26px; height: 26px" /></span>
+      <div class="text-base font-bold">{{ error }}</div>
+      <button type="button" class="ac-btn ac-btn--line mt-5" @click="fetchHistory">
+        <UIcon name="i-lucide-refresh-cw" style="width: 16px; height: 16px" />
         {{ $t('common.retry') }}
       </button>
     </div>
 
     <template v-else>
-      <!-- When User Has History -->
       <template v-if="items.length > 0">
-        <!-- ── Quick Stats Banner ──────────────────────────────────────── -->
-        <section class="grid grid-cols-3 gap-2 tab:gap-4">
-          <!-- Stat 1: Total viewed -->
-          <div class="card relative flex flex-col justify-between overflow-hidden p-3.5 tab:p-4.5">
-            <div class="flex items-center justify-between text-n56">
-              <span class="text-xs font-semibold">{{ $t('history.totalViewed') }}</span>
-              <span class="flex size-7 items-center justify-center rounded-lg bg-accent-16 text-accent">
-                <UIcon name="i-lucide-footprints" class="size-4" />
-              </span>
-            </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
-              {{ totalCount }}
-            </div>
+        <!-- 概览：浏览总数 / 分类 / 最近浏览 -->
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-secondary">
+          <span class="flex items-center gap-1.5">
+            <UIcon name="i-lucide-footprints" style="width: 14px; height: 14px" />
+            {{ $t('history.totalViewed') }} <span class="font-bold tabular-nums text-fg">{{ totalCount }}</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <UIcon name="i-lucide-shapes" style="width: 14px; height: 14px" />
+            {{ $t('history.categoriesCount') }} <span class="font-bold tabular-nums text-fg">{{ Math.max(0, categoriesList.length - 1) }}</span>
+          </span>
+          <span class="flex items-center gap-1.5">
+            <UIcon name="i-lucide-clock" style="width: 14px; height: 14px" />
+            {{ $t('history.latestBrowsed') }} <span class="font-bold text-fg">{{ latestActivityTime }}</span>
+          </span>
+        </div>
+
+        <!-- 时间范围：胶囊 -->
+        <div class="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+          <button
+            v-for="tf in timeFilters"
+            :key="tf.id"
+            type="button"
+            class="ac-btn ac-btn--sm shrink-0"
+            :class="selectedTimeRange === tf.id ? 'ac-btn--primary' : 'ac-btn--ghost'"
+            :aria-pressed="selectedTimeRange === tf.id"
+            @click="selectedTimeRange = tf.id"
+          >
+            {{ tf.label }}
+          </button>
+        </div>
+
+        <!-- 工具栏：搜索 + 排序 + 视图切换 -->
+        <div class="mt-4 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
+          <div class="relative w-full tab:w-72">
+            <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b7896]" style="width: 16px; height: 16px" />
+            <input
+              v-model="searchQuery"
+              type="search"
+              class="h-11 w-full rounded-full border-0 bg-white pl-10 pr-4 text-base text-[#2f1236] outline-none placeholder:text-[#a594ae] focus:ring-2 focus:ring-[#6242fc] tab:text-sm"
+              :placeholder="$t('history.searchPlaceholder')"
+            />
           </div>
 
-          <!-- Stat 2: Categories browsed -->
-          <div class="card relative flex flex-col justify-between overflow-hidden p-3.5 tab:p-4.5">
-            <div class="flex items-center justify-between text-n56">
-              <span class="text-xs font-semibold">{{ $t('history.categoriesCount') }}</span>
-              <span class="flex size-7 items-center justify-center rounded-lg bg-blue-16 text-blue-hover">
-                <UIcon name="i-lucide-shapes" class="size-4" />
-              </span>
-            </div>
-            <div class="mt-2 text-2xl font-black tabular-nums tracking-tight text-fg tab:text-3xl">
-              {{ Math.max(0, categoriesList.length - 1) }}
-            </div>
-          </div>
-
-          <!-- Stat 3: Last activity -->
-          <div class="card relative flex flex-col justify-between overflow-hidden p-3.5 tab:p-4.5">
-            <div class="flex items-center justify-between text-n56">
-              <span class="text-xs font-semibold">{{ $t('history.latestBrowsed') }}</span>
-              <span class="flex size-7 items-center justify-center rounded-lg bg-n12 text-fg">
-                <UIcon name="i-lucide-clock" class="size-4" />
-              </span>
-            </div>
-            <div class="mt-2 truncate text-base font-bold tracking-tight text-fg tab:text-xl">
-              {{ latestActivityTime }}
-            </div>
-          </div>
-        </section>
-
-        <!-- ── Search & Filter Controls ─────────────────────────────────── -->
-        <div class="flex flex-col gap-3">
-          <!-- Time range filters -->
-          <div class="no-scrollbar -mx-3 flex items-center gap-1.5 overflow-x-auto px-3 py-0.5 tab:mx-0 tab:px-0">
-            <button
-              v-for="tf in timeFilters"
-              :key="tf.id"
-              class="chip shrink-0 text-xs font-bold"
-              :class="{ 'chip--active': selectedTimeRange === tf.id }"
-              @click="selectedTimeRange = tf.id"
-            >
-              <span>{{ tf.label }}</span>
-            </button>
-          </div>
-
-          <!-- Category filter & Search Row -->
-          <div class="flex flex-col gap-2.5 tab:flex-row tab:items-center tab:justify-between">
-            <!-- Category Chips (Left) -->
-            <div
-              v-if="categoriesList.length > 1"
-              class="no-scrollbar -mx-3 flex items-center gap-1.5 overflow-x-auto px-3 py-0.5 tab:mx-0 tab:px-0"
-            >
-              <button
-                v-for="cat in categoriesList"
-                :key="cat.id"
-                class="chip shrink-0 text-xs"
-                :class="{ 'chip--active': selectedCategory === cat.id }"
-                @click="selectedCategory = cat.id"
-              >
-                <span>{{ cat.label }}</span>
-                <span class="text-[11px] opacity-70">({{ cat.count }})</span>
-              </button>
-            </div>
-
-            <!-- Search & Sort unified row (Right) -->
-            <div class="flex w-full items-center gap-2 tab:w-auto tab:ml-auto">
-              <!-- Search field with UInput -->
-              <div class="min-w-0 flex-1 tab:w-64">
-                <UInput
-                  v-model="searchQuery"
-                  icon="i-lucide-search"
-                  type="search"
-                  size="sm"
-                  class="w-full"
-                  :placeholder="$t('history.searchPlaceholder')"
-                  :ui="{
-                    root: 'w-full',
-                    base: 'bg-n8 text-fg placeholder:text-n56 rounded-xl border border-n8 focus:border-n20 h-10',
-                    leadingIcon: 'text-n56 size-4',
-                  }"
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center text-sm">
+              <template v-for="(opt, i) in sortOptions" :key="opt.value">
+                <span v-if="i > 0" class="mx-1.5 h-3.5 w-px bg-white/20" aria-hidden="true" />
+                <button
+                  type="button"
+                  class="h-10 whitespace-nowrap px-1 transition-colors duration-150"
+                  :class="sortBy === opt.value ? 'font-bold text-fg' : 'text-secondary hover:text-fg'"
+                  :aria-pressed="sortBy === opt.value"
+                  @click="setSort(opt.value)"
                 >
-                  <template v-if="searchQuery" #trailing>
-                    <button
-                      type="button"
-                      class="text-n56 hover:text-fg cursor-pointer"
-                      @click="searchQuery = ''"
-                    >
-                      <UIcon name="i-lucide-x" class="size-3.5" />
-                    </button>
-                  </template>
-                </UInput>
-              </div>
+                  {{ opt.label }}
+                </button>
+              </template>
+            </div>
 
-              <!-- Sort selector with USelect -->
-              <USelect
-                v-model="sortBy"
-                :items="sortOptions"
-                value-key="value"
-                label-key="label"
-                size="sm"
-                class="w-32 shrink-0 tab:w-36"
-                :ui="{
-                  base: 'bg-n8 text-fg rounded-xl border border-n8 font-bold text-xs h-10',
-                  content: 'bg-surface-muted border border-n8 rounded-xl shadow-xl text-fg z-50 p-1',
-                  item: 'text-fg text-xs font-semibold rounded-lg px-2.5 py-1.5 data-highlighted:bg-n12 cursor-pointer',
-                  itemTrailingIcon: 'text-accent size-3.5',
-                }"
-              />
+            <div class="hidden tab:block">
+              <div class="flex items-center rounded-full p-0.5" style="background: rgb(255 255 255 / 0.08)">
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150"
+                  :class="viewMode === 'grid' ? 'bg-[#6242fc] text-white' : 'text-secondary hover:text-fg'"
+                  :title="$t('history.viewModeGrid')"
+                  :aria-label="$t('history.viewModeGrid')"
+                  :aria-pressed="viewMode === 'grid'"
+                  @click="viewMode = 'grid'"
+                >
+                  <UIcon name="i-lucide-layout-grid" style="width: 16px; height: 16px" />
+                </button>
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-150"
+                  :class="viewMode === 'timeline' ? 'bg-[#6242fc] text-white' : 'text-secondary hover:text-fg'"
+                  :title="$t('history.viewModeTimeline')"
+                  :aria-label="$t('history.viewModeTimeline')"
+                  :aria-pressed="viewMode === 'timeline'"
+                  @click="viewMode = 'timeline'"
+                >
+                  <UIcon name="i-lucide-clock-3" style="width: 16px; height: 16px" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- ── Filter Empty State ───────────────────────────────────────── -->
-        <div
-          v-if="filteredItems.length === 0"
-          class="card flex flex-col items-center justify-center px-4 py-16 text-center"
-        >
-          <div class="flex size-14 items-center justify-center rounded-full bg-n8 text-n48">
-            <UIcon name="i-lucide-search-x" class="size-7" />
-          </div>
-          <div class="mt-4 text-base font-bold text-fg">{{ $t('history.filterEmptyTitle') }}</div>
-          <p class="mt-1 max-w-sm text-xs text-n56">{{ $t('history.filterEmptyDesc') }}</p>
-          <button class="btn btn--tonal btn--sm mt-4" @click="resetFilters">
+        <!-- 分类 -->
+        <div v-if="categoriesList.length > 1" class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+          <button
+            v-for="cat in categoriesList"
+            :key="cat.id"
+            type="button"
+            class="ac-btn ac-btn--sm shrink-0"
+            :class="selectedCategory === cat.id ? 'ac-btn--line' : 'ac-btn--ghost'"
+            :aria-pressed="selectedCategory === cat.id"
+            @click="selectedCategory = cat.id"
+          >
+            {{ cat.label }}
+            <span class="text-xs tabular-nums opacity-70">{{ cat.count }}</span>
+          </button>
+        </div>
+
+        <!-- 筛选无结果 -->
+        <div v-if="filteredItems.length === 0" class="ac-panel mt-5 flex flex-col items-center justify-center px-4 py-14 text-center">
+          <UIcon name="i-lucide-search-x" class="ac-muted mb-3" style="width: 32px; height: 32px" />
+          <div class="text-base font-bold">{{ $t('history.filterEmptyTitle') }}</div>
+          <p class="ac-muted mt-1 max-w-sm text-sm">{{ $t('history.filterEmptyDesc') }}</p>
+          <button type="button" class="ac-btn ac-btn--line ac-btn--sm mt-5" @click="resetFilters">
             {{ $t('history.clearFilter') }}
           </button>
         </div>
 
-        <!-- ── Chronologically Grouped History ──────────────────────────── -->
-        <div v-else class="flex flex-col gap-6">
-          <div
-            v-for="group in groupedItems"
-            :key="group.dateKey"
-            class="flex flex-col gap-3"
-          >
-            <!-- Timeline Date Header -->
-            <div class="flex items-center gap-2.5 pt-1">
-              <span class="flex size-2.5 rounded-full bg-accent ring-4 ring-accent/20" />
-              <h3 class="text-sm font-extrabold tracking-tight text-fg">{{ group.dateLabel }}</h3>
-              <span class="rounded-md bg-n8 px-2 py-0.5 text-[11px] font-bold text-n56">
-                {{ group.items.length }}
-              </span>
-              <div class="flex-1 border-t border-n8/60" />
+        <!-- 按日期分组 -->
+        <div v-else class="mt-6 flex flex-col gap-8">
+          <section v-for="group in groupedItems" :key="group.dateKey">
+            <div class="mb-3 flex items-center gap-2">
+              <h2 class="text-base font-bold text-fg">{{ group.dateLabel }}</h2>
+              <span class="rounded-full bg-white/10 px-2 text-xs tabular-nums text-secondary">{{ group.items.length }}</span>
             </div>
 
-            <!-- ── Grid View ────────────────────────────────────────────── -->
-            <div
-              v-if="viewMode === 'grid'"
-              class="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 tab:grid-cols-4 desk:grid-cols-5"
-            >
-              <div
-                v-for="item in group.items"
-                :key="item.productId"
-                class="card card--hover group relative flex flex-col overflow-hidden transition-all duration-200"
-                :class="{
-                  'ring-2 ring-accent bg-accent/5': selectedIds.has(item.productId),
-                  'cursor-pointer': isBatchMode,
-                }"
-                @click="onCardClick(item.productId)"
-              >
-                <!-- Image Box -->
-                <div class="relative aspect-square w-full overflow-hidden bg-n4">
-                  <img
-                    v-if="item.product?.coverImageUrl"
-                    :src="item.product.coverImageUrl"
-                    :alt="item.product.name"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div v-else class="flex h-full w-full items-center justify-center text-n32">
-                    <UIcon name="i-lucide-image" class="size-8" />
-                  </div>
-
-                  <!-- Tag Badge -->
-                  <span
-                    v-if="item.product?.tags?.length"
-                    class="badge absolute left-2 top-2 bg-accent text-ink"
-                  >
-                    {{ item.product.tags[0] }}
-                  </span>
-
-                  <!-- Sold Out Badge -->
-                  <span
-                    v-if="item.product?.soldOut"
-                    class="badge badge--neutral absolute right-2 top-2"
-                  >
-                    {{ $t('common.soldOut') }}
-                  </span>
-
-                  <!-- Browsed Time Badge (Floating on image) -->
-                  <span
-                    v-if="!isBatchMode"
-                    class="absolute bottom-2 left-2 rounded-md bg-ink/75 px-1.5 py-0.5 text-[10px] font-semibold text-n72 backdrop-blur-sm"
-                  >
-                    {{ formatTimeOnly(item.browsedAt) }}
-                  </span>
-
-                  <!-- Batch Checkbox Overlay -->
-                  <div
-                    v-if="isBatchMode"
-                    class="absolute inset-0 flex items-start justify-start p-2.5 transition-colors"
-                    :class="selectedIds.has(item.productId) ? 'bg-accent/15' : 'bg-black/25 group-hover:bg-black/40'"
-                  >
-                    <div
-                      class="flex size-5 items-center justify-center rounded-md border transition-all"
-                      :class="selectedIds.has(item.productId)
-                        ? 'bg-accent border-accent text-ink shadow-sm'
-                        : 'border-fg/50 bg-black/40'"
-                    >
-                      <UIcon
-                        v-if="selectedIds.has(item.productId)"
-                        name="i-lucide-check"
-                        class="size-3.5 stroke-[3]"
-                      />
-                    </div>
-                  </div>
-
-                  <!-- Quick Hover Action: Delete Single Item -->
-                  <div
-                    v-if="!isBatchMode"
-                    class="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                  >
+            <!-- 网格（与首页同规格） -->
+            <div v-if="viewMode === 'grid'" class="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6 desk:gap-4">
+              <template v-for="item in group.items" :key="item.productId">
+                <ArcadeSelectableCard
+                  v-if="item.product"
+                  :product="item.product"
+                  :selectable="isBatchMode"
+                  :selected="selectedIds.has(item.productId)"
+                  @toggle="onCardClick(item.productId)"
+                >
+                  <template #corner>
+                    <span class="rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">
+                      {{ formatTimeOnly(item.browsedAt) }}
+                    </span>
+                  </template>
+                  <template #actions>
                     <button
-                      class="flex size-8 items-center justify-center rounded-lg bg-ink/80 text-n56 backdrop-blur-md transition-colors hover:bg-red-500 hover:text-fg"
+                      type="button"
+                      class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6f5b7b] shadow-md transition-colors duration-150 hover:text-[#e11d48]"
+                      :title="$t('history.addFavorite')"
+                      @click.prevent.stop="handleAddToFavorites(item.productId)"
+                    >
+                      <UIcon name="i-lucide-heart" style="width: 16px; height: 16px" />
+                    </button>
+                    <button
+                      type="button"
+                      class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#6f5b7b] shadow-md transition-colors duration-150 hover:text-[#e11d48]"
+                      :title="$t('history.deleteItem')"
+                      @click.prevent.stop="handleRemoveSingle(item.productId)"
+                    >
+                      <UIcon name="i-lucide-trash-2" style="width: 16px; height: 16px" />
+                    </button>
+                  </template>
+                </ArcadeSelectableCard>
+
+                <!-- 商品已下架：没有商品信息，只能删除 -->
+                <div
+                  v-else
+                  class="ac-tile relative cursor-default"
+                  :style="isBatchMode && selectedIds.has(item.productId) ? 'box-shadow: inset 0 0 0 2px var(--color-accent)' : undefined"
+                  @click="onCardClick(item.productId)"
+                >
+                  <div class="ac-tile__art flex items-center justify-center text-secondary">
+                    <UIcon name="i-lucide-image-off" style="width: 28px; height: 28px" />
+                  </div>
+                  <div class="ac-tile__name text-secondary">{{ $t('history.productUnavailable') }}</div>
+                  <div class="mt-auto flex items-center justify-between gap-1 px-2.5 pb-2">
+                    <span class="truncate text-[11px] tabular-nums text-secondary">ID: {{ item.productId.slice(0, 8) }}…</span>
+                    <button
+                      v-if="!isBatchMode"
+                      type="button"
+                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-secondary transition-colors duration-150 hover:bg-white/10 hover:text-fg"
                       :title="$t('history.deleteItem')"
                       @click.stop="handleRemoveSingle(item.productId)"
                     >
-                      <UIcon name="i-lucide-trash-2" class="size-4" />
+                      <UIcon name="i-lucide-trash-2" style="width: 16px; height: 16px" />
                     </button>
                   </div>
                 </div>
-
-                <!-- Content Box -->
-                <div class="flex flex-1 flex-col gap-1 p-3">
-                  <NuxtLink
-                    v-if="item.product"
-                    :to="storeContext.path(`/product-detail/${item.productId}`)"
-                    class="line-clamp-2 text-xs font-bold leading-4 tracking-tight text-fg transition-colors hover:text-accent no-underline"
-                    @click.stop
-                  >
-                    {{ item.product.name }}
-                  </NuxtLink>
-                  <div v-else class="text-xs font-semibold text-n48">
-                    {{ $t('history.productUnavailable') }}
-                  </div>
-
-                  <div class="text-[11px] font-semibold text-n56">
-                    {{ item.product?.category || '' }}
-                  </div>
-
-                  <!-- Price & Action -->
-                  <div class="mt-auto flex items-baseline justify-between pt-1">
-                    <span v-if="item.product" class="text-sm font-extrabold tracking-tight text-fg tabular-nums">
-                      {{ formatItemPrice(item) }}
-                    </span>
-                    <span v-else class="text-xs text-n48 tabular-nums">ID: {{ item.productId.slice(0, 8) }}...</span>
-
-                    <button
-                      v-if="!isBatchMode && item.product"
-                      class="flex size-7 items-center justify-center rounded-lg text-n48 transition-colors hover:bg-n8 hover:text-red-hover"
-                      :title="$t('history.addFavorite')"
-                      @click.stop="handleAddToFavorites(item.productId)"
-                    >
-                      <UIcon name="i-lucide-heart" class="size-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+              </template>
             </div>
 
-            <!-- ── Timeline / List View ──────────────────────────────────── -->
-            <div v-else class="flex flex-col divide-y divide-n8 rounded-2xl border border-n8 bg-bg overflow-hidden">
+            <!-- 时间线列表：白卡 -->
+            <div v-else class="ac-panel overflow-hidden">
               <div
-                v-for="item in group.items"
+                v-for="(item, idx) in group.items"
                 :key="item.productId"
-                class="group flex items-center gap-3.5 p-3.5 transition-colors duration-150 hover:bg-n4"
-                :class="{
-                  'bg-accent/5': selectedIds.has(item.productId),
-                  'cursor-pointer': isBatchMode,
-                }"
+                class="flex items-center gap-3 px-3 py-3 transition-colors duration-150 hover:bg-[#faf7fc] tab:gap-4 tab:px-4"
+                :class="[isBatchMode ? 'cursor-pointer' : '', idx > 0 ? 'ac-line border-t' : '']"
+                :style="isBatchMode && selectedIds.has(item.productId) ? 'background: #f6f3ff' : undefined"
                 @click="onCardClick(item.productId)"
               >
-                <!-- Batch Checkbox -->
-                <div v-if="isBatchMode" class="shrink-0">
-                  <div
-                    class="flex size-5 items-center justify-center rounded-md border transition-all"
-                    :class="selectedIds.has(item.productId)
-                      ? 'bg-accent border-accent text-ink'
-                      : 'border-n20 bg-n8'"
-                  >
-                    <UIcon
-                      v-if="selectedIds.has(item.productId)"
-                      name="i-lucide-check"
-                      class="size-3.5 stroke-[3]"
-                    />
-                  </div>
+                <span
+                  v-if="isBatchMode"
+                  class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors duration-150"
+                  :style="selectedIds.has(item.productId)
+                    ? 'background: var(--color-accent); color: #fff'
+                    : 'box-shadow: inset 0 0 0 1.5px #b190be; color: transparent'"
+                  aria-hidden="true"
+                >
+                  <UIcon name="i-lucide-check" style="width: 12px; height: 12px" />
+                </span>
+
+                <div class="hidden w-14 shrink-0 tab:block">
+                  <div class="text-sm font-bold tabular-nums">{{ formatTimeOnly(item.browsedAt) }}</div>
+                  <div class="ac-muted text-xs">{{ formatRelativeTime(item.browsedAt) }}</div>
                 </div>
 
-                <!-- Exact Time column -->
-                <div class="hidden shrink-0 flex-col items-center min-[480px]:flex w-14">
-                  <span class="text-xs font-bold text-n72 tabular-nums">
-                    {{ formatTimeOnly(item.browsedAt) }}
-                  </span>
-                  <span class="text-[10px] text-n48">
-                    {{ formatRelativeTime(item.browsedAt) }}
-                  </span>
-                </div>
+                <ArcadeThumb :src="item.product?.coverImageUrl" :name="item.product?.name" class="h-14 w-14 rounded-lg" text-class="text-xl" />
 
-                <!-- Product Thumbnail -->
-                <div class="relative size-16 shrink-0 overflow-hidden rounded-xl bg-n8">
-                  <img
-                    v-if="item.product?.coverImageUrl"
-                    :src="item.product.coverImageUrl"
-                    :alt="item.product.name"
-                    class="size-full object-cover"
-                    loading="lazy"
-                  />
-                  <div v-else class="flex size-full items-center justify-center text-n32">
-                    <UIcon name="i-lucide-image" class="size-6" />
-                  </div>
-                  <span
-                    v-if="item.product?.soldOut"
-                    class="badge badge--neutral absolute inset-x-0 bottom-0 text-[9px] py-0 rounded-none text-center"
-                  >
-                    {{ $t('common.soldOut') }}
-                  </span>
-                </div>
-
-                <!-- Info -->
                 <div class="min-w-0 flex-1">
                   <NuxtLink
                     v-if="item.product"
                     :to="storeContext.path(`/product-detail/${item.productId}`)"
-                    class="line-clamp-1 text-sm font-bold text-fg transition-colors hover:text-accent no-underline"
+                    class="block truncate text-[15px] font-bold leading-[22px] no-underline"
                     @click.stop
                   >
                     {{ item.product.name }}
                   </NuxtLink>
-                  <div v-else class="text-xs font-semibold text-n48">
-                    {{ $t('history.productUnavailable') }}
-                  </div>
-
-                  <div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-n56">
-                    <span>{{ item.product?.category || '' }}</span>
-                    <span v-if="item.region" class="rounded bg-n8 px-1.5 py-0.2 text-[10px] text-n56 font-bold">
-                      {{ item.region }}
-                    </span>
-                    <span class="min-[480px]:hidden text-[11px] text-n48">
-                      · {{ formatRelativeTime(item.browsedAt) }}
-                    </span>
+                  <div v-else class="ac-muted text-sm">{{ $t('history.productUnavailable') }}</div>
+                  <div class="ac-muted mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px]">
+                    <span v-if="item.product?.category">{{ item.product.category }}</span>
+                    <span v-if="item.region" class="rounded bg-[#f3eef6] px-1.5 text-xs">{{ item.region }}</span>
+                    <span v-if="item.product?.soldOut">{{ $t('common.soldOut') }}</span>
+                    <span class="tab:hidden">{{ formatRelativeTime(item.browsedAt) }}</span>
                   </div>
                 </div>
 
-                <!-- Price -->
                 <div class="shrink-0 text-right">
-                  <div v-if="item.product" class="text-base font-extrabold text-fg tabular-nums">
-                    {{ formatItemPrice(item) }}
-                  </div>
-                  <div v-else class="text-xs text-n48 tabular-nums">ID: {{ item.productId.slice(0, 6) }}</div>
+                  <div v-if="item.product" class="text-base font-bold tabular-nums" style="color: var(--ac-price)">{{ formatItemPrice(item) }}</div>
+                  <div v-else class="ac-muted text-xs tabular-nums">ID: {{ item.productId.slice(0, 6) }}</div>
                 </div>
 
-                <!-- Actions -->
-                <div v-if="!isBatchMode" class="ml-2 flex shrink-0 items-center gap-1">
+                <div v-if="!isBatchMode" class="flex shrink-0 items-center gap-1" @click.stop>
                   <button
                     v-if="item.product"
-                    class="btn btn--ghost btn--icon h-8 w-8 text-n56 hover:text-red-hover hover:bg-red-16/30"
+                    type="button"
+                    class="ac-muted flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 hover:bg-[#fff1f2] hover:text-[#e11d48]"
                     :title="$t('history.addFavorite')"
-                    @click.stop="handleAddToFavorites(item.productId)"
+                    @click="handleAddToFavorites(item.productId)"
                   >
-                    <UIcon name="i-lucide-heart" class="size-4" />
+                    <UIcon name="i-lucide-heart" style="width: 16px; height: 16px" />
                   </button>
                   <button
-                    class="btn btn--ghost btn--icon h-8 w-8 text-n56 hover:text-red-hover hover:bg-red-16/30"
+                    type="button"
+                    class="ac-muted flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 hover:bg-[#fff1f2] hover:text-[#e11d48]"
                     :title="$t('history.deleteItem')"
-                    @click.stop="handleRemoveSingle(item.productId)"
+                    @click="handleRemoveSingle(item.productId)"
                   >
-                    <UIcon name="i-lucide-trash-2" class="size-4" />
+                    <UIcon name="i-lucide-trash-2" style="width: 16px; height: 16px" />
                   </button>
-                  <NuxtLink
-                    v-if="item.product"
-                    :to="storeContext.path(`/product-detail/${item.productId}`)"
-                    class="btn btn--tonal btn--sm hidden desk:inline-flex no-underline"
-                    @click.stop
-                  >
-                    {{ $t('history.viewDetail') }}
-                  </NuxtLink>
+                  <div v-if="item.product" class="ml-1 hidden desk:block">
+                    <NuxtLink
+                      :to="storeContext.path(`/product-detail/${item.productId}`)"
+                      class="ac-btn ac-btn--line ac-btn--sm no-underline"
+                    >
+                      {{ $t('history.viewDetail') }}
+                    </NuxtLink>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </template>
 
-      <!-- ── Empty State ──────────────────────────────────────────────── -->
-      <div v-else class="flex flex-col gap-8">
-        <div class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-          <div class="relative mb-5 flex size-20 items-center justify-center rounded-3xl bg-accent-16 text-accent ring-8 ring-accent/5">
-            <UIcon name="i-lucide-footprints" class="size-10" />
-          </div>
-          <h2 class="text-xl font-extrabold tracking-tight text-fg">{{ $t('history.emptyTitle') }}</h2>
-          <p class="mt-2 max-w-md text-sm leading-relaxed text-n56">{{ $t('history.emptyDesc') }}</p>
-          <NuxtLink to="/products" class="btn btn--filled btn--md mt-6 no-underline gap-2">
-            <UIcon name="i-lucide-shopping-bag" class="size-4" />
+      <!-- 空状态 + 推荐 -->
+      <template v-else>
+        <div class="ac-panel flex flex-col items-center justify-center px-4 py-14 text-center">
+          <span class="ac-status ac-status--brand mb-4 h-14 w-14"><UIcon name="i-lucide-footprints" style="width: 26px; height: 26px" /></span>
+          <div class="text-lg font-bold">{{ $t('history.emptyTitle') }}</div>
+          <div class="ac-muted mt-1 max-w-md text-sm">{{ $t('history.emptyDesc') }}</div>
+          <NuxtLink :to="storeContext.path('/products')" class="ac-btn ac-btn--primary mt-5 no-underline">
+            <UIcon name="i-lucide-shopping-bag" style="width: 16px; height: 16px" />
             {{ $t('history.browseMall') }}
           </NuxtLink>
         </div>
 
-        <!-- Recommended Products Carousel/Grid -->
-        <section v-if="recommendedProducts.length > 0" class="flex flex-col gap-4">
-          <SectionHeading
-            :title="$t('history.recommendedTitle')"
-            :subtitle="$t('history.recommendedSubtitle')"
-          />
-          <div class="grid grid-cols-2 gap-3 tab:grid-cols-4 desk:grid-cols-4">
-            <ProductCard
-              v-for="p in recommendedProducts"
-              :key="p.productId"
-              :product="p"
-            />
+        <section v-if="recommendedProducts.length > 0" class="mt-10">
+          <div class="mb-4">
+            <h2 class="ac-title">{{ $t('history.recommendedTitle') }}</h2>
+            <p class="mt-1 text-[13px] text-secondary">{{ $t('history.recommendedSubtitle') }}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6 desk:gap-4">
+            <ArcadeTile v-for="p in recommendedProducts" :key="p.productId" :product="p" />
           </div>
         </section>
-      </div>
+      </template>
     </template>
 
-    <!-- ── Floating Batch Action Bar ──────────────────────────────────── -->
+    <!-- 批量操作栏 -->
     <Transition name="slide-up">
-      <div
-        v-if="isBatchMode && items.length > 0"
-        class="fixed inset-x-4 bottom-5 z-40 mx-auto max-w-xl rounded-2xl border border-n12 bg-surface-bar-alt/90 p-3 shadow-2xl backdrop-blur-xl tab:bottom-6"
-      >
-        <div class="flex items-center justify-between gap-3">
-          <!-- Selection Status -->
-          <div class="flex items-center gap-3">
-            <button
-              class="flex items-center gap-2 text-xs font-bold text-fg transition-opacity hover:opacity-80"
-              @click="toggleSelectAll"
-            >
-              <div
-                class="flex size-5 items-center justify-center rounded-md border transition-all"
-                :class="isAllSelected ? 'bg-accent border-accent text-ink' : 'border-n20 bg-n8'"
+      <div v-if="isBatchMode && items.length > 0" class="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] tab:px-0 tab:pb-6">
+        <div class="ac-panel mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3" style="box-shadow: 0 12px 32px rgb(0 0 0 / 0.5)">
+          <div class="flex min-w-0 items-center gap-3">
+            <button type="button" class="flex h-10 shrink-0 items-center gap-2 text-sm font-bold" @click="toggleSelectAll">
+              <span
+                class="flex h-5 w-5 items-center justify-center rounded-full transition-colors duration-150"
+                :style="isAllSelected
+                  ? 'background: var(--color-accent); color: #fff'
+                  : 'box-shadow: inset 0 0 0 1.5px #b190be; color: transparent'"
               >
-                <UIcon v-if="isAllSelected" name="i-lucide-check" class="size-3.5 stroke-[3]" />
-              </div>
-              <span>{{ isAllSelected ? $t('history.deselectAll') : $t('history.selectAll') }}</span>
+                <UIcon name="i-lucide-check" style="width: 12px; height: 12px" />
+              </span>
+              {{ isAllSelected ? $t('history.deselectAll') : $t('history.selectAll') }}
             </button>
-            <span class="text-xs font-semibold text-n56">
-              {{ $t('history.selectedCount', { count: selectedIds.size }) }}
-            </span>
+            <span class="ac-muted truncate text-[13px]">{{ $t('history.selectedCount', { count: selectedIds.size }) }}</span>
           </div>
-
-          <!-- Actions -->
-          <div class="flex items-center gap-2">
+          <div class="flex shrink-0 items-center gap-2">
+            <button type="button" class="ac-btn ac-btn--line ac-btn--sm" @click="toggleBatchMode">
+              {{ $t('history.exitBatch') }}
+            </button>
             <button
-              class="btn btn--danger btn--sm gap-1.5"
+              type="button"
+              class="ac-btn ac-btn--danger ac-btn--sm"
               :disabled="selectedIds.size === 0 || isBatchRemoving"
               @click="showBatchConfirmModal = true"
             >
-              <UIcon v-if="isBatchRemoving" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-              <UIcon v-else name="i-lucide-trash-2" class="size-4" />
-              <span>{{ $t('history.batchDelete') }}</span>
-            </button>
-            <button
-              class="btn btn--tonal btn--sm"
-              @click="toggleBatchMode"
-            >
-              {{ $t('history.exitBatch') }}
+              <UIcon v-if="isBatchRemoving" name="i-lucide-loader-circle" class="animate-spin" style="width: 14px; height: 14px" />
+              <UIcon v-else name="i-lucide-trash-2" style="width: 14px; height: 14px" />
+              {{ $t('history.batchDelete') }}
             </button>
           </div>
         </div>
       </div>
     </Transition>
 
-    <!-- ── Clear All Confirmation Modal ───────────────────────────────── -->
-    <UModal v-model:open="showClearModal" :title="$t('history.clearAllConfirmTitle')">
+    <!-- 清空确认 -->
+    <UModal v-model:open="showClearModal" :title="$t('history.clearAllConfirmTitle')" :ui="{ content: 'max-w-sm' }">
       <template #body>
-        <div class="flex items-center gap-4 py-2">
-          <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-red-16 text-red-hover">
-            <UIcon name="i-lucide-alert-triangle" class="size-6" />
-          </span>
-          <div class="flex-1 text-sm leading-relaxed text-n72">
-            {{ $t('history.clearAllConfirm') }}
-          </div>
+        <div class="flex items-start gap-3">
+          <span class="ac-status ac-status--error h-10 w-10"><UIcon name="i-lucide-alert-triangle" style="width: 20px; height: 20px" /></span>
+          <p class="flex-1 pt-2 text-sm leading-[22px] text-n72">{{ $t('history.clearAllConfirm') }}</p>
         </div>
       </template>
       <template #footer>
-        <div class="flex w-full gap-3">
-          <button class="btn btn--tonal btn--md flex-1" @click="showClearModal = false">
-            {{ $t('common.cancel') }}
-          </button>
-          <button
-            class="btn btn--danger btn--md flex-1 gap-1.5"
-            :disabled="isClearing"
-            @click="confirmClearAll"
-          >
-            <UIcon v-if="isClearing" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-            <UIcon v-else name="i-lucide-trash-2" class="size-4" />
-            {{ $t('common.confirm') }}
-          </button>
-        </div>
+        <button type="button" class="ac-btn ac-btn--ghost flex-1" @click="showClearModal = false">
+          {{ $t('common.cancel') }}
+        </button>
+        <button type="button" class="ac-btn ac-btn--danger flex-1" :disabled="isClearing" @click="confirmClearAll">
+          <UIcon v-if="isClearing" name="i-lucide-loader-circle" class="animate-spin" style="width: 16px; height: 16px" />
+          <UIcon v-else name="i-lucide-trash-2" style="width: 16px; height: 16px" />
+          {{ $t('common.confirm') }}
+        </button>
       </template>
     </UModal>
 
-    <!-- ── Batch Delete Confirmation Modal ────────────────────────────── -->
-    <UModal v-model:open="showBatchConfirmModal" :title="$t('history.batchDeleteConfirmTitle')">
+    <!-- 批量删除确认 -->
+    <UModal v-model:open="showBatchConfirmModal" :title="$t('history.batchDeleteConfirmTitle')" :ui="{ content: 'max-w-sm' }">
       <template #body>
-        <div class="flex items-center gap-4 py-2">
-          <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-red-16 text-red-hover">
-            <UIcon name="i-lucide-alert-triangle" class="size-6" />
-          </span>
-          <div class="flex-1 text-sm leading-relaxed text-n72">
-            {{ $t('history.batchDeleteConfirm', { count: selectedIds.size }) }}
-          </div>
+        <div class="flex items-start gap-3">
+          <span class="ac-status ac-status--error h-10 w-10"><UIcon name="i-lucide-alert-triangle" style="width: 20px; height: 20px" /></span>
+          <p class="flex-1 pt-2 text-sm leading-[22px] text-n72">{{ $t('history.batchDeleteConfirm', { count: selectedIds.size }) }}</p>
         </div>
       </template>
       <template #footer>
-        <div class="flex w-full gap-3">
-          <button class="btn btn--tonal btn--md flex-1" @click="showBatchConfirmModal = false">
-            {{ $t('common.cancel') }}
-          </button>
-          <button
-            class="btn btn--danger btn--md flex-1 gap-1.5"
-            :disabled="isBatchRemoving"
-            @click="confirmBatchDelete"
-          >
-            <UIcon v-if="isBatchRemoving" name="i-lucide-loader-circle" class="size-4 animate-spin" />
-            <UIcon v-else name="i-lucide-trash-2" class="size-4" />
-            {{ $t('common.confirm') }}
-          </button>
-        </div>
+        <button type="button" class="ac-btn ac-btn--ghost flex-1" @click="showBatchConfirmModal = false">
+          {{ $t('common.cancel') }}
+        </button>
+        <button type="button" class="ac-btn ac-btn--danger flex-1" :disabled="isBatchRemoving" @click="confirmBatchDelete">
+          <UIcon v-if="isBatchRemoving" name="i-lucide-loader-circle" class="animate-spin" style="width: 16px; height: 16px" />
+          <UIcon v-else name="i-lucide-trash-2" style="width: 16px; height: 16px" />
+          {{ $t('common.confirm') }}
+        </button>
       </template>
     </UModal>
   </div>
@@ -631,6 +420,10 @@
 
 <script setup lang="ts">
 import type { HistoryPageVM } from '~/composables/useHistoryPage'
+import ArcadePageHead from '../components/ArcadePageHead.vue'
+import ArcadeSelectableCard from '../components/ArcadeSelectableCard.vue'
+import ArcadeThumb from '../components/ArcadeThumb.vue'
+import ArcadeTile from '../components/ArcadeTile.vue'
 
 const props = defineProps<{ vm: HistoryPageVM }>()
 const storeContext = useStoreContext()
@@ -643,16 +436,24 @@ const {
 } = toRefs(props.vm)
 
 const viewMode = ref<'grid' | 'timeline'>('grid')
+
+// 排序项的 value 推断成 string，这里收窄回 vm 的联合类型
+const setSort = (v: string) => { sortBy.value = v as typeof sortBy.value }
 </script>
 
 <style scoped>
+/* 批量操作栏：从底部滑入（进出场 ease-out），减少动态效果时只淡入 */
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease;
 }
 .slide-up-enter-from,
 .slide-up-leave-to {
+  transform: translateY(16px);
   opacity: 0;
-  transform: translateY(24px) scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-up-enter-from,
+  .slide-up-leave-to { transform: none; }
 }
 </style>

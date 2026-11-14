@@ -1,66 +1,46 @@
 <template>
   <div>
-    <PageHeader
-      :title="$t('orderDetail.title')"
-      :subtitle="orderDetail?.brief?.orderNo"
-      back="/orders"
-    >
+    <ArcadePageHead :title="$t('orderDetail.title')" :subtitle="orderDetail?.brief?.orderNo" back="/orders">
       <template #right>
-        <span
-          v-if="orderDetail?.brief"
-          class="badge"
-          :class="statusBadgeClass"
-          >{{ statusText }}</span
-        >
+        <span v-if="orderDetail?.brief" class="badge" :class="statusBadgeClass">{{ statusText }}</span>
       </template>
-    </PageHeader>
+    </ArcadePageHead>
 
     <!-- Loading -->
-    <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_360px]">
+    <div v-if="loading" class="grid gap-4 desk:grid-cols-[1fr_380px]">
       <div class="flex flex-col gap-4">
-        <div class="skeleton h-28 rounded-xl" />
-        <div class="skeleton h-40 rounded-xl" />
-        <div class="skeleton h-56 rounded-xl" />
+        <div class="ac-panel h-36 animate-pulse" />
+        <div class="ac-panel h-32 animate-pulse" />
+        <div class="ac-panel h-56 animate-pulse" />
       </div>
-      <div class="skeleton h-72 rounded-xl" />
+      <div class="ac-panel h-72 animate-pulse" />
     </div>
 
     <div
       v-else-if="orderDetail && orderDetail.brief"
-      class="grid grid-cols-[minmax(0,1fr)] gap-4 desk:grid-cols-[minmax(0,1fr)_360px] desk:items-start"
+      class="grid grid-cols-[minmax(0,1fr)] gap-4 desk:grid-cols-[minmax(0,1fr)_380px] desk:items-start"
     >
-      <!-- ── Left column ─────────────────────────────────────────────── -->
+      <!-- ── 左栏：状态 / 商品 / 订单信息 ───────────────────────────── -->
       <div class="flex flex-col gap-4">
-        <!-- Status + progress -->
-        <div class="card p-5">
+        <!-- 状态 + 进度 -->
+        <section class="ac-panel p-5">
           <div class="flex items-start gap-3">
-            <span
-              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-fg"
-            >
-              <UIcon :name="statusIcon" class="size-5" />
+            <span class="ac-status ac-status--brand h-11 w-11">
+              <UIcon :name="statusIcon" style="width: 22px; height: 22px" />
             </span>
             <div class="min-w-0 flex-1">
-              <div class="h-card text-fg">{{ statusText }}</div>
-              <p class="mt-0.5 text-sm font-medium text-n56">
-                {{ statusDesc }}
-              </p>
-              <div
-                v-if="orderDetail.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(orderDetail.brief?.status || '')"
-                class="mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold"
-                :class="
-                  isValidityUrgent
-                    ? 'bg-yellow/10 text-yellow'
-                    : 'bg-n8 text-n72'
-                "
-              >
-                <UIcon name="i-lucide-clock-3" class="size-4 shrink-0" />
-                {{
-                  $t("orderDetail.usageValidUntil", {
-                    time: formatDateTime(orderDetail.usageValidUntil),
-                  })
-                }}
-              </div>
+              <div class="text-lg font-bold leading-7">{{ statusText }}</div>
+              <p class="ac-muted mt-0.5 text-sm">{{ statusDesc }}</p>
             </div>
+          </div>
+
+          <div
+            v-if="orderDetail.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(orderDetail.brief?.status || '')"
+            class="ac-alert mt-4"
+            :class="isValidityUrgent ? 'ac-alert--warn' : 'ac-alert--info'"
+          >
+            <UIcon name="i-lucide-clock-3" />
+            <span>{{ $t("orderDetail.usageValidUntil", { time: formatDateTime(orderDetail.usageValidUntil) }) }}</span>
           </div>
 
           <div class="mt-5 flex">
@@ -71,379 +51,230 @@
             >
               <span
                 v-if="idx < timelineSteps.length - 1"
-                class="absolute left-1/2 top-1.5 h-px w-full"
-                :class="step.state === 'completed' ? 'bg-accent' : 'bg-n12'"
+                class="absolute left-1/2 top-[7px] h-0.5 w-full"
+                :style="{ background: step.state === 'completed' ? 'var(--color-accent)' : 'var(--ac-step-line)' }"
               />
               <span
-                class="relative z-10 block size-3 rounded-full"
-                :class="
-                  step.state === 'completed' || step.state === 'active'
-                    ? 'bg-accent'
-                    : 'bg-n16'
-                "
+                class="relative z-10 block size-4 rounded-full"
+                :style="{
+                  background: step.state === 'completed' || step.state === 'active' ? 'var(--color-accent)' : '#fff',
+                  boxShadow: step.state === 'completed' || step.state === 'active' ? 'none' : 'inset 0 0 0 2px var(--ac-step-line)',
+                }"
               />
-              <span
-                class="mt-2 break-words px-1 text-xs font-bold tracking-tight"
-                :class="step.state ? 'text-fg' : 'text-n56'"
-              >
-                {{ step.label }}
-              </span>
-              <span
-                v-if="step.time"
-                class="mt-0.5 text-[11px] font-semibold tabular-nums text-n56"
-                >{{ step.time }}</span
-              >
+              <span class="mt-2 break-words px-1 text-xs font-semibold" :class="!step.state && 'ac-muted'">{{ step.label }}</span>
+              <span v-if="step.time" class="ac-muted mt-0.5 text-[11px] tabular-nums">{{ step.time }}</span>
             </div>
           </div>
 
-          <div v-if="orderDetail.afterSale" class="card p-5">
+          <div v-if="orderDetail.afterSale" class="ac-line mt-5 border-t pt-4">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <div class="h-card text-fg">
-                  {{ $t("orderDetail.afterSaleTitle") }}
-                </div>
-                <p class="mt-1 text-xs font-semibold tabular-nums text-n56">
-                  {{ orderDetail.afterSale.afterSaleNo }}
-                </p>
+                <div class="text-[15px] font-bold">{{ $t("orderDetail.afterSaleTitle") }}</div>
+                <p class="ac-muted mt-0.5 text-xs tabular-nums">{{ orderDetail.afterSale.afterSaleNo }}</p>
               </div>
-              <span
-                class="badge"
-                :class="afterSaleBadgeClass(orderDetail.afterSale.status)"
-              >
+              <span class="badge" :class="afterSaleBadgeClass(orderDetail.afterSale.status)">
                 {{ afterSaleStatusText(orderDetail.afterSale.status) }}
               </span>
             </div>
-            <p class="mt-3 text-sm font-medium text-n72">
-              {{
-                orderDetail.afterSale.desc ||
-                $t("orderDetail.afterSaleDefaultDesc")
-              }}
-            </p>
-            <button
-              class="btn btn--tonal btn--md mt-4"
-              @click="openAfterSaleDetail"
-            >
+            <p class="ac-muted mt-2 text-sm">{{ orderDetail.afterSale.desc || $t("orderDetail.afterSaleDefaultDesc") }}</p>
+            <button type="button" class="ac-btn ac-btn--line ac-btn--sm mt-3" @click="openAfterSaleDetail">
               {{ $t("orderDetail.viewAfterSale") }}
-              <UIcon name="i-lucide-arrow-right" class="size-4" />
+              <UIcon name="i-lucide-arrow-right" style="width: 16px; height: 16px" />
             </button>
           </div>
 
-          <div
-            v-else-if="orderDetail.afterSaleUnavailable"
-            class="card border border-yellow-500/20 p-5"
-          >
-            <div class="flex items-start gap-3">
-              <UIcon
-                name="i-lucide-triangle-alert"
-                class="mt-0.5 size-5 shrink-0 text-yellow-400"
-              />
-              <div>
-                <div class="text-sm font-bold text-fg">
-                  {{ $t("orderDetail.afterSaleUnavailableTitle") }}
-                </div>
-                <p class="mt-1 text-sm font-medium text-n56">
-                  {{ $t("orderDetail.afterSaleUnavailableDesc") }}
-                </p>
-              </div>
+          <div v-else-if="orderDetail.afterSaleUnavailable" class="ac-alert ac-alert--warn mt-4">
+            <UIcon name="i-lucide-triangle-alert" />
+            <div>
+              <div class="font-semibold">{{ $t("orderDetail.afterSaleUnavailableTitle") }}</div>
+              <p class="mt-0.5">{{ $t("orderDetail.afterSaleUnavailableDesc") }}</p>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Items -->
-        <div class="card">
-          <div class="px-5 pb-1 pt-5">
-            <div class="h-card text-fg">
-              {{ $t("orderDetail.productInfoTitle") }}
-            </div>
-          </div>
-          <div class="divide-y divide-n8 px-5">
+        <!-- 商品 -->
+        <section class="ac-panel">
+          <h2 class="px-5 pt-5 text-[17px] font-bold">{{ $t("orderDetail.productInfoTitle") }}</h2>
+          <div class="px-5">
             <div
               v-for="(item, idx) in displayItems"
               :key="item.itemId || idx"
-              class="flex items-center gap-3 py-4"
+              class="ac-line flex items-center gap-3 py-4"
+              :class="idx > 0 && 'border-t'"
             >
-              <img
-                v-if="orderDetail.brief.productImage"
+              <ArcadeThumb
                 :src="orderDetail.brief.productImage"
-                :alt="item.productName || orderDetail.brief.productName"
-                class="h-16 w-16 shrink-0 rounded-md object-cover"
+                :name="item.productName || orderDetail.brief.productName"
+                class="h-16 w-16 rounded-lg"
+                text-class="text-2xl"
               />
-              <div
-                v-else
-                class="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-n8 text-n32"
-              >
-                <UIcon name="i-lucide-image" class="size-6" />
-              </div>
               <div class="min-w-0 flex-1">
-                <div
-                  class="truncate text-sm font-bold tracking-tight text-fg"
-                >
-                  {{ item.productName || orderDetail.brief.productName }}
+                <div class="truncate text-[15px] font-bold">{{ item.productName || orderDetail.brief.productName }}</div>
+                <div class="ac-muted mt-0.5 text-[13px]">
+                  {{ item.skuName || orderDetail.brief.skuSpec || $t("common.standardSpec") }}
                 </div>
-                <div class="mt-0.5 text-xs font-semibold text-n56">
-                  {{
-                    item.skuName ||
-                    orderDetail.brief.skuSpec ||
-                    $t("common.standardSpec")
-                  }}
-                </div>
-                <span
-                  v-if="item.deliveryForm === 'TOPUP'"
-                  class="badge badge--neutral mt-2"
-                >
+                <span v-if="item.deliveryForm === 'TOPUP'" class="badge badge--neutral mt-2">
                   {{ $t("orderDetail.topupToAccount") }}
                 </span>
                 <button
                   v-if="shouldShowDeliverableButton(item)"
-                  class="btn btn--tonal btn--sm mt-2 gap-1.5"
+                  type="button"
+                  class="ac-btn ac-btn--primary ac-btn--sm mt-2"
                   @click="openSecretDialog(item)"
                 >
-                  <UIcon :name="getDeliverableIcon(item)" class="size-3.5" />
+                  <UIcon :name="getDeliverableIcon(item)" style="width: 14px; height: 14px" />
                   {{ getDeliverableButtonText(item) }}
                 </button>
               </div>
               <div class="shrink-0 text-right">
-                <div
-                  class="text-sm font-extrabold tabular-nums tracking-tight text-fg"
-                >
-                  {{
-                    formatMoney(
-                      item.unitPrice || orderDetail.brief.totalAmount,
-                      item.currency || orderDetail.brief.totalCurrency,
-                    )
-                  }}
+                <div class="text-[15px] font-bold tabular-nums">
+                  {{ formatMoney(item.unitPrice || orderDetail.brief.totalAmount, item.currency || orderDetail.brief.totalCurrency) }}
                 </div>
-                <div class="text-xs font-semibold tabular-nums text-n56">
-                  ×{{ item.qty || orderDetail.brief.quantity }}
-                </div>
+                <div class="ac-muted text-xs tabular-nums">×{{ item.qty || orderDetail.brief.quantity }}</div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Order info -->
-        <div class="card p-5">
-          <div class="h-card mb-3 text-fg">
-            {{ $t("orderDetail.orderInfoTitle") }}
-          </div>
-          <div class="flex flex-col gap-2.5 text-sm">
+        <!-- 订单信息 -->
+        <section class="ac-panel p-5">
+          <h2 class="mb-3 text-[17px] font-bold">{{ $t("orderDetail.orderInfoTitle") }}</h2>
+          <dl class="flex flex-col gap-2.5 text-sm">
             <div class="flex items-center justify-between gap-4">
-              <span class="text-n56">{{ $t("orderDetail.orderNo") }}</span>
-              <span class="flex min-w-0 items-center gap-1">
-                <span class="min-w-0 break-all text-right font-semibold tabular-nums text-fg">{{
-                  orderDetail.brief.orderNo
-                }}</span>
+              <dt class="ac-muted shrink-0">{{ $t("orderDetail.orderNo") }}</dt>
+              <dd class="flex min-w-0 items-center gap-1">
+                <span class="min-w-0 break-all text-right font-semibold tabular-nums">{{ orderDetail.brief.orderNo }}</span>
                 <button
-                  class="btn btn--ghost btn--icon h-8 w-8 shrink-0"
+                  type="button"
+                  class="copy-btn"
                   :aria-label="$t('common.copy')"
                   @click="copyText(orderDetail.brief.orderNo)"
                 >
-                  <UIcon name="i-lucide-copy" class="size-4" />
+                  <UIcon name="i-lucide-copy" style="width: 16px; height: 16px" />
                 </button>
-              </span>
+              </dd>
             </div>
             <div class="flex justify-between gap-4">
-              <span class="text-n56">{{ $t("orderDetail.orderTime") }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{
-                formatDateTime(orderDetail.brief.createdAt)
-              }}</span>
+              <dt class="ac-muted shrink-0">{{ $t("orderDetail.orderTime") }}</dt>
+              <dd class="font-semibold tabular-nums">{{ formatDateTime(orderDetail.brief.createdAt) }}</dd>
             </div>
             <div class="flex justify-between gap-4">
-              <span class="text-n56">{{ $t("orderDetail.payMethod") }}</span>
-              <span class="font-semibold text-fg">{{
-                paidMethodText || $t("orderDetail.unpaid")
-              }}</span>
+              <dt class="ac-muted shrink-0">{{ $t("orderDetail.payMethod") }}</dt>
+              <dd class="font-semibold">{{ paidMethodText || $t("orderDetail.unpaid") }}</dd>
             </div>
             <div v-if="orderDetail.region" class="flex justify-between gap-4">
-              <span class="text-n56">{{ $t("orderDetail.region") }}</span>
-              <span class="font-semibold text-fg">{{
-                orderDetail.region
-              }}</span>
+              <dt class="ac-muted shrink-0">{{ $t("orderDetail.region") }}</dt>
+              <dd class="font-semibold">{{ orderDetail.region }}</dd>
             </div>
             <div class="flex justify-between gap-4">
-              <span class="shrink-0 text-n56">{{
-                $t("orderDetail.receiverAccount")
-              }}</span>
-              <span class="truncate font-semibold text-fg">{{
-                receiverAccountText || "—"
-              }}</span>
+              <dt class="ac-muted shrink-0">{{ $t("orderDetail.receiverAccount") }}</dt>
+              <dd class="truncate font-semibold">{{ receiverAccountText || "—" }}</dd>
             </div>
             <div v-if="orderDetail.remark" class="flex justify-between gap-4">
-              <span class="shrink-0 text-n56">{{
-                $t("orderDetail.remark")
-              }}</span>
-              <span class="text-right font-semibold text-fg">{{
-                orderDetail.remark
-              }}</span>
+              <dt class="ac-muted shrink-0">{{ $t("orderDetail.remark") }}</dt>
+              <dd class="text-right font-semibold">{{ orderDetail.remark }}</dd>
             </div>
-          </div>
-        </div>
+          </dl>
+        </section>
       </div>
 
-      <!-- ── Right column: summary ───────────────────────────────────── -->
-      <aside class="desk:sticky desk:top-20">
-        <div class="card flex flex-col gap-4 p-5">
-          <div class="h-card text-fg">
-            {{ $t("orderDetail.priceDetailTitle") }}
-          </div>
+      <!-- ── 右栏：费用明细 + 支付 / 操作 ──────────────────────────── -->
+      <aside class="desk:sticky desk:top-[calc(var(--header-h)+16px)]">
+        <section class="ac-panel flex flex-col gap-4 p-5">
+          <h2 class="text-[17px] font-bold">{{ $t("orderDetail.priceDetailTitle") }}</h2>
 
-          <div class="flex flex-col gap-2 text-sm">
+          <dl class="flex flex-col gap-2 text-sm">
             <div class="flex justify-between">
-              <span class="text-n56">{{ $t("orderDetail.productTotal") }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{
-                formatMoney(
-                  productTotalMinor,
-                  orderDetail.brief.totalCurrency,
-                )
-              }}</span>
+              <dt class="ac-muted">{{ $t("orderDetail.productTotal") }}</dt>
+              <dd class="font-semibold tabular-nums">{{ formatMoney(productTotalMinor, orderDetail.brief.totalCurrency) }}</dd>
             </div>
             <div v-if="memberDiscountMinor > 0" class="flex justify-between">
-              <span class="text-n56">{{
-                $t("orderDetail.memberDiscount")
-              }}</span>
-              <span class="font-semibold tabular-nums text-green"
-                >-{{
-                  formatMoney(memberDiscountMinor, orderDetail.brief.totalCurrency)
-                }}</span
-              >
+              <dt class="ac-muted">{{ $t("orderDetail.memberDiscount") }}</dt>
+              <dd class="font-semibold tabular-nums text-[#15803d]">-{{ formatMoney(memberDiscountMinor, orderDetail.brief.totalCurrency) }}</dd>
             </div>
             <div v-if="discountMinor > 0" class="flex justify-between">
-              <span class="text-n56">{{
-                $t("orderDetail.couponDiscount")
-              }}</span>
-              <span class="font-semibold tabular-nums text-green"
-                >-{{
-                  formatMoney(discountMinor, orderDetail.brief.totalCurrency)
-                }}</span
-              >
+              <dt class="ac-muted">{{ $t("orderDetail.couponDiscount") }}</dt>
+              <dd class="font-semibold tabular-nums text-[#15803d]">-{{ formatMoney(discountMinor, orderDetail.brief.totalCurrency) }}</dd>
             </div>
             <div v-if="campaignDiscountMinor > 0" class="flex justify-between">
-              <span class="text-n56">{{
-                $t("orderDetail.payCampaignDiscount")
-              }}</span>
-              <span class="font-semibold tabular-nums text-green"
-                >-{{
-                  formatMoney(campaignDiscountMinor, campaignDiscountCurrency)
-                }}</span
-              >
+              <dt class="ac-muted">{{ $t("orderDetail.payCampaignDiscount") }}</dt>
+              <dd class="font-semibold tabular-nums text-[#15803d]">-{{ formatMoney(campaignDiscountMinor, campaignDiscountCurrency) }}</dd>
             </div>
             <div v-if="showFeeRow" class="flex justify-between">
-              <span class="text-n56">
+              <dt class="ac-muted">
                 {{ $t('orderConfirm.paymentFee') }}
                 <template v-if="isWaitPay && Number(currentMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
-              </span>
-              <span class="font-semibold tabular-nums text-fg">
-                {{ estimatedFeeMinor > 0 ? `+${feeAmountDisplay}` : feeAmountDisplay }}
-              </span>
+              </dt>
+              <dd class="font-semibold tabular-nums">{{ estimatedFeeMinor > 0 ? `+${feeAmountDisplay}` : feeAmountDisplay }}</dd>
             </div>
             <div v-if="showPaidRow" class="flex justify-between">
-              <span class="text-n56">{{ $t("orderDetail.paidAmount") }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{
-                hasPaidFeeInfo && orderDetail.chargedAmount
-                  ? formatMoney(orderDetail.chargedAmount, orderDetail.chargedCurrency)
-                  : formatMoney(orderDetail.payAmount, orderDetail.payCurrency)
-              }}</span>
+              <dt class="ac-muted">{{ $t("orderDetail.paidAmount") }}</dt>
+              <dd class="font-semibold tabular-nums">
+                {{
+                  hasPaidFeeInfo && orderDetail.chargedAmount
+                    ? formatMoney(orderDetail.chargedAmount, orderDetail.chargedCurrency)
+                    : formatMoney(orderDetail.payAmount, orderDetail.payCurrency)
+                }}
+              </dd>
             </div>
-          </div>
+          </dl>
 
-          <div class="divider" />
-
-          <div class="flex items-end justify-between gap-3">
-            <span class="text-sm font-bold text-n72">{{
-              $t("orderDetail.payableAmount")
-            }}</span>
-            <span
-              class="text-2xl font-extrabold tabular-nums tracking-tight text-fg"
-            >
-              {{ totalPayAmountDisplay }}
-            </span>
+          <div class="ac-line flex items-end justify-between gap-3 border-t pt-4">
+            <span class="text-sm font-semibold">{{ $t("orderDetail.payableAmount") }}</span>
+            <span class="text-2xl font-bold tabular-nums" style="color: var(--ac-price)">{{ totalPayAmountDisplay }}</span>
           </div>
           <div
             v-if="orderDetail.usageValidUntil && !['refunding', 'refunded', 'cancelled'].includes(orderDetail.brief?.status || '')"
-            class="flex justify-between gap-4"
+            class="flex justify-between gap-4 text-sm"
           >
-            <span class="text-n56">{{
-              $t("orderDetail.usageDeadline")
-            }}</span>
-            <span
-              class="text-right font-semibold tabular-nums"
-              :class="isValidityUrgent ? 'text-yellow' : 'text-fg'"
-            >
+            <span class="ac-muted">{{ $t("orderDetail.usageDeadline") }}</span>
+            <span class="text-right font-semibold tabular-nums" :class="isValidityUrgent && 'text-[#b45309]'">
               {{ formatDateTime(orderDetail.usageValidUntil) }}
             </span>
           </div>
 
-          <div v-if="isWaitPay && countdown" class="flex justify-end">
-            <span class="badge badge--yellow h-6 gap-1 px-2">
-              <UIcon name="i-lucide-timer" class="size-3.5" />
-              {{ $t("orderDetail.payCountdown", { time: countdown }) }}
-            </span>
+          <div v-if="isWaitPay && countdown" class="ac-alert ac-alert--warn">
+            <UIcon name="i-lucide-timer" />
+            <span>{{ $t("orderDetail.payCountdown", { time: countdown }) }}</span>
           </div>
 
+          <!-- 待支付：选择支付方式 -->
           <div v-if="isWaitPay" class="flex flex-col gap-3">
-            <div class="text-sm font-bold text-fg">
-              {{ $t("orderConfirm.payMethodTitle") }}
-            </div>
+            <div class="text-sm font-bold">{{ $t("orderConfirm.payMethodTitle") }}</div>
 
             <!-- 1. 钱包支付（固定当前商城的本位币可用余额，会员专属） -->
             <button
               v-if="isLoggedIn"
               type="button"
-              class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors"
-              :class="
-                selectedPayment === 'BALANCE'
-                  ? 'bg-accent-16 ring-accent-56'
-                  : 'ring-n8 hover:bg-n8'
-              "
+              class="pay-opt"
+              :aria-pressed="selectedPayment === 'BALANCE'"
               @click="selectedPayment = 'BALANCE'"
             >
-              <span
-                class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8"
-              >
-                <UIcon name="i-lucide-wallet" class="size-4 text-fg" />
-              </span>
+              <span class="pay-opt__icon"><UIcon name="i-lucide-wallet" style="width: 18px; height: 18px" /></span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-bold text-fg">
-                  {{ $t('orderConfirm.balancePay') }}
-                </span>
-                <span class="block text-xs font-semibold text-n56 mt-0.5">
+                <span class="block truncate text-sm font-semibold">{{ $t('orderConfirm.balancePay') }}</span>
+                <span class="ac-muted mt-0.5 block text-xs">
                   {{ $t('orderConfirm.balanceAvailable', { balance: formatMoney(userBalance, userBalanceCurrency || 'USD') }) }}
                 </span>
-                <span
-                  v-if="isBalanceInsufficient"
-                  class="block text-xs font-medium text-amber-500 mt-0.5"
-                >
+                <span v-if="isBalanceInsufficient" class="mt-0.5 block text-xs font-medium text-[#b45309]">
                   {{ $t('orderConfirm.balanceInsufficient') }}
-                  <NuxtLink :to="storeContext.path('/balance')" target="_blank" class="ml-1.5 underline hover:text-amber-400">
+                  <NuxtLink :to="storeContext.path('/balance')" target="_blank" class="ml-1.5 underline">
                     {{ $t('orderConfirm.rechargeNow') }}
                   </NuxtLink>
                 </span>
               </span>
-              <span v-if="userBalanceCurrency" class="badge badge--neutral">{{
-                userBalanceCurrency
-              }}</span>
-              <span
-                class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
-                :class="
-                  selectedPayment === 'BALANCE'
-                    ? 'bg-accent ring-accent'
-                    : 'ring-n20'
-                "
-              >
-                <span
-                  v-if="selectedPayment === 'BALANCE'"
-                  class="size-1.5 rounded-full bg-ink"
-                />
-              </span>
+              <span v-if="userBalanceCurrency" class="badge badge--neutral">{{ userBalanceCurrency }}</span>
+              <span class="pay-opt__radio" />
             </button>
 
             <!-- 2. 其他支付方式（支持随意切换国家/地区） -->
-            <div :class="isLoggedIn ? 'border-t border-n8 pt-3' : ''">
+            <div :class="isLoggedIn ? 'ac-line border-t pt-3' : ''">
               <div class="mb-2.5 flex items-center justify-between gap-2">
-                <label class="text-xs font-bold uppercase tracking-wider text-n56">{{ $t('orderConfirm.otherPayMethods') }}</label>
-                <div class="relative w-40 sm:w-48">
+                <span class="ac-muted text-xs font-semibold">{{ $t('orderConfirm.otherPayMethods') }}</span>
+                <div class="relative w-44">
                   <select
-                    class="field !py-1 !text-xs appearance-none pr-7"
+                    class="ac-input appearance-none pr-8 text-xs"
+                    style="height: 36px"
                     :value="selectedCountry?.code || ''"
                     :disabled="!checkoutCountries.length"
                     @change="onCountryChange"
@@ -451,7 +282,7 @@
                     <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
                     <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
                   </select>
-                  <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-n56" />
+                  <UIcon name="i-lucide-chevron-down" class="ac-muted pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" style="width: 14px; height: 14px" />
                 </div>
               </div>
 
@@ -460,76 +291,49 @@
                   v-for="method in thirdPartyMethods"
                   :key="method.methodCode"
                   type="button"
-                  class="flex w-full items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors"
-                  :class="
-                    selectedPayment === method.methodCode
-                      ? 'bg-accent-16 ring-accent-56'
-                      : 'ring-n8 hover:bg-n8'
-                  "
+                  class="pay-opt"
+                  :aria-pressed="selectedPayment === method.methodCode"
                   @click="selectedPayment = method.methodCode"
                 >
-                  <span
-                    class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-n8"
-                  >
-                    <img
-                      v-if="method.icon?.url"
-                      :src="method.icon.url"
-                      :alt="getMethodName(method)"
-                      class="size-full object-cover"
-                    />
-                    <UIcon v-else name="i-lucide-credit-card" class="size-4 text-fg" />
+                  <span class="pay-opt__icon">
+                    <img v-if="method.icon?.url" :src="method.icon.url" :alt="getMethodName(method)" class="size-full object-cover" />
+                    <UIcon v-else name="i-lucide-credit-card" style="width: 18px; height: 18px" />
                   </span>
-                  <span class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-                    <span class="truncate text-sm font-bold text-fg">{{ getMethodName(method) }}</span>
+                  <span class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                    <span class="truncate text-sm font-semibold">{{ getMethodName(method) }}</span>
                     <!-- 支付活动徽标 / 优惠试算 -->
                     <template v-if="orderCampaignsMap[method.methodCode]">
                       <span
                         v-if="orderCampaignsMap[method.methodCode].eligible && Number(orderCampaignsMap[method.methodCode].discountAmount || 0) > 0"
-                        class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20"
+                        class="promo"
                       >
-                        <UIcon name="i-lucide-sparkles" class="size-3" />
+                        <UIcon name="i-lucide-sparkles" style="width: 12px; height: 12px" />
                         {{ $t('payCampaign.orderDiscount', { amount: formatMoney(orderCampaignsMap[method.methodCode].discountAmount, orderCampaignsMap[method.methodCode].currency || method.payCurrency || 'USD') }) }}
                       </span>
                       <span
                         v-else-if="!orderCampaignsMap[method.methodCode].eligible && orderCampaignsMap[method.methodCode].ineligibleReason"
-                        class="shrink-0 text-xs text-n40"
+                        class="ac-muted shrink-0 text-xs"
                       >
                         {{ formatIneligibleReason(orderCampaignsMap[method.methodCode].ineligibleReason, $t) }}
                       </span>
                     </template>
                     <template v-else-if="method.campaign">
-                      <span class="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20">
-                        <UIcon name="i-lucide-sparkles" class="size-3" />
+                      <span class="promo">
+                        <UIcon name="i-lucide-sparkles" style="width: 12px; height: 12px" />
                         {{ formatCampaignRule(method.campaign, $t, $i18n.locale) }}
                       </span>
                     </template>
                   </span>
-                  <span v-if="method.payCurrency" class="badge badge--neutral">{{
-                    method.payCurrency
-                  }}</span>
+                  <span v-if="method.payCurrency" class="badge badge--neutral">{{ method.payCurrency }}</span>
                   <span v-if="Number(method.feeRateBps || 0) > 0" class="badge badge--neutral">
                     +{{ Number(method.feeRateBps) / 100 }}% {{ $t('orderConfirm.fee') }}
                   </span>
-                  <span
-                    class="flex size-4 shrink-0 items-center justify-center rounded-full ring-1 ring-inset"
-                    :class="
-                      selectedPayment === method.methodCode
-                        ? 'bg-accent ring-accent'
-                        : 'ring-n20'
-                    "
-                  >
-                    <span
-                      v-if="selectedPayment === method.methodCode"
-                      class="size-1.5 rounded-full bg-ink"
-                    />
-                  </span>
+                  <span class="pay-opt__radio" />
                 </button>
               </div>
-              <div
-                v-else
-                class="surface py-4 text-center text-xs font-semibold text-n56 rounded-xl"
-              >
-                {{ $t("orderConfirm.noPayMethods") }}
+              <div v-else class="ac-alert ac-alert--info">
+                <UIcon name="i-lucide-info" />
+                <span>{{ $t("orderConfirm.noPayMethods") }}</span>
               </div>
             </div>
           </div>
@@ -537,64 +341,37 @@
           <div class="flex flex-col gap-2">
             <button
               v-if="isWaitPay"
-              class="btn btn--filled btn--lg w-full"
+              type="button"
+              class="ac-btn ac-btn--primary w-full"
               :disabled="paying || !selectedPayment"
               @click="handlePayNow"
             >
-              <UIcon
-                v-if="paying"
-                name="i-lucide-loader-circle"
-                class="size-4 animate-spin"
-              />
+              <UIcon v-if="paying" name="i-lucide-loader-circle" class="animate-spin" style="width: 16px; height: 16px" />
               {{ $t("orders.btnPayNow") }}
             </button>
-            <button
-              v-if="isCompleted"
-              class="btn btn--tonal btn--md w-full"
-              @click="handleBuyAgain"
-            >
+            <button v-if="isCompleted" type="button" class="ac-btn ac-btn--primary w-full" @click="handleBuyAgain">
               {{ $t("orders.btnBuyAgain") }}
             </button>
-            <button
-              v-if="canApplyAfterSale"
-              class="btn btn--tonal btn--md w-full"
-              @click="handleApplyAfterSale"
-            >
+            <button v-if="canApplyAfterSale" type="button" class="ac-btn ac-btn--line w-full" @click="handleApplyAfterSale">
               {{ $t("orders.btnApplyAfterSale") }}
             </button>
-            <button
-              class="btn btn--ghost btn--md w-full"
-              @click="handleContactCS"
-            >
+            <button type="button" class="ac-btn ac-btn--line w-full" @click="handleContactCS">
               {{ $t("orders.btnContactService") }}
             </button>
-            <p v-if="showGuestAfterSaleHint" class="text-xs leading-5 text-n56">
-              {{ $t("orderDetail.guestAfterSaleHint") }}
-            </p>
-            <button
-              v-if="isWaitPay"
-              class="btn btn--danger btn--md w-full"
-              @click="handleCancelOrder"
-            >
+            <p v-if="showGuestAfterSaleHint" class="ac-muted text-xs leading-5">{{ $t("orderDetail.guestAfterSaleHint") }}</p>
+            <button v-if="isWaitPay" type="button" class="ac-btn ac-btn--danger w-full" @click="handleCancelOrder">
               {{ $t("orders.btnCancelOrder") }}
             </button>
           </div>
-        </div>
+        </section>
       </aside>
     </div>
 
     <!-- Not found -->
-    <div
-      v-else
-      class="card flex flex-col items-center justify-center px-4 py-16 text-center"
-    >
-      <UIcon name="i-lucide-receipt-text" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-fg">
-        {{ $t("orderDetail.fetchDetailFailed") }}
-      </div>
-      <NuxtLink :to="storeContext.path('/orders')" class="btn btn--tonal btn--sm mt-5 no-underline">{{
-        $t("common.back")
-      }}</NuxtLink>
+    <div v-else class="ac-panel flex flex-col items-center justify-center px-4 py-16 text-center">
+      <span class="ac-status ac-status--error mb-4 h-14 w-14"><UIcon name="i-lucide-receipt-text" style="width: 26px; height: 26px" /></span>
+      <div class="text-base font-bold">{{ $t("orderDetail.fetchDetailFailed") }}</div>
+      <NuxtLink :to="storeContext.path('/orders')" class="ac-btn ac-btn--primary mt-5 no-underline">{{ $t("common.back") }}</NuxtLink>
     </div>
 
     <!-- Card / Deliverable secret dialog -->
@@ -724,7 +501,7 @@
       <template #footer>
         <button
           type="button"
-          class="btn btn--tonal btn--md flex-1"
+          class="ac-btn ac-btn--ghost flex-1"
           @click="secretDialogOpen = false"
         >
           {{ $t("common.close") }}
@@ -736,7 +513,7 @@
           <button
             v-if="activeSecretItem && !secretRevealed"
             type="button"
-            class="btn btn--filled btn--md flex-1 gap-1.5"
+            class="ac-btn ac-btn--primary flex-1"
             :disabled="cardLoading[activeSecretItem.itemId]"
             @click="viewCardSecret(activeSecretItem.itemId)"
           >
@@ -802,14 +579,14 @@
       <template #footer>
         <button
           type="button"
-          class="btn btn--tonal btn--md flex-1"
+          class="ac-btn ac-btn--ghost flex-1"
           @click="showPayPasswordModal = false"
         >
           {{ $t("common.cancel") }}
         </button>
         <button
           type="button"
-          class="btn btn--filled btn--md flex-1"
+          class="ac-btn ac-btn--primary flex-1"
           :disabled="isPasswordSet ? (payPassword.length !== 6 || paying) : (payPassword.length !== 6 || confirmPayPassword.length !== 6 || paying)"
           @click="confirmPasswordPay"
         >
@@ -830,6 +607,8 @@ import type { OrderDetailPageVM } from '~/composables/useOrderDetailPage'
 import { formatCampaignRule, formatIneligibleReason } from '~/utils/campaign'
 import { formatDateTime, formatMoney } from '~/utils/money'
 import { elementDisplayValue } from '~/utils/order-elements'
+import ArcadePageHead from '../components/ArcadePageHead.vue'
+import ArcadeThumb from '../components/ArcadeThumb.vue'
 
 const props = defineProps<{ vm: OrderDetailPageVM }>()
 const {
@@ -853,3 +632,24 @@ const {
 
 const storeContext = useStoreContext()
 </script>
+
+<style scoped>
+/* 支付方式选项：白底淡紫描边，选中 = 紫色 2px 描边 + 极浅紫底 + 实心单选点 */
+.pay-opt {
+  display: flex; width: 100%; align-items: center; gap: 12px; border-radius: 10px; background: #fff; padding: 12px;
+  text-align: left; box-shadow: inset 0 0 0 1px var(--ac-step-line); transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.pay-opt:hover { box-shadow: inset 0 0 0 1px var(--color-accent-56); }
+.pay-opt[aria-pressed="true"] { background: #f6f3ff; box-shadow: inset 0 0 0 2px var(--color-accent); }
+.pay-opt__icon {
+  display: flex; height: 36px; width: 36px; flex-shrink: 0; align-items: center; justify-content: center; overflow: hidden;
+  border-radius: 8px; background: #f3eff6; color: var(--ac-step-ink);
+}
+.pay-opt__radio { height: 18px; width: 18px; flex-shrink: 0; border-radius: 9999px; box-shadow: inset 0 0 0 1.5px #c9bcd2; transition: box-shadow 0.15s ease; }
+.pay-opt[aria-pressed="true"] .pay-opt__radio { box-shadow: inset 0 0 0 5px var(--color-accent); }
+.promo { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; border-radius: 6px; background: #fffbeb; padding: 1px 6px; font-size: 12px; font-weight: 600; color: #b45309; box-shadow: inset 0 0 0 1px #fde68a; }
+
+.copy-btn { display: flex; height: 32px; width: 32px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 8px; color: var(--ac-step-muted); }
+.copy-btn:hover { background: #f3eff6; color: var(--ac-step-ink); }
+
+</style>

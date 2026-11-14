@@ -1,63 +1,69 @@
 <template>
   <div>
-    <PageHeader :title="$t('balance.title')" back="/profile" />
+    <ArcadePageHead :title="$t('balance.title')" back="/profile" />
 
-    <!-- Loading -->
-    <div v-if="loading" class="flex flex-col gap-6">
-      <div class="skeleton h-32 rounded-xl" />
-      <div class="skeleton h-10 w-72" />
+    <!-- 加载中 -->
+    <div v-if="loading" class="flex flex-col gap-4">
+      <div class="skeleton h-36 rounded-xl" />
+      <div class="skeleton h-10 w-72 rounded-full" />
       <div class="skeleton h-64 rounded-xl" />
     </div>
 
-    <!-- Error -->
-    <div v-else-if="error" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-      <UIcon name="i-lucide-circle-alert" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-fg">{{ error }}</div>
-      <button class="btn btn--tonal btn--sm mt-5" @click="fetchData">{{ $t('balance.reload') }}</button>
+    <!-- 出错 -->
+    <div v-else-if="error" class="ac-panel flex flex-col items-center justify-center px-4 py-16 text-center">
+      <span class="ac-status ac-status--error mb-3 h-12 w-12"><UIcon name="i-lucide-circle-alert" style="width: 24px; height: 24px" /></span>
+      <div class="text-sm font-bold">{{ error }}</div>
+      <button type="button" class="ac-btn ac-btn--primary ac-btn--sm mt-5" @click="fetchData">{{ $t('balance.reload') }}</button>
     </div>
 
-    <div v-else class="flex flex-col gap-8">
-      <!-- Balance -->
-      <section class="card flex flex-col gap-4 p-5 tab:p-6">
-        <div class="grid items-center gap-6 tab:grid-cols-[1fr_auto]">
+    <div v-else class="flex flex-col gap-6">
+      <!-- 余额卡：紫色渐变 + 充值按钮 -->
+      <section class="ac-panel overflow-hidden">
+        <div class="flex flex-col gap-5 px-5 py-6 tab:flex-row tab:items-center tab:justify-between tab:px-6" style="background: linear-gradient(120deg, #6242fc 0%, #8b3dd9 100%); color: #fff">
           <div class="min-w-0">
-            <div class="text-xs font-bold text-n56">{{ $t('balance.title') }}</div>
-            <div class="mt-1 text-4xl font-extrabold tabular-nums tracking-tighter text-fg" data-testid="balance-amount">
+            <div class="flex items-center gap-1.5 text-sm" style="color: rgb(255 255 255 / 0.82)">
+              <UIcon name="i-lucide-wallet" style="width: 16px; height: 16px" />
+              {{ $t('balance.title') }}
+            </div>
+            <div class="mt-1 text-[32px] font-bold leading-10 tabular-nums tab:text-[40px] tab:leading-[48px]" data-testid="balance-amount">
               {{ formatMoney(balanceAmount, currency) }}
             </div>
-            <div v-if="currency !== 'USD' && totalAmountUsd && totalAmountUsd !== '0'" class="mt-1 text-xs text-n56 tabular-nums">
+            <div v-if="currency !== 'USD' && totalAmountUsd && totalAmountUsd !== '0'" class="mt-1 text-xs tabular-nums" style="color: rgb(255 255 255 / 0.75)">
               {{ $t('balance.approxUsd', { total: formatMoney(totalAmountUsd, 'USD') }) }}
             </div>
           </div>
-          <button class="btn btn--filled btn--lg w-full tab:w-auto" @click="openRechargeModal">
-            <UIcon name="i-lucide-plus" class="size-5" />
+          <button type="button" class="ac-btn w-full shrink-0 bg-white tab:w-auto" style="color: #6242fc" @click="openRechargeModal">
+            <UIcon name="i-lucide-plus" style="width: 18px; height: 18px" />
             {{ $t('balance.recharge') }}
           </button>
         </div>
 
-        <!-- Wallets in other stores (if any) -->
-        <div v-if="otherWallets && otherWallets.length" class="mt-2 flex flex-col gap-2 pt-4 border-t border-n8">
-          <div class="text-xs font-semibold text-n56">{{ $t('balance.otherWallets') }}</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div v-for="w in otherWallets" :key="w.storeId" class="flex items-center justify-between rounded-lg bg-n4 px-3 py-2 text-xs">
-              <span class="font-medium text-fg truncate">{{ w.storeName }} ({{ w.region }})</span>
-              <span class="font-bold tabular-nums text-fg shrink-0">{{ formatMoney(w.balanceAmount, w.currency) }}</span>
+        <!-- 其他店铺的钱包 -->
+        <div v-if="otherWallets && otherWallets.length" class="flex flex-col gap-2 px-5 py-4 tab:px-6">
+          <div class="ac-muted text-xs">{{ $t('balance.otherWallets') }}</div>
+          <div class="grid grid-cols-1 gap-2 tab:grid-cols-2">
+            <div v-for="w in otherWallets" :key="w.storeId" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm" style="background: #f6f3ff">
+              <span class="truncate">{{ w.storeName }} ({{ w.region }})</span>
+              <span class="shrink-0 font-bold tabular-nums">{{ formatMoney(w.balanceAmount, w.currency) }}</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Transactions -->
+      <!-- 收支明细 -->
       <section>
-        <SectionHeading :title="$t('balance.txHistory')" />
+        <h2 class="mb-3 text-lg font-bold text-fg">{{ $t('balance.txHistory') }}</h2>
 
-        <div class="no-scrollbar -mx-4 mb-4 overflow-x-auto px-4 tab:mx-0 tab:px-0">
-          <div class="tabs">
+        <!-- 胶囊标签：选中紫色实心 -->
+        <div class="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4 tab:mx-0 tab:px-0">
+          <div class="flex gap-2">
             <button
               v-for="tab in txTabs"
               :key="tab.key"
-              class="tab"
-              :class="{ 'tab--active': txFilter === tab.key }"
+              type="button"
+              class="h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors duration-150"
+              :class="txFilter === tab.key ? 'bg-accent text-white' : 'bg-white/10 text-fg hover:bg-white/15'"
+              :aria-pressed="txFilter === tab.key"
               @click="switchTxFilter(tab.key)"
             >
               {{ tab.label }}
@@ -65,229 +71,222 @@
           </div>
         </div>
 
-        <div v-if="txLoading" class="card divide-y divide-n8">
-          <div v-for="i in 4" :key="i" class="flex items-center gap-3 px-4 py-3">
-            <div class="skeleton h-10 w-10" />
+        <div v-if="txLoading" class="ac-panel divide-y divide-[color:var(--ac-step-line)]">
+          <div v-for="i in 4" :key="i" class="flex items-center gap-3 px-4 py-3.5">
+            <div class="h-10 w-10 animate-pulse rounded-full" style="background: #f1edf5" />
             <div class="flex-1">
-              <div class="skeleton h-4 w-32" />
-              <div class="skeleton mt-1.5 h-3 w-44" />
+              <div class="h-4 w-32 animate-pulse rounded" style="background: #f1edf5" />
+              <div class="mt-1.5 h-3 w-44 animate-pulse rounded" style="background: #f1edf5" />
             </div>
-            <div class="skeleton h-4 w-16" />
+            <div class="h-4 w-16 animate-pulse rounded" style="background: #f1edf5" />
           </div>
         </div>
 
-        <div v-else-if="txList.length" class="card divide-y divide-n8">
-          <div v-for="tx in txList" :key="tx.id" class="flex items-center gap-3 px-4 py-3">
+        <div v-else-if="txList.length" class="ac-panel divide-y divide-[color:var(--ac-step-line)]">
+          <div v-for="tx in txList" :key="tx.id" class="flex items-center gap-3 px-4 py-3.5 tab:px-5">
             <span
-              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8"
-              :class="isIncome(tx) ? 'text-green' : 'text-n72'"
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+              :style="isIncome(tx) ? 'background: #dcfce7; color: #15803d' : 'background: #f1edff; color: #6242fc'"
             >
-              <UIcon :name="isIncome(tx) ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" class="size-5" />
+              <UIcon :name="isIncome(tx) ? 'i-lucide-arrow-down-left' : 'i-lucide-arrow-up-right'" style="width: 20px; height: 20px" />
             </span>
             <div class="min-w-0 flex-1">
-              <div class="truncate text-sm font-bold text-fg">{{ bizTypeLabel(tx.bizType) }}</div>
-              <div class="truncate text-xs text-n56">
+              <div class="truncate text-sm font-semibold">{{ bizTypeLabel(tx.bizType) }}</div>
+              <div class="ac-muted truncate text-xs">
                 <span v-if="tx.relatedNo" class="font-mono">{{ tx.relatedNo }}</span>
                 <span v-if="tx.relatedNo"> · </span>
                 <span>{{ formatDateTime(tx.createdAt) }}</span>
               </div>
             </div>
             <div class="shrink-0 text-right">
-              <div
-                class="font-extrabold tabular-nums tracking-tight"
-                :class="isIncome(tx) ? 'text-green' : 'text-fg'"
-              >
+              <div class="font-bold tabular-nums" :style="{ color: isIncome(tx) ? '#15803d' : 'var(--ac-step-ink)' }">
                 {{ isIncome(tx) ? '+' : '-' }}{{ formatMoney(tx.amount, tx.currency || currency) }}
               </div>
-              <div class="text-xs text-n56 tabular-nums">
+              <div class="ac-muted text-xs tabular-nums">
                 {{ $t('balance.balanceAfter') }} {{ formatMoney(tx.balanceAfter, tx.currency || currency) }}
               </div>
             </div>
           </div>
         </div>
 
-        <div v-else class="card flex flex-col items-center justify-center px-4 py-12 text-center">
-          <UIcon name="i-lucide-receipt" class="mb-3 size-8 text-n32" />
-          <div class="text-sm font-bold text-fg">{{ $t('balance.noTxRecords') }}</div>
+        <div v-else class="ac-panel flex flex-col items-center justify-center px-4 py-14 text-center">
+          <span class="mb-3 flex h-14 w-14 items-center justify-center rounded-full" style="background: #f1edff; color: #6242fc">
+            <UIcon name="i-lucide-receipt" style="width: 26px; height: 26px" />
+          </span>
+          <div class="text-sm font-semibold">{{ $t('balance.noTxRecords') }}</div>
         </div>
       </section>
-
     </div>
 
-    <!-- Recharge modal -->
+    <!-- 充值弹窗 -->
     <UModal v-model:open="showRechargeModal" :title="$t('balance.rechargeModalTitle')" :ui="{ content: 'max-w-lg' }">
       <template #body>
-        <!-- Waiting for payment -->
+        <!-- 等待支付 -->
         <div v-if="rechargeStage === 'polling'" class="flex flex-col items-center py-10 text-center">
-          <UIcon name="i-lucide-loader-circle" class="mb-4 size-8 animate-spin text-accent" />
-          <div class="text-sm font-bold text-fg">{{ $t('balance.waitingPayment') }}</div>
-          <div class="mt-1 text-xs font-semibold text-n56">
+          <UIcon name="i-lucide-loader-circle" class="mb-4 animate-spin text-accent" style="width: 32px; height: 32px" />
+          <div class="text-sm font-semibold text-fg">{{ $t('balance.waitingPayment') }}</div>
+          <div class="mt-1 text-xs text-n56">
             {{ $t('balance.rechargeNo') }} <span class="font-mono">{{ rechargeResult.orderNo }}</span>
           </div>
         </div>
 
-        <!-- Success -->
+        <!-- 成功 -->
         <div v-else-if="rechargeStage === 'success'" class="flex flex-col items-center py-4 text-center">
-          <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-green-16 text-green">
-            <UIcon name="i-lucide-check" class="size-7" />
+          <span class="ac-status ac-status--ok mb-4 h-14 w-14">
+            <UIcon name="i-lucide-check" style="width: 28px; height: 28px" />
           </span>
-          <div class="text-base font-extrabold tracking-tight text-fg">{{ $t('balance.rechargeSuccess') }}</div>
-          <div class="mt-1 text-2xl font-extrabold tabular-nums tracking-tighter text-green">
+          <div class="text-base font-bold text-fg">{{ $t('balance.rechargeSuccess') }}</div>
+          <div class="mt-1 text-2xl font-bold tabular-nums text-green">
             +{{ formatMoney(rechargeResult.creditedAmount, currency) }}
           </div>
 
-          <div class="surface mt-5 flex w-full flex-col gap-2 p-4 text-left text-sm">
+          <div class="mt-5 flex w-full flex-col gap-2 rounded-xl p-4 text-left text-sm" style="background: rgb(255 255 255 / 0.06)">
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.rechargeNo') }}</span>
-              <span class="font-mono font-semibold text-fg">{{ rechargeResult.orderNo }}</span>
+              <span class="font-mono text-fg">{{ rechargeResult.orderNo }}</span>
             </div>
             <div v-if="rechargeResult.payMethodName" class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payMethod') }}</span>
-              <span class="font-semibold text-fg">{{ rechargeResult.payMethodName }}</span>
+              <span class="text-fg">{{ rechargeResult.payMethodName }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.payAmount') }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.chargedAmount || rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
+              <span class="tabular-nums text-fg">{{ formatMoney(rechargeResult.chargedAmount || rechargeResult.payAmount, rechargeResult.payCurrency) }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.feeAmount') }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(rechargeResult.feeAmount || '0', rechargeResult.payCurrency) }}</span>
+              <span class="tabular-nums text-fg">{{ formatMoney(rechargeResult.feeAmount || '0', rechargeResult.payCurrency) }}</span>
             </div>
             <div class="divider" />
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.creditedAmount') }}</span>
-              <span class="font-extrabold tabular-nums text-fg">{{ formatMoney(rechargeResult.creditedAmount, currency) }}</span>
+              <span class="font-bold tabular-nums text-fg">{{ formatMoney(rechargeResult.creditedAmount, currency) }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Failed -->
+        <!-- 失败 -->
         <div v-else-if="rechargeStage === 'failed'" class="flex flex-col items-center py-6 text-center">
-          <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-16 text-red-hover">
-            <UIcon name="i-lucide-x" class="size-7" />
+          <span class="ac-status ac-status--error mb-4 h-14 w-14">
+            <UIcon name="i-lucide-x" style="width: 28px; height: 28px" />
           </span>
-          <div class="text-base font-extrabold tracking-tight text-fg">{{ $t('balance.paymentFailed') }}</div>
-          <div class="mt-1 text-xs font-semibold text-n56">
+          <div class="text-base font-bold text-fg">{{ $t('balance.paymentFailed') }}</div>
+          <div class="mt-1 text-xs text-n56">
             {{ $t('balance.rechargeNo') }} <span class="font-mono">{{ rechargeResult.orderNo }}</span>
           </div>
         </div>
 
-        <!-- Form -->
+        <!-- 充值表单 -->
         <div v-else class="flex flex-col gap-5">
-          <!-- Amount -->
+          <!-- 金额：Codashop 式面额卡（上白下浅色价格区，选中紫色描边） -->
           <div>
-            <label class="label">{{ $t('balance.selectRechargeAmount') }}</label>
+            <div class="label">{{ $t('balance.selectRechargeAmount') }}</div>
             <div class="grid grid-cols-3 gap-2">
               <button
                 v-for="amt in presets"
                 :key="amt"
                 type="button"
-                class="rounded-xl py-3 text-sm font-bold tabular-nums ring-1 ring-inset transition-colors duration-150"
-                :class="selectedAmount === amt && !customAmountInput
-                  ? 'bg-accent-16 text-accent ring-accent-56'
-                  : 'bg-n4 text-fg ring-n8 hover:bg-n8'"
+                class="ac-sku"
+                :aria-pressed="selectedAmount === amt && !customAmountInput"
                 @click="selectPresetAmount(amt)"
               >
-                {{ formatMoney(amt, currency) }}
+                <span class="ac-sku__name py-3 text-center tabular-nums">{{ formatMoney(amt, currency) }}</span>
               </button>
             </div>
-            <div class="field mt-2 flex items-center gap-2 focus-within:bg-n12 focus-within:ring-n20">
-              <span class="pointer-events-none shrink-0 select-none text-sm font-bold text-n56">{{ currencySymbol }}</span>
+            <div class="field mt-2 flex items-center gap-2">
+              <span class="pointer-events-none shrink-0 select-none text-sm font-semibold text-n56">{{ currencySymbol }}</span>
               <input
                 v-model="customAmountInput"
                 type="number"
                 inputmode="decimal"
                 min="1"
                 step="any"
-                class="min-w-0 flex-1 border-none bg-transparent p-0 text-sm font-medium tabular-nums text-fg outline-none ring-0 placeholder:text-n56 focus:outline-none focus:ring-0"
+                class="min-w-0 flex-1 border-none bg-transparent p-0 text-sm tabular-nums text-fg outline-none ring-0 placeholder:text-n56 focus:outline-none focus:ring-0"
                 :placeholder="$t('balance.customAmountPlaceholder')"
                 :aria-label="$t('balance.customAmountPlaceholder')"
                 @input="handleCustomInput"
               />
             </div>
-            <div class="mt-1.5 text-xs font-semibold text-n56">
+            <div class="mt-1.5 text-xs text-n56">
               {{ $t('balance.minAmountTip', { amount: formatMoney(minAmount, currency) }) }}
             </div>
           </div>
 
-          <!-- Country -->
+          <!-- 地区 -->
           <div>
             <label class="label" for="recharge-country">{{ $t('balance.selectRegionTitle') }}</label>
             <div class="relative">
               <select id="recharge-country" v-model="selectedCountry" class="field appearance-none pr-10" @change="onCountryChange">
                 <option v-for="r in regionOptions" :key="r.code" :value="r.code">{{ r.name }} · {{ r.currency }}</option>
               </select>
-              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-n56" style="width: 16px; height: 16px" />
             </div>
           </div>
 
-          <!-- Pay method -->
+          <!-- 支付方式：单选列表 -->
           <div>
-            <label class="label">{{ $t('balance.selectPaymentChannel') }}</label>
+            <div class="label">{{ $t('balance.selectPaymentChannel') }}</div>
             <div v-if="payMethodLoading" class="flex flex-col gap-2">
-              <div v-for="i in 2" :key="i" class="skeleton h-16" />
+              <div v-for="i in 2" :key="i" class="skeleton h-16 rounded-xl" />
             </div>
-            <div v-else-if="currentPaymentMethods.length" class="flex flex-col gap-2">
+            <div v-else-if="currentPaymentMethods.length" class="flex flex-col gap-2" role="radiogroup" :aria-label="$t('balance.selectPaymentChannel')">
               <button
                 v-for="pm in currentPaymentMethods"
                 :key="pm.methodCode"
                 type="button"
-                class="flex items-center gap-3 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-150"
-                :class="selectedPaymentMethod === pm.methodCode
-                  ? 'bg-accent-16 ring-accent-56'
-                  : 'bg-n4 ring-n8 hover:bg-n8'"
+                role="radio"
+                :aria-checked="selectedPaymentMethod === pm.methodCode"
+                class="flex items-center gap-3 rounded-xl p-3 text-left ring-inset transition-colors duration-150"
+                :class="selectedPaymentMethod === pm.methodCode ? 'bg-accent-16 ring-2 ring-accent' : 'bg-white/5 ring-1 ring-white/10 hover:bg-white/10'"
                 @click="selectedPaymentMethod = pm.methodCode"
               >
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-n8 text-n72">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white" style="color: #6242fc">
                   <img v-if="pm.icon?.url" :src="pm.icon.url" alt="" class="h-6 w-6 object-contain" />
-                  <UIcon v-else :name="payMethodIcon(pm.methodCode)" class="size-5" />
+                  <UIcon v-else :name="payMethodIcon(pm.methodCode)" style="width: 20px; height: 20px" />
                 </span>
-                <span
-                  class="flex-1 truncate text-sm font-bold"
-                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent' : 'text-fg'"
-                >
-                  {{ pm.name || payMethodLabel(pm.methodCode) }}
-                </span>
+                <span class="flex-1 truncate text-sm font-semibold text-fg">{{ pm.name || payMethodLabel(pm.methodCode) }}</span>
                 <span class="badge badge--neutral">{{ pm.payCurrency }}</span>
                 <span v-if="Number(pm.feeRateBps || 0) > 0" class="badge badge--neutral">
                   +{{ Number(pm.feeRateBps) / 100 }}% {{ $t('balance.fee') }}
                 </span>
                 <UIcon
                   :name="selectedPaymentMethod === pm.methodCode ? 'i-lucide-circle-check' : 'i-lucide-circle'"
-                  class="size-5 shrink-0"
-                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent' : 'text-n32'"
+                  class="shrink-0"
+                  :class="selectedPaymentMethod === pm.methodCode ? 'text-accent-hover' : 'text-n32'"
+                  style="width: 20px; height: 20px"
                 />
               </button>
             </div>
-            <div v-else class="surface px-4 py-6 text-center text-sm font-semibold text-n56">
+            <div v-else class="rounded-xl px-4 py-6 text-center text-sm text-n56" style="background: rgb(255 255 255 / 0.06)">
               {{ $t('balance.noPayMethods') }}
             </div>
           </div>
 
-          <!-- Summary -->
-          <div class="surface flex flex-col gap-2 p-4 text-sm">
+          <!-- 汇总 -->
+          <div class="flex flex-col gap-2 rounded-xl p-4 text-sm" style="background: rgb(255 255 255 / 0.06)">
             <div class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.creditedAmount') }}</span>
-              <span class="font-semibold tabular-nums text-fg">{{ formatMoney(finalAmountMinor, currency) }}</span>
+              <span class="tabular-nums text-fg">{{ formatMoney(finalAmountMinor, currency) }}</span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-n56">
                 {{ $t('balance.feeAmount') }}
                 <template v-if="Number(selectedMethod?.feeRateBps || 0) > 0">({{ feeRatePercent }})</template>
               </span>
-              <span class="font-semibold tabular-nums text-fg">
+              <span class="tabular-nums text-fg">
                 {{ estimatedFeeAmountMinor > 0 ? `+${estimatedFeeAmount}` : estimatedFeeAmount }}
               </span>
             </div>
-            <div class="flex justify-between gap-4">
-              <span class="text-n56">{{ $t('balance.payAmount') }}</span>
-              <span class="font-extrabold tabular-nums text-fg">{{ estimatedPayAmount }}</span>
-            </div>
             <div v-if="payCurrency !== currency" class="flex justify-between gap-4">
               <span class="text-n56">{{ $t('balance.fxRate') }}</span>
-              <span class="font-semibold tabular-nums text-fg">
+              <span class="tabular-nums text-fg">
                 {{ fxRate ? `1 ${currency} ≈ ${fxRate.toFixed(4)} ${payCurrency}` : '—' }}
               </span>
+            </div>
+            <div class="divider" />
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-n56">{{ $t('balance.payAmount') }}</span>
+              <span class="text-xl font-bold tabular-nums" style="color: var(--ac-price)">{{ estimatedPayAmount }}</span>
             </div>
           </div>
         </div>
@@ -296,23 +295,24 @@
       <template #footer>
         <template v-if="rechargeStage === 'form'">
           <button
-            class="btn btn--filled btn--lg w-full"
+            type="button"
+            class="ac-btn ac-btn--primary w-full"
             :disabled="submitting || !selectedPaymentMethod || finalUsdMinor <= 0"
             @click="submitRecharge"
           >
-            <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-5 animate-spin" />
+            <UIcon v-if="submitting" name="i-lucide-loader-circle" class="animate-spin" style="width: 18px; height: 18px" />
             {{ $t('balance.confirmPay') }}
           </button>
         </template>
         <template v-else-if="rechargeStage === 'failed'">
-          <button class="btn btn--tonal btn--md flex-1" @click="showRechargeModal = false">{{ $t('common.close') }}</button>
-          <button class="btn btn--filled btn--md flex-1" @click="rechargeStage = 'form'">{{ $t('common.retry') }}</button>
+          <button type="button" class="ac-btn ac-btn--ghost flex-1" @click="showRechargeModal = false">{{ $t('common.close') }}</button>
+          <button type="button" class="ac-btn ac-btn--primary flex-1" @click="rechargeStage = 'form'">{{ $t('common.retry') }}</button>
         </template>
         <template v-else-if="rechargeStage === 'success'">
-          <button class="btn btn--filled btn--md w-full" @click="showRechargeModal = false">{{ $t('balance.doneAndClose') }}</button>
+          <button type="button" class="ac-btn ac-btn--primary w-full" @click="showRechargeModal = false">{{ $t('balance.doneAndClose') }}</button>
         </template>
         <template v-else>
-          <button class="btn btn--tonal btn--md w-full" @click="showRechargeModal = false">{{ $t('common.close') }}</button>
+          <button type="button" class="ac-btn ac-btn--ghost w-full" @click="showRechargeModal = false">{{ $t('common.close') }}</button>
         </template>
       </template>
     </UModal>
@@ -321,10 +321,11 @@
 
 <script setup lang="ts">
 import type { BalancePageVM } from '~/composables/useBalancePage'
+import ArcadePageHead from '../components/ArcadePageHead.vue'
 
 const props = defineProps<{ vm: BalancePageVM }>()
 const {
-  loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
+  loading, error, balanceAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
   payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
   selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
   estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,

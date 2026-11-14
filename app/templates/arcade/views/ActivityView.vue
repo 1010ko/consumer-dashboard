@@ -5,13 +5,13 @@
       <!-- 活动不存在 / 加载失败：没有企业信息，不显示占位 -->
       <template v-if="state !== 'notFound' && state !== 'error' && state !== 'unavailable'">
         <img v-if="view?.enterpriseLogoUrl" :src="view.enterpriseLogoUrl" alt="" class="size-8 shrink-0 rounded-full object-contain">
-        <span v-else class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-16 text-sm font-extrabold text-accent">
+        <span v-else class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">
           {{ state === 'loading' ? '' : enterpriseInitial }}
         </span>
       </template>
       <span class="min-w-0 flex-1 truncate text-sm font-bold text-fg">{{ view ? enterpriseName : '' }}</span>
-      <span v-if="authStore.token" class="max-w-[45%] truncate text-xs font-semibold text-n56">{{ accountText }}</span>
-      <button v-else-if="state !== 'loading'" class="btn btn--tonal btn--sm shrink-0" @click="login">{{ $t('activity.login') }}</button>
+      <span v-if="authStore.token" class="max-w-[45%] truncate text-xs text-secondary">{{ accountText }}</span>
+      <button v-else-if="state !== 'loading'" class="ac-btn ac-btn--primary ac-btn--sm shrink-0" @click="login">{{ $t('activity.login') }}</button>
     </div>
 
     <div class="px-4 pb-6">
@@ -22,32 +22,32 @@
       </div>
 
       <div v-else-if="state === 'unavailable'" role="status" class="card flex flex-col items-center px-6 py-12 text-center">
-        <UIcon name="i-lucide-circle-pause" class="size-10 text-n56" />
-        <h1 class="h-section mt-4 text-fg">{{ $t('apiErrors.ACTIVITY_UNAVAILABLE') }}</h1>
-        <button class="btn btn--tonal btn--md mt-6" @click="load()">{{ $t('common.retry') }}</button>
-        <NuxtLink :to="storeContext.path('/')" :target="linkTarget" class="btn btn--tonal btn--md mt-3 no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
+        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-secondary"><UIcon name="i-lucide-circle-pause" style="width: 28px; height: 28px" /></span>
+        <h1 class="mt-4 text-xl font-bold leading-7 text-fg">{{ $t('apiErrors.ACTIVITY_UNAVAILABLE') }}</h1>
+        <button class="ac-btn ac-btn--primary mt-6" @click="load()">{{ $t('common.retry') }}</button>
+        <NuxtLink :to="storeContext.path('/')" :target="linkTarget" class="ac-btn ac-btn--ghost mt-3 no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
       </div>
 
       <div v-else-if="state === 'notFound' || state === 'error'" class="card flex flex-col items-center px-6 py-12 text-center">
-        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-red-16 text-red-hover">
-          <UIcon name="i-lucide-link-2-off" class="size-7" />
+        <span class="ac-status ac-status--error h-14 w-14">
+          <UIcon name="i-lucide-link-2-off" style="width: 26px; height: 26px" />
         </span>
-        <h1 class="h-section mt-4 text-fg">
+        <h1 class="mt-4 text-xl font-bold leading-7 text-fg">
           {{ state === 'notFound' ? $t('activity.notFoundTitle') : $t('grantClaim.loadFailedTitle') }}
         </h1>
-        <p class="sub mt-2">{{ state === 'notFound' ? $t('activity.notFoundDesc') : loadErrorMessage }}</p>
-        <button v-if="state === 'error'" class="btn btn--tonal btn--md mt-6" @click="load()">{{ $t('common.retry') }}</button>
-        <NuxtLink v-else :to="storeContext.path('/')" :target="linkTarget" class="btn btn--tonal btn--md mt-6 no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
+        <p class="mt-2 text-sm leading-[22px] text-secondary">{{ state === 'notFound' ? $t('activity.notFoundDesc') : loadErrorMessage }}</p>
+        <button v-if="state === 'error'" class="ac-btn ac-btn--primary mt-6" @click="load()">{{ $t('common.retry') }}</button>
+        <NuxtLink v-else :to="storeContext.path('/')" :target="linkTarget" class="ac-btn ac-btn--ghost mt-6 no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
       </div>
 
       <div v-else class="card p-5">
         <!-- 封面 -->
         <div class="text-center">
-          <h1 class="h-section break-words text-fg">{{ view?.title || $t('grantClaim.title') }}</h1>
-          <p v-if="view?.blessing" class="mt-3 whitespace-pre-line break-words text-sm font-semibold leading-5 text-n72">
+          <h1 class="break-words text-xl font-bold leading-7 text-fg tab:text-2xl tab:leading-8">{{ view?.title || $t('grantClaim.title') }}</h1>
+          <p v-if="view?.blessing" class="mt-3 whitespace-pre-line break-words text-sm leading-[22px] text-secondary">
             “{{ view.blessing }}”
           </p>
-          <div v-if="expiresText" class="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-n56">
+          <div v-if="expiresText" class="mt-3 flex items-center justify-center gap-1.5 text-xs text-secondary">
             <UIcon name="i-lucide-clock" class="size-3.5" />
             {{ $t('grantClaim.validUntil', { time: expiresText }) }}
           </div>
@@ -62,7 +62,7 @@
               <span class="text-sm font-bold">{{ $t('activity.placeholder') }}</span>
             </div>
           </ActivityScratchCard>
-          <button v-if="!scratchRevealed" class="btn btn--tonal btn--lg mt-3 w-full" :disabled="revealRequested" @click="requestReveal">
+          <button v-if="!scratchRevealed" class="ac-btn ac-btn--primary mt-3 w-full" :disabled="revealRequested" @click="requestReveal">
             <UIcon v-if="revealRequested" name="i-lucide-loader-circle" class="size-4 animate-spin" />
             {{ revealRequested ? $t('activity.revealing') : $t('activity.revealNow') }}
           </button>
@@ -71,12 +71,12 @@
         <!-- 盲盒 -->
         <div v-else-if="mode === 'blindbox' && state === 'claimable' && !boxOpened" class="mt-5">
           <button
-            class="surface flex w-full flex-col items-center gap-3 px-4 py-8"
+            class="flex w-full flex-col items-center gap-3 rounded-xl bg-white/5 px-4 py-8 ring-1 ring-inset ring-white/10 transition-colors hover:bg-white/10"
             :disabled="boxOpening"
             :aria-label="$t('activity.boxHint')"
             @click="openBox"
           >
-            <span class="activity-box flex size-24 items-center justify-center rounded-2xl bg-accent-16 text-accent" :class="{ 'activity-box--opening': boxOpening }">
+            <span class="activity-box flex size-24 items-center justify-center rounded-2xl text-white" style="background: linear-gradient(135deg, #6242fc, #ff5f86)" :class="{ 'activity-box--opening': boxOpening }">
               <UIcon name="i-lucide-gift" class="!size-14" />
             </span>
             <span class="text-sm font-bold text-n72">{{ boxOpening ? $t('activity.boxOpening') : $t('activity.boxHint') }}</span>
@@ -85,14 +85,14 @@
 
         <!-- 自选礼包 -->
         <div v-else-if="mode === 'giftPack' && state === 'claimable' && !receipt" class="mt-5">
-          <div class="text-sm font-extrabold text-fg">{{ $t('activity.chooseTitle') }}</div>
-          <p class="mt-1 text-xs font-semibold text-n56">{{ $t('activity.chooseDesc') }}</p>
+          <div class="text-sm font-bold text-fg">{{ $t('activity.chooseTitle') }}</div>
+          <p class="mt-1 text-xs text-secondary">{{ $t('activity.chooseDesc') }}</p>
           <div class="mt-3 grid grid-cols-2 gap-3">
             <button
               v-for="o in options"
               :key="o.optionId"
-              class="flex flex-col overflow-hidden rounded-xl bg-n8 text-left ring-1 ring-inset ring-n8 transition-colors"
-              :class="o.soldOut ? 'cursor-not-allowed opacity-40' : 'hover:ring-accent-56'"
+              class="flex flex-col overflow-hidden rounded-xl bg-white/5 text-left ring-1 ring-inset ring-white/10 transition-colors"
+              :class="o.soldOut ? 'cursor-not-allowed opacity-40' : 'hover:ring-2 hover:ring-accent'"
               :disabled="o.soldOut || claiming"
               @click="chooseOption(o.optionId)"
             >
@@ -101,14 +101,14 @@
                 <UIcon name="i-lucide-gift" class="!size-10" />
               </span>
               <span class="flex flex-1 flex-col gap-0.5 p-2.5">
-                <span class="line-clamp-2 text-sm font-extrabold text-fg">{{ o.productName }}</span>
-                <span class="text-xs font-semibold text-n56">
+                <span class="line-clamp-2 text-sm font-bold text-fg">{{ o.productName }}</span>
+                <span class="text-xs text-secondary">
                   {{ o.skuSpec }}<template v-if="o.qty > 1"> × {{ o.qty }}</template>
                 </span>
-                <span v-if="Number(o.displayPrice) > 0" class="text-xs font-semibold text-n56">
+                <span v-if="Number(o.displayPrice) > 0" class="text-xs text-secondary">
                   {{ $t('grantClaim.productValue', { value: formatMoney(o.displayPrice, o.currency || 'USD') }) }}
                 </span>
-                <span class="mt-1 text-xs font-bold" :class="o.soldOut ? 'text-red-hover' : 'text-accent'">
+                <span class="mt-1 text-xs font-bold" :class="o.soldOut ? 'text-red-hover' : 'text-[#b4a5ff]'">
                   {{ o.soldOut ? $t('activity.soldOut') : $t('activity.remaining', { n: o.remaining }) }}
                 </span>
               </span>
@@ -118,10 +118,10 @@
 
         <!-- 普通领取：内容 + 领取按钮 -->
         <div v-else-if="mode === 'plain' && state === 'claimable' && !receipt" class="mt-5">
-          <div v-if="mine?.items?.length" class="surface p-4">
+          <div v-if="mine?.items?.length" class="rounded-xl bg-white/5 p-4 ring-1 ring-inset ring-white/10">
             <ActivityItems :items="mine.items" :grant-type="view?.grantType || ''" />
           </div>
-          <button class="btn btn--filled btn--lg mt-5 w-full" :disabled="claiming" @click="claim()">
+          <button class="ac-btn ac-btn--primary mt-5 w-full" :disabled="claiming" @click="claim()">
             <UIcon v-if="claiming" name="i-lucide-loader-circle" class="size-4 animate-spin" />
             {{ claiming ? $t('common.submitting') : $t('grantClaim.claimBtn') }}
           </button>
@@ -129,30 +129,30 @@
 
         <!-- 结果（已领取 / 本页领取成功；刮刮卡的内容已在卡片里） -->
         <div v-if="showResult" class="mt-5">
-          <div v-if="mode !== 'scratch' || !receipt" class="surface p-4">
+          <div v-if="mode !== 'scratch' || !receipt" class="rounded-xl bg-white/5 p-4 ring-1 ring-inset ring-white/10">
             <ActivityItems :items="resultItems" :grant-type="resultGrantType" />
           </div>
-          <div class="mt-4 flex items-start gap-2 rounded-xl bg-green-16 p-3 text-xs font-semibold leading-4 text-green">
-            <UIcon name="i-lucide-circle-check" class="mt-0.5 size-4 shrink-0" />
+          <div class="ac-alert ac-alert--ok mt-4">
+            <UIcon name="i-lucide-circle-check" />
             <span>{{ receipt ? $t('activity.claimedNow') : $t('grantClaim.claimedNotice') }}</span>
           </div>
-          <NuxtLink :to="resultTarget" :target="linkTarget" class="btn btn--filled btn--lg mt-4 w-full no-underline">{{ resultLinkText }}</NuxtLink>
+          <NuxtLink :to="resultTarget" :target="linkTarget" class="ac-btn ac-btn--primary mt-4 w-full no-underline">{{ resultLinkText }}</NuxtLink>
         </div>
 
         <!-- 其余状态：提示 + 操作 -->
         <template v-if="noticeText">
-          <div class="mt-5 flex items-start gap-2 rounded-xl p-3 text-xs font-semibold leading-4" :class="state === 'notInList' || state === 'linkRequired' ? 'bg-n8 text-n72' : 'bg-yellow-16 text-yellow'">
-            <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
+          <div class="ac-alert mt-5" :class="state === 'notInList' || state === 'linkRequired' ? 'ac-alert--info' : 'ac-alert--warn'">
+            <UIcon name="i-lucide-info" />
             <span>{{ noticeText }}</span>
           </div>
           <div class="mt-5 flex flex-col gap-2">
             <template v-if="state === 'guest'">
-              <button class="btn btn--filled btn--lg w-full" @click="login">{{ $t('grantClaim.loginToClaim') }}</button>
-              <button class="btn btn--tonal btn--lg w-full" @click="register">{{ $t('grantClaim.registerToClaim') }}</button>
+              <button class="ac-btn ac-btn--primary w-full" @click="login">{{ $t('grantClaim.loginToClaim') }}</button>
+              <button class="ac-btn ac-btn--ghost w-full" @click="register">{{ $t('grantClaim.registerToClaim') }}</button>
             </template>
             <button
               v-else-if="state === 'accountIneligible' || state === 'emailMismatch'"
-              class="btn btn--filled btn--lg w-full"
+              class="ac-btn ac-btn--primary w-full"
               @click="switchAccount"
             >
               {{ $t('grantClaim.switchAccount') }}
@@ -160,7 +160,7 @@
           </div>
         </template>
 
-        <NuxtLink :to="storeContext.path('/')" :target="linkTarget" class="btn btn--tonal btn--lg mt-2 w-full no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
+        <NuxtLink :to="storeContext.path('/')" :target="linkTarget" class="ac-btn ac-btn--ghost mt-2 w-full no-underline">{{ $t('grantClaim.backHome') }}</NuxtLink>
       </div>
     </div>
 
@@ -173,8 +173,8 @@
           grant-type="product"
         />
         <div class="mt-5 flex gap-2">
-          <button class="btn btn--tonal btn--lg flex-1" @click="confirmOpen = false">{{ $t('common.cancel') }}</button>
-          <button class="btn btn--filled btn--lg flex-1" :disabled="claiming" @click="confirmOption">{{ $t('activity.confirmBtn') }}</button>
+          <button class="ac-btn ac-btn--line flex-1" @click="confirmOpen = false">{{ $t('common.cancel') }}</button>
+          <button class="ac-btn ac-btn--primary flex-1" :disabled="claiming" @click="confirmOption">{{ $t('activity.confirmBtn') }}</button>
         </div>
       </template>
     </UModal>

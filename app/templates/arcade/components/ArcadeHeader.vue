@@ -1,9 +1,9 @@
 <template>
   <header
-    class="fixed inset-x-0 top-0 z-50 h-[var(--header-h)] pt-[env(safe-area-inset-top)]"
-    style="background: var(--ac-header)"
+    class="fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)]"
+    style="height: var(--header-h); background: var(--ac-header)"
   >
-    <div class="mx-auto flex h-full max-w-[1280px] items-center gap-2 px-3 tab:gap-3 tab:px-6">
+    <div class="ac-container flex h-full items-center gap-2 tab:gap-3">
       <button
         type="button"
         class="btn btn--ghost btn--icon h-10 w-10"
@@ -15,12 +15,11 @@
 
       <NuxtLink :to="storeContext.path('/')" class="flex min-w-0 shrink-0 items-center gap-2 no-underline">
         <img v-if="storeLogo" :src="storeLogo" :alt="storeName" class="h-8 w-8 object-contain" />
-        <UIcon v-else name="i-lucide-gem" class="size-7 text-fg" />
-        <span class="max-w-36 truncate text-base font-black uppercase tracking-wide text-fg tab:max-w-56">{{ storeName }}</span>
+        <span v-else class="flex h-8 w-8 items-center justify-center rounded-lg" style="background: var(--color-accent); color: #fff"><UIcon name="i-lucide-store" style="width: 18px; height: 18px" /></span>
+        <span class="max-w-36 truncate text-[17px] font-bold text-fg tab:max-w-56">{{ storeName }}</span>
       </NuxtLink>
-      <span class="hidden truncate text-[15px] font-semibold italic text-fg/90 desk:block">{{ $t('arcade.tagline') }}</span>
 
-      <div class="ml-auto flex items-center gap-1.5 tab:gap-2.5">
+      <div class="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap tab:gap-2.5">
         <button
           type="button"
           class="btn btn--ghost btn--icon h-10 w-10"
@@ -77,10 +76,10 @@
             <UIcon name="i-lucide-receipt-text" class="size-4 text-n56" />
             <span>{{ $t('header.myOrders') }}</span>
           </NuxtLink>
-          <button type="button" class="hidden px-2 text-sm font-bold text-fg hover:underline tab:block" @click="openLogin()">
+          <button type="button" class="hidden h-8 px-2 text-sm font-semibold text-fg hover:underline tab:block" @click="openLogin()">
             {{ $t('header.loginShort') }}
           </button>
-          <button type="button" class="btn btn--filled h-9 rounded-full px-5 text-sm" @click="openRegister()">
+          <button type="button" class="ac-btn ac-btn--primary h-8 px-4 text-sm" @click="openRegister()">
             {{ $t('header.register') }}
           </button>
         </template>

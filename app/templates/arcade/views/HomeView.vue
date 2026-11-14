@@ -1,20 +1,22 @@
 <template>
   <div class="flex flex-col gap-10 tab:gap-12">
-    <div v-if="homeError" class="card flex items-start gap-3 border border-red-500/20 p-4">
-      <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-red-hover" />
-      <div>
-        <div class="text-sm font-bold text-fg">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
-        <p class="mt-1 text-sm font-medium leading-5 text-n56">{{ homeError }}</p>
+    <div v-if="homeError" class="ac-panel p-3">
+      <div class="ac-alert ac-alert--error">
+        <UIcon name="i-lucide-triangle-alert" />
+        <div>
+          <div class="font-bold">{{ $t('storeContext.features.homepageInvalidTitle') }}</div>
+          <p class="mt-0.5">{{ homeError }}</p>
+        </div>
       </div>
     </div>
 
     <!-- Banner carousel (or a brand card when none is configured) -->
     <section class="-mx-3 min-[360px]:-mx-4 tab:mx-0">
-      <div v-if="loading" class="mx-auto aspect-[1.9/1] w-full max-w-[760px] tab:rounded-xl">
+      <div v-if="loading" class="mx-auto aspect-[1.9/1] w-full max-w-[600px] tab:rounded-xl">
         <div class="skeleton h-full w-full tab:rounded-xl" />
       </div>
       <template v-else-if="banners.length">
-        <div class="relative mx-auto aspect-[1.9/1] w-full max-w-[760px] overflow-hidden bg-n8 tab:rounded-xl">
+        <div class="relative mx-auto aspect-[1.9/1] w-full max-w-[600px] overflow-hidden bg-n8 tab:rounded-xl">
           <component
             :is="b.linkUrl ? BannerLink : 'div'"
             v-for="(b, i) in banners"
@@ -43,10 +45,10 @@
       </template>
       <div
         v-else
-        class="relative mx-auto flex aspect-[1.9/1] w-full max-w-[760px] flex-col items-center justify-center gap-3 overflow-hidden bg-gradient-to-br from-[#5b2bd6] via-[#8a2be2] to-[#d6338a] px-6 text-center tab:rounded-xl"
+        class="relative mx-auto flex aspect-[1.9/1] w-full max-w-[600px] flex-col items-center justify-center gap-3 overflow-hidden bg-gradient-to-br from-[#5b2bd6] via-[#8a2be2] to-[#d6338a] px-6 text-center tab:rounded-xl"
       >
         <span class="text-xs font-black uppercase tracking-[0.2em] text-white/80">{{ storeName }}</span>
-        <h1 class="text-2xl font-black uppercase leading-tight text-white tab:text-4xl">{{ $t('arcade.brandTitle') }}</h1>
+        <h1 class="text-2xl font-black leading-tight text-white tab:text-[32px]">{{ $t('arcade.brandTitle') }}</h1>
         <p class="max-w-md text-sm font-semibold text-white/85 tab:text-base">{{ $t('arcade.brandSubtitle') }}</p>
         <NuxtLink :to="storeContext.path('/products')" class="mt-1 inline-flex h-10 items-center rounded-full bg-white px-6 text-sm font-black no-underline">
           <!-- 全局 a { color: inherit !important }（nuxt.config 首屏 CSS），颜色只能放内层 -->
@@ -59,7 +61,7 @@
     <template v-if="loading">
       <section v-for="n in 2" :key="n">
         <div class="skeleton mb-4 h-8 w-44" />
-        <div class="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6 desk:gap-4">
+        <div class="grid grid-cols-3 gap-2.5 min-[360px]:gap-3 tab:grid-cols-4 tab:gap-4 desk:grid-cols-6">
           <div v-for="m in 6" :key="m" class="skeleton aspect-[3/4] rounded-xl" />
         </div>
       </section>
@@ -72,19 +74,20 @@
           <NuxtLink
             v-if="section.sectionType === 'PRODUCT_LIST'"
             :to="storeContext.path('/products')"
-            class="shrink-0 text-sm font-bold text-fg/80 underline-offset-4 hover:underline"
+            class="flex shrink-0 items-center gap-0.5 text-sm font-semibold no-underline"
           >
-            {{ $t('home.shopAll') }}
+            <span class="text-fg/80 hover:text-fg">{{ $t('home.shopAll') }}</span>
+            <UIcon name="i-lucide-chevron-right" class="text-fg/80" style="width: 16px; height: 16px" />
           </NuxtLink>
         </div>
 
         <template v-if="section.sectionType === 'PRODUCT_LIST'">
-          <div v-if="section.products?.length" class="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6 desk:gap-4">
+          <div v-if="section.products?.length" class="grid grid-cols-3 gap-2.5 min-[360px]:gap-3 tab:grid-cols-4 tab:gap-4 desk:grid-cols-6">
             <ArcadeTile v-for="p in section.products" :key="storeProductIdOf(p)" :product="p" major />
           </div>
-          <div v-else class="card flex flex-col items-center justify-center py-10 text-center">
-            <UIcon name="i-lucide-package-open" class="mb-2 size-7 text-n32" />
-            <div class="text-sm font-semibold text-n56">{{ $t('home.noSectionProducts') }}</div>
+          <div v-else class="flex flex-col items-center justify-center rounded-xl py-10 text-center" style="background: var(--color-surface-card)">
+            <UIcon name="i-lucide-package-open" class="mb-2 text-fg/40" style="width: 28px; height: 28px" />
+            <div class="text-sm text-secondary">{{ $t('home.noSectionProducts') }}</div>
           </div>
         </template>
 
@@ -104,7 +107,7 @@
           <div class="flex flex-1 flex-col gap-4 p-6 tab:flex-row tab:items-center tab:justify-between tab:gap-6 tab:p-8">
             <div class="min-w-0">
               <span class="badge mb-2 bg-white/20 text-white">{{ $t('home.activityBadge') }}</span>
-              <h2 v-if="section.name" class="text-xl font-black uppercase leading-7 text-white tab:text-2xl">{{ section.name }}</h2>
+              <h2 v-if="section.name" class="text-xl font-black leading-7 text-white tab:text-2xl">{{ section.name }}</h2>
               <p class="mt-1 max-w-lg text-sm font-semibold leading-6 text-white/90">{{ section.subtitle || $t('home.activityDesc') }}</p>
             </div>
             <span v-if="section.activityUrl" class="inline-flex h-10 shrink-0 items-center gap-1 self-start rounded-full bg-white px-5 text-sm font-black text-accent tab:self-center">
@@ -114,31 +117,31 @@
           </div>
         </component>
 
-        <div v-else-if="section.sectionType === 'CUSTOM'" class="card p-6 tab:p-8">
+        <div v-else-if="section.sectionType === 'CUSTOM'" class="rounded-xl p-6 tab:p-8" style="background: var(--color-surface-card)">
           <!-- 后端写入时已按白名单过滤，这里再过一遍（纵深防御） -->
           <div class="rich-text max-w-4xl" v-html="sanitizeRichHtml(section.customContent)" />
         </div>
       </section>
 
-      <section v-if="!productSections?.length" class="card flex flex-col items-center justify-center px-4 py-14 text-center">
-        <UIcon name="i-lucide-package-open" class="mb-3 size-8 text-n32" />
-        <h3 class="text-base font-bold text-fg">{{ $t('home.noRecommendations') }}</h3>
-        <p class="mt-1 max-w-sm text-sm font-medium text-n56">{{ $t('home.noRecommendationsDesc') }}</p>
-        <NuxtLink :to="storeContext.path('/products')" class="btn btn--filled btn--md mt-5 rounded-full no-underline">{{ $t('home.browseAll') }}</NuxtLink>
+      <section v-if="!productSections?.length" class="ac-panel flex flex-col items-center justify-center px-4 py-14 text-center">
+        <span class="ac-status ac-status--brand mb-3 h-14 w-14"><UIcon name="i-lucide-package-open" style="width: 26px; height: 26px" /></span>
+        <h3 class="text-base font-bold">{{ $t('home.noRecommendations') }}</h3>
+        <p class="ac-muted mt-1 max-w-sm text-sm">{{ $t('home.noRecommendationsDesc') }}</p>
+        <NuxtLink :to="storeContext.path('/products')" class="ac-btn ac-btn--primary mt-5 no-underline">{{ $t('home.browseAll') }}</NuxtLink>
       </section>
     </template>
 
     <!-- Why shop here -->
     <section>
       <h2 class="ac-title mb-2">{{ $t('arcade.whyTitle', { store: storeName }) }}</h2>
-      <div class="grid gap-x-10 gap-y-5 pt-3 tab:grid-cols-2">
+      <div class="grid gap-x-12 gap-y-6 pt-4 tab:grid-cols-2">
         <div v-for="p in perks" :key="p.title" class="flex items-start gap-4">
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-accent">
-            <UIcon :name="p.icon" class="size-6" />
+          <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+            <UIcon :name="p.icon" style="width: 28px; height: 28px" />
           </span>
           <div>
-            <div class="text-base font-bold text-fg">{{ p.title }}</div>
-            <p class="mt-1 text-sm font-medium leading-5 text-n72">{{ p.desc }}</p>
+            <div class="text-lg font-bold leading-7 text-fg">{{ p.title }}</div>
+            <p class="mt-1 text-[15px] leading-6 text-fg/80">{{ p.desc }}</p>
           </div>
         </div>
       </div>

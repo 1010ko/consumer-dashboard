@@ -6,27 +6,28 @@
 html[data-template="arcade"] {
   color-scheme: dark;
 
-  --color-bg: #260a33;
-  --color-ink: #260a33;
+  /* 底色、顶栏、商品卡、主色按 codashop.com 实测（2026-11）校准 */
+  --color-bg: #280031;
+  --color-ink: #280031;
   --color-fg: #f8eefb;
   --color-secondary: #cbb6d6;
 
   --color-surface-muted: #351846;
   --color-surface-elevated: #3d1f4f;
   --color-surface-accented: #45265a;
-  --color-surface-card: #3b1d4a;
+  --color-surface-card: #3c1f42;
   --color-surface-card-hover: #45265a;
   --color-surface-coupon: #3b1d4a;
   --color-surface-bar: #2f1240;
   --color-surface-bar-alt: #351846;
   --color-surface-option: #351846;
 
-  --color-accent: #6a4dff;
-  --color-accent-hover: #7d63ff;
-  --color-accent-pressed: #5236e0;
-  --color-accent-16: rgb(106 77 255 / 0.16);
-  --color-accent-32: rgb(106 77 255 / 0.32);
-  --color-accent-56: rgb(106 77 255 / 0.56);
+  --color-accent: #6242fc;
+  --color-accent-hover: #7559ff;
+  --color-accent-pressed: #4f30e6;
+  --color-accent-16: rgb(98 66 252 / 0.16);
+  --color-accent-32: rgb(98 66 252 / 0.32);
+  --color-accent-56: rgb(98 66 252 / 0.56);
 
   --btn-filled-fg: #ffffff;
   --btn-filled-bg: linear-gradient(180deg, #7a5fff 0%, #6a4dff 55%, #5d3ff5 100%);
@@ -39,7 +40,7 @@ html[data-template="arcade"] {
 
 
   /* arcade-only tokens */
-  --ac-header: #3b1d4a;
+  --ac-header: #3c1f42;
   --ac-footer: #e6f84f;
   --ac-footer-ink: #2a0b38;
   --ac-step-bg: #ffffff;
@@ -49,6 +50,10 @@ html[data-template="arcade"] {
   --ac-sku-top: #fff9f1;
   --ac-sku-bottom: #fdeccc;
   --ac-price: #ff5f86;
+
+  /* 顶栏 56 高、内容区 1240（Codashop 实测），两侧再各留 24 */
+  --header-h: calc(56px + env(safe-area-inset-top));
+  --ac-max: 1288px;
 }
 
 /* Component classes sit in the components layer so Tailwind utilities can still override them */
@@ -125,8 +130,8 @@ html[data-template="arcade"] {
   .ac-step__hint { font-size: 12px; line-height: 18px; color: var(--ac-step-muted); }
   .ac-step .ac-input {
     width: 100%;
-    height: 46px;
-    border-radius: 10px;
+    height: 48px;
+    border-radius: 8px;
     border: 1px solid var(--ac-step-line);
     background: #fff;
     padding: 0 14px;
@@ -198,6 +203,77 @@ html[data-template="arcade"] {
   }
   .ac-cta__btn:disabled { cursor: not-allowed; opacity: 0.5; }
 
+  /* 内容容器：1240 内容宽 + 两侧内边距 */
+  .ac-container { width: 100%; max-width: var(--ac-max); margin-inline: auto; padding-inline: 12px; }
+  @media (min-width: 22.5rem) { .ac-container { padding-inline: 16px; } }
+  @media (min-width: 45rem) { .ac-container { padding-inline: 24px; } }
+
+  /* 白色内容卡（Codashop 的步骤卡同款）：账户、订单等页面的主体容器，深色字 */
+  .ac-panel { border-radius: 12px; background: var(--ac-step-bg); color: var(--ac-step-ink); }
+  .ac-panel .ac-muted { color: var(--ac-step-muted); }
+  .ac-panel .ac-line { border-color: var(--ac-step-line); }
+
+  /* 白卡内的表单控件：与步骤卡内一致（48 高、圆角 8、淡紫描边） */
+  .ac-panel .ac-input {
+    width: 100%; height: 48px; border-radius: 8px; border: 1px solid var(--ac-step-line); background: #fff;
+    padding: 0 14px; font-size: 14px; color: var(--ac-step-ink); outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .ac-panel textarea.ac-input { height: auto; min-height: 96px; padding: 12px 14px; resize: vertical; }
+  .ac-panel .ac-input::placeholder { color: #a594ae; }
+  .ac-panel .ac-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-16); }
+  .ac-panel .ac-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--ac-step-ink); }
+
+  /* 主按钮：Codashop 的紫色胶囊；次按钮：白卡上用浅紫描边胶囊，深色底上用半透明白胶囊 */
+  .ac-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 22px;
+    border-radius: 9999px; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+  }
+  .ac-btn:active:not(:disabled) { transform: scale(0.97); }
+  .ac-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .ac-btn--sm { height: 36px; padding: 0 16px; font-size: 13px; }
+  .ac-btn--primary { background: var(--color-accent); color: #fff; }
+  .ac-btn--primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+  .ac-btn--line { background: #fff; color: var(--color-accent); box-shadow: inset 0 0 0 1.5px var(--color-accent-56); }
+  .ac-btn--line:hover:not(:disabled) { background: #f6f3ff; }
+  .ac-btn--ghost { background: rgb(255 255 255 / 0.08); color: var(--color-fg); }
+  .ac-btn--ghost:hover:not(:disabled) { background: rgb(255 255 255 / 0.14); }
+  .ac-btn--danger { background: #fff; color: #dc2626; box-shadow: inset 0 0 0 1.5px #fecaca; }
+  /* 首屏内联 CSS 的 a { color: inherit !important } 会盖掉链接按钮的字色 */
+  html[data-template="arcade"] a.ac-btn--primary { color: #fff !important; }
+  html[data-template="arcade"] a.ac-btn--line { color: var(--color-accent) !important; }
+
+  /* 白卡里的状态角标：全局 .badge-- 是为深色底调的，白底上改成浅底深字 */
+  .ac-panel .badge { font-weight: 600; letter-spacing: 0; }
+  .ac-panel .badge--neutral { background: #f1edf4; color: #5b4a66; }
+  .ac-panel .badge--accent, .ac-panel .badge--violet { background: #efebff; color: #4f30e6; }
+  .ac-panel .badge--yellow { background: #fef3c7; color: #92400e; }
+  .ac-panel .badge--red { background: #fee2e2; color: #b91c1c; }
+  .ac-panel .badge--green, .ac-panel .badge--success { background: #dcfce7; color: #15803d; }
+
+  /* 提示条（用在白卡内）与状态圆标 */
+  .ac-alert { display: flex; align-items: flex-start; gap: 8px; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 20px; }
+  .ac-alert > .iconify:first-child { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; }
+  .ac-alert--error { background: #fef2f2; color: #b91c1c; box-shadow: inset 0 0 0 1px #fecaca; }
+  .ac-alert--warn { background: #fffbeb; color: #92400e; box-shadow: inset 0 0 0 1px #fde68a; }
+  .ac-alert--ok { background: #f0fdf4; color: #15803d; box-shadow: inset 0 0 0 1px #bbf7d0; }
+  .ac-alert--info { background: #f6f3ff; color: #4c3a8f; box-shadow: inset 0 0 0 1px #e3dcff; }
+  .ac-status { display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 9999px; }
+  .ac-status--ok { background: #dcfce7; color: #15803d; }
+  .ac-status--error { background: #fee2e2; color: #dc2626; }
+  .ac-status--warn { background: #fef3c7; color: #b45309; }
+  .ac-status--brand { background: var(--color-accent); color: #fff; }
+
+  /* 商品无图兜底：深色调渐变 + 名称首字，避免一排黑块（色调按名称稳定选取，见 default/theme.ts fallbackTone） */
+  .ac-fallback { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--ac-fb-from), var(--ac-fb-to)); color: #fff; font-weight: 800; }
+  .ac-fallback--0 { --ac-fb-from: #4f46e5; --ac-fb-to: #312e81; }
+  .ac-fallback--1 { --ac-fb-from: #0d9488; --ac-fb-to: #134e4a; }
+  .ac-fallback--2 { --ac-fb-from: #db2777; --ac-fb-to: #831843; }
+  .ac-fallback--3 { --ac-fb-from: #d97706; --ac-fb-to: #78350f; }
+  .ac-fallback--4 { --ac-fb-from: #0284c7; --ac-fb-to: #0c4a6e; }
+  .ac-fallback--5 { --ac-fb-from: #9333ea; --ac-fb-to: #4c1d95; }
+
   /* Footer band */
   .ac-footer { background: var(--ac-footer); color: var(--ac-footer-ink); }
   .ac-footer a, .ac-footer button { color: inherit; }
@@ -207,4 +283,12 @@ html[data-template="arcade"] {
   /* 富文本：紫色 accent 在深紫卡片上对比度不够，链接用前景色 + accent 下划线 */
   html[data-template="arcade"] .rich-text a { color: var(--color-fg) !important; text-decoration-color: var(--color-accent-hover) !important; text-decoration-thickness: 2px; }
   html[data-template="arcade"] .rich-text li::marker { color: var(--color-accent-hover); }
+  /* 白卡里的富文本：上面那条浅色链接是给深色底的，白底上改用主色 */
+  html[data-template="arcade"] .ac-panel .rich-text a { color: var(--color-accent) !important; }
+
+  /* 共享组件（佣金明细等，default 也在用）里的分段标签：arcade 下改成胶囊，选中紫色实心；去掉深色时期的粗体收字距 */
+  html[data-template="arcade"] .tabs { gap: 8px; background: transparent; padding: 0; }
+  html[data-template="arcade"] .tab { border-radius: 9999px; background: rgb(255 255 255 / 0.08); font-weight: 600; letter-spacing: 0; }
+  html[data-template="arcade"] .tab--active { background: var(--color-accent); color: #fff; }
+  html[data-template="arcade"] .chip { font-weight: 600; letter-spacing: 0; }
 }

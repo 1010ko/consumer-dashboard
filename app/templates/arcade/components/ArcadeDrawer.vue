@@ -11,10 +11,19 @@
         :aria-label="$t('arcade.menu')"
       >
         <div class="flex h-14 items-center justify-between px-4">
-          <span class="truncate text-base font-black uppercase tracking-wide text-fg">{{ storeName }}</span>
+          <span class="flex min-w-0 items-center gap-2">
+            <img v-if="storeLogo" :src="storeLogo" :alt="storeName" class="h-7 w-7 shrink-0 object-contain" />
+            <span class="truncate text-base font-bold text-fg">{{ storeName }}</span>
+          </span>
           <button type="button" class="btn btn--ghost btn--icon h-10 w-10" :aria-label="$t('arcade.menu')" @click="closeMobile">
             <UIcon name="i-lucide-x" class="size-5" />
           </button>
+        </div>
+
+        <!-- 游客：抽屉顶部给登录 / 注册入口（手机顶栏只放得下「注册」） -->
+        <div v-if="!authStore.isLoggedIn" class="mb-3 grid grid-cols-2 gap-2 px-4">
+          <button type="button" class="ac-btn ac-btn--ghost ac-btn--sm" @click="auth(openLogin)">{{ $t('header.loginShort') }}</button>
+          <button type="button" class="ac-btn ac-btn--primary ac-btn--sm" @click="auth(openRegister)">{{ $t('header.register') }}</button>
         </div>
 
         <div class="flex flex-col gap-0.5 px-3">
@@ -73,8 +82,11 @@ const route = useRoute()
 const storeContext = useStoreContext()
 const regionLangStore = useRegionLangStore()
 const storeName = computed(() => storeContext.storeName.value)
+const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl)
 const { mobileOpen, supportOpen, closeMobile } = useSidebar()
 const { openRegionModal } = useRegionModal()
+const { openLogin, openRegister } = useAuthModal()
+const authStore = useAuthStore()
 // 分类出自 useAppShell —— 布局已在服务端取好，这里只消费
 const { categories } = useAppShell()
 
@@ -97,6 +109,10 @@ const accountLinks = computed(() => [
 function openSupport() {
   closeMobile()
   supportOpen.value = true
+}
+function auth(open: () => void) {
+  closeMobile()
+  open()
 }
 function openRegion() {
   closeMobile()
