@@ -24,7 +24,7 @@
       </NuxtLink>
 
       <!-- Search (tablet+) -->
-      <div ref="searchWrap" class="relative mx-auto hidden w-full max-w-xl tab:block">
+      <div ref="searchWrap" class="relative mx-auto hidden w-full min-w-0 max-w-xl tab:block">
         <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-n56" />
         <input
           v-model="searchQuery"
@@ -45,7 +45,7 @@
         />
       </div>
 
-      <div class="ml-auto flex items-center gap-1 tab:ml-0 tab:gap-2">
+      <div class="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap tab:ml-0 tab:gap-2">
         <button type="button" class="btn btn--ghost btn--icon h-10 w-10 tab:hidden" :aria-label="$t('header.search')" @click="mobileSearch = !mobileSearch">
           <UIcon name="i-lucide-search" class="size-5" />
         </button>
