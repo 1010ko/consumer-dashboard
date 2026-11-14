@@ -1,12 +1,10 @@
 <template>
-  <div class="mx-auto w-full max-w-md py-4 tab:py-8">
-    <div class="card p-6">
+  <div class="flex justify-center py-2 desk:py-8">
+    <div class="card mk-rise w-full max-w-[480px] p-6 desk:p-8">
       <div class="flex flex-col items-center text-center">
-        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-accent-16 text-accent">
-          <UIcon name="i-lucide-search" class="size-7" />
-        </span>
-        <h1 class="h-section mt-4 text-fg">{{ $t('orderLookup.title') }}</h1>
-        <p class="sub mt-2">{{ $t('orderLookup.desc') }}</p>
+        <span class="mk-grad-badge h-14 w-14"><UIcon name="i-lucide-search" style="width: 26px; height: 26px" /></span>
+        <h1 class="mt-4 text-xl font-semibold leading-7 text-fg desk:text-2xl desk:leading-8">{{ $t('orderLookup.title') }}</h1>
+        <p class="mt-2 text-sm leading-[22px] text-n56">{{ $t('orderLookup.desc') }}</p>
       </div>
 
       <form class="mt-6 flex flex-col gap-4" @submit.prevent="submit">
@@ -16,7 +14,7 @@
             id="lookup-order-no"
             v-model="orderNo"
             type="text"
-            class="field font-mono"
+            class="field h-11 rounded-lg font-mono"
             :placeholder="$t('orderLookup.orderNoPlaceholder')"
             autocomplete="off"
             spellcheck="false"
@@ -29,7 +27,7 @@
             id="lookup-email"
             v-model="email"
             type="email"
-            class="field"
+            class="field h-11 rounded-lg"
             :placeholder="$t('orderLookup.emailPlaceholder')"
             autocomplete="email"
           />
@@ -43,33 +41,33 @@
               v-model="code"
               type="text"
               inputmode="numeric"
-              class="field flex-1 font-mono tracking-widest"
+              class="field h-11 min-w-0 flex-1 rounded-lg font-mono tracking-widest"
               :placeholder="$t('orderLookup.codePlaceholder')"
               autocomplete="one-time-code"
               maxlength="8"
             />
-            <button type="button" class="btn btn--tonal btn--md shrink-0" :disabled="!canSend" @click="sendCode">
+            <button type="button" class="btn btn--outline btn--md h-11 shrink-0 rounded-lg" :disabled="!canSend" @click="sendCode">
               <UIcon v-if="sending" name="i-lucide-loader-circle" class="size-4 animate-spin" />
               {{ cooldown > 0 ? $t('orderLookup.resendIn', { n: cooldown }) : $t('orderLookup.sendCode') }}
             </button>
           </div>
         </div>
 
-        <div v-if="errorText" class="flex items-start gap-2 rounded-xl bg-red-16 p-3 text-xs font-semibold leading-4 text-red-hover">
-          <UIcon name="i-lucide-circle-x" class="mt-0.5 size-4 shrink-0" />
+        <div v-if="errorText" class="mk-alert mk-alert--error">
+          <UIcon name="i-lucide-circle-x" />
           <span>{{ errorText }}</span>
         </div>
 
-        <button v-if="loginRequired" type="button" class="btn btn--filled btn--lg w-full" @click="openLogin()">
+        <button v-if="loginRequired" type="button" class="btn btn--filled btn--md h-11 w-full rounded-lg" @click="openLogin()">
           {{ $t('orderLookup.signIn') }}
         </button>
-        <button v-else type="submit" class="btn btn--filled btn--lg w-full" :disabled="!canSubmit">
+        <button v-else type="submit" class="btn btn--filled btn--md h-11 w-full rounded-lg" :disabled="!canSubmit">
           <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-4 animate-spin" />
           {{ $t('orderLookup.submit') }}
         </button>
       </form>
 
-      <p class="mt-4 text-center text-xs font-semibold text-n56">{{ $t('orderLookup.memberHint') }}</p>
+      <p class="mt-4 text-center text-[13px] text-n56">{{ $t('orderLookup.memberHint') }}</p>
     </div>
   </div>
 </template>

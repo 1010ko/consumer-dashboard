@@ -1,31 +1,28 @@
 <template>
   <div>
-    <PageHeader :title="$t('distribution.title')" back="/promote" />
+    <MarketPageHead :title="$t('distribution.title')" parent="/promote" :parent-label="$t('promote.title')" />
 
-    <!-- Loading -->
     <div v-if="loading" class="flex flex-col gap-4">
-      <div class="skeleton h-40 rounded-md" />
-      <div class="skeleton h-24 rounded-md" />
+      <div class="skeleton h-40 rounded-lg" />
+      <div class="skeleton h-24 rounded-lg" />
     </div>
 
-    <!-- Error -->
-    <div v-else-if="error" class="card px-4 py-10 text-center text-sm font-medium text-n56">
-      {{ error }}
-      <button type="button" class="btn btn--sm ml-2" @click="fetchSummary">{{ $t('common.retry') }}</button>
+    <div v-else-if="error" class="card flex flex-col items-center px-4 py-12 text-center">
+      <span class="mk-status mk-status--error h-12 w-12"><UIcon name="i-lucide-circle-x" style="width: 24px; height: 24px" /></span>
+      <p class="mt-3 text-sm text-n56">{{ error }}</p>
+      <button type="button" class="btn btn--outline btn--sm mt-4 h-10 rounded-lg px-4 desk:h-8" @click="fetchSummary">{{ $t('common.retry') }}</button>
     </div>
 
-    <template v-else-if="summary">
-      <!-- Activity -->
-      <section v-if="summary.activityActive" class="card mb-5 p-5">
+    <div v-else-if="summary" class="mk-rise grid gap-4 desk:grid-cols-[minmax(0,1fr)_360px]">
+      <!-- 活动 -->
+      <section v-if="summary.activityActive" class="card p-5">
         <div class="flex items-start gap-4">
-          <div class="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
-            <UIcon name="i-lucide-megaphone" class="size-6" />
-          </div>
+          <span class="mk-grad-badge h-12 w-12"><UIcon name="i-lucide-megaphone" style="width: 22px; height: 22px" /></span>
           <div class="min-w-0">
-            <div class="h-card text-fg">{{ summary.activityName }}</div>
-            <div class="mt-0.5 text-sm font-bold text-accent">{{ commissionText }}</div>
-            <div v-if="summary.activityEndsAt" class="mt-1 flex items-center gap-1.5 text-xs font-medium text-n56">
-              <UIcon name="i-lucide-calendar-clock" class="size-3.5 shrink-0" />
+            <div class="text-base font-semibold leading-6 text-fg">{{ summary.activityName }}</div>
+            <div class="mt-0.5 text-sm font-medium text-accent-pressed">{{ commissionText }}</div>
+            <div v-if="summary.activityEndsAt" class="mt-1 flex items-center gap-1.5 text-xs text-n56">
+              <UIcon name="i-lucide-calendar-clock" class="shrink-0" style="width: 14px; height: 14px" />
               {{ $t('distribution.endsAt', { date: formatDateTime(summary.activityEndsAt) }) }}
             </div>
           </div>
@@ -38,38 +35,37 @@
             :url="shareUrl"
             :hint="$t('distribution.shareHint')"
           />
-          <div v-else-if="!summary.eligible" class="surface flex flex-wrap items-center gap-2 p-3 text-sm font-medium text-n72">
-            <UIcon name="i-lucide-info" class="size-4 shrink-0" />
+          <div v-else-if="!summary.eligible" class="mk-alert mk-alert--info flex-wrap items-center">
+            <UIcon name="i-lucide-info" />
             <span class="min-w-0 flex-1">{{ $t('distribution.agentNotice') }}</span>
-            <NuxtLink :to="storeContext.path('/agent')" class="btn btn--tonal btn--sm no-underline">{{ $t('distribution.gotoAgent') }}</NuxtLink>
+            <NuxtLink :to="storeContext.path('/agent')" class="btn btn--outline btn--sm h-10 rounded-lg no-underline desk:h-8">{{ $t('distribution.gotoAgent') }}</NuxtLink>
           </div>
         </div>
       </section>
 
-      <div v-else class="card mb-5 px-4 py-10 text-center">
-        <UIcon name="i-lucide-megaphone-off" class="mx-auto size-8 text-n56" />
-        <div class="mt-2 text-sm font-medium text-n56">{{ $t('distribution.noActivity') }}</div>
+      <div v-else class="card flex flex-col items-center px-4 py-12 text-center">
+        <span class="mk-status mk-status--muted h-12 w-12"><UIcon name="i-lucide-megaphone-off" style="width: 24px; height: 24px" /></span>
+        <div class="mt-3 text-sm text-n56">{{ $t('distribution.noActivity') }}</div>
       </div>
 
-      <!-- Amounts -->
-      <section class="card mb-5 p-5">
+      <!-- 金额 -->
+      <section class="card p-5">
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <div class="text-xs font-bold text-n56">{{ $t('growth.pendingAmount') }}</div>
-            <div class="mt-1 text-xl font-black tabular-nums text-fg">{{ formatMoney(summary.pendingAmount, summary.currency || 'USD') }}</div>
+            <div class="text-[13px] text-n56">{{ $t('growth.pendingAmount') }}</div>
+            <div class="mk-price mt-1 text-2xl">{{ formatMoney(summary.pendingAmount, summary.currency || 'USD') }}</div>
           </div>
           <div>
-            <div class="text-xs font-bold text-n56">{{ $t('growth.creditedAmount') }}</div>
-            <div class="mt-1 text-xl font-black tabular-nums text-accent">{{ formatMoney(summary.creditedAmount, summary.currency || 'USD') }}</div>
+            <div class="text-[13px] text-n56">{{ $t('growth.creditedAmount') }}</div>
+            <div class="mk-price mt-1 text-2xl" style="color: var(--color-accent-pressed)">{{ formatMoney(summary.creditedAmount, summary.currency || 'USD') }}</div>
           </div>
         </div>
-        <p class="mt-3 text-xs font-medium text-n56">{{ $t('growth.balanceNote') }}</p>
+        <p class="mt-4 border-t border-n8 pt-3 text-xs leading-[18px] text-n56">{{ $t('growth.balanceNote') }}</p>
       </section>
-    </template>
+    </div>
 
-    <!-- Commissions -->
-    <section v-if="!loading && !error">
-      <SectionHeading :title="$t('growth.commissionsTitle')" />
+    <section v-if="!loading && !error" class="mt-8">
+      <h2 class="mk-title mb-4">{{ $t('growth.commissionsTitle') }}</h2>
       <GrowthCommissionList :list="commissions" />
     </section>
   </div>
@@ -78,6 +74,7 @@
 <script setup lang="ts">
 import type { DistributionPageVM } from '~/composables/useDistributionPage'
 import { formatDateTime, formatMoney } from '~/utils/money'
+import MarketPageHead from '../components/MarketPageHead.vue'
 
 const props = defineProps<{ vm: DistributionPageVM }>()
 const { loading, error, summary, commissions, shareUrl, commissionText, fetchSummary } = toRefs(props.vm)

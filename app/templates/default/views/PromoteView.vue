@@ -1,26 +1,24 @@
 <template>
   <div>
-    <PageHeader :title="$t('promote.title')" :subtitle="$t('promote.subtitle')" back="/profile" />
+    <MarketPageHead :title="$t('promote.title')" :subtitle="$t('promote.subtitle')" parent="/profile" />
 
-    <div class="flex flex-col gap-3">
+    <div class="mk-stagger grid gap-3 tab:grid-cols-3 tab:gap-4">
       <NuxtLink
         v-for="card in cards"
         :key="card.to"
         :to="storeContext.path(card.to)"
-        class="card flex items-start gap-4 p-5 text-fg no-underline transition-colors hover:bg-n4"
+        class="card card--hover flex items-start gap-4 p-5 text-fg no-underline tab:flex-col tab:gap-3"
       >
-        <div class="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
-          <UIcon :name="card.icon" class="size-6" />
-        </div>
+        <span class="mk-grad-badge h-12 w-12"><UIcon :name="card.icon" style="width: 22px; height: 22px" /></span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="h-card">{{ card.title }}</span>
+            <span class="text-base font-semibold leading-6 text-fg">{{ card.title }}</span>
             <div v-if="loading" class="skeleton h-5 w-20 rounded-full" />
             <span v-else-if="card.status" class="badge" :class="card.status.tone">{{ card.status.label }}</span>
           </div>
-          <p class="mt-1 text-sm font-medium text-n56">{{ card.desc }}</p>
+          <p class="mt-1 text-sm leading-[22px] text-n56">{{ card.desc }}</p>
         </div>
-        <UIcon name="i-lucide-chevron-right" class="mt-3 size-5 shrink-0 text-n32" />
+        <span class="mt-3 shrink-0 text-n32 tab:hidden"><UIcon name="i-lucide-chevron-right" style="width: 20px; height: 20px" /></span>
       </NuxtLink>
     </div>
   </div>
@@ -28,6 +26,7 @@
 
 <script setup lang="ts">
 import type { PromotePageVM } from '~/composables/usePromotePage'
+import MarketPageHead from '../components/MarketPageHead.vue'
 
 const props = defineProps<{ vm: PromotePageVM }>()
 const { loading, invite, distribution, agent } = toRefs(props.vm)

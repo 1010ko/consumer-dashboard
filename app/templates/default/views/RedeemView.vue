@@ -1,12 +1,10 @@
 <template>
-  <div class="mx-auto w-full max-w-md py-4 tab:py-8">
-    <div class="card p-6">
+  <div class="flex justify-center py-2 desk:py-8">
+    <div class="card mk-rise w-full max-w-[480px] p-6 desk:p-8">
       <div class="flex flex-col items-center text-center">
-        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-accent-16 text-accent">
-          <UIcon name="i-lucide-gift" class="size-7" />
-        </span>
-        <h1 class="h-section mt-4 text-fg">{{ $t('redeem.title') }}</h1>
-        <p class="sub mt-2">{{ $t('redeem.desc') }}</p>
+        <span class="mk-grad-badge h-14 w-14"><UIcon name="i-lucide-gift" style="width: 26px; height: 26px" /></span>
+        <h1 class="mt-4 text-xl font-semibold leading-7 text-fg desk:text-2xl desk:leading-8">{{ $t('redeem.title') }}</h1>
+        <p class="mt-2 text-sm leading-[22px] text-n56">{{ $t('redeem.desc') }}</p>
       </div>
 
       <form class="mt-6" @submit.prevent="submit">
@@ -16,30 +14,30 @@
           name="code"
           v-model="code"
           type="text"
-          class="field font-mono uppercase tracking-wider"
+          class="field h-11 rounded-lg font-mono uppercase tracking-wider"
           :placeholder="$t('redeem.codePlaceholder')"
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
         />
 
-        <div v-if="errorMsg" class="mt-3 flex items-start gap-2 rounded-xl bg-red-16 p-3 text-xs font-semibold leading-4 text-red-hover">
-          <UIcon name="i-lucide-circle-x" class="mt-0.5 size-4 shrink-0" />
+        <div v-if="errorMsg" class="mk-alert mk-alert--error mt-3">
+          <UIcon name="i-lucide-circle-x" />
           <span>{{ errorMsg }}</span>
         </div>
 
-        <div v-if="!loggedIn" class="mt-3 flex items-start gap-2 rounded-xl bg-yellow-16 p-3 text-xs font-semibold leading-4 text-yellow">
-          <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
+        <div v-if="!loggedIn" class="mk-alert mk-alert--warn mt-3">
+          <UIcon name="i-lucide-info" />
           <span>{{ $t('redeem.loginNotice') }}</span>
         </div>
 
-        <button type="submit" class="btn btn--filled btn--lg mt-6 w-full" :disabled="submitting || !code.trim()">
+        <button type="submit" class="btn btn--filled btn--md mt-6 h-11 w-full rounded-lg" :disabled="submitting || !code.trim()">
           <UIcon v-if="submitting" name="i-lucide-loader-circle" class="size-4 animate-spin" />
           {{ submitting ? $t('common.submitting') : loggedIn ? $t('redeem.submit') : $t('redeem.loginToRedeem') }}
         </button>
       </form>
 
-      <NuxtLink :to="storeContext.path('/')" class="btn btn--tonal btn--lg mt-2 w-full no-underline">{{ $t('redeem.backHome') }}</NuxtLink>
+      <NuxtLink :to="storeContext.path('/')" class="btn btn--outline btn--md mt-2 h-11 w-full rounded-lg no-underline">{{ $t('redeem.backHome') }}</NuxtLink>
     </div>
   </div>
 </template>

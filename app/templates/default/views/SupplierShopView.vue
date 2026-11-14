@@ -1,159 +1,129 @@
 <template>
   <div>
-    <!-- Breadcrumb -->
-    <nav class="mb-4 flex items-center gap-1.5 text-xs font-semibold text-n56">
-      <NuxtLink :to="storeContext.path('/')" class="transition-colors hover:text-fg no-underline">
-        {{ $t('nav.home') }}
-      </NuxtLink>
-      <UIcon name="i-lucide-chevron-right" class="size-3 text-n32" />
-      <NuxtLink :to="storeContext.path('/products')" class="transition-colors hover:text-fg no-underline">
-        {{ $t('nav.products') }}
-      </NuxtLink>
-      <UIcon name="i-lucide-chevron-right" class="size-3 text-n32" />
-      <span class="truncate text-n72">{{ supplier?.name || supplierId }}</span>
+    <nav class="flex min-w-0 items-center gap-1 text-sm" :aria-label="$t('market.breadcrumb')">
+      <NuxtLink :to="storeContext.path('/')" class="shrink-0 no-underline"><span class="mk-link">{{ $t('nav.home') }}</span></NuxtLink>
+      <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
+      <NuxtLink :to="storeContext.path('/products')" class="shrink-0 no-underline"><span class="mk-link">{{ $t('nav.products') }}</span></NuxtLink>
+      <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-n32" />
+      <span class="truncate font-medium text-fg">{{ supplier?.name || supplierId }}</span>
     </nav>
 
-    <!-- Loading Skeleton for Header -->
-    <div v-if="loading" class="card mb-5 p-5">
+    <!-- 店铺头 -->
+    <div v-if="loading" class="card mt-3 p-5 tab:p-6">
       <div class="flex items-center gap-4">
-        <div class="skeleton size-12 shrink-0 rounded-lg" />
+        <div class="skeleton h-14 w-14 shrink-0 rounded-lg" />
         <div class="flex-1 space-y-2">
-          <div class="skeleton h-5 w-40 rounded" />
-          <div class="skeleton h-3.5 w-60 rounded" />
+          <div class="skeleton h-6 w-48 rounded-md" />
+          <div class="skeleton h-4 w-64 rounded" />
         </div>
       </div>
     </div>
 
-    <!-- Shop Banner -->
-    <section v-else-if="supplier" class="card mb-5 p-5">
-      <div class="flex items-start gap-4">
-        <div class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-n8 text-fg ring-1 ring-inset ring-n16">
-          <UIcon name="i-lucide-store" class="size-6 text-accent" />
-        </div>
+    <section v-else-if="supplier" class="card mk-rise mt-3 overflow-hidden">
+      <div class="flex items-start gap-4 p-5 tab:p-6" style="background: var(--mk-grad-soft)">
+        <span class="mk-grad-badge h-14 w-14 rounded-lg"><UIcon name="i-lucide-store" style="width: 26px; height: 26px" /></span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="truncate text-lg font-bold text-fg desk:text-xl">
-              {{ supplier.name }}
-            </h1>
+            <h1 class="truncate text-xl font-semibold leading-7 text-fg desk:text-2xl desk:leading-8">{{ supplier.name }}</h1>
             <span class="badge badge--accent gap-1">
-              <UIcon name="i-lucide-badge-check" class="size-3" />
+              <UIcon name="i-lucide-badge-check" style="width: 12px; height: 12px" />
               <span>{{ $t('supplier.certifiedShop') }}</span>
             </span>
           </div>
-
-          <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-n56">
-            <span class="flex items-center gap-1 text-accent">
-              <UIcon name="i-lucide-star" class="size-3.5 fill-current" />
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-n56">
+            <span class="flex items-center gap-1 font-medium text-fg">
+              <UIcon name="i-lucide-star" class="fill-current text-amber-500" style="width: 14px; height: 14px" />
               <span>4.9</span>
             </span>
-            <span>·</span>
-            <span class="flex items-center gap-1 text-n72">
-              <UIcon name="i-lucide-shield-check" class="size-3.5 text-green" />
+            <span class="flex items-center gap-1">
+              <UIcon name="i-lucide-shield-check" class="text-green" style="width: 14px; height: 14px" />
               <span>{{ $t('supplier.fulfillmentGuarantee') }}</span>
             </span>
-            <span>·</span>
-            <span class="font-mono text-n40"># {{ supplier.supplierId }}</span>
+            <span class="tabular-nums">#{{ supplier.supplierId }}</span>
           </div>
-
-          <div class="mt-2 text-xs leading-relaxed text-n56">
-            {{ $t('supplier.defaultDesc') }}
-          </div>
+          <p class="mt-2 text-sm leading-[22px] text-n72">{{ $t('supplier.defaultDesc') }}</p>
         </div>
       </div>
     </section>
 
-    <!-- Error / Not Found -->
-    <div v-else-if="supplierError" class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-      <UIcon name="i-lucide-store" class="mb-3 size-8 text-n32" />
-      <div class="text-sm font-bold text-fg">{{ $t('supplier.notFound') }}</div>
-      <div class="mt-1 text-sm font-medium text-n56">{{ $t('supplier.notFoundDesc') }}</div>
-      <NuxtLink :to="storeContext.path('/products')" class="btn btn--tonal btn--sm mt-5 no-underline">
+    <div v-else-if="supplierError" class="card mt-3 flex flex-col items-center justify-center px-4 py-16 text-center">
+      <span class="mk-status mk-status--muted mb-4 h-14 w-14"><UIcon name="i-lucide-store" style="width: 26px; height: 26px" /></span>
+      <div class="text-base font-semibold text-fg">{{ $t('supplier.notFound') }}</div>
+      <div class="mt-1 text-sm text-n56">{{ $t('supplier.notFoundDesc') }}</div>
+      <NuxtLink :to="storeContext.path('/products')" class="btn btn--outline btn--sm mt-5 h-10 rounded-lg px-5 no-underline desk:h-9">
         {{ $t('productDetail.backToProducts') }}
       </NuxtLink>
     </div>
 
-    <!-- Main Content when Supplier is Loaded -->
     <template v-if="!supplierError">
-      <!-- Search & Sort Controls -->
-      <div class="mb-4 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
-        <div class="relative flex-1">
-          <UIcon name="i-lucide-search" class="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
+      <!-- 工具栏：与商品列表页同规格（搜索 248×38 + 文字排序） -->
+      <div class="mt-5 flex flex-col gap-3 tab:flex-row tab:items-center tab:justify-between">
+        <div class="relative w-full tab:w-[248px]">
+          <UIcon name="i-lucide-search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-n56" />
           <input
             v-model="searchQuery"
             type="search"
-            class="field pl-11"
+            class="field field--sm h-11 rounded-lg pl-9 desk:h-[38px]"
             :placeholder="$t('supplier.searchPlaceholder')"
           />
         </div>
 
-        <div class="no-scrollbar -mx-3 overflow-x-auto px-3 min-[360px]:-mx-4 min-[360px]:px-4 tab:mx-0 tab:px-0">
-          <div class="tabs w-max">
+        <div class="flex items-center text-sm">
+          <template v-for="(sort, i) in sortOptions" :key="sort.key">
+            <span v-if="i > 0" class="mx-1.5 h-3.5 w-px bg-n16" aria-hidden="true" />
             <button
-              v-for="sort in sortOptions"
-              :key="sort.key"
               type="button"
-              class="tab"
-              :class="{ 'tab--active': currentSort === sort.key }"
+              class="h-10 whitespace-nowrap px-1 transition-colors duration-150"
+              :class="currentSort === sort.key ? 'font-semibold' : 'text-n56 hover:text-fg'"
+              :style="currentSort === sort.key ? 'color: var(--color-accent-pressed)' : undefined"
+              :aria-pressed="currentSort === sort.key"
               @click="setSort(sort.key)"
             >
               {{ sort.label }}
             </button>
-          </div>
+          </template>
         </div>
       </div>
 
-      <!-- Categories Filter (if categories exist) -->
-      <div
-        v-if="categories.length > 0"
-        class="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:flex-wrap tab:px-0"
-      >
-        <button
-          type="button"
-          class="chip shrink-0"
-          :class="{ 'chip--active': !activeCategory }"
-          @click="setCategory('')"
-        >
+      <div v-if="categories.length > 0" class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 tab:mx-0 tab:flex-wrap tab:px-0">
+        <button type="button" class="chip shrink-0" :class="!activeCategory ? 'chip--active' : 'bg-white'" @click="setCategory('')">
           {{ $t('common.all') }}
         </button>
         <button
           v-for="c in categories"
           :key="c.id"
           type="button"
-          class="chip shrink-0 gap-1.5"
-          :class="{ 'chip--active': activeCategory === c.id }"
+          class="chip shrink-0"
+          :class="activeCategory === c.id ? 'chip--active' : 'bg-white'"
           @click="setCategory(c.id)"
         >
           {{ c.name }}
         </button>
       </div>
 
-      <!-- Products Grid -->
-      <div v-if="productsLoading" class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
-        <div v-for="i in 8" :key="i" class="skeleton aspect-[3/4]" />
+      <div v-if="productsLoading" class="mt-5 grid grid-cols-3 gap-x-3 gap-y-4 tab:grid-cols-5 tab:gap-x-4 tab:gap-y-6 desk:grid-cols-7 desk:gap-y-8">
+        <div v-for="i in 8" :key="i" class="skeleton aspect-[2/3] rounded-lg" />
       </div>
 
-      <div v-else-if="products.length > 0" class="space-y-6">
-        <div class="grid grid-cols-2 gap-3 tab:grid-cols-3 desk:grid-cols-4">
-          <ProductCard v-for="p in products" :key="storeProductIdOf(p)" :product="p" />
+      <template v-else-if="products.length > 0">
+        <div class="mk-stagger mt-5 grid grid-cols-3 gap-x-3 gap-y-4 tab:grid-cols-5 tab:gap-x-4 tab:gap-y-6 desk:grid-cols-7 desk:gap-y-8">
+          <MarketProductCard v-for="p in products" :key="storeProductIdOf(p)" :product="p" />
         </div>
 
-        <!-- Pagination -->
-        <div v-if="totalPages > 1" class="flex items-center justify-center gap-2 pt-4">
+        <div v-if="totalPages > 1" class="mt-8 flex items-center justify-center gap-2">
           <button
             type="button"
-            class="btn btn--tonal btn--sm gap-1"
+            class="btn btn--outline btn--sm h-10 gap-1 rounded-lg desk:h-9"
             :disabled="currentPage <= 1"
             @click="setPage(currentPage - 1)"
           >
             <UIcon name="i-lucide-chevron-left" class="size-4" />
             <span>{{ $t('supplier.prevPage') }}</span>
           </button>
-          <span class="px-3 text-xs font-semibold tabular-nums text-n56">
-            {{ currentPage }} / {{ totalPages }}
-          </span>
+          <span class="px-3 text-sm tabular-nums text-n56">{{ currentPage }} / {{ totalPages }}</span>
           <button
             type="button"
-            class="btn btn--tonal btn--sm gap-1"
+            class="btn btn--outline btn--sm h-10 gap-1 rounded-lg desk:h-9"
             :disabled="currentPage >= totalPages"
             @click="setPage(currentPage + 1)"
           >
@@ -161,17 +131,16 @@
             <UIcon name="i-lucide-chevron-right" class="size-4" />
           </button>
         </div>
-      </div>
+      </template>
 
-      <!-- Empty State -->
-      <div v-else class="card flex flex-col items-center justify-center px-4 py-16 text-center">
-        <UIcon name="i-lucide-search-x" class="mb-3 size-8 text-n32" />
-        <div class="text-sm font-bold text-fg">{{ $t('products.noProductsFound') }}</div>
-        <div class="mt-1 text-sm font-medium text-n56">{{ $t('products.noProductsDesc') }}</div>
+      <div v-else class="card mt-5 flex flex-col items-center justify-center px-4 py-16 text-center">
+        <span class="mk-grad-badge mb-4 h-14 w-14"><UIcon name="i-lucide-search-x" style="width: 26px; height: 26px" /></span>
+        <div class="text-base font-semibold text-fg">{{ $t('products.noProductsFound') }}</div>
+        <div class="mt-1 text-sm text-n56">{{ $t('products.noProductsDesc') }}</div>
         <button
           v-if="searchQuery || activeCategory"
           type="button"
-          class="btn btn--tonal btn--sm mt-5"
+          class="btn btn--outline btn--sm mt-5 h-10 rounded-lg px-5 desk:h-9"
           @click="clearFilters"
         >
           {{ $t('products.clearFilters') }}
@@ -184,6 +153,7 @@
 <script setup lang="ts">
 import type { SupplierShopPageVM } from '~/composables/useSupplierShopPage'
 import { storeProductIdOf } from '~/utils/store-context'
+import MarketProductCard from '../components/MarketProductCard.vue'
 
 const props = defineProps<{ vm: SupplierShopPageVM }>()
 const {
@@ -194,14 +164,11 @@ const {
   loading,
   productsLoading,
   supplierError,
-  totalCount,
   searchQuery,
   activeCategory,
   currentSort,
   currentPage,
-  pageSize,
   totalPages,
-  activeCategoryName,
   sortOptions,
   setCategory,
   setSort,
@@ -211,4 +178,3 @@ const {
 
 const storeContext = useStoreContext()
 </script>
-

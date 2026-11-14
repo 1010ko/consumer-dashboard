@@ -103,6 +103,17 @@ html[data-template="default"] {
   html[data-template="default"] .chip--active,
   html[data-template="default"] .chip--active:hover { background: var(--color-fg); color: #ffffff; }
   html[data-template="default"] .skeleton { background-color: var(--color-n8); }
+  /* 共享组件（卡密面板、佣金明细、活动道具等，arcade 也在用）里的公共类，浅色下统一：
+     去掉深色时期的粗体收字距；分段标签用浅灰槽 + 白色选中块；危险按钮白底红字；浅灰块加细描边 */
+  html[data-template="default"] :is(.chip, .tab) { font-weight: 500; letter-spacing: 0; }
+  html[data-template="default"] .tabs { background: var(--color-n4); box-shadow: inset 0 0 0 1px var(--mk-line); }
+  html[data-template="default"] .tab--active { background: #ffffff; color: var(--color-fg); font-weight: 600; box-shadow: 0 1px 2px rgb(22 24 29 / 0.08), inset 0 0 0 1px var(--mk-line); }
+  html[data-template="default"] .btn--danger { background: #ffffff; color: #dc2626; box-shadow: inset 0 0 0 1px #fecaca; }
+  html[data-template="default"] .btn--danger:hover:not(:disabled) { background: #fef2f2; }
+  html[data-template="default"] .surface { border-radius: 8px; background: var(--color-surface-bar-alt); box-shadow: inset 0 0 0 1px var(--mk-line); }
+  /* 卡密面板的「即将过期」提示是 amber-400（为深色底调的），白底上对比度不到 2:1 */
+  html[data-template="default"] .text-amber-400\/90 { color: #b45309; }
+
   /* 强调色当小字用对比度不够（橙色对白底约 3:1），角标文字压暗一档 */
   html[data-template="default"] .badge--accent { color: var(--color-accent-pressed); }
 
@@ -245,6 +256,21 @@ html[data-template="default"] {
   .mk-footer__link { display: block; padding: 6px 0; font-size: 14px; line-height: 22px; font-weight: 400; text-align: left; opacity: 0.6; transition: opacity 0.15s ease; }
   .mk-footer__link:hover { opacity: 1; }
 
+  /* 提示条：浅底 + 同色描边 + 压暗文字，四种语气（错误/警告/成功/信息） */
+  .mk-alert { display: flex; align-items: flex-start; gap: 8px; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 20px; }
+  .mk-alert > .iconify:first-child { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; }
+  .mk-alert--error { background: #fef2f2; color: #b91c1c; box-shadow: inset 0 0 0 1px #fecaca; }
+  .mk-alert--warn { background: #fffbeb; color: #92400e; box-shadow: inset 0 0 0 1px #fde68a; }
+  .mk-alert--ok { background: #f0fdf4; color: #15803d; box-shadow: inset 0 0 0 1px #bbf7d0; }
+  .mk-alert--info { background: var(--color-n4); color: var(--color-n72); box-shadow: inset 0 0 0 1px var(--mk-line); }
+
+  /* 状态圆标：结果页、空状态的大图标底 */
+  .mk-status { display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 9999px; }
+  .mk-status--ok { background: #dcfce7; color: #15803d; }
+  .mk-status--error { background: #fee2e2; color: #dc2626; }
+  .mk-status--warn { background: #fef3c7; color: #b45309; }
+  .mk-status--muted { background: var(--color-n8); color: var(--color-n72); }
+
   /* 支付方式选项：白底细描边，选中 = 主色描边 + 极浅主色底 + 实心单选点（不再整块铺橙色） */
   .mk-pay {
     display: flex;
@@ -360,3 +386,7 @@ html[data-template="default"] {
 @keyframes mk-fade {
   from { opacity: 0; }
 }
+
+/* 首屏内联 CSS 有 a { color: inherit !important }，链接做成的主按钮会变成黑字；
+   选择器更具体（0,2,2 > 0,0,1）才压得过，所以写在 layer 外 */
+html[data-template="default"] a.btn--filled { color: var(--btn-filled-fg) !important; }
