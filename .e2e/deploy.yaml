@@ -1,5 +1,6 @@
 # e2e 平台的部署说明（接入规范：e2e 仓库 docs/接入规范.md）
-deploy: bash deploy/webhook/deploy.sh run-fg
+# 每次部署都重建镜像，旧镜像变成无标签的悬空镜像越积越多（verify 曾积到 514 个、36 GB 把磁盘写满）：部署完清掉悬空的（在用的不动）
+deploy: bash deploy/webhook/deploy.sh run-fg && docker image prune -f >/dev/null
 clean: docker compose -f deploy/docker-compose.yml down --remove-orphans
 logs: docker compose -f deploy/docker-compose.yml logs --no-color --since "$E2E_SINCE" $E2E_SERVICE
 order: 20            # 要等后端建好 giftumo_default 网络
