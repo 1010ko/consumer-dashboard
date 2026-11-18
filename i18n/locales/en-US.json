@@ -2089,5 +2089,11 @@
     "submit": "View order",
     "signIn": "Sign in to view",
     "memberHint": "Orders placed with an account are under My Orders after you sign in."
+  },
+  "adConsent": {
+    "title": "Ads & measurement cookies",
+    "desc": "This store uses advertising partners' pixels (e.g. Meta, Google, TikTok) to measure ad performance. They load only if you agree.",
+    "accept": "Accept",
+    "decline": "Decline"
   }
 }

@@ -14,6 +14,7 @@
       :state="state"
       :reason="reason"
     />
+    <AdConsentBanner v-if="state === 'ready'" />
     <PwaReloadPrompt />
   </UApp>
 </template>

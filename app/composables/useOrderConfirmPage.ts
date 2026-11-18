@@ -7,7 +7,8 @@ import type {
 } from '~/generated/v1/consumer_bff.pb'
 import type { StoreCheckoutItem } from '~/types/store'
 import { useI18n } from '#imports'
-import { formatMoney } from '~/utils/money'
+import { loadCheckoutDraft } from '~/utils/checkout-draft'
+import { formatMoney, toMajor } from '~/utils/money'
 import { pickOrderElements } from '~/utils/order-elements'
 import { paymentResultPath } from '~/utils/payment-result'
 import { storeSkuIdOf } from '~/utils/store-context'
@@ -61,6 +62,7 @@ export function useOrderConfirmPage() {
   const authStore = useAuthStore()
   const regionLangStore = useRegionLangStore()
   const storeContext = useStoreContext()
+  const ads = useAdTracking()
   const toast = useToast()
 
   const isLoggedIn = computed(() => authStore.isLoggedIn)
@@ -529,10 +531,12 @@ export function useOrderConfirmPage() {
       }
     }
 
-    // 只有商品页带过来的选择才能预填业务账号；通知邮箱预填账号邮箱
-    notifyEmail.value = (route.query.notifyEmail as string) || authStore.user?.email || ''
-    const values: Record<string, string> = {}
-    if (route.query.elements) {
+    // 只有商品页带过来的选择才能预填业务账号；通知邮箱预填账号邮箱。
+    // 填写项优先取商品页存的暂存（不进地址）；旧链接 / 存储不可用时才从地址读。
+    const draft = loadCheckoutDraft(String(route.query.storeProductId || ''))
+    notifyEmail.value = draft?.notifyEmail || (route.query.notifyEmail as string) || authStore.user?.email || ''
+    const values: Record<string, string> = { ...draft?.elements }
+    if (!draft && route.query.elements) {
       try {
         const parsed = JSON.parse(route.query.elements as string)
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -545,9 +549,9 @@ export function useOrderConfirmPage() {
         toast.add({ title: t('orderConfirm.elementsUnavailable'), color: 'error' })
       }
     }
-    values.ACCOUNT = values.ACCOUNT || (route.query.account as string) || ''
-    values.EMAIL = values.EMAIL || (route.query.email as string) || authStore.user?.email || ''
-    values.SERVER = values.SERVER || (route.query.server as string) || ''
+    values.ACCOUNT = values.ACCOUNT || draft?.account || (route.query.account as string) || ''
+    values.EMAIL = values.EMAIL || draft?.email || (route.query.email as string) || authStore.user?.email || ''
+    values.SERVER = values.SERVER || draft?.server || (route.query.server as string) || ''
     elementValues.value = values
 
     const storeProductId = String(route.query.storeProductId || '')
@@ -605,6 +609,9 @@ export function useOrderConfirmPage() {
     })
 
     pendingOrderNo.value = orderRes.orderNo
+    // 投放像素「下单」：event_id 与服务端回传一致（checkout_{订单号}）；金额 = 扣券后应付（商品币），与回传 / GMV 同口径
+    const currency = orderRes.currency || baseCurrency.value
+    ads.track('checkout', { eventId: `checkout_${orderRes.orderNo}`, orderNo: orderRes.orderNo, value: toMajor(orderRes.payableAmount || 0, currency), currency })
     return orderRes.orderNo
   }
 

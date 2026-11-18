@@ -1,5 +1,6 @@
 import type { DescriptorField, ElementOption, ProductCard } from '~/generated/v1/consumer_bff.pb'
-import { formatMoney } from '~/utils/money'
+import { saveCheckoutDraft } from '~/utils/checkout-draft'
+import { formatMoney, toMajor } from '~/utils/money'
 import { pickOrderElements } from '~/utils/order-elements'
 import { storeSkuIdOf } from '~/utils/store-context'
 import type { StorefrontProductDetail, StorefrontSku } from '~/utils/storefront-adapters'
@@ -16,6 +17,7 @@ export function useProductDetailPage() {
   const { openLogin } = useAuthModal()
   const toast = useToast()
   const storeContext = useStoreContext()
+  const ads = useAdTracking()
 
   const storeProductId = computed(() => route.params.id as string)
   const cachedCoverImageUrl = computed(() => productImageCache.get(storeProductId.value))
@@ -153,6 +155,8 @@ export function useProductDetailPage() {
       ])
       productImageCache.remember(storeProductId.value, detailRes.coverImageUrl)
       product.value = detailRes
+      const sku = detailRes.skus?.[0]
+      ads.track('view_content', { contentId: storeProductId.value, value: toMajor(sku?.priceAmount ?? 0, sku?.priceCurrency || 'USD'), currency: sku?.priceCurrency || 'USD' })
       // 相关推荐接口会把当前商品也返回，过滤掉（卡片 productId 即商城商品 id）
       relatedProducts.value = (relatedRes.items ?? []).filter(p => p.productId !== storeProductId.value)
       isFavorited.value = detailRes.isFavorited ?? false
@@ -274,18 +278,22 @@ export function useProductDetailPage() {
 
     const elements = pickOrderElements(descriptorFields.value, code => dynamicElementValues.value[code] || '')
 
+    const draft = {
+      storeProductId: storeProductId.value,
+      storeSkuId: storeSkuIdOf(currentSku.value),
+      account: elements.ACCOUNT || '',
+      email: elements.EMAIL || '',
+      server: elements.SERVER || '',
+      notifyEmail: !hasEmailInDescriptor.value ? emailInput.value.trim() : '',
+      elements,
+    }
+    const base = { storeProductId: draft.storeProductId, storeSkuId: draft.storeSkuId, quantity: String(quantity.value) }
+    // 填写项（邮箱 / 账号等个人信息）走 sessionStorage，不进地址；存储不可用时才退回旧的地址传参，保证能下单
     navigateTo({
       path: storeContext.path('/order-confirm'),
-      query: {
-        storeProductId: storeProductId.value,
-        storeSkuId: storeSkuIdOf(currentSku.value),
-        quantity: String(quantity.value),
-        account: elements.ACCOUNT || '',
-        email: elements.EMAIL || '',
-        server: elements.SERVER || '',
-        notifyEmail: !hasEmailInDescriptor.value ? emailInput.value.trim() : '',
-        elements: JSON.stringify(elements),
-      },
+      query: saveCheckoutDraft(draft)
+        ? base
+        : { ...base, account: draft.account, email: draft.email, server: draft.server, notifyEmail: draft.notifyEmail, elements: JSON.stringify(elements) },
     })
   }
 

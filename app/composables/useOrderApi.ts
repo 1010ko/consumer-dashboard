@@ -56,7 +56,8 @@ export function useOrderApi() {
   /** 提交商城订单（金额由服务端重算，不采信前端传值；clientToken 防重复提交） */
   function createOrder(body: StoreCreateOrderRequest): Promise<CreateOrderReply> {
     // 投放归因（M1）：带上本商城的首触点；没有时服务端回退到该用户的注册归因
-    return post<CreateOrderReply>(storeContext.apiPath('/orders'), { ...body, adTouchId: body.adTouchId || ads.currentTouchId() || undefined })
+    // 回传匹配信息（同意状态 / fbp / fbc / 当前页地址）由 trade 决定是否使用：未同意时一律丢弃
+    return post<CreateOrderReply>(storeContext.apiPath('/orders'), { ...body, ...ads.orderMatch(), adTouchId: body.adTouchId || ads.currentTouchId() || undefined })
   }
 
   /** 订单详情（非本人 / 非本商城订单返 ORDER_NOT_FOUND） */

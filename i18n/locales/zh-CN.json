@@ -2089,5 +2089,11 @@
     "submit": "查看订单",
     "signIn": "登录查看",
     "memberHint": "已注册账号的订单，登录后在「我的订单」查看。"
+  },
+  "adConsent": {
+    "title": "广告与效果统计",
+    "desc": "本商城使用广告平台（如 Meta、Google、TikTok）的像素统计广告效果，经你同意后才会加载。",
+    "accept": "同意",
+    "decline": "拒绝"
   }
 }

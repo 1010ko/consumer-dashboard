@@ -73,9 +73,10 @@ export function usePaymentResultPage() {
       if (localStorage.getItem(key)) return
       localStorage.setItem(key, '1')
     } catch {}
+    // 金额口径与服务端回传 / 投放概览 GMV 一致：扣券后应付（商品币），不含支付手续费、不按支付币折算
     const d = orderDetail.value
-    const curr = d?.chargedCurrency || d?.payCurrency || d?.brief?.totalCurrency || 'USD'
-    const minor = d?.chargedAmount || d?.payAmount || d?.brief?.totalAmount || 0
+    const curr = d?.brief?.totalCurrency || 'USD'
+    const minor = d?.brief?.totalAmount || 0
     ads.ensurePixels().then(() => {
       ads.track('purchase', { eventId: `purchase_${orderNo.value}`, orderNo: orderNo.value, value: toMajor(minor, curr), currency: curr })
     })

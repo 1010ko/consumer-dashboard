@@ -249,6 +249,12 @@ export interface StoreCreateOrderRequest {
   notifyEmail: string;
   /** 投放首触点 id（M1 归因，可选；缺省时按该用户的注册归因） */
   adTouchId: string;
+  /** 投放回传匹配信息（访客下单当下是否同意投放追踪；未同意时其余三项忽略）。IP / UA 由 BFF 从请求取 */
+  adConsent: boolean;
+  adFbp: string;
+  adFbc: string;
+  /** 下单所在页面地址（不得含个人信息） */
+  adSourceUrl: string;
 }
 
 export interface StorePageRequest {
@@ -297,6 +303,8 @@ export interface StoreAdPixel {
 
 export interface StoreAdPixelsReply {
   pixels: StoreAdPixel[];
+  /** 商城要求访客同意后才加载像素（消费端先展示同意横幅） */
+  consentRequired: boolean;
 }
 
 export interface RecordStoreTrafficVisitRequest {
@@ -319,6 +327,13 @@ export interface RecordStoreAdTouchRequest {
   utmContent: string;
   utmTerm: string;
   landingPath: string;
+  /** 访客是否同意投放追踪；false 时以下匹配信息不落库。IP / UA 由 BFF 从请求取 */
+  consent: boolean;
+  /** Meta 浏览器 ID（_fbp）与点击 ID（_fbc） */
+  fbp: string;
+  fbc: string;
+  /** 落地页地址 */
+  sourceUrl: string;
 }
 
 export interface RecordStoreAdTouchReply {
