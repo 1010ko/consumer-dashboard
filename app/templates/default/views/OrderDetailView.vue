@@ -235,23 +235,10 @@
             <span class="mk-pay__radio" />
           </button>
 
-          <!-- 其他支付方式（支持随意切换国家/地区） -->
+          <!-- 其他支付方式（按商城所属国家） -->
           <div :class="isLoggedIn ? 'mt-1' : ''">
             <div class="mb-2 flex items-center justify-between gap-2">
               <span class="text-xs font-medium text-n72">{{ $t('orderConfirm.otherPayMethods') }}</span>
-              <div class="relative w-36">
-                <select
-                  class="field field--sm h-10 appearance-none rounded-md pr-7 text-xs desk:h-7"
-                  :value="selectedCountry?.code || ''"
-                  :disabled="!checkoutCountries.length"
-                  :aria-label="$t('orderConfirm.selectSettlementCountry')"
-                  @change="onCountryChange"
-                >
-                  <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
-                  <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
-                </select>
-                <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-n56" style="width: 14px; height: 14px" />
-              </div>
             </div>
 
             <div v-if="thirdPartyMethods.length" class="flex flex-col gap-2">
@@ -523,7 +510,7 @@ const {
   orderDetail, loading, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
   isPasswordSet, paying,
   userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceInsufficient,
-  checkoutCountries, selectedCountry, thirdPartyMethods, onCountryChange,
+  thirdPartyMethods,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,

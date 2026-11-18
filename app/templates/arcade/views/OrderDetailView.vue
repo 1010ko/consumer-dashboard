@@ -267,23 +267,10 @@
               <span class="pay-opt__radio" />
             </button>
 
-            <!-- 2. 其他支付方式（支持随意切换国家/地区） -->
+            <!-- 2. 其他支付方式（按商城所属国家） -->
             <div :class="isLoggedIn ? 'ac-line border-t pt-3' : ''">
               <div class="mb-2.5 flex items-center justify-between gap-2">
                 <span class="ac-muted text-xs font-semibold">{{ $t('orderConfirm.otherPayMethods') }}</span>
-                <div class="relative w-44">
-                  <select
-                    class="ac-input appearance-none pr-8 text-xs"
-                    style="height: 36px"
-                    :value="selectedCountry?.code || ''"
-                    :disabled="!checkoutCountries.length"
-                    @change="onCountryChange"
-                  >
-                    <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
-                    <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
-                  </select>
-                  <UIcon name="i-lucide-chevron-down" class="ac-muted pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" style="width: 14px; height: 14px" />
-                </div>
               </div>
 
               <div v-if="thirdPartyMethods.length" class="flex flex-col gap-2">
@@ -615,7 +602,7 @@ const {
   orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
   isPasswordSet, paying,
   userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceSelected, isBalanceInsufficient,
-  checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
+  walletMethod, thirdPartyMethods,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,

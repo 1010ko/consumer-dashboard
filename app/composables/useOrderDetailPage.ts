@@ -1,6 +1,5 @@
 import type {
   CardSecretItem,
-  CheckoutCountryItem,
   ConsumerOrderItem,
   ConsumerPayMethodItem,
   InitiatePaymentReply,
@@ -76,8 +75,8 @@ export function useOrderDetailPage() {
   const userBalance = ref(0)
   const userBalanceCurrency = ref('')
 
-  const checkoutCountries = ref<CheckoutCountryItem[]>([])
-  const selectedCountry = ref<CheckoutCountryItem | null>(null)
+  /** 支付国家 = 订单所属国家（即下单商城的国家）：总后台按国家配置支付方式与渠道，消费者不再另选 */
+  const payCountry = computed(() => orderDetail.value?.region || storeContext.store.value?.defaultCountry || 'US')
   const thirdPartyMethods = ref<ConsumerPayMethodItem[]>([])
 
   const walletMethod = computed<ConsumerPayMethodItem>(() => ({
@@ -688,22 +687,10 @@ export function useOrderDetailPage() {
     }
   }
 
-  async function fetchCheckoutCountries() {
-    try {
-      const res = await orderApi.listCheckoutCountries()
-      checkoutCountries.value = res.items || []
-      const orderRegion = orderDetail.value?.region || storeContext.store.value?.defaultCountry || 'US'
-      selectedCountry.value = checkoutCountries.value.find(c => c.code === orderRegion) || checkoutCountries.value[0] || null
-    } catch {
-      checkoutCountries.value = []
-    }
-  }
-
-  async function fetchThirdPartyMethods(countryCode?: string) {
+  async function fetchThirdPartyMethods() {
     if (!isWaitPay.value || !orderDetail.value) return
-    const code = countryCode || selectedCountry.value?.code || orderDetail.value.region || 'US'
     try {
-      const result = await orderApi.listPayMethods(code)
+      const result = await orderApi.listPayMethods(payCountry.value)
       thirdPartyMethods.value = (result.items || []).filter(m => m.methodCode.toUpperCase() !== 'BALANCE')
       if (!authStore.isLoggedIn) {
         selectedPayment.value = thirdPartyMethods.value[0]?.methodCode || ''
@@ -741,23 +728,10 @@ export function useOrderDetailPage() {
     }
   }
 
-  async function onCountryChange(e: Event) {
-    const code = (e.target as HTMLSelectElement).value
-    const country = checkoutCountries.value.find(c => c.code === code)
-    if (country) {
-      selectedCountry.value = country
-      await fetchThirdPartyMethods(country.code)
-      await fetchOrderPayCampaigns()
-    }
-  }
-
   async function fetchPaymentMethods() {
     if (!isWaitPay.value || !orderDetail.value) return
-    await Promise.all([
-      authStore.isLoggedIn ? fetchBalance() : Promise.resolve(),
-      fetchCheckoutCountries(),
-    ])
-    await fetchThirdPartyMethods(selectedCountry.value?.code)
+    if (authStore.isLoggedIn) await fetchBalance()
+    await fetchThirdPartyMethods()
     await fetchOrderPayCampaigns()
     const previous = (orderDetail.value.paymentMethod || '').toUpperCase()
     if (authStore.isLoggedIn && (previous === 'BALANCE' || !previous)) {
@@ -793,10 +767,7 @@ export function useOrderDetailPage() {
     paying.value = true
     try {
       const orderNo = orderDetail.value.brief.orderNo
-      const isBalance = selectedPayment.value.toUpperCase() === 'BALANCE'
-      const countryCode = isBalance
-        ? (orderDetail.value.region || storeContext.store.value?.defaultCountry || 'US')
-        : (selectedCountry.value?.code || orderDetail.value.region || 'US')
+      const countryCode = payCountry.value
 
       const isOKPay = currentMethod.value.methodCode.toUpperCase() === 'OKPAY'
       const returnPath = isOKPay
@@ -950,7 +921,7 @@ export function useOrderDetailPage() {
     orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
     isPasswordSet, isCheckingPasswordStatus, paying,
     userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceSelected, isBalanceInsufficient,
-    checkoutCountries, selectedCountry, walletMethod, thirdPartyMethods, onCountryChange,
+    walletMethod, thirdPartyMethods,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,

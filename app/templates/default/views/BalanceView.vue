@@ -204,17 +204,6 @@
             </div>
           </div>
 
-          <!-- 地区 -->
-          <div>
-            <label class="label" for="recharge-country">{{ $t('balance.selectRegionTitle') }}</label>
-            <div class="relative">
-              <select id="recharge-country" v-model="selectedCountry" class="field h-11 appearance-none rounded-lg pr-10" @change="onCountryChange">
-                <option v-for="r in regionOptions" :key="r.code" :value="r.code">{{ r.name }} · {{ r.currency }}</option>
-              </select>
-              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-n56" />
-            </div>
-          </div>
-
           <!-- 支付方式：同下单页 .mk-pay -->
           <div>
             <label class="label">{{ $t('balance.selectPaymentChannel') }}</label>
@@ -312,11 +301,11 @@ import MarketPageHead from '../components/MarketPageHead.vue'
 
 const props = defineProps<{ vm: BalancePageVM }>()
 const {
-  loading, error, balanceAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
+  loading, error, balanceAmount, currency, otherWallets, totalAmountUsd, presets, minAmount,
   payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
   selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
   estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,
-  showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
+  showRechargeModal, rechargeStage, submitting, rechargeResult, openRechargeModal, submitRecharge,
   txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
 } = toRefs(props.vm)
 

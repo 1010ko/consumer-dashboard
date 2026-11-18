@@ -5,7 +5,6 @@ import type {
   CreateOrderReply,
   InitiatePaymentReply,
   InitiatePaymentRequest,
-  ListCheckoutCountriesReply,
   ListConsumerPayMethodsReply,
   ListOrderCouponsReply,
   ListOrderPayCampaignsReply,
@@ -36,7 +35,6 @@ import type {
  *   GET   /v1/consumer/orders/{orderId}                  订单详情
  *   POST  /v1/consumer/orders/{orderId}/cancel           取消订单
  *   GET   /v1/consumer/orders/{orderId}/card-secret      查看卡密
- *   GET   /v1/consumer/checkout/countries                (public) 支付国家选择器
  *   GET   /v1/consumer/checkout/pay-methods              (public) 支付方式列表
  *   POST  /v1/consumer/orders/{orderNo}/payments         发起支付
  *   GET   /v1/consumer/payments/{paymentNo}              支付状态轮询
@@ -95,11 +93,6 @@ export function useOrderApi() {
     return post<PreviewCheckoutReply>(storeContext.apiPath('/checkout/preview'), body)
   }
 
-  /** 支付国家 / 地区选择器（public） */
-  function listCheckoutCountries(): Promise<ListCheckoutCountriesReply> {
-    return get<ListCheckoutCountriesReply>('/v1/consumer/checkout/countries')
-  }
-
   /** 支付方式列表（public） */
   function listPayMethods(countryCode?: string): Promise<ListConsumerPayMethodsReply> {
     return get<ListConsumerPayMethodsReply>(
@@ -152,7 +145,6 @@ export function useOrderApi() {
     getCardSecret,
     revealCardSecret,
     previewCheckout,
-    listCheckoutCountries,
     listPayMethods,
     listOrderCoupons,
     listOrderPayCampaigns,

@@ -7,7 +7,7 @@ import { useI18n } from '#imports'
 import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/utils/recharge-result'
 import { formatMoney, getCurrencySymbol, toMajor, toMinor } from '~/utils/money'
 
-/** 余额：余额与冻结、充值（选额/选国家/选方式/轮询支付结果）、流水筛选。 */
+/** 余额：余额与冻结、充值（选额/选方式/轮询支付结果）、流水筛选。 */
 export function useBalancePage() {
   const { t } = useI18n()
   const route = useRoute()
@@ -15,6 +15,7 @@ export function useBalancePage() {
   const globalApi = useGlobalApi()
   const orderApi = useOrderApi()
   const regionLangStore = useRegionLangStore()
+  const storeContext = useStoreContext()
   const toast = useToast()
 
   const loading = ref(true)
@@ -31,17 +32,8 @@ export function useBalancePage() {
   const presets = ref<number[]>([1000, 2000, 5000, 10000, 20000, 50000])
   const minAmount = ref(500)
 
-  // Countries (API driven with fallback)
-  const regionOptions = ref<{ code: string; name: string; currency: string }[]>([
-    { code: 'HK', name: 'Hong Kong', currency: 'HKD' },
-    { code: 'SG', name: 'Singapore', currency: 'SGD' },
-    { code: 'MY', name: 'Malaysia', currency: 'MYR' },
-    { code: 'PH', name: 'Philippines', currency: 'PHP' },
-    { code: 'US', name: 'United States', currency: 'USD' },
-  ])
-  const selectedCountry = ref(regionOptions.value[0]!.code)
-  let countryTouched = false
-  const selectedRegion = computed(() => regionOptions.value.find(r => r.code === selectedCountry.value) ?? regionOptions.value[0]!)
+  // 支付国家 = 商城所属国家：余额挂在当前商城钱包上，总后台按国家配置支付方式与渠道，消费者不再另选
+  const payCountry = computed(() => storeContext.store.value?.defaultCountry || regionLangStore.region || 'US')
 
   // FX rates: USD → currency
   const fxRates = ref<Record<string, number>>({})
@@ -54,7 +46,7 @@ export function useBalancePage() {
   // 是否验支付密码与是否扣余额是两件事，不能用 requiresPaymentPassword 代替方式类型。
   const currentPaymentMethods = computed(() => payMethods.value.filter(m => m.methodCode !== 'BALANCE'))
   const selectedMethod = computed(() => currentPaymentMethods.value.find(m => m.methodCode === selectedPaymentMethod.value))
-  const payCurrency = computed(() => selectedMethod.value?.payCurrency || selectedRegion.value.currency || currency.value || 'USD')
+  const payCurrency = computed(() => selectedMethod.value?.payCurrency || currency.value || 'USD')
 
   // 汇率计算：从当前钱包币种 (currency.value) 折算到扣款支付币种 (payCurrency.value)
   const fxRate = computed(() => {
@@ -171,10 +163,10 @@ export function useBalancePage() {
   const POLL_INTERVAL = 2000
   const POLL_TIMEOUT = 120_000
 
-  async function fetchPayMethodsForCountry(countryCode: string) {
+  async function fetchPayMethods() {
     payMethodLoading.value = true
     try {
-      const res = await orderApi.listPayMethods(countryCode)
+      const res = await orderApi.listPayMethods(payCountry.value)
       payMethods.value = res?.items ?? []
     } catch {
       payMethods.value = []
@@ -186,18 +178,13 @@ export function useBalancePage() {
     }
   }
 
-  function onCountryChange() {
-    countryTouched = true
-    fetchPayMethodsForCountry(selectedCountry.value)
-  }
-
   function openRechargeModal() {
     rechargeStage.value = 'form'
     if (!selectedAmount.value && !customAmountInput.value) {
       selectedAmount.value = presets.value[1] ?? presets.value[0] ?? 0
     }
     showRechargeModal.value = true
-    fetchPayMethodsForCountry(selectedCountry.value)
+    fetchPayMethods()
   }
 
   function stopPolling() {
@@ -301,7 +288,7 @@ export function useBalancePage() {
     try {
       const res = await balanceApi.createRecharge({
         amount: String(finalAmountMinor.value),
-        countryCode: selectedCountry.value,
+        countryCode: payCountry.value,
         methodCode: selectedPaymentMethod.value,
         returnUrl: window.location.href,
       })
@@ -344,7 +331,7 @@ export function useBalancePage() {
   // 回跳后的失败页点「重试」回到表单时，支付方式还没拉过（正常打开弹窗时由 openRechargeModal 拉取）。
   watch(rechargeStage, (stage) => {
     if (stage === 'form' && showRechargeModal.value && !payMethods.value.length && !payMethodLoading.value) {
-      fetchPayMethodsForCountry(selectedCountry.value)
+      fetchPayMethods()
     }
   })
 
@@ -446,24 +433,6 @@ export function useBalancePage() {
       if (opts?.minAmount) minAmount.value = Number(opts.minAmount) || minAmount.value
     } catch {}
 
-    // Countries
-    if (regionLangStore.availableRegions.length > 0) {
-      regionOptions.value = regionLangStore.availableRegions.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
-    } else {
-      try {
-        const regRes = await globalApi.listRegions()
-        if (regRes?.items?.length) {
-          regionOptions.value = regRes.items.map(r => ({ code: r.code, name: r.name, currency: r.currency || 'USD' }))
-        }
-      } catch {}
-    }
-    const preferred = regionOptions.value.find(r => r.code === regionLangStore.region)
-    if (preferred && !countryTouched) {
-      selectedCountry.value = preferred.code
-    } else if (!regionOptions.value.find(r => r.code === selectedCountry.value) && regionOptions.value.length > 0) {
-      selectedCountry.value = regionOptions.value[0]!.code
-    }
-
     // FX rates
     try {
       const fxRes = await globalApi.getFxRates()
@@ -481,9 +450,6 @@ export function useBalancePage() {
   }
 
   onMounted(() => {
-    if (regionLangStore.region && regionOptions.value.find(r => r.code === regionLangStore.region)) {
-      selectedCountry.value = regionLangStore.region
-    }
     fetchData()
     fetchTxList()
     resumeReturnedRecharge()
@@ -492,11 +458,11 @@ export function useBalancePage() {
   onBeforeUnmount(stopPolling)
 
   return reactive({
-    loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, regionOptions, selectedCountry,
+    loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount,
     payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
     selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
     estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,
-    showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
+    showRechargeModal, rechargeStage, submitting, rechargeResult, openRechargeModal, submitRecharge,
     txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
   })
 }

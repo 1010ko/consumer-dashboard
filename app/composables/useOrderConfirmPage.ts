@@ -1,5 +1,4 @@
 import type {
-  CheckoutCountryItem,
   CheckoutMethodPricing,
   DescriptorField,
   ElementOption,
@@ -84,8 +83,8 @@ export function useOrderConfirmPage() {
   const descriptorFailed = ref(false)
   const elementOptionsMap = ref<Record<string, ElementOption[]>>({})
 
-  const checkoutCountries = ref<CheckoutCountryItem[]>([])
-  const selectedCountry = ref<CheckoutCountryItem | null>(null)
+  /** 支付国家 = 商城所属国家：总后台按国家配置支付方式与渠道，消费者不再另选 */
+  const payCountry = computed(() => storeContext.store.value?.defaultCountry || regionLangStore.region || 'US')
 
   const showCouponModal = ref(false)
   const selectedCoupon = ref<CheckoutCoupon | null>(null)
@@ -324,25 +323,10 @@ export function useOrderConfirmPage() {
     }))
   }
 
-  /** 1. 支付国家选择器 */
-  async function fetchCheckoutCountries() {
+  /** 本单可用第三方支付方式（按商城所属国家，BALANCE 独立常驻） */
+  async function fetchPayMethods() {
     try {
-      const res = await orderApi.listCheckoutCountries()
-      checkoutCountries.value = res.items ?? []
-      const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
-      const curCode = (route.query.countryCode as string) || storeCountry
-      selectedCountry.value = checkoutCountries.value.find(c => c.code === curCode) || checkoutCountries.value[0] || null
-    } catch {
-      checkoutCountries.value = []
-    }
-  }
-
-  /** 2. 本单可用第三方支付方式（随选中国家动态变化，BALANCE 独立常驻） */
-  async function fetchPayMethods(countryCode?: string) {
-    try {
-      const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
-      const code = countryCode || selectedCountry.value?.code || storeCountry
-      const payRes = await orderApi.listPayMethods(code)
+      const payRes = await orderApi.listPayMethods(payCountry.value)
       thirdPartyMethods.value = (payRes.items ?? [])
         .filter(m => m.methodCode.toUpperCase() !== 'BALANCE')
         .map(m => ({
@@ -421,7 +405,7 @@ export function useOrderConfirmPage() {
       const res = await orderApi.previewCheckout({
         items: checkoutItems(),
         userCouponId: authStore.isLoggedIn ? (selectedCoupon.value?.userCouponId || '') : '',
-        countryCode: selectedCountry.value?.code || '',
+        countryCode: payCountry.value,
         methodCodes: Array.from(new Set(methodCodes)),
       })
       if (seq !== previewSeq) return
@@ -443,17 +427,6 @@ export function useOrderConfirmPage() {
     }
   }
 
-  async function onSelectCountry(country: CheckoutCountryItem) {
-    selectedCountry.value = country
-    await fetchPayMethods(country.code)
-    await triggerPreviewCheckout()
-  }
-
-  function onCountryChange(e: Event) {
-    const code = (e.target as HTMLSelectElement).value
-    const country = checkoutCountries.value.find(c => c.code === code)
-    if (country) onSelectCountry(country)
-  }
 
   function onSelectPaymentMethod(methodKey: string) {
     selectedPayment.value = methodKey
@@ -589,7 +562,6 @@ export function useOrderConfirmPage() {
 
     if (items.value.length) {
       await Promise.all([
-        fetchCheckoutCountries(),
         authStore.isLoggedIn ? fetchOrderCoupons() : Promise.resolve(),
         authStore.isLoggedIn
           ? (async () => {
@@ -622,10 +594,7 @@ export function useOrderConfirmPage() {
       await authStore.ensureGuestToken(storeContext.store.value?.storeSlug)
     }
 
-    const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
-    const countryCode = isBalanceSelected.value
-      ? storeCountry
-      : (selectedCountry.value?.code || storeCountry)
+    const countryCode = payCountry.value
 
     const orderRes = await orderApi.createOrder({
       items: checkoutItems(true),
@@ -734,10 +703,7 @@ export function useOrderConfirmPage() {
    * OKPay 方式在本页跳转，回跳处理页再核验支付状态；其余方式新开收银台并进处理页轮询。
    */
   async function doInitiatePayment(orderNo: string) {
-    const storeCountry = storeContext.store.value?.defaultCountry || regionLangStore.region || 'US'
-    const countryCode = isBalanceSelected.value
-      ? storeCountry
-      : (selectedCountry.value?.code || storeCountry)
+    const countryCode = payCountry.value
 
     const isOKPay = selectedPayment.value.toUpperCase() === 'OKPAY'
     const payInit = await orderApi.initiatePayment(orderNo, {
@@ -769,7 +735,6 @@ export function useOrderConfirmPage() {
       await resetPendingOrder()
       notifyEmail.value = authStore.user?.email || notifyEmail.value
       await Promise.all([
-        fetchCheckoutCountries(),
         fetchOrderCoupons(),
         (async () => {
           try {
@@ -795,13 +760,13 @@ export function useOrderConfirmPage() {
 
   return reactive({
     loading, submitting, items, notifyEmail, notifyEmailConfirm, emailFromElement, descriptorFailed, activeFields,
-    checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
+    showCouponModal, selectedCoupon, availableCoupons,
     selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
     paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
     methodPricingsMap, currentMethodPricing, campaignDiscount,
     subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,
     fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
-    onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
+    onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
     loadData, handleConfirmPay,
     isLoggedIn, isGuest, openLogin,
   })
