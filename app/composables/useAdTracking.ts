@@ -227,6 +227,7 @@ export function useAdTracking() {
     if (!storeId || import.meta.server) return
     if (pixelState.storeId === storeId && pixelState.loading) return pixelState.loading
     pixelState.storeId = storeId
+    pixelState.pixels = [] // 换商城：按新商城的配置与同意状态重新装
     pixelState.loading = (async () => {
       try {
         const r = await api.get<any>(storeContext.apiPath('/ad-pixels'))
