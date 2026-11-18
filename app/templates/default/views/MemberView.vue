@@ -26,7 +26,7 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="truncate text-xl font-semibold leading-7 text-fg">{{ levelName(member.level) || $t('member.noLevel') }}</span>
-              <span v-if="member.level" class="badge badge--accent">{{ discountText(member.level.discountBps) }}</span>
+              <span v-if="member.level" class="badge badge--accent">{{ benefitTexts(member.level).join(' · ') }}</span>
             </div>
             <div class="mt-0.5 text-sm text-n72">
               {{ $t('member.rollingSpend') }}
@@ -81,7 +81,7 @@
                   </div>
                   <div v-if="lv.benefitDesc" class="mt-1 whitespace-pre-line text-xs leading-5 text-n72">{{ lv.benefitDesc }}</div>
                 </div>
-                <div class="shrink-0 text-base font-bold text-accent-pressed">{{ discountText(lv.discountBps) }}</div>
+                <div class="shrink-0 text-base font-bold text-accent-pressed">{{ benefitTexts(lv).join(' · ') }}</div>
               </div>
             </div>
           </section>
@@ -132,7 +132,7 @@ import MarketPageHead from '../components/MarketPageHead.vue'
 const props = defineProps<{ vm: MemberPageVM }>()
 const {
   loading, error, member, logs, logsLoading, hasMoreLogs, progress,
-  discountText, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
+  benefitTexts, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
 } = toRefs(props.vm)
 
 const { t } = useI18n()

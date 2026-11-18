@@ -27,7 +27,7 @@
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="truncate text-xl font-bold">{{ levelName(member.level) || $t('member.noLevel') }}</span>
-                <span v-if="member.level" class="rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background: rgb(255 255 255 / 0.2)">{{ discountText(member.level.discountBps) }}</span>
+                <span v-if="member.level" class="rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background: rgb(255 255 255 / 0.2)">{{ benefitTexts(member.level).join(' · ') }}</span>
               </div>
               <div class="mt-0.5 text-sm" style="color: rgb(255 255 255 / 0.82)">
                 {{ $t('member.rollingSpend') }}
@@ -82,7 +82,7 @@
                   </div>
                   <div v-if="lv.benefitDesc" class="ac-muted mt-1 whitespace-pre-line text-xs">{{ lv.benefitDesc }}</div>
                 </div>
-                <div class="shrink-0 text-sm font-bold" style="color: #6242fc">{{ discountText(lv.discountBps) }}</div>
+                <div class="shrink-0 text-sm font-bold" style="color: #6242fc">{{ benefitTexts(lv).join(' · ') }}</div>
               </li>
             </ul>
           </section>
@@ -136,7 +136,7 @@ import ArcadePageHead from '../components/ArcadePageHead.vue'
 const props = defineProps<{ vm: MemberPageVM }>()
 const {
   loading, error, member, logs, logsLoading, hasMoreLogs, progress,
-  discountText, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
+  benefitTexts, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
 } = toRefs(props.vm)
 
 const { t } = useI18n()

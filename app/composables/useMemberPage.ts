@@ -1,4 +1,4 @@
-import type { ListMyMemberLogsReply, MemberLevelBrief, MyMemberLog, MyMemberReply } from '~/generated/v1/consumer_growth.pb'
+import type { ListMyMemberLogsReply, MemberLevelBenefitView, MemberLevelBrief, MyMemberLog, MyMemberReply } from '~/generated/v1/consumer_growth.pb'
 
 /**
  * 我的会员（C8）：本商户的会员等级按近 12 个月（滚动 365 天）商城消费额（USD）自动升降。
@@ -24,6 +24,25 @@ export function useMemberPage() {
     const n = Number(bps || 10000)
     if (n >= 10000) return t('member.noDiscount')
     return t('member.discount', { zhe: n / 1000, pct: (10000 - n) / 100 })
+  }
+
+  /** 一条等级权益的文案：折扣按范围说明（同一件商品命中多条时按最优惠的一条成交），券写明升级时发几张 */
+  function benefitText(b: MemberLevelBenefitView): string {
+    if (b.type === 'coupon') {
+      const names = b.couponNameI18n ?? {}
+      const name = names[locale.value] || Object.values(names)[0] || ''
+      return t('member.benefitCoupon', { name, qty: b.quantity || 1 })
+    }
+    const rate = discountText(b.payRateBps)
+    if (b.scope === 'category') return t('member.benefitCategory', { count: b.targetCount, rate })
+    if (b.scope === 'products') return t('member.benefitProducts', { count: b.targetCount, rate })
+    return t('member.benefitAll', { rate })
+  }
+
+  /** 等级权益文案列表；没有任何权益时为「无折扣」 */
+  function benefitTexts(level: MemberLevelBrief | undefined): string[] {
+    const texts = (level?.benefits ?? []).map(benefitText)
+    return texts.length ? texts : [t('member.noDiscount')]
   }
 
   /** 变动前无等级的升级是首次成为会员，不叫「升级」 */
@@ -93,7 +112,7 @@ export function useMemberPage() {
 
   return reactive({
     loading, error, member, logs, logsLoading, hasMoreLogs, progress,
-    discountText, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
+    benefitTexts, reasonText, levelName, isCurrent, fetchMember, loadMoreLogs,
   })
 }
 

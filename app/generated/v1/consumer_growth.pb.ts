@@ -20,8 +20,8 @@ export interface MemberLevelBrief {
   iconUrl: string;
   /** 消费门槛（滚动 365 天，minor units） */
   spendThresholdAmount: string;
-  /** 会员折扣（万分比，9500 = 95 折；10000 = 无折扣） */
-  discountBps: string;
+  /** 等级权益：商品折扣规则与升级发券；当前等级停用时以 iam 生效口径为准 */
+  benefits: MemberLevelBenefitView[];
   /** 权益说明 */
   benefitDesc: string;
   /** 等级名称多语言 {lang: name}；前端按当前语言取，缺失回退 name */
@@ -29,6 +29,27 @@ export interface MemberLevelBrief {
 }
 
 export interface MemberLevelBrief_NameI18nEntry {
+  key: string;
+  value: string;
+}
+
+/** MemberLevelBenefitView 等级权益（消费端展示用）。同一件商品命中多条折扣规则时按最优惠的一条成交。 */
+export interface MemberLevelBenefitView {
+  /** 权益类型：discount 商品折扣 / coupon 升级发券 */
+  type: string;
+  /** 折扣范围（type=discount）：all 全部商品 / category 指定分类 / products 指定商品 */
+  scope: string;
+  /** 折扣后应付比例（type=discount，万分比）：9000 = 9 折，10000 = 原价 */
+  payRateBps: string;
+  /** 指定分类 / 指定商品的个数（scope=all 为 0） */
+  targetCount: number;
+  /** 券名称多语言 {lang: name}（type=coupon）；已停发、删除或过期的券不出现在列表里 */
+  couponNameI18n: { [key: string]: string };
+  /** 升级到该等级时发放的张数（type=coupon） */
+  quantity: number;
+}
+
+export interface MemberLevelBenefitView_CouponNameI18nEntry {
   key: string;
   value: string;
 }
