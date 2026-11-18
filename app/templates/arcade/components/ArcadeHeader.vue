@@ -40,7 +40,7 @@
           <span>{{ regionLangStore.currentLangShortLabel }}</span>
         </button>
 
-        <template v-if="isLoggedIn">
+        <template v-if="isLoggedIn && !isTelegram">
           <NuxtLink
             :to="storeContext.path('/balance')"
             class="hidden h-9 items-center gap-1.5 rounded-full bg-n8 px-3 text-sm font-bold text-fg no-underline transition-colors hover:bg-n12 tab:flex"
@@ -68,7 +68,7 @@
             </button>
           </UDropdownMenu>
         </template>
-        <template v-else>
+        <template v-else-if="!isTelegram">
           <NuxtLink
             :to="storeContext.path('/orders')"
             class="hidden h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-fg/80 no-underline transition-colors hover:bg-n8 hover:text-fg tab:inline-flex"
@@ -123,6 +123,7 @@ const { openLogin, openRegister } = useAuthModal()
 const { openRegionModal } = useRegionModal()
 const route = useRoute()
 const storeContext = useStoreContext()
+const { isTelegram } = useTelegramMode()
 const {
   storeName, storeLogo, isLoggedIn, userName, userInitial, balanceText, hotSearches,
   searchQuery, searchHistory, suggestions, submitSearch, clearHistory, userMenuItems,

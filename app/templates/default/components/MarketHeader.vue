@@ -61,7 +61,7 @@
           <span>{{ regionLangStore.region }} · {{ regionLangStore.currentLangShortLabel }}</span>
         </button>
 
-        <template v-if="isLoggedIn">
+        <template v-if="isLoggedIn && !isTelegram">
           <NuxtLink
             :to="storeContext.path('/notifications')"
             class="relative flex h-10 w-10 items-center justify-center rounded-full no-underline transition-colors hover:bg-n8"
@@ -105,7 +105,7 @@
           </UDropdownMenu>
         </template>
 
-        <template v-else>
+        <template v-else-if="!isTelegram">
           <NuxtLink
             :to="storeContext.path('/orders')"
             class="hidden h-10 items-center gap-1.5 rounded-full px-3 no-underline transition-colors hover:bg-n8 desk:inline-flex"
@@ -133,7 +133,7 @@
         </NuxtLink>
         <!-- 一条共用的指示条，在选项之间滑动；首次定位不做过渡，免得从最左边滑进来 -->
         <span class="mk-nav-indicator" :style="indicatorStyle" aria-hidden="true" />
-        <NuxtLink :to="storeContext.path('/help')" class="ml-auto flex h-full shrink-0 items-center gap-1.5 px-3 no-underline">
+        <NuxtLink v-if="!isTelegram" :to="storeContext.path('/help')" class="ml-auto flex h-full shrink-0 items-center gap-1.5 px-3 no-underline">
           <UIcon name="i-lucide-circle-help" class="size-4 text-n56" />
           <span class="text-sm font-medium text-n56 hover:text-fg">{{ $t('nav.help') }}</span>
         </NuxtLink>
@@ -171,6 +171,7 @@ const { openRegionModal } = useRegionModal()
 const route = useRoute()
 const storeContext = useStoreContext()
 const { categories } = useAppShell()
+const { isTelegram } = useTelegramMode()
 const {
   storeName, storeLogo, isLoggedIn, userName, userInitial, balanceText, hotSearches, unreadCount,
   searchQuery, searchHistory, suggestions, submitSearch, clearHistory, userMenuItems,

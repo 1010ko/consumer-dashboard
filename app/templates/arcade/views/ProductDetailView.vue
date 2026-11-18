@@ -33,11 +33,12 @@
               <h1 class="text-lg font-bold leading-6 text-fg tab:text-xl tab:leading-7">{{ product.name }}</h1>
               <div v-if="product.category" class="mt-0.5 text-sm text-secondary">{{ product.category }}</div>
               <div class="mt-2.5 flex flex-wrap items-center gap-2">
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-fg" style="background: rgb(255 255 255 / 0.1)">
+                <span v-if="!isTelegram" class="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-fg" style="background: rgb(255 255 255 / 0.1)">
                   <UIcon name="i-lucide-shield-check" style="width: 14px; height: 14px; color: #7ee2a8" />
                   {{ $t('arcade.securePayments') }}
                 </span>
                 <button
+                  v-if="!isTelegram"
                   type="button"
                   class="inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors"
                   :class="isFavorited ? 'text-white' : 'text-fg'"
@@ -64,7 +65,8 @@
         <!-- 右栏：编号步骤卡。需要账号信息的商品先填账号，卡密类先选面额（与 Codashop 一致），结账卡始终最后 -->
         <div class="flex min-w-0 flex-col gap-3">
           <!-- 填写信息 -->
-          <section class="ac-step" :style="{ order: accountFirst ? 1 : 2 }">
+          <!-- Telegram 小程序只能浏览：下单信息、数量与结账卡整块不出，只留规格与价格 -->
+          <section v-if="!isTelegram" class="ac-step" :style="{ order: accountFirst ? 1 : 2 }">
             <div class="ac-step__head">
               <span class="ac-step__num">{{ accountFirst ? 1 : 2 }}</span>
               <h2 class="ac-step__title">{{ accountFirst ? $t('arcade.step1') : $t('productDetail.emailOptional') }}</h2>
@@ -142,7 +144,7 @@
           <!-- 选面额 + 数量 -->
           <section class="ac-step" :style="{ order: accountFirst ? 2 : 1 }">
             <div class="ac-step__head">
-              <span class="ac-step__num">{{ accountFirst ? 2 : 1 }}</span>
+              <span v-if="!isTelegram" class="ac-step__num">{{ accountFirst ? 2 : 1 }}</span>
               <h2 class="ac-step__title">{{ $t('arcade.step2') }}</h2>
             </div>
 
@@ -161,7 +163,7 @@
               </button>
             </div>
 
-            <div class="mt-5 flex items-center gap-3 border-t pt-4" style="border-color: var(--ac-step-line)">
+            <div v-if="!isTelegram" class="mt-5 flex items-center gap-3 border-t pt-4" style="border-color: var(--ac-step-line)">
               <span class="ac-label mb-0">{{ $t('productDetail.quantity') }}</span>
               <div class="ml-auto flex items-center gap-2">
                 <button
@@ -193,7 +195,7 @@
           </section>
 
           <!-- 结账：所选面额 + 价格 + 购买按钮放在卡片里（Codashop 第 3 步） -->
-          <section class="ac-step" style="order: 3">
+          <section v-if="!isTelegram" class="ac-step" style="order: 3">
             <div class="ac-step__head">
               <span class="ac-step__num">3</span>
               <h2 class="ac-step__title">{{ $t('arcade.step3') }}</h2>
@@ -209,6 +211,7 @@
                 </div>
               </div>
               <button
+                v-if="!isTelegram"
                 type="button"
                 class="ac-btn ac-btn--primary w-full min-[480px]:w-auto"
                 :disabled="!currentSku || !currentSku.available || !product.available"
@@ -231,7 +234,7 @@
       </section>
 
       <!-- 手机：吸底购买栏（桌面在结账卡内购买） -->
-      <div class="tab:hidden">
+      <div v-if="!isTelegram" class="tab:hidden">
         <div class="ac-cta">
           <div class="ac-cta__info">
             <div class="truncate text-xs text-white/80">{{ currentSku?.specName || $t('arcade.ctaPick') }}</div>
@@ -276,6 +279,7 @@ const {
 } = toRefs(props.vm)
 
 const storeContext = useStoreContext()
+const { isTelegram } = useTelegramMode()
 const coverImage = computed(() => galleryImages.value[0] || cachedCoverImageUrl.value)
 
 /** 有下单要素（账号、区服等）或要素加载失败时先填信息；纯卡密类先选面额、再填接收邮箱 */

@@ -1345,6 +1345,7 @@
   "apiErrors": {
     "ORDER_LOOKUP_LOGIN_REQUIRED": "This order belongs to an account. Please sign in to view it.",
     "unknown": "Something went wrong. Please try again.",
+    "TELEGRAM_MODE_PURCHASE_DISABLED": "This action is not available here.",
     "BUSINESS_DUPLICATE": "This company has already submitted an application. Please do not submit duplicates.",
     "BUSINESS_INVALID_ARGUMENT": "Invalid application details. Please verify and try again.",
     "INTERNAL": "The server ran into a problem. Please try again shortly.",

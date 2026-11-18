@@ -19,6 +19,8 @@ export function useApi() {
   const nuxtApp = useNuxtApp()
   const route = useRoute()
   const storeResolution = useState<StoreContextResolution | undefined>('store-context')
+  // Telegram 只读浏览模式（见 useTelegramMode）：后端据此拒绝下单 / 支付 / 充值
+  const telegramMode = useState<boolean>('tg-mode')
   const requestUrl = import.meta.server ? useRequestURL() : undefined
   const originalHost = import.meta.server
     ? useRequestEvent()?.node.req.headers.host || requestUrl?.host
@@ -87,6 +89,9 @@ export function useApi() {
     const storeSlug = storeResolution.value?.context?.storeSlug || storeSlugFromPath(route.path)
     if (storeSlug) {
       headers['X-Store-Slug'] = storeSlug
+    }
+    if (telegramMode.value === true) {
+      headers['X-Client-Mode'] = 'telegram'
     }
 
     if (!authStore.token) {

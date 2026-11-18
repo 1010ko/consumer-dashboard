@@ -1345,6 +1345,7 @@
   "apiErrors": {
     "ORDER_LOOKUP_LOGIN_REQUIRED": "该订单属于已注册账号，请登录后查看",
     "unknown": "操作失败，请稍后重试",
+    "TELEGRAM_MODE_PURCHASE_DISABLED": "当前环境不支持此操作",
     "BUSINESS_DUPLICATE": "该公司名称已提交过合作申请，请勿重复提交",
     "BUSINESS_INVALID_ARGUMENT": "提交信息格式有误，请检查后重试",
     "INTERNAL": "服务器开小差了，请稍后重试",

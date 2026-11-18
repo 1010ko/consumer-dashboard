@@ -16,7 +16,7 @@
           </button>
         </div>
 
-        <div v-for="group in groups" :key="group.title" class="mt-4">
+        <div v-for="group in visibleGroups" :key="group.title" class="mt-4">
           <div class="px-6 pb-1 text-xs font-medium text-n56">{{ group.title }}</div>
           <div class="flex flex-col px-3">
             <NuxtLink
@@ -55,6 +55,7 @@ const storeName = computed(() => storeContext.storeName.value)
 const { mobileOpen, supportOpen, closeMobile } = useSidebar()
 const { openRegionModal } = useRegionModal()
 const { categories } = useAppShell()
+const { isTelegram } = useTelegramMode()
 
 const groups = computed(() => [
   {
@@ -85,6 +86,13 @@ const groups = computed(() => [
     ],
   },
 ])
+
+// Telegram 只读浏览模式：只留通往开放页面的链接，空组整组隐藏
+const visibleGroups = computed(() => isTelegram.value
+  ? groups.value
+    .map(g => ({ ...g, links: g.links.filter(l => isTelegramAllowedPath(typeof l.to === 'string' ? l.to : l.to.path)) }))
+    .filter(g => g.links.length)
+  : groups.value)
 
 function openSupport() {
   closeMobile()

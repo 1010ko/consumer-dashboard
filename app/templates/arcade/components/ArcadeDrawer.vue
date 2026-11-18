@@ -21,7 +21,7 @@
         </div>
 
         <!-- 游客：抽屉顶部给登录 / 注册入口（手机顶栏只放得下「注册」） -->
-        <div v-if="!authStore.isLoggedIn" class="mb-3 grid grid-cols-2 gap-2 px-4">
+        <div v-if="!authStore.isLoggedIn && !isTelegram" class="mb-3 grid grid-cols-2 gap-2 px-4">
           <button type="button" class="ac-btn ac-btn--ghost ac-btn--sm" @click="auth(openLogin)">{{ $t('header.loginShort') }}</button>
           <button type="button" class="ac-btn ac-btn--primary ac-btn--sm" @click="auth(openRegister)">{{ $t('header.register') }}</button>
         </div>
@@ -48,8 +48,8 @@
           </div>
         </template>
 
-        <div class="mt-4 px-6 pb-1 text-xs font-bold uppercase tracking-wider text-n56">{{ $t('arcade.account') }}</div>
-        <div class="flex flex-col gap-0.5 px-3">
+        <div v-if="!isTelegram" class="mt-4 px-6 pb-1 text-xs font-bold uppercase tracking-wider text-n56">{{ $t('arcade.account') }}</div>
+        <div v-if="!isTelegram" class="flex flex-col gap-0.5 px-3">
           <NuxtLink v-for="l in accountLinks" :key="l.to" :to="l.to" class="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold text-fg no-underline hover:bg-n8">
             <UIcon :name="l.icon" class="size-5 text-n72" />
             {{ l.label }}
@@ -58,7 +58,7 @@
 
         <div class="mt-4 px-6 pb-1 text-xs font-bold uppercase tracking-wider text-n56">{{ $t('arcade.help') }}</div>
         <div class="flex flex-col gap-0.5 px-3">
-          <NuxtLink :to="storeContext.path('/help')" class="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold text-fg no-underline hover:bg-n8">
+          <NuxtLink v-if="!isTelegram" :to="storeContext.path('/help')" class="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold text-fg no-underline hover:bg-n8">
             <UIcon name="i-lucide-circle-help" class="size-5 text-n72" />
             {{ $t('footer.faq') }}
           </NuxtLink>
@@ -87,6 +87,7 @@ const { mobileOpen, supportOpen, closeMobile } = useSidebar()
 const { openRegionModal } = useRegionModal()
 const { openLogin, openRegister } = useAuthModal()
 const authStore = useAuthStore()
+const { isTelegram } = useTelegramMode()
 // 分类出自 useAppShell —— 布局已在服务端取好，这里只消费
 const { categories } = useAppShell()
 

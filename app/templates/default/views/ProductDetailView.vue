@@ -63,7 +63,7 @@
               <span v-if="product.brand" class="badge badge--neutral">{{ product.brand }}</span>
               <span v-for="tag in product.tags || []" :key="tag" class="badge badge--accent">{{ tag }}</span>
             </div>
-            <div class="mt-auto flex items-center gap-1.5 text-[13px] text-n56">
+            <div v-if="!isTelegram" class="mt-auto flex items-center gap-1.5 text-[13px] text-n56">
               <UIcon name="i-lucide-badge-check" class="shrink-0 text-accent" />
               <span class="truncate">{{ $t('productDetail.tagSecure') }}</span>
             </div>
@@ -94,7 +94,7 @@
       </div>
 
       <!-- 侧栏：订单信息 + 数量/合计/购买（桌面吸顶） -->
-      <aside class="flex min-w-0 flex-col gap-4 desk:sticky desk:col-start-2 desk:row-span-2 desk:row-start-1" style="top: calc(var(--header-h) + 16px)">
+      <aside v-if="!isTelegram" class="flex min-w-0 flex-col gap-4 desk:sticky desk:col-start-2 desk:row-span-2 desk:row-start-1" style="top: calc(var(--header-h) + 16px)">
         <section v-if="descriptorFields.length || descriptorFailed || !hasEmailInDescriptor" class="card flex flex-col gap-4 p-4">
           <h2 class="text-base font-semibold text-fg">{{ $t('market.orderInfo') }}</h2>
 
@@ -177,7 +177,7 @@
             <span class="mk-price mk-grad-text text-xl">{{ totalPrice }}</span>
           </div>
           <!-- 手机/平板用吸底栏下单，这里只在桌面显示（hidden 放外层：首屏内联 CSS 的 .flex 会压过同元素上的 hidden） -->
-          <div class="hidden desk:block">
+          <div v-if="!isTelegram" class="hidden desk:block">
             <div class="flex gap-2">
               <button type="button" class="btn btn--filled h-10 min-w-0 flex-1 rounded-lg text-[15px]" :disabled="!canBuy" @click="handleBuyNow">
                 {{ $t('productDetail.buyNow') }}
@@ -209,7 +209,7 @@
         </section>
 
         <!-- 购买须知：只写平台事实，不替商户做到账时效、地区等承诺 -->
-        <section class="card p-4 tab:p-6">
+        <section v-if="!isTelegram" class="card p-4 tab:p-6">
           <h2 class="mb-3 text-lg font-semibold text-fg desk:text-xl">{{ $t('market.noticeTitle') }}</h2>
           <div class="flex flex-col gap-2.5 text-sm leading-6 text-n72">
             <p class="flex gap-2">
@@ -246,7 +246,7 @@
       </section>
 
       <!-- 手机/平板：吸底购买栏 -->
-      <div class="mk-buybar fixed inset-x-0 bottom-0 z-40 border-t border-n8 bg-white pb-[env(safe-area-inset-bottom)] desk:hidden">
+      <div v-if="!isTelegram" class="mk-buybar fixed inset-x-0 bottom-0 z-40 border-t border-n8 bg-white pb-[env(safe-area-inset-bottom)] desk:hidden">
         <div class="mk-container flex h-16 items-center gap-3">
           <div class="min-w-0 flex-1">
             <div class="text-xs text-n56">{{ $t('market.total') }}</div>
@@ -289,6 +289,7 @@ const {
 } = toRefs(props.vm)
 
 const storeContext = useStoreContext()
+const { isTelegram } = useTelegramMode()
 
 const imageCount = computed(() => galleryImages.value.length)
 const coverUrl = computed(() => galleryImages.value[activeImageIndex.value] || cachedCoverImageUrl.value || '')

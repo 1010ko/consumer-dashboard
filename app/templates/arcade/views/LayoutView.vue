@@ -9,7 +9,7 @@
     </main>
     <ArcadeFooter />
     <ServiceModal v-if="supportOpen" @close="supportOpen = false" />
-    <AuthModal />
+    <AuthModal v-if="!isTelegram" />
     <RegionLangModal v-if="showRegionModal" @close="closeRegionModal" />
     <BusinessModal v-if="showBusinessModal" @close="closeBusinessModal" />
     <PolicyModal />
@@ -27,4 +27,5 @@ defineProps<{ vm: AppLayoutVM }>()
 const { supportOpen } = useSidebar()
 const { showRegionModal, closeRegionModal } = useRegionModal()
 const { showBusinessModal, closeBusinessModal } = useBusinessModal()
+const { isTelegram } = useTelegramMode()
 </script>

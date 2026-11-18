@@ -28,7 +28,7 @@
 
     <template #footer>
       <div class="flex w-full items-center justify-between gap-3">
-        <NuxtLink :to="storeContext.path('/help')" class="text-sm font-semibold text-accent" @click="isOpen = false">{{ $t('help.open') }}</NuxtLink>
+        <NuxtLink v-if="!isTelegram" :to="storeContext.path('/help')" class="text-sm font-semibold text-accent" @click="isOpen = false">{{ $t('help.open') }}</NuxtLink>
         <button class="btn btn--tonal btn--sm" @click="isOpen = false">{{ $t('common.close') }}</button>
       </div>
     </template>
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 const storeContext = useStoreContext()
+const { isTelegram } = useTelegramMode()
 const { channels, hours } = useStoreSupport()
 const emit = defineEmits(['close'])
 

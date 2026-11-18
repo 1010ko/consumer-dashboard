@@ -10,6 +10,7 @@ export function useFooterLinks() {
   const { socials } = useStoreSupport()
   const { supportOpen } = useSidebar()
   const { openBusinessModal } = useBusinessModal()
+  const { isTelegram } = useTelegramMode()
 
   const { categories, fetchCategories } = useAppShell()
 
@@ -72,5 +73,12 @@ export function useFooterLinks() {
     },
   ])
 
-  return { storeName, storeLogo, supportEmail, serviceHours, groups, socials }
+  // Telegram 只读浏览模式：去掉指向未开放页面的链接（弹窗类保留），空组整组隐藏
+  const visibleGroups = computed(() => isTelegram.value
+    ? groups.value
+      .map(g => ({ ...g, links: g.links.filter(l => !l.to || isTelegramAllowedPath(l.to)) }))
+      .filter(g => g.links.length)
+    : groups.value)
+
+  return { storeName, storeLogo, supportEmail, serviceHours, groups: visibleGroups, socials }
 }

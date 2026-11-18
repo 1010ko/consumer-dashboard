@@ -20,9 +20,9 @@
         <!-- 横幅叠放在同一位置，切换时交叉淡入淡出 -->
         <Transition v-for="(b, i) in banners" :key="b.id" name="mk-xfade">
           <component
-            :is="b.linkUrl ? BannerLink : 'div'"
+            :is="bannerLinkable(b.linkUrl) ? BannerLink : 'div'"
             v-show="i === active"
-            :to="b.linkUrl ? storeAwareActivityUrl(b.linkUrl) : undefined"
+            :to="bannerLinkable(b.linkUrl) ? storeAwareActivityUrl(b.linkUrl) : undefined"
             class="absolute inset-0 block no-underline"
           >
             <img v-if="b.imageUrl" :src="b.imageUrl" :alt="b.altText || b.title" class="absolute inset-0 h-full w-full object-cover" />
@@ -157,7 +157,7 @@
     </template>
 
     <template v-else>
-      <section v-for="section in productSections" :key="section.sectionId">
+      <section v-for="section in visibleSections" :key="section.sectionId">
         <div v-if="section.name && section.sectionType !== 'ACTIVITY_ENTRY'" class="mb-4 flex items-end justify-between gap-4">
           <h2 class="mk-title">{{ section.name }}</h2>
           <NuxtLink v-if="section.sectionType === 'PRODUCT_LIST'" :to="storeContext.path('/products')" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 no-underline">
@@ -231,7 +231,7 @@
     <section v-if="faqItems.length">
       <div class="mb-4 flex items-end justify-between gap-4">
         <h2 class="mk-title">{{ $t('home.faqTitle') }}</h2>
-        <NuxtLink :to="storeContext.path('/help')" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 no-underline">
+        <NuxtLink v-if="!isTelegram" :to="storeContext.path('/help')" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 no-underline">
           <span class="mk-link">{{ $t('home.faqMore') }}</span>
           <UIcon name="i-lucide-chevron-right" class="size-4 text-n56" />
         </NuxtLink>
@@ -254,6 +254,14 @@ const { loading, banners, productSections, faqItems, homeError, storeAwareActivi
 const { t } = useI18n()
 const BannerLink = resolveComponent('NuxtLink')
 const storeContext = useStoreContext()
+const { isTelegram } = useTelegramMode()
+// Telegram 只读浏览模式：活动入口板块整块隐藏，横幅只在指向开放页面时可点
+const visibleSections = computed(() => isTelegram.value
+  ? productSections.value.filter(s => s.sectionType !== 'ACTIVITY_ENTRY')
+  : productSections.value)
+function bannerLinkable(url?: string) {
+  return !!url && (!isTelegram.value || isTelegramAllowedPath(url))
+}
 const { categories } = useAppShell()
 
 const perks = computed(() => [

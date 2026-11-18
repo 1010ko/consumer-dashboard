@@ -18,11 +18,11 @@
       <template v-else-if="banners.length">
         <div class="relative mx-auto aspect-[1.9/1] w-full max-w-[600px] overflow-hidden bg-n8 tab:rounded-xl">
           <component
-            :is="b.linkUrl ? BannerLink : 'div'"
+            :is="bannerLinkable(b.linkUrl) ? BannerLink : 'div'"
             v-for="(b, i) in banners"
             v-show="i === activeBanner"
             :key="b.id"
-            :to="b.linkUrl ? storeAwareActivityUrl(b.linkUrl) : undefined"
+            :to="bannerLinkable(b.linkUrl) ? storeAwareActivityUrl(b.linkUrl) : undefined"
             class="absolute inset-0 block no-underline"
           >
             <img v-if="b.imageUrl" :src="b.imageUrl" :alt="b.altText || b.title" class="h-full w-full object-cover" />
@@ -68,7 +68,7 @@
     </template>
 
     <template v-else>
-      <section v-for="section in productSections" :key="section.sectionId">
+      <section v-for="section in visibleSections" :key="section.sectionId">
         <div v-if="section.name && section.sectionType !== 'ACTIVITY_ENTRY'" class="mb-4 flex items-end justify-between gap-3">
           <h2 class="ac-title">{{ section.name }}</h2>
           <NuxtLink
@@ -161,6 +161,14 @@ const { loading, banners, productSections, homeError, storeAwareActivityUrl } = 
 const { t } = useI18n()
 const BannerLink = resolveComponent('NuxtLink')
 const storeContext = useStoreContext()
+const { isTelegram } = useTelegramMode()
+// Telegram 只读浏览模式：活动入口板块整块隐藏，横幅只在指向开放页面时可点
+const visibleSections = computed(() => isTelegram.value
+  ? productSections.value.filter(s => s.sectionType !== 'ACTIVITY_ENTRY')
+  : productSections.value)
+function bannerLinkable(url?: string) {
+  return !!url && (!isTelegram.value || isTelegramAllowedPath(url))
+}
 const storeName = computed(() => storeContext.storeName.value)
 
 const activeBanner = ref(0)
