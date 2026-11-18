@@ -65,6 +65,8 @@ function installFacebook(ids: string[]) {
     n.loaded = true
     n.version = '2.0'
     n.queue = []
+    // 关掉 Meta 像素对 history 变化的自动 PageView：路由切换由 onRoute 统一上报，否则每次切换报两次
+    n.disablePushState = true
     w.fbq = n
     w._fbq = n
     injectScript('https://connect.facebook.net/en_US/fbevents.js')
