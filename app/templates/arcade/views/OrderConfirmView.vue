@@ -208,10 +208,23 @@
             </button>
           </div>
 
-          <!-- 其他支付方式（按商城所属国家） -->
+          <!-- 其他支付方式（随选中的支付国家变化） -->
           <div :class="isLoggedIn ? 'border-t pt-4' : ''" style="border-color: var(--ac-step-line)">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <span class="text-[13px] font-bold text-[#6f5b7b]">{{ $t('orderConfirm.otherPayMethods') }}</span>
+              <div class="relative w-52 tab:w-60">
+                <select
+                  class="ac-input h-10 appearance-none pr-9 text-[13px]"
+                  :value="selectedCountry?.code || ''"
+                  :disabled="!checkoutCountries.length"
+                  :aria-label="$t('orderConfirm.selectCountryRegion')"
+                  @change="onCountryChange"
+                >
+                  <option v-if="!checkoutCountries.length" value="" disabled>{{ $t('orderConfirm.selectSettlementCountry') }}</option>
+                  <option v-for="c in checkoutCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
+                </select>
+                <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#6f5b7b]" style="width: 14px; height: 14px" />
+              </div>
             </div>
 
             <div v-if="thirdPartyMethods.length" class="grid gap-2 tab:grid-cols-2">
@@ -434,13 +447,13 @@ import ArcadeThumb from '../components/ArcadeThumb.vue'
 const props = defineProps<{ vm: OrderConfirmPageVM }>()
 const {
   loading, submitting, items, notifyEmail, notifyEmailConfirm, emailFromElement, descriptorFailed, activeFields,
-  showCouponModal, selectedCoupon, availableCoupons,
+  checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
   selectedPayment, userBalance, userBalanceCurrency, thirdPartyMethods,
   currentMethod, isBalanceInsufficient, previewError,
   methodPricingsMap, currentMethodPricing, campaignDiscount,
   subtotal, memberDiscount, couponDiscount, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,
   fmtBase, isSelectField, getFieldValue, setFieldValue, getFieldOptions, getFieldPlaceholder,
-  onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
+  onCountryChange, onSelectPaymentMethod, selectCoupon, setItemQty, onQtyInput,
   loadData, handleConfirmPay,
   isLoggedIn, openLogin,
 } = toRefs(props.vm)

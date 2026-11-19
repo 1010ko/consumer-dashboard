@@ -677,6 +677,8 @@
     "productInfoTitle": "Product Information",
     "subtotal": "Subtotal:",
     "inStock": "In Stock",
+    "selectCountryRegion": "Select Country / Region",
+    "selectSettlementCountry": "Select settlement country",
     "searchCountryPlaceholder": "Search country / region...",
     "localPrice": "Local Price:",
     "payMethodTitle": "Payment Method",

@@ -677,6 +677,8 @@
     "productInfoTitle": "商品資訊",
     "subtotal": "小計:",
     "inStock": "有貨",
+    "selectCountryRegion": "選擇國家/地區",
+    "selectSettlementCountry": "請選擇結算國家",
     "searchCountryPlaceholder": "搜尋國家/地區...",
     "localPrice": "當地價格:",
     "payMethodTitle": "支付方式",

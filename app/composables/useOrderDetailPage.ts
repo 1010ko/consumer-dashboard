@@ -75,7 +75,7 @@ export function useOrderDetailPage() {
   const userBalance = ref(0)
   const userBalanceCurrency = ref('')
 
-  /** 支付国家 = 订单所属国家（即下单商城的国家）：总后台按国家配置支付方式与渠道，消费者不再另选 */
+  /** 支付国家 = 下单时选的支付国家（订单的扣款币种已按它定格，本页不再切换） */
   const payCountry = computed(() => orderDetail.value?.region || storeContext.store.value?.defaultCountry || 'US')
   const thirdPartyMethods = ref<ConsumerPayMethodItem[]>([])
 
@@ -767,7 +767,10 @@ export function useOrderDetailPage() {
     paying.value = true
     try {
       const orderNo = orderDetail.value.brief.orderNo
-      const countryCode = payCountry.value
+      // 余额挂在商城钱包上，恒按商城所属国家选路；第三方方式沿用下单时选的支付国家
+      const countryCode = isBalanceSelected.value
+        ? (storeContext.store.value?.defaultCountry || payCountry.value)
+        : payCountry.value
 
       const isOKPay = currentMethod.value.methodCode.toUpperCase() === 'OKPAY'
       const returnPath = isOKPay
