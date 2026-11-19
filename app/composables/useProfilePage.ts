@@ -12,6 +12,8 @@ export function useProfilePage() {
   const { t, locale, locales, setLocale } = useI18n()
   const globalApi = useGlobalApi()
   const regionLangStore = useRegionLangStore()
+  // 在 setup 中取：异步回调里再调 useAppShell 会因不在 setup 上下文而抛错
+  const { refreshAll } = useAppShell()
 
   const availableLanguages = computed(() => {
     if (regionLangStore.availableLanguages.length > 0) {
@@ -455,6 +457,11 @@ export function useProfilePage() {
       regionLangStore.setRegionAndLang({ lang: normLang })
       if (normLang && normLang !== locale.value) {
         await setLocale(normLang as any)
+        // 与地区语言弹窗一致：切换后刷新页面数据与外壳数据（分类等按新语言重新取）
+        await Promise.all([
+          refreshNuxtData().catch(() => {}),
+          refreshAll().catch(() => {}),
+        ])
       }
       toast.add({ title: t('profile.toastSettingsSaved'), color: 'success', icon: 'i-lucide-circle-check' })
     } catch (err: any) {

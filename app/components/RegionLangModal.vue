@@ -155,6 +155,9 @@ const emit = defineEmits<{
 const { t, locale, setLocale } = useI18n()
 const regionLangStore = useRegionLangStore()
 const toast = useToast()
+// 必须在 setup 顶层取：useAppShell 内部会调 useI18n 等 composable，
+// 放到 confirmLanguage 里 await setLocale 之后再调会抛错并被吞掉，导致切换语言后分类等数据不刷新
+const { refreshAll } = useAppShell()
 
 // Control open state
 const isOpen = ref(true)
@@ -273,7 +276,6 @@ const confirmLanguage = async () => {
 
   // 刷新全站数据
   try {
-    const { refreshAll } = useAppShell()
     await Promise.all([
       refreshNuxtData(),
       refreshAll().catch(() => {}),
