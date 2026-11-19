@@ -160,6 +160,7 @@
               >
                 <span class="ac-sku__name text-center">{{ sku.specName }}</span>
                 <span class="ac-sku__price">{{ formatMoney(sku.priceAmount, sku.priceCurrency || 'USD') }}</span>
+                <span v-if="sku.supplyAvailable === false" class="text-xs opacity-70">{{ $t('productDetail.temporarilyOutOfStock') }}</span>
               </button>
             </div>
 

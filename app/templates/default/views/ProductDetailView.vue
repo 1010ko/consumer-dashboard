@@ -85,6 +85,7 @@
             >
               <span class="mk-sku__name">{{ sku.specName }}</span>
               <span class="mk-sku__price">{{ formatMoney(sku.priceAmount, sku.priceCurrency || 'USD') }}</span>
+              <span v-if="sku.supplyAvailable === false" class="text-xs text-n56">{{ $t('productDetail.temporarilyOutOfStock') }}</span>
               <span v-if="selectedSkuIndex === idx" class="mk-sku__check" aria-hidden="true">
                 <UIcon name="i-lucide-check" style="width: 12px; height: 12px" />
               </span>

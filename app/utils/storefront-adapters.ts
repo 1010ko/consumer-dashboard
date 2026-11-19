@@ -32,6 +32,8 @@ export type StorefrontSku = SkuInfo & {
   storeSkuId: string
   platformSkuId: string
   available: boolean
+  /** 货源可接单：false = 全部货源被熔断 / 停用 / 下架，显示「暂时缺货」（旧后端不下发时按 true） */
+  supplyAvailable: boolean
   requiredExternalChecks: string[]
 }
 
@@ -178,6 +180,7 @@ function normalizeSku(sku: ConsumerStoreSku): StorefrontSku {
     // 规格名由后端按请求语言下发；平台未配置时才退回「币种 + 价格」
     specName: String((sku as ConsumerStoreSku & { specName?: string }).specName || '') || `${currency} ${(Number(amount || 0) / 100).toFixed(2)}`,
     available: Boolean(sku.available),
+    supplyAvailable: (sku as ConsumerStoreSku & { supplyAvailable?: boolean }).supplyAvailable !== false,
     requiredExternalChecks: Array.isArray(sku.requiredExternalChecks)
       ? sku.requiredExternalChecks.filter((item): item is string => typeof item === 'string')
       : [],

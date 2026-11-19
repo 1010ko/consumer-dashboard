@@ -135,3 +135,24 @@ test('homepage blocks hidden by the merchant are skipped', () => {
   ]))
   assert.deepEqual(blocks.map(block => [block.type, block.index]), [['CUSTOM', 1], ['ACTIVITY_ENTRY', 2]])
 })
+
+test('sku adapter maps supplyAvailable and defaults to true for backends that do not send it', () => {
+  const raw = {
+    storeProductId: 'store-product-1',
+    productId: 'platform-product-1',
+    categoryId: 'cat-1',
+    name: 'Gift Card',
+    skus: [
+      { storeSkuId: 'store-sku-out', skuId: 'p-a', priceAmount: '500', priceCurrency: 'USD', available: false, supplyAvailable: false },
+      { storeSkuId: 'store-sku-legacy', skuId: 'p-b', priceAmount: '900', priceCurrency: 'USD', available: true },
+    ],
+    available: true,
+    unavailableReasons: [],
+    comboCode: 'COMBO_NONE',
+    deliveryForm: 'CARD',
+  }
+  const detail = normalizeStoreProductDetail(raw, 'en-US', {})
+  const bySku = Object.fromEntries(detail.skus.map(sku => [sku.storeSkuId, sku]))
+  assert.equal(bySku['store-sku-out']?.supplyAvailable, false)
+  assert.equal(bySku['store-sku-legacy']?.supplyAvailable, true)
+})
