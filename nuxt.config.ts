@@ -67,6 +67,11 @@ export default defineNuxtConfig({
         changeOrigin: false,
         ...(devStorefrontHost ? { headers: { host: devStorefrontHost } } : {}),
       },
+      // 单点登录：账户中心域名上的 OIDC 端点（authorize / login / end_session），保留原 Host
+      "/oidc": {
+        target: `${devConsumerBffUrl}/oidc`,
+        changeOrigin: false,
+      },
     },
   },
   // 【HTML 不许被缓存住】构建产物文件名带内容指纹，换版本就换名字，而部署是整容器替换、

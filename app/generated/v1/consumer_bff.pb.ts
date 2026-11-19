@@ -53,6 +53,8 @@ export interface LoginReply {
   emailVerified: boolean;
   /** 账号被锁定时的剩余秒数（未锁定为 0；锁定时本 Reply 不返回，前端读错误 metadata） */
   lockRemainingSeconds: number;
+  /** 在账户中心登录时：不返回 token，前端整页跳转到这个地址回到发起登录的商城。 */
+  redirectUrl: string;
 }
 
 export interface RegisterRequest {
@@ -84,6 +86,51 @@ export interface RegisterReply {
   userId: string;
   /** 昵称 */
   nickname: string;
+  /** 在账户中心注册时：不返回 token，前端整页跳转到这个地址回到发起注册的商城。 */
+  redirectUrl: string;
+}
+
+export interface SsoStartRequest {
+  /** 登录后回到的本站路径（以 / 开头，不能以 // 开头）；不合法时回首页。 */
+  returnTo: string;
+  /** 空 / none（只检查账户中心登录状态，不显示表单）/ login（强制重新输入密码）/ create（注册）。 */
+  prompt: string;
+  /** 账户中心页面语言（BCP 47，如 zh-CN）。 */
+  uiLocales: string;
+  /** 注册上下文：与 RegisterRequest 同名字段同义，随授权请求带到账户中心，注册时使用。 */
+  adTouchId: string;
+  refCode: string;
+  deviceId: string;
+  inviteToken: string;
+  activityPathKey: string;
+  activityCode: string;
+  grantToken: string;
+}
+
+export interface SsoStartReply {
+  authorizeUrl: string;
+}
+
+export interface SsoCallbackRequest {
+  code: string;
+  state: string;
+  /** 账户中心回的错误码（如 login_required）；有值时不换令牌。 */
+  error: string;
+}
+
+export interface SsoCallbackReply {
+  /** 本商城令牌；账户中心回错误时为空。 */
+  token: string;
+  userId: string;
+  nickname: string;
+  returnTo: string;
+}
+
+export interface SsoLogoutUrlRequest {
+}
+
+export interface SsoLogoutUrlReply {
+  url: string;
 }
 
 export interface VerifyEmailRequest {

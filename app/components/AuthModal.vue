@@ -1,6 +1,6 @@
 <template>
   <UModal
-    v-model:open="open"
+    v-model:open="modalOpen"
     :title="cardTitle"
     :description="cardSubtitle"
     :ui="{
@@ -286,9 +286,10 @@
 </template>
 
 <script setup lang="ts">
+import { returnPathWithoutAuth } from '~/utils/sso'
 import { clearVerifyReturn, saveVerifyReturn } from '~/utils/verify-return'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const authApi = useAuthApi()
 const referral = useReferral()
@@ -296,6 +297,45 @@ const router = useRouter()
 const route = useRoute()
 const storeContext = useStoreContext()
 const { open, tab: activeTab, redirect, verifyReturn, enterpriseRegistration, close } = useAuthModal()
+const { isHub } = useSsoHub()
+
+// ─── 0. 单点登录（同商户各地区商城共用账户中心）────────────────────────────────
+// 商城上打开登录 / 注册：先发起单点登录整页跳到账户中心；商城没有可用账户中心（SSO_UNAVAILABLE 等）时
+// 本会话不再尝试，照旧在本弹窗里登录。账户中心页面（isHub）就是这个弹窗本身，不再发起。
+const ssoPending = ref(false)
+const ssoOff = useState<boolean>('sso-off', () => false)
+const modalOpen = computed({
+  get: () => open.value && !ssoPending.value,
+  set: (v: boolean) => { open.value = v },
+})
+
+watch([open, activeTab], async ([isOpen, tab]) => {
+  if (!import.meta.client || !isOpen || isHub.value || ssoOff.value || ssoPending.value) return
+  if (tab !== 'login' && tab !== 'register') return
+  ssoPending.value = true
+  try {
+    if (tab === 'register' && verifyReturn.value) saveVerifyReturn(verifyReturn.value)
+    const res = await authApi.ssoStart({
+      returnTo: redirect.value || returnPathWithoutAuth(route.path, route.query),
+      prompt: tab === 'register' ? 'create' : '',
+      uiLocales: String(locale.value || ''),
+      inviteToken: String(route.query.inviteToken || ''),
+      ...enterpriseRegistration.value,
+    })
+    if (!res.authorizeUrl) throw new Error('sso unavailable')
+    window.location.assign(res.authorizeUrl)
+  } catch {
+    ssoOff.value = true
+    ssoPending.value = false
+  }
+}, { immediate: true })
+
+// 账户中心上关掉弹窗 = 不登录了，回到发起登录的商城首页。
+watch(open, (isOpen) => {
+  if (!isOpen && isHub.value && import.meta.client) {
+    window.location.assign(storeContext.store.value?.canonicalBaseUrl || '/')
+  }
+})
 const { policies, fetchPolicies } = useStorePolicies()
 const { openPolicyModal } = usePolicyModal()
 
@@ -395,6 +435,11 @@ async function handleLogin() {
       account: loginForm.account,
       password: loginForm.password,
     })
+    // 账户中心上登录：回到发起登录的商城（商城在回调里换取自己的令牌）
+    if (res.redirectUrl) {
+      window.location.assign(res.redirectUrl)
+      return
+    }
     if (res.token) {
       authStore.setToken(res.token)
       referral.bindPending()
@@ -465,6 +510,11 @@ async function handleRegister() {
       inviteToken: String(route.query.inviteToken || ''),
       ...enterpriseRegistration.value,
     })
+    if (res.redirectUrl) {
+      successMsg.value = t('login.regSuccess')
+      setTimeout(() => { window.location.assign(res.redirectUrl) }, 1200)
+      return
+    }
     if (res.token) {
       authStore.setToken(res.token)
       referral.bindPending()
@@ -620,13 +670,14 @@ async function stripAuthQuery() {
 }
 
 /** `?auth=login|register[&redirect=/x][&token=…]` opens the dialog (set by the auth middleware and old /login links). */
-function syncFromRoute() {
+async function syncFromRoute() {
   const q = route.query.auth
   if (q !== 'login' && q !== 'register') return
+  // 邮箱激活链接先完成验证，再打开登录（单点登录会立即整页跳走）
+  await checkVerifyEmailToken()
   activeTab.value = q
   redirect.value = sanitizeRedirect(route.query.redirect)
   open.value = true
-  checkVerifyEmailToken()
 }
 
 watch(open, (isOpen) => {

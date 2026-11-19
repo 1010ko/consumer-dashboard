@@ -121,7 +121,7 @@
       </button>
       <a
         v-if="targetUrl"
-        :href="targetUrl"
+        :href="switchUrl"
         target="_blank"
         rel="noopener noreferrer"
         class="btn btn--filled btn--md flex-1 gap-1.5 no-underline justify-center inline-flex items-center"
@@ -146,6 +146,7 @@
 <script setup lang="ts">
 import type { RegionOption } from '~/utils/regionDetect'
 import { normalizeLocale } from '~/stores/regionLang'
+import { regionSwitchUrl } from '~/utils/sso'
 
 const emit = defineEmits<{
   close: []
@@ -154,6 +155,7 @@ const emit = defineEmits<{
 
 const { t, locale, setLocale } = useI18n()
 const regionLangStore = useRegionLangStore()
+const authStore = useAuthStore()
 const toast = useToast()
 // 必须在 setup 顶层取：useAppShell 内部会调 useI18n 等 composable，
 // 放到 confirmLanguage 里 await setLocale 之后再调会抛错并被吞掉，导致切换语言后分类等数据不刷新
@@ -234,6 +236,8 @@ function normalizeUrl(url?: string): string {
 }
 
 const targetUrl = computed(() => normalizeUrl(targetRegion.value?.canonicalBaseUrl))
+// 已登录：经目标商城的单点登录入口打开，账户中心有登录状态即落地已登录（见 utils/sso）
+const switchUrl = computed(() => targetUrl.value ? regionSwitchUrl(targetUrl.value, authStore.isLoggedIn) : '')
 
 function onGoToSite() {
   showSwitchConfirm.value = false
@@ -256,7 +260,7 @@ function executeSiteSwitch() {
   isOpen.value = false
 
   if (import.meta.client) {
-    window.open(targetUrl.value, '_blank', 'noopener,noreferrer')
+    window.open(switchUrl.value, '_blank', 'noopener,noreferrer')
   }
 }
 

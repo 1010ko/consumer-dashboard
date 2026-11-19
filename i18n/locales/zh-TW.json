@@ -1348,6 +1348,10 @@
     "orderInfo": "訂單資訊"
   },
   "apiErrors": {
+    "SSO_UNAVAILABLE": "暫時無法跳轉到統一登入，請在本頁登入",
+    "SSO_STATE_MISMATCH": "登入已失效，請重新登入",
+    "SSO_CONTEXT_EXPIRED": "登入頁已過期，請返回商城重新登入",
+    "SSO_EXCHANGE_FAILED": "登入未完成，請重新登入",
     "ORDER_LOOKUP_LOGIN_REQUIRED": "此訂單屬於已註冊帳號，請登入後查看",
     "unknown": "操作失敗，請稍後重試",
     "TELEGRAM_MODE_PURCHASE_DISABLED": "目前環境不支援此操作",

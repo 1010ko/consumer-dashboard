@@ -85,9 +85,9 @@ export function useAppHeader() {
   })
 
   // ─── User menu ────────────────────────────────────────────────────────────
+  const signOut = useSignOut()
   function handleLogout() {
-    authStore.logout()
-    navigateTo(storeContext.path('/'))
+    signOut(storeContext.path('/'))
   }
 
   const userMenuItems = computed(() => [[

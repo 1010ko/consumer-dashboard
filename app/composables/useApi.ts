@@ -21,6 +21,8 @@ export function useApi() {
   const storeResolution = useState<StoreContextResolution | undefined>('store-context')
   // Telegram 只读浏览模式（见 useTelegramMode）：后端据此拒绝下单 / 支付 / 充值
   const telegramMode = useState<boolean>('tg-mode')
+  // 账户中心登录页（见 useSsoHub）：请求带授权请求 id，服务端按发起登录的商城处理
+  const ssoHubAr = useSsoHubAr()
   const requestUrl = import.meta.server ? useRequestURL() : undefined
   const originalHost = import.meta.server
     ? useRequestEvent()?.node.req.headers.host || requestUrl?.host
@@ -93,17 +95,23 @@ export function useApi() {
     if (telegramMode.value === true) {
       headers['X-Client-Mode'] = 'telegram'
     }
+    if (ssoHubAr.value) {
+      headers['X-Auth-Request'] = ssoHubAr.value
+    }
 
     if (!authStore.token) {
       authStore.init()
     }
 
-    if (authStore.token) {
-      headers['Authorization'] = `Bearer ${authStore.token}`
-    } else {
-      const guestToken = authStore.getGuestToken?.(storeSlug)
-      if (guestToken) {
-        headers['Authorization'] = `Bearer ${guestToken}`
+    // 账户中心上不带任何商城令牌 / 游客令牌
+    if (!ssoHubAr.value) {
+      if (authStore.token) {
+        headers['Authorization'] = `Bearer ${authStore.token}`
+      } else {
+        const guestToken = authStore.getGuestToken?.(storeSlug)
+        if (guestToken) {
+          headers['Authorization'] = `Bearer ${guestToken}`
+        }
       }
     }
 

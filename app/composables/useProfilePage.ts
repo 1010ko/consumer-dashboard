@@ -38,7 +38,6 @@ export function useProfilePage() {
   const productApi = useProductApi()
   const browseHistoryApi = useBrowseHistoryApi()
   const { get } = useApi()
-  const router = useRouter()
   const toast = useToast()
   const storeContext = useStoreContext()
 
@@ -579,9 +578,9 @@ export function useProfilePage() {
     }
   }
 
+  const signOut = useSignOut()
   function handleLogout() {
-    authStore.logout()
-    router.push(storeContext.path('/'))
+    signOut(storeContext.path('/'))
   }
 
   onMounted(() => {

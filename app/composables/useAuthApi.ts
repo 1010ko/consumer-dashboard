@@ -38,6 +38,11 @@ import type {
   CreateGuestSessionRequest,
   CreateGuestSessionReply,
   UpdateReceivingAccountRequest,
+  SsoStartRequest,
+  SsoStartReply,
+  SsoCallbackRequest,
+  SsoCallbackReply,
+  SsoLogoutUrlReply,
 } from '~/generated/v1/consumer_bff.pb'
 import { GuestSourceChannel } from '~/generated/v1/consumer_bff.pb'
 export type Empty = Record<string, never>
@@ -217,6 +222,43 @@ export function useAuthApi() {
   }
 
   /**
+   * 单点登录发起：返回账户中心授权地址（整页跳转）。商城没有可用账户中心时报 SSO_UNAVAILABLE，
+   * 调用方改用本商城登录弹窗。注册上下文（投放触点 / 推广码 / 设备）与 register 同口径补齐。
+   * rpc SsoStart (SsoStartRequest) returns (SsoStartReply)
+   */
+  function ssoStart(payload: Partial<SsoStartRequest>): Promise<SsoStartReply> {
+    const body: SsoStartRequest = {
+      returnTo: payload.returnTo || '/',
+      prompt: payload.prompt || '',
+      uiLocales: payload.uiLocales || '',
+      adTouchId: payload.adTouchId || ads.currentTouchId() || '',
+      refCode: payload.refCode || referral.currentCode() || '',
+      deviceId: payload.deviceId || ads.visitorId() || '',
+      inviteToken: payload.inviteToken || '',
+      activityPathKey: payload.activityPathKey || '',
+      activityCode: payload.activityCode || '',
+      grantToken: payload.grantToken || '',
+    }
+    return post<SsoStartReply>('/v1/consumer/auth/sso/start', body)
+  }
+
+  /**
+   * 单点登录回调：核对 state 并换取本商城令牌（账户中心回错误时 token 为空）。
+   * rpc SsoCallback (SsoCallbackRequest) returns (SsoCallbackReply)
+   */
+  function ssoCallback(payload: SsoCallbackRequest): Promise<SsoCallbackReply> {
+    return post<SsoCallbackReply>('/v1/consumer/auth/sso/callback', payload)
+  }
+
+  /**
+   * 登出后要跳转的账户中心登出地址；没有账户中心时为空。
+   * rpc SsoLogoutUrl (SsoLogoutUrlRequest) returns (SsoLogoutUrlReply)
+   */
+  function ssoLogoutUrl(): Promise<SsoLogoutUrlReply> {
+    return post<SsoLogoutUrlReply>('/v1/consumer/auth/sso/logout-url', {})
+  }
+
+  /**
    * 登出：令牌代次 +1，该用户此前签发的所有 JWT 立即失效
    * rpc Logout (LogoutRequest) returns (LogoutReply)
    */
@@ -340,6 +382,9 @@ export function useAuthApi() {
     sendEmailCode,
     getMe,
     logout,
+    ssoStart,
+    ssoCallback,
+    ssoLogoutUrl,
     changePassword,
     bindEmail,
     bindPhone,

@@ -1346,6 +1346,10 @@
     "orderInfo": "Order information"
   },
   "apiErrors": {
+    "SSO_UNAVAILABLE": "Unified sign-in is unavailable right now. Please sign in on this page.",
+    "SSO_STATE_MISMATCH": "Your sign-in has expired. Please sign in again.",
+    "SSO_CONTEXT_EXPIRED": "This sign-in page has expired. Please go back to the store and sign in again.",
+    "SSO_EXCHANGE_FAILED": "Sign-in could not be completed. Please sign in again.",
     "ORDER_LOOKUP_LOGIN_REQUIRED": "This order belongs to an account. Please sign in to view it.",
     "unknown": "Something went wrong. Please try again.",
     "TELEGRAM_MODE_PURCHASE_DISABLED": "This action is not available here.",

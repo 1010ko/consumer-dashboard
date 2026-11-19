@@ -1346,6 +1346,10 @@
     "orderInfo": "订单信息"
   },
   "apiErrors": {
+    "SSO_UNAVAILABLE": "暂时无法跳转到统一登录，请在本页登录",
+    "SSO_STATE_MISMATCH": "登录已失效，请重新登录",
+    "SSO_CONTEXT_EXPIRED": "登录页已过期，请返回商城重新登录",
+    "SSO_EXCHANGE_FAILED": "登录未完成，请重新登录",
     "ORDER_LOOKUP_LOGIN_REQUIRED": "该订单属于已注册账号，请登录后查看",
     "unknown": "操作失败，请稍后重试",
     "TELEGRAM_MODE_PURCHASE_DISABLED": "当前环境不支持此操作",

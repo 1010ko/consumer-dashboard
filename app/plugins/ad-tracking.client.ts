@@ -5,8 +5,11 @@
 export default defineNuxtPlugin(() => {
   const router = useRouter()
   const ads = useAdTracking()
+  // 账户中心登录页（单点登录）不是商城页面：不装像素、不记触点
+  const { isHub } = useSsoHub()
   // 首屏导航也会触发 afterEach（客户端水合时路由初始化），不再另挂 app:mounted，避免首屏 PageView 重复。
   router.afterEach((to) => {
+    if (isHub.value) return
     ads.onRoute(to).catch(() => {})
   })
 })
