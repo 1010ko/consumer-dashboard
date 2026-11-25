@@ -18,7 +18,9 @@ export function usePaymentProcessingPage() {
   const storeName = computed(() => storeContext.storeName.value)
   const storeLogo = computed(() => storeContext.store.value?.branding.logoUrl || '')
 
-  const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || '')
+  // OKPay 拒收带 & 的回跳地址，回到这里时只带 paymentNo：凭支付单反查订单号（resolveOrderNo）
+  const resolvedOrderNo = ref('')
+  const orderNo = computed(() => (route.query.orderNo as string) || (route.query.orderId as string) || resolvedOrderNo.value)
   const paymentNo = computed(() => (route.query.paymentNo as string) || '')
   const queryMethodCode = computed(() => (route.query.methodCode as string) || (route.query.paymentMethod as string) || '')
 
@@ -110,6 +112,16 @@ export function usePaymentProcessingPage() {
     isDisposed = true
     clearPollTimer()
     router.replace(storeContext.path(paymentResultPath(orderNo.value, payNo)))
+  }
+
+  async function resolveOrderNo() {
+    if (orderNo.value || !paymentNo.value) return
+    try {
+      if (!authStore.isLoggedIn) {
+        await authStore.ensureGuestToken(storeContext.currentSlug.value)
+      }
+      resolvedOrderNo.value = (await orderApi.queryPaymentStatus(paymentNo.value)).orderNo || ''
+    } catch {}
   }
 
   async function fetchOrderDetail() {
@@ -301,6 +313,8 @@ export function usePaymentProcessingPage() {
   }
 
   onMounted(async () => {
+    await resolveOrderNo()
+    if (isDisposed) return
     if (isPasswordRequired.value && authStore.isLoggedIn) {
       await Promise.allSettled([fetchOrderDetail(), checkPasswordSetStatus()])
       if (isDisposed) return
