@@ -1,5 +1,7 @@
 import type { ProductCard as ProductCardModel } from '~/generated/v1/consumer_bff.pb'
 
+const PAGE_SIZE = 50
+
 /** 商品列表：搜索、分类、排序与取数，和路由 query 双向同步。 */
 export function useProductsPage() {
   const { t } = useI18n()
@@ -12,10 +14,14 @@ export function useProductsPage() {
   // 筛选用的分类与侧边栏共用同一份（useAppShell，layout 已在服务端取），别再单独拉一遍
   const { categories } = useAppShell()
   const loading = ref(true)
+  const loadingMore = ref(false)
   const totalCount = ref(0)
+  const page = ref(1)
   const searchQuery = ref(String(route.query.search ?? ''))
   const activeCategory = ref(String(route.query.category ?? ''))
   const currentSort = ref('default')
+
+  const hasMore = computed(() => products.value.length < totalCount.value)
 
   const activeCategoryName = computed(() => categories.value.find(c => c.id === activeCategory.value)?.name ?? '')
 
@@ -54,24 +60,47 @@ export function useProductsPage() {
     if (next && previous && next !== previous) fetchProducts()
   })
 
-  async function fetchProducts() {
-    loading.value = true
+  let requestSeq = 0
+  // reset 为 true 时从第一页重取（筛选、排序变化）；false 时取下一页并追加
+  async function fetchProducts(reset = true) {
+    const seq = ++requestSeq
+    if (reset) {
+      page.value = 1
+      loading.value = true
+    } else {
+      loadingMore.value = true
+    }
     try {
       const res = await productApi.listProducts({
         keyword: searchQuery.value || undefined,
         category: activeCategory.value || undefined,
         sort: currentSort.value !== 'default' ? currentSort.value : undefined,
-        page: 1,
-        pageSize: 50,
+        page: page.value,
+        pageSize: PAGE_SIZE,
       })
-      products.value = res.items ?? []
+      if (seq !== requestSeq) return
+      products.value = reset ? (res.items ?? []) : [...products.value, ...(res.items ?? [])]
       totalCount.value = Number(res.total ?? 0)
     } catch {
-      products.value = []
-      totalCount.value = 0
+      if (seq !== requestSeq) return
+      if (reset) {
+        products.value = []
+        totalCount.value = 0
+      } else {
+        page.value -= 1
+      }
     } finally {
-      loading.value = false
+      if (seq === requestSeq) {
+        loading.value = false
+        loadingMore.value = false
+      }
     }
+  }
+
+  function loadMore() {
+    if (!hasMore.value || loading.value || loadingMore.value) return
+    page.value += 1
+    fetchProducts(false)
   }
 
   onMounted(() => {
@@ -79,8 +108,8 @@ export function useProductsPage() {
   })
 
   return reactive({
-    products, categories, loading, totalCount, searchQuery, activeCategory, currentSort,
-    activeCategoryName, sortOptions, setCategory, clearFilters,
+    products, categories, loading, loadingMore, totalCount, hasMore, searchQuery, activeCategory, currentSort,
+    activeCategoryName, sortOptions, setCategory, clearFilters, loadMore,
   })
 }
 

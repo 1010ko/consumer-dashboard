@@ -72,6 +72,12 @@
       <div class="ac-muted mt-1 text-sm">{{ $t('products.noProductsDesc') }}</div>
       <button type="button" class="ac-btn ac-btn--primary mt-5" @click="clearFilters">{{ $t('products.clearFilters') }}</button>
     </div>
+
+    <div v-if="!loading && hasMore" class="mt-4 flex justify-center">
+      <button type="button" class="ac-btn ac-btn--ghost" :disabled="loadingMore" @click="loadMore">
+        {{ $t('common.viewMore') }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -82,7 +88,7 @@ import ArcadeTile from '../components/ArcadeTile.vue'
 
 const props = defineProps<{ vm: ProductsPageVM }>()
 const {
-  products, categories, loading, totalCount, searchQuery, activeCategory, currentSort,
-  activeCategoryName, sortOptions, setCategory, clearFilters,
+  products, categories, loading, loadingMore, totalCount, hasMore, searchQuery, activeCategory, currentSort,
+  activeCategoryName, sortOptions, setCategory, clearFilters, loadMore,
 } = toRefs(props.vm)
 </script>

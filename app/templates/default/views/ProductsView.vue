@@ -74,6 +74,12 @@
       <div class="mt-1 text-sm text-n56">{{ $t('products.noProductsDesc') }}</div>
       <button type="button" class="btn btn--tonal btn--sm mt-5 rounded-full" @click="clearFilters">{{ $t('products.clearFilters') }}</button>
     </div>
+
+    <div v-if="!loading && hasMore" class="mt-6 flex justify-center">
+      <button type="button" class="btn btn--outline btn--sm h-10 rounded-lg px-6 desk:h-9" :disabled="loadingMore" @click="loadMore">
+        {{ $t('common.viewMore') }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -84,8 +90,8 @@ import MarketProductCard from '../components/MarketProductCard.vue'
 
 const props = defineProps<{ vm: ProductsPageVM }>()
 const {
-  products, categories, loading, totalCount, searchQuery, activeCategory, currentSort,
-  activeCategoryName, sortOptions, setCategory, clearFilters,
+  products, categories, loading, loadingMore, totalCount, hasMore, searchQuery, activeCategory, currentSort,
+  activeCategoryName, sortOptions, setCategory, clearFilters, loadMore,
 } = toRefs(props.vm)
 
 const { t } = useI18n()
