@@ -58,6 +58,7 @@ export function useProductApi() {
       {
         keyword: params?.keyword || undefined,
         categoryId: params?.category || undefined,
+        sort: params?.sort && params.sort !== 'default' ? params.sort : undefined,
         page: params?.page || 1,
         pageSize: params?.pageSize || 20,
       },
