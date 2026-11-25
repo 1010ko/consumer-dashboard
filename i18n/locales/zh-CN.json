@@ -769,6 +769,7 @@
     "prevStep": "上一步",
     "currentSelectedDenomination": "当前选择面额",
     "searchRegionPlaceholder": "搜索国家 / 地区 / 币种...",
+    "selectRegionTitle": "选择扣款国家 / 地区",
     "selectPaymentChannel": "选择支付渠道",
     "regionAndCurrency": "地区及币种",
     "agreementPrefix": "我已阅读并同意",

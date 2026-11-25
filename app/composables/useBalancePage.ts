@@ -1,4 +1,5 @@
 import type {
+  CheckoutCountryItem,
   ConsumerPayMethodItem,
   ConsumerStoreWallet,
   ConsumerWalletTransactionItem,
@@ -7,7 +8,7 @@ import { useI18n } from '#imports'
 import { pendingRechargeKey, rechargeResultStatus, returnedPaymentNo } from '~/utils/recharge-result'
 import { formatMoney, getCurrencySymbol, toMajor, toMinor } from '~/utils/money'
 
-/** 余额：余额与冻结、充值（选额/选方式/轮询支付结果）、流水筛选。 */
+/** 余额：余额与冻结、充值（选额/选国家/选方式/轮询支付结果）、流水筛选。 */
 export function useBalancePage() {
   const { t } = useI18n()
   const route = useRoute()
@@ -32,8 +33,12 @@ export function useBalancePage() {
   const presets = ref<number[]>([1000, 2000, 5000, 10000, 20000, 50000])
   const minAmount = ref(500)
 
-  // 支付国家 = 商城所属国家：余额挂在当前商城钱包上，总后台按国家配置支付方式与渠道，消费者不再另选
-  const payCountry = computed(() => storeContext.store.value?.defaultCountry || regionLangStore.region || 'US')
+  // 支付国家（D57，同下单确认页 D56）：默认商城所属国家，可改选当前商城能付的其他国家，
+  // 选中项决定可用支付方式与扣款币种；到账仍是当前商城钱包的币种，按汇率折算
+  const storeCountry = computed(() => storeContext.store.value?.defaultCountry || regionLangStore.region || 'US')
+  const rechargeCountries = ref<CheckoutCountryItem[]>([])
+  const selectedCountry = ref('')
+  const payCountry = computed(() => selectedCountry.value || storeCountry.value)
 
   // FX rates: USD → currency
   const fxRates = ref<Record<string, number>>({})
@@ -178,12 +183,30 @@ export function useBalancePage() {
     }
   }
 
-  function openRechargeModal() {
+  /** 支付国家选择器：只列当前商城能付的国家；已选的国家还在列表里就保留，否则回到商城所属国家 */
+  async function fetchRechargeCountries() {
+    try {
+      const res = await orderApi.listCheckoutCountries()
+      rechargeCountries.value = res.items ?? []
+    } catch {
+      rechargeCountries.value = []
+    }
+    if (!rechargeCountries.value.some(c => c.code === selectedCountry.value)) {
+      selectedCountry.value = (rechargeCountries.value.find(c => c.code === storeCountry.value) ?? rechargeCountries.value[0])?.code ?? ''
+    }
+  }
+
+  function onCountryChange() {
+    fetchPayMethods()
+  }
+
+  async function openRechargeModal() {
     rechargeStage.value = 'form'
     if (!selectedAmount.value && !customAmountInput.value) {
       selectedAmount.value = presets.value[1] ?? presets.value[0] ?? 0
     }
     showRechargeModal.value = true
+    await fetchRechargeCountries()
     fetchPayMethods()
   }
 
@@ -328,9 +351,10 @@ export function useBalancePage() {
     }
   }
 
-  // 回跳后的失败页点「重试」回到表单时，支付方式还没拉过（正常打开弹窗时由 openRechargeModal 拉取）。
-  watch(rechargeStage, (stage) => {
+  // 回跳后的失败页点「重试」回到表单时，国家与支付方式还没拉过（正常打开弹窗时由 openRechargeModal 拉取）。
+  watch(rechargeStage, async (stage) => {
     if (stage === 'form' && showRechargeModal.value && !payMethods.value.length && !payMethodLoading.value) {
+      if (!rechargeCountries.value.length) await fetchRechargeCountries()
       fetchPayMethods()
     }
   })
@@ -458,11 +482,11 @@ export function useBalancePage() {
   onBeforeUnmount(stopPolling)
 
   return reactive({
-    loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount,
+    loading, error, balanceAmount, frozenAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, rechargeCountries, selectedCountry,
     payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
     selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
     estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,
-    showRechargeModal, rechargeStage, submitting, rechargeResult, openRechargeModal, submitRecharge,
+    showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
     txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
   })
 }

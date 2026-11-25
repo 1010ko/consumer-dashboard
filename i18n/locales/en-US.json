@@ -769,6 +769,7 @@
     "prevStep": "Previous Step",
     "currentSelectedDenomination": "Selected Denomination",
     "searchRegionPlaceholder": "Search country / region / currency...",
+    "selectRegionTitle": "Select Country / Region for Billing",
     "selectPaymentChannel": "Select Payment Channel",
     "regionAndCurrency": "Region & Currency",
     "agreementPrefix": "I have read and agree to",

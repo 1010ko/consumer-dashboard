@@ -212,6 +212,17 @@
             </div>
           </div>
 
+          <!-- 支付国家：默认商城所属国家，换国家重拉支付方式与扣款币种 -->
+          <div v-if="rechargeCountries.length">
+            <label class="label" for="recharge-country">{{ $t('balance.selectRegionTitle') }}</label>
+            <div class="relative">
+              <select id="recharge-country" v-model="selectedCountry" class="field appearance-none pr-10" @change="onCountryChange">
+                <option v-for="c in rechargeCountries" :key="c.code" :value="c.code">{{ c.name }} · {{ c.payCurrency }}</option>
+              </select>
+              <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-n56" style="width: 16px; height: 16px" />
+            </div>
+          </div>
+
           <!-- 支付方式：单选列表 -->
           <div>
             <div class="label">{{ $t('balance.selectPaymentChannel') }}</div>
@@ -314,11 +325,11 @@ import ArcadePageHead from '../components/ArcadePageHead.vue'
 
 const props = defineProps<{ vm: BalancePageVM }>()
 const {
-  loading, error, balanceAmount, currency, otherWallets, totalAmountUsd, presets, minAmount,
+  loading, error, balanceAmount, currency, otherWallets, totalAmountUsd, presets, minAmount, rechargeCountries, selectedCountry,
   payMethodLoading, selectedPaymentMethod, currentPaymentMethods, selectedMethod, payCurrency, fxRate, payMethodLabel,
   selectedAmount, customAmountInput, currencySymbol, finalAmountMinor, finalUsdMinor,
   estimatedPayAmount, estimatedFeeAmount, estimatedFeeAmountMinor, feeRatePercent, selectPresetAmount, handleCustomInput,
-  showRechargeModal, rechargeStage, submitting, rechargeResult, openRechargeModal, submitRecharge,
+  showRechargeModal, rechargeStage, submitting, rechargeResult, onCountryChange, openRechargeModal, submitRecharge,
   txFilter, txLoading, txList, txTabs, bizTypeLabel, isIncome, switchTxFilter, fetchData,
 } = toRefs(props.vm)
 
