@@ -244,7 +244,7 @@
 
             <!-- 1. 钱包支付（固定当前商城的本位币可用余额，会员专属） -->
             <button
-              v-if="isLoggedIn"
+              v-if="showBalance"
               type="button"
               class="pay-opt"
               :aria-pressed="selectedPayment === 'BALANCE'"
@@ -268,7 +268,7 @@
             </button>
 
             <!-- 2. 其他支付方式（按商城所属国家） -->
-            <div :class="isLoggedIn ? 'ac-line border-t pt-3' : ''">
+            <div :class="showBalance ? 'ac-line border-t pt-3' : ''">
               <div class="mb-2.5 flex items-center justify-between gap-2">
                 <span class="ac-muted text-xs font-semibold">{{ $t('orderConfirm.otherPayMethods') }}</span>
               </div>
@@ -602,7 +602,7 @@ const {
   orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
   isPasswordSet, paying,
   userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceSelected, isBalanceInsufficient,
-  walletMethod, thirdPartyMethods,
+  walletMethod, thirdPartyMethods, showBalance,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,

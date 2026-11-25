@@ -11,6 +11,7 @@ import { useI18n } from '#imports'
 import { loadCheckoutDraft } from '~/utils/checkout-draft'
 import { formatMoney, toMajor } from '~/utils/money'
 import { pickOrderElements } from '~/utils/order-elements'
+import { hasBalanceMethod, reconcilePayMethod } from '~/utils/pay-methods'
 import { paymentResultPath } from '~/utils/payment-result'
 import { storeSkuIdOf } from '~/utils/store-context'
 
@@ -101,6 +102,9 @@ export function useOrderConfirmPage() {
   const userBalance = ref(0) // cents
   const userBalanceCurrency = ref('')
   const thirdPartyMethods = ref<PayMethodOption[]>([])
+  /** 余额在商城所属国家可用（未停用且选得到路），由服务端列表决定 */
+  const balanceAvailable = ref(false)
+  const showBalance = computed(() => authStore.isLoggedIn && balanceAvailable.value)
 
   const walletMethod = computed<PayMethodOption>(() => ({
     key: 'BALANCE',
@@ -112,13 +116,7 @@ export function useOrderConfirmPage() {
   }))
 
   const paymentMethods = computed<PayMethodOption[]>(() => {
-    if (!authStore.isLoggedIn) {
-      return thirdPartyMethods.value
-    }
-    return [
-      walletMethod.value,
-      ...thirdPartyMethods.value,
-    ]
+    return showBalance.value ? [walletMethod.value, ...thirdPartyMethods.value] : thirdPartyMethods.value
   })
 
   const isBalanceSelected = computed(() => authStore.isLoggedIn && selectedPayment.value === 'BALANCE')
@@ -357,12 +355,22 @@ export function useOrderConfirmPage() {
         }))
       if (!authStore.isLoggedIn) {
         selectedPayment.value = thirdPartyMethods.value[0]?.key || ''
-      } else if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.key === selectedPayment.value)) {
-        selectedPayment.value = thirdPartyMethods.value[0]?.key || 'BALANCE'
+      } else {
+        selectedPayment.value = reconcilePayMethod(selectedPayment.value, thirdPartyMethods.value.map(p => p.key), balanceAvailable.value)
       }
     } catch {
       thirdPartyMethods.value = []
-      selectedPayment.value = authStore.isLoggedIn ? 'BALANCE' : ''
+      selectedPayment.value = showBalance.value ? 'BALANCE' : ''
+    }
+  }
+
+  /** 余额恒按商城所属国家选路：问一次该国的可用方式，含 BALANCE 才展示；取不到时照旧展示，由发起支付兜底 */
+  async function fetchBalanceAvailable() {
+    try {
+      const res = await orderApi.listPayMethods(storeCountry.value)
+      balanceAvailable.value = hasBalanceMethod(res.items)
+    } catch {
+      balanceAvailable.value = true
     }
   }
 
@@ -416,7 +424,7 @@ export function useOrderConfirmPage() {
     const seq = ++previewSeq
     try {
       const methodCodes = [
-        ...(authStore.isLoggedIn ? ['BALANCE'] : []),
+        ...(showBalance.value ? ['BALANCE'] : []),
         ...thirdPartyMethods.value.map(m => m.key).filter(Boolean),
       ]
       const res = await orderApi.previewCheckout({
@@ -594,6 +602,7 @@ export function useOrderConfirmPage() {
       await Promise.all([
         fetchCheckoutCountries(),
         authStore.isLoggedIn ? fetchOrderCoupons() : Promise.resolve(),
+        authStore.isLoggedIn ? fetchBalanceAvailable() : Promise.resolve(),
         authStore.isLoggedIn
           ? (async () => {
               try {
@@ -770,6 +779,7 @@ export function useOrderConfirmPage() {
       notifyEmail.value = authStore.user?.email || notifyEmail.value
       await Promise.all([
         fetchOrderCoupons(),
+        fetchBalanceAvailable(),
         (async () => {
           try {
             const balRes: any = await balanceApi.getBalance()
@@ -795,7 +805,7 @@ export function useOrderConfirmPage() {
   return reactive({
     loading, submitting, items, notifyEmail, notifyEmailConfirm, emailFromElement, descriptorFailed, activeFields,
     checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
-    selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods,
+    selectedPayment, userBalance, userBalanceCurrency, walletMethod, thirdPartyMethods, showBalance,
     paymentMethods, currentMethod, isBalanceSelected, isBalanceInsufficient, previewError,
     methodPricingsMap, currentMethodPricing, campaignDiscount,
     subtotal, memberDiscount, couponDiscount, finalTotal, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,

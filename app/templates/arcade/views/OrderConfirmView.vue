@@ -183,7 +183,7 @@
           </div>
 
           <!-- 余额支付（会员专属，固定商城币种） -->
-          <div v-if="isLoggedIn" class="mb-4">
+          <div v-if="showBalance" class="mb-4">
             <button
               type="button"
               class="ac-pay"
@@ -209,7 +209,7 @@
           </div>
 
           <!-- 其他支付方式（随选中的支付国家变化） -->
-          <div :class="isLoggedIn ? 'border-t pt-4' : ''" style="border-color: var(--ac-step-line)">
+          <div :class="showBalance ? 'border-t pt-4' : ''" style="border-color: var(--ac-step-line)">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <span class="text-[13px] font-bold text-[#6f5b7b]">{{ $t('orderConfirm.otherPayMethods') }}</span>
               <div class="relative w-52 tab:w-60">
@@ -448,7 +448,7 @@ const props = defineProps<{ vm: OrderConfirmPageVM }>()
 const {
   loading, submitting, items, notifyEmail, notifyEmailConfirm, emailFromElement, descriptorFailed, activeFields,
   checkoutCountries, selectedCountry, showCouponModal, selectedCoupon, availableCoupons,
-  selectedPayment, userBalance, userBalanceCurrency, thirdPartyMethods,
+  selectedPayment, userBalance, userBalanceCurrency, thirdPartyMethods, showBalance,
   currentMethod, isBalanceInsufficient, previewError,
   methodPricingsMap, currentMethodPricing, campaignDiscount,
   subtotal, memberDiscount, couponDiscount, payAmountDisplay, feeAmountDisplay, estimatedFeeAmountMinor, feeRatePercent, fxNote,

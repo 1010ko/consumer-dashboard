@@ -9,6 +9,7 @@ import type {
 import { useI18n } from '#imports'
 import { formatCampaignRule, formatIneligibleReason } from '~/utils/campaign'
 import { formatDateTime } from '~/utils/money'
+import { hasBalanceMethod, reconcilePayMethod } from '~/utils/pay-methods'
 import { paymentResultPath } from '~/utils/payment-result'
 
 interface ItemCardSecretData {
@@ -78,6 +79,9 @@ export function useOrderDetailPage() {
   /** 支付国家 = 下单时选的支付国家（订单的扣款币种已按它定格，本页不再切换） */
   const payCountry = computed(() => orderDetail.value?.region || storeContext.store.value?.defaultCountry || 'US')
   const thirdPartyMethods = ref<ConsumerPayMethodItem[]>([])
+  /** 余额在商城所属国家可用（未停用且选得到路），由服务端列表决定 */
+  const balanceAvailable = ref(false)
+  const showBalance = computed(() => authStore.isLoggedIn && balanceAvailable.value)
 
   const walletMethod = computed<ConsumerPayMethodItem>(() => ({
     methodCode: 'BALANCE',
@@ -89,13 +93,7 @@ export function useOrderDetailPage() {
   }))
 
   const paymentMethods = computed<ConsumerPayMethodItem[]>(() => {
-    if (!authStore.isLoggedIn) {
-      return thirdPartyMethods.value
-    }
-    return [
-      walletMethod.value,
-      ...thirdPartyMethods.value,
-    ]
+    return showBalance.value ? [walletMethod.value, ...thirdPartyMethods.value] : thirdPartyMethods.value
   })
 
   const methodNameMap: Record<string, string> = {
@@ -694,12 +692,22 @@ export function useOrderDetailPage() {
       thirdPartyMethods.value = (result.items || []).filter(m => m.methodCode.toUpperCase() !== 'BALANCE')
       if (!authStore.isLoggedIn) {
         selectedPayment.value = thirdPartyMethods.value[0]?.methodCode || ''
-      } else if (selectedPayment.value !== 'BALANCE' && !thirdPartyMethods.value.some(p => p.methodCode === selectedPayment.value)) {
-        selectedPayment.value = thirdPartyMethods.value[0]?.methodCode || 'BALANCE'
+      } else {
+        selectedPayment.value = reconcilePayMethod(selectedPayment.value, thirdPartyMethods.value.map(p => p.methodCode), balanceAvailable.value)
       }
     } catch {
       thirdPartyMethods.value = []
-      selectedPayment.value = authStore.isLoggedIn ? 'BALANCE' : ''
+      selectedPayment.value = showBalance.value ? 'BALANCE' : ''
+    }
+  }
+
+  /** 余额恒按商城所属国家选路：问一次该国的可用方式，含 BALANCE 才展示；取不到时照旧展示，由发起支付兜底 */
+  async function fetchBalanceAvailable() {
+    try {
+      const res = await orderApi.listPayMethods(storeContext.store.value?.defaultCountry || payCountry.value)
+      balanceAvailable.value = hasBalanceMethod(res.items)
+    } catch {
+      balanceAvailable.value = true
     }
   }
 
@@ -730,11 +738,11 @@ export function useOrderDetailPage() {
 
   async function fetchPaymentMethods() {
     if (!isWaitPay.value || !orderDetail.value) return
-    if (authStore.isLoggedIn) await fetchBalance()
+    if (authStore.isLoggedIn) await Promise.all([fetchBalance(), fetchBalanceAvailable()])
     await fetchThirdPartyMethods()
     await fetchOrderPayCampaigns()
     const previous = (orderDetail.value.paymentMethod || '').toUpperCase()
-    if (authStore.isLoggedIn && (previous === 'BALANCE' || !previous)) {
+    if (showBalance.value && (previous === 'BALANCE' || !previous)) {
       selectedPayment.value = 'BALANCE'
     } else {
       selectedPayment.value = paymentMethods.value.find(m => m.methodCode.toUpperCase() === previous)?.methodCode
@@ -924,7 +932,7 @@ export function useOrderDetailPage() {
     orderDetail, loading, paymentMethods, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
     isPasswordSet, isCheckingPasswordStatus, paying,
     userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceSelected, isBalanceInsufficient,
-    walletMethod, thirdPartyMethods,
+    walletMethod, thirdPartyMethods, showBalance,
     cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
     isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, payableMinor, productTotalMinor, showPaidRow,
     currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,

@@ -222,7 +222,7 @@
           <div class="text-sm font-semibold text-fg">{{ $t('orderConfirm.payMethodTitle') }}</div>
 
           <!-- 钱包支付（固定当前商城的本位币可用余额，会员专属） -->
-          <button v-if="isLoggedIn" type="button" class="mk-pay p-2.5" :aria-pressed="selectedPayment === 'BALANCE'" @click="selectedPayment = 'BALANCE'">
+          <button v-if="showBalance" type="button" class="mk-pay p-2.5" :aria-pressed="selectedPayment === 'BALANCE'" @click="selectedPayment = 'BALANCE'">
             <span class="mk-pay__icon h-9 w-9"><UIcon name="i-lucide-wallet" /></span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[13px] font-medium text-fg">{{ $t('orderConfirm.balancePay') }}</span>
@@ -236,7 +236,7 @@
           </button>
 
           <!-- 其他支付方式（按商城所属国家） -->
-          <div :class="isLoggedIn ? 'mt-1' : ''">
+          <div :class="showBalance ? 'mt-1' : ''">
             <div class="mb-2 flex items-center justify-between gap-2">
               <span class="text-xs font-medium text-n72">{{ $t('orderConfirm.otherPayMethods') }}</span>
             </div>
@@ -510,7 +510,7 @@ const {
   orderDetail, loading, selectedPayment, showPayPasswordModal, payPassword, confirmPayPassword,
   isPasswordSet, paying,
   userBalance, userBalanceCurrency, getMethodName, paidMethodText, receiverAccountText, isBalanceInsufficient,
-  thirdPartyMethods,
+  thirdPartyMethods, showBalance,
   cardLoading, secretDialogOpen, activeSecretItem, currentSecretData, currentCards, secretRevealed,
   isCurrentTopup, isCurrentRedeemUrl, currentTopupElements, displayItems, discountMinor, memberDiscountMinor, productTotalMinor, showPaidRow,
   currentMethod, feeRatePercent, estimatedFeeMinor, feeAmountDisplay, totalPayAmountDisplay,
