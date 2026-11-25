@@ -43,7 +43,14 @@ export function useHomeApi() {
     const blocks = parseStoreHomepageBlocks(reply.blocksJson)
     const productBlocks = blocks.filter(block => block.type === 'PRODUCT_LIST')
     const productIds = [...new Set(productBlocks.flatMap(homepageProductIds))]
-    const products = await Promise.all(productIds.map(id => productApi.getProductDetail(id)))
+    // 首页引用的商品被下架、平台下架或授权失效时详情接口拒绝返回，跳过它而不是让整个首页失败；
+    // 引用不属于本店或已删除的商品由服务端在返回首页时校验
+    const unavailableIds = new Set<string>()
+    const products = (await Promise.all(productIds.map(id => productApi.getProductDetail(id).catch((error) => {
+      if (error?.reason !== 'STORE_PRODUCT_UNAVAILABLE' && error?.reason !== 'PRODUCT_NOT_FOUND') throw error
+      unavailableIds.add(id)
+      return null
+    })))).flatMap(product => product ? [product] : [])
     const productById = new Map(products.map(product => [
       product.storeProductId,
       productCardToHomeProduct({
@@ -67,7 +74,9 @@ export function useHomeApi() {
       if (block.type === 'BANNER' || block.type === 'CATEGORY_SHORTCUTS' || block.type === 'COUPON') return []
       const base = homepageSectionBase(block, String(locale.value || 'zh-CN'))
       if (block.type === 'PRODUCT_LIST') {
-        const ids = homepageProductIds(block)
+        const allIds = homepageProductIds(block)
+        const ids = allIds.filter(id => !unavailableIds.has(id))
+        if (allIds.length && !ids.length) return []
         const blockProducts = ids
           .map(id => productById.get(id))
           .filter((product): product is HomeProduct & { storeProductId: string } => !!product)
