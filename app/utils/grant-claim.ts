@@ -201,11 +201,12 @@ export function activityState(
   if (mine?.myStatus === 'claimed') return 'claimed'
   if (view.activityStatus === 'expired') return 'expired'
   if (view.activityStatus === 'ended' || view.activityStatus === 'cancelled') return 'cancelled'
-  // 余额活动返回任务四阶段（created / sent / claimed / fulfilled）：fulfilled = 已收口，
-  // 过了领取期限算已过期，否则是被取消 / 已领完
-  if (view.activityStatus === 'fulfilled') {
+  // 余额活动返回任务四阶段（created / sent / claimed / fulfilled）：过了领取期限算已过期
+  // （到期扫描前任务仍停在 created / sent / claimed）；fulfilled 未过期是被取消 / 已领完
+  if (['created', 'sent', 'claimed', 'fulfilled'].includes(view.activityStatus)) {
     const end = view.expiresAt ? Date.parse(view.expiresAt) : Number.NaN
-    return !Number.isNaN(end) && now >= end ? 'expired' : 'cancelled'
+    if (!Number.isNaN(end) && now >= end) return 'expired'
+    if (view.activityStatus === 'fulfilled') return 'cancelled'
   }
   if (!mine) return !hasLinkToken && !view.publicLinkEnabled ? 'linkRequired' : 'guest'
   switch (mine.myStatus) {

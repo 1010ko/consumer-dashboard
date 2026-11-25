@@ -31,6 +31,12 @@ test('activity state: balance activities report task stages', () => {
   assert.equal(activityState(balance('fulfilled', '2026-11-13T00:00:00Z'), me('not_eligible'), true, now), 'cancelled')
   assert.equal(activityState(balance('fulfilled', '2026-11-12T03:20:17Z'), me('claimed'), true, now), 'claimed')
   assert.equal(activityState(balance('sent', '2026-11-13T00:00:00Z'), me('claimable'), true, now), 'claimable')
+  // 过了领取期限、到期扫描还没把任务推到 fulfilled：按已过期，不落到账号提示或登录引导
+  for (const stage of ['created', 'sent', 'claimed']) {
+    assert.equal(activityState(balance(stage, '2026-11-12T03:20:17Z'), me('not_eligible'), true, now), 'expired')
+    assert.equal(activityState(balance(stage, '2026-11-12T03:20:17Z'), null, true, now), 'expired')
+    assert.equal(activityState(balance(stage, '2026-11-12T03:20:17Z'), me('claimed'), true, now), 'claimed')
+  }
 })
 
 test('activity state: signed out (no /me) asks to sign in unless only the personal link can work', () => {
